@@ -7,7 +7,7 @@ import { LEVELS, getLevel, getLevelCount, type LevelConfig } from '../../src/gam
  * - spawnRate / enemySpeed / enemyHp / enemyDamage strictement croissants.
  * - totalEnemies croît de 20 à 60, puis chute à 30 sur le niveau boss final.
  * - Seul le dernier niveau a boss === true ; les 6 titres sont uniques
- *   (niveau 5 « Le Neon Baron », boss « Le Baron Neon »).
+ *   (niveau 5 « Le Dernier Relais », boss « Le Baron Neon »).
  * - getLevel lève une Error hors bornes (pas de clamp, pas d'undefined).
  */
 
@@ -171,7 +171,7 @@ describe('LEVELS — titres et actes', () => {
     const boss = LEVELS[LEVELS.length - 1];
     const previous = LEVELS[LEVELS.length - 2];
     expect(boss.title).toBe('Le Baron Neon');
-    expect(previous.title).toBe('Le Neon Baron');
+    expect(previous.title).toBe('Le Dernier Relais');
     expect(boss.title).not.toBe(previous.title);
   });
 

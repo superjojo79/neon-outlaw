@@ -37,7 +37,7 @@ export interface Bullet extends Entity {
 
 export interface Enemy extends Entity {
   kind: 'enemy' | 'boss';
-  /** Type d'ennemi : 'bandit' | 'robot' | 'boss' */
+  /** Type d'ennemi : 'bandit' | 'robot' | 'drone' | 'enforcer' | 'boss' */
   enemyType: string;
   /** Vitesse de déplacement (px/s) */
   speed: number;
@@ -65,7 +65,7 @@ export interface Hero extends Entity {
 
 export interface Pickup extends Entity {
   kind: 'pickup';
-  /** Type de pickup : 'health' | 'xp' | 'ammo' */
+  /** Type de pickup : 'health' | 'xp' | 'credits' */
   pickupType: string;
   /** Valeur du pickup */
   value: number;
@@ -92,6 +92,13 @@ export interface GameState {
   enemiesToSpawn: number;
   /** Ennemis tués */
   kills: number;
+  /** Récompenses obtenues au cours du niveau */
+  earnedXp: number;
+  credits: number;
+  /** Délai restant avant la prochaine impulsion */
+  specialCooldown: number;
+  wave: number;
+  waveCount: number;
   /** État de la partie */
   phase: 'playing' | 'levelComplete' | 'gameOver' | 'victory';
   /** Dernier événement (pour les effets visuels) */
@@ -99,7 +106,7 @@ export interface GameState {
 }
 
 export interface GameEvent {
-  type: 'kill' | 'hit' | 'levelComplete' | 'gameOver' | 'victory' | 'levelStart' | 'pickup' | 'heroHit';
+  type: 'kill' | 'hit' | 'levelComplete' | 'gameOver' | 'victory' | 'levelStart' | 'pickup' | 'heroHit' | 'special' | 'bossPhase' | 'wave';
   /** Position de l'événement */
   pos?: Vec2;
   /** Données additionnelles */
@@ -123,4 +130,7 @@ export interface WorldConfig {
   enemyDamage: number;
   /** Boss final */
   boss: boolean;
+  /** Nombre d'ennemis par vague et types disponibles */
+  waveSize?: number;
+  enemyTypes?: ReadonlyArray<'bandit' | 'robot' | 'drone' | 'enforcer'>;
 }

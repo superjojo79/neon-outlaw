@@ -9,6 +9,8 @@ export interface HeroProgress {
   xp: number;
   /** XP requis pour le niveau suivant */
   xpToNext: number;
+  /** Spendable campaign credits, independent from leveling XP. */
+  credits: number;
   /** Upgrades débloqués */
   upgrades: string[];
   /** Score total */
@@ -32,7 +34,7 @@ export interface Upgrade {
     armor?: number;
     speed?: number;
   };
-  /** Coût en XP */
+  /** Coût en crédits */
   cost: number;
 }
 
@@ -60,7 +62,7 @@ export const UPGRADES: Upgrade[] = [
   },
   {
     id: 'maxHp_1',
-    name: 'Armure Neon',
+    name: 'Cœur bionique',
     description: '+25 HP max',
     effect: { maxHp: 25 },
     cost: 100,
@@ -86,6 +88,7 @@ export function createHeroProgress(): HeroProgress {
     level: 1,
     xp: 0,
     xpToNext: 100,
+    credits: 0,
     upgrades: [],
     totalScore: 0,
     totalKills: 0,
@@ -118,12 +121,12 @@ export function applyUpgrade(progress: HeroProgress, upgradeId: string): HeroPro
   if (progress.upgrades.includes(upgradeId)) {
     throw new Error(`Upgrade already owned: ${upgradeId}`);
   }
-  if (progress.xp < upgrade.cost) {
-    throw new Error(`Not enough XP: ${upgradeId}`);
+  if ((progress.credits ?? 0) < upgrade.cost) {
+    throw new Error(`Not enough credits: ${upgradeId}`);
   }
   return {
     ...progress,
-    xp: progress.xp - upgrade.cost,
+    credits: (progress.credits ?? 0) - upgrade.cost,
     upgrades: [...progress.upgrades, upgradeId],
   };
 }
@@ -138,6 +141,6 @@ export function getUpgradeEffect(upgradeId: string): Upgrade['effect'] {
 
 export function getAvailableUpgrades(progress: HeroProgress): Upgrade[] {
   return UPGRADES.filter(
-    (u) => !progress.upgrades.includes(u.id) && progress.xp >= u.cost,
+    (u) => !progress.upgrades.includes(u.id) && (progress.credits ?? 0) >= u.cost,
   );
 }

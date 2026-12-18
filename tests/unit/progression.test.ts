@@ -22,6 +22,7 @@ describe('createHeroProgress', () => {
       level: 1,
       xp: 0,
       xpToNext: 100,
+      credits: 0,
       upgrades: [],
       totalScore: 0,
       totalKills: 0,
@@ -126,20 +127,22 @@ describe('addXp', () => {
 });
 
 describe('applyUpgrade', () => {
-  it('déduit le coût en XP et ajoute l\'id aux upgrades', () => {
-    const p = makeProgress({ xp: 250 });
+  it('déduit le coût en crédits indépendamment de l\'XP', () => {
+    const p = makeProgress({ xp: 250, credits: 100 });
     const next = applyUpgrade(p, 'damage_1');
-    expect(next.xp).toBe(150);
+    expect(next.xp).toBe(250);
+    expect(next.credits).toBe(0);
     expect(next.upgrades).toEqual(['damage_1']);
     expect(next.level).toBe(1);
     expect(next.xpToNext).toBe(100);
   });
 
   it('permet d\'acheter plusieurs upgrades successivement', () => {
-    let p = makeProgress({ xp: 400 });
+    let p = makeProgress({ xp: 400, credits: 250 });
     p = applyUpgrade(p, 'damage_1');
     p = applyUpgrade(p, 'fireRate_1');
-    expect(p.xp).toBe(150);
+    expect(p.xp).toBe(400);
+    expect(p.credits).toBe(0);
     expect(p.upgrades).toEqual(['damage_1', 'fireRate_1']);
   });
 
@@ -160,23 +163,23 @@ describe('applyUpgrade', () => {
   it('lève une erreur si l\'XP est insuffisant', () => {
     const p = makeProgress({ xp: 99 });
     expect(() => applyUpgrade(p, 'damage_1')).toThrow(
-      new Error('Not enough XP: damage_1'),
+      new Error('Not enough credits: damage_1'),
     );
   });
 
   it('accepte exactement le coût en XP (xp restant à 0)', () => {
-    const p = makeProgress({ xp: 100 });
+    const p = makeProgress({ xp: 0, credits: 100 });
     const next = applyUpgrade(p, 'damage_1');
     expect(next.xp).toBe(0);
     expect(next.upgrades).toEqual(['damage_1']);
   });
 
   it('ne mute ni la progression ni le tableau d\'upgrades d\'origine', () => {
-    const p = makeProgress({ xp: 300 });
+    const p = makeProgress({ xp: 0, credits: 300 });
     const snapshot = structuredClone(p);
     const next = applyUpgrade(p, 'volley_1');
     expect(p).toEqual(snapshot);
-    expect(p.xp).toBe(300);
+    expect(p.credits).toBe(300);
     expect(p.upgrades).toEqual([]);
     expect(next).not.toBe(p);
     expect(next.upgrades).not.toBe(p.upgrades);
@@ -185,6 +188,7 @@ describe('applyUpgrade', () => {
   it('préserve les autres propriétés de progression', () => {
     const p = makeProgress({
       xp: 200,
+      credits: 100,
       totalScore: 999,
       totalKills: 12,
       maxCombo: 5,
@@ -221,7 +225,7 @@ describe('getAvailableUpgrades', () => {
   });
 
   it('retourne les upgrades non possédées et abordables avec 100 XP', () => {
-    const available = getAvailableUpgrades(makeProgress({ xp: 100 }));
+    const available = getAvailableUpgrades(makeProgress({ credits: 100 }));
     expect(available.map((u) => u.id)).toEqual([
       'damage_1',
       'maxHp_1',
@@ -230,12 +234,12 @@ describe('getAvailableUpgrades', () => {
   });
 
   it('retourne toutes les upgrades avec 300 XP et aucun achat', () => {
-    const available = getAvailableUpgrades(makeProgress({ xp: 300 }));
+    const available = getAvailableUpgrades(makeProgress({ credits: 300 }));
     expect(available.map((u) => u.id)).toEqual(UPGRADES.map((u) => u.id));
   });
 
   it('exclut les upgrades déjà possédées même si l\'XP suffit', () => {
-    const p = makeProgress({ xp: 150, upgrades: ['damage_1', 'speed_1'] });
+    const p = makeProgress({ credits: 150, upgrades: ['damage_1', 'speed_1'] });
     const available = getAvailableUpgrades(p);
     expect(available.map((u) => u.id)).toEqual([
       'fireRate_1',
@@ -246,19 +250,19 @@ describe('getAvailableUpgrades', () => {
 
   it('retourne une liste vide quand tout est possédé', () => {
     const p = makeProgress({
-      xp: 1000,
+      credits: 1000,
       upgrades: UPGRADES.map((u) => u.id),
     });
     expect(getAvailableUpgrades(p)).toEqual([]);
   });
 
   it('retourne une liste vide quand l\'XP est insuffisant pour tout', () => {
-    const p = makeProgress({ xp: 99 });
+    const p = makeProgress({ credits: 99 });
     expect(getAvailableUpgrades(p)).toEqual([]);
   });
 
   it('filtre précisément selon le coût (150 XP)', () => {
-    const available = getAvailableUpgrades(makeProgress({ xp: 150 }));
+    const available = getAvailableUpgrades(makeProgress({ credits: 150 }));
     expect(available.map((u) => u.id)).toEqual([
       'damage_1',
       'fireRate_1',
@@ -270,7 +274,7 @@ describe('getAvailableUpgrades', () => {
   });
 
   it('ne mute pas la progression', () => {
-    const p = makeProgress({ xp: 200 });
+    const p = makeProgress({ credits: 200 });
     const snapshot = structuredClone(p);
     getAvailableUpgrades(p);
     expect(p).toEqual(snapshot);

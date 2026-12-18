@@ -1,955 +1,412 @@
-/**
- * NEON OUTLAW — Renderer Canvas 2D.
- * Étape 2.1 : palette + décor de fond (ciel étoilé, horizon néon, grille en perspective).
- * Étape 2.2 : héros (glow cyan) et ennemis (glow rose, boss + barre de HP).
- * Étape 2.3 : balles (joueur cyan / ennemi rose-orange) et pickups (santé, XP).
- * Étape 2.4 : événements (étincelles, vignette, textes de fin) et composition du rendu.
- * Aucune dépendance autre que l'API Canvas 2D.
- */
+import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup } from '../core/types';
 
-import type { Bullet, Enemy, GameEvent, GameState, Hero, Pickup } from '../core/types';
+const TEAL = '#76ffd8';
+const GOLD = '#ffc287';
+const PINK = '#fa728d';
+const TAU = Math.PI * 2;
 
-export const PALETTE = {
-  bg: '#0a0a0f',
-  deepPurple: '#1a0a2e',
-  nightBlue: '#1a1a2e',
-  pink: '#ff2d78',
-  pinkLight: '#ff6b9d',
-  cyan: '#00ffff',
-  text: '#e0e0e0',
-  gray: '#888',
-} as const;
-
-type StarTint = 'text' | 'pinkLight' | 'cyan';
-
-interface Star {
-  /** Position horizontale en fraction de la largeur (0..1). */
-  readonly x: number;
-  /** Position verticale en fraction de la hauteur de l'horizon (0..1). */
-  readonly y: number;
-  readonly r: number;
-  readonly alpha: number;
-  readonly tint: StarTint;
-}
-
-/** Étoiles fixes du ciel (positions déterministes). */
-const STARS: readonly Star[] = [
-  { x: 0.05, y: 0.10, r: 1.0, alpha: 0.65, tint: 'text' },
-  { x: 0.12, y: 0.42, r: 0.8, alpha: 0.45, tint: 'cyan' },
-  { x: 0.17, y: 0.22, r: 1.3, alpha: 0.80, tint: 'text' },
-  { x: 0.23, y: 0.68, r: 0.8, alpha: 0.50, tint: 'pinkLight' },
-  { x: 0.29, y: 0.12, r: 1.0, alpha: 0.60, tint: 'text' },
-  { x: 0.34, y: 0.50, r: 0.7, alpha: 0.45, tint: 'text' },
-  { x: 0.40, y: 0.30, r: 1.2, alpha: 0.75, tint: 'cyan' },
-  { x: 0.45, y: 0.80, r: 0.7, alpha: 0.40, tint: 'text' },
-  { x: 0.50, y: 0.06, r: 1.4, alpha: 0.85, tint: 'text' },
-  { x: 0.54, y: 0.58, r: 0.8, alpha: 0.50, tint: 'pinkLight' },
-  { x: 0.59, y: 0.20, r: 1.0, alpha: 0.65, tint: 'text' },
-  { x: 0.63, y: 0.44, r: 1.2, alpha: 0.70, tint: 'cyan' },
-  { x: 0.68, y: 0.74, r: 0.7, alpha: 0.40, tint: 'text' },
-  { x: 0.72, y: 0.10, r: 0.9, alpha: 0.55, tint: 'pinkLight' },
-  { x: 0.77, y: 0.36, r: 1.3, alpha: 0.80, tint: 'text' },
-  { x: 0.81, y: 0.64, r: 0.8, alpha: 0.45, tint: 'cyan' },
-  { x: 0.86, y: 0.18, r: 1.0, alpha: 0.65, tint: 'text' },
-  { x: 0.90, y: 0.52, r: 0.7, alpha: 0.45, tint: 'text' },
-  { x: 0.94, y: 0.30, r: 1.2, alpha: 0.75, tint: 'pinkLight' },
-  { x: 0.97, y: 0.76, r: 0.8, alpha: 0.40, tint: 'text' },
-  { x: 0.08, y: 0.84, r: 0.7, alpha: 0.35, tint: 'text' },
-  { x: 0.26, y: 0.90, r: 0.7, alpha: 0.30, tint: 'text' },
-  { x: 0.61, y: 0.88, r: 0.7, alpha: 0.30, tint: 'cyan' },
-  { x: 0.83, y: 0.90, r: 0.7, alpha: 0.30, tint: 'text' },
-];
-
-const TINT_COLOR: Record<StarTint, string> = {
-  text: PALETTE.text,
-  pinkLight: PALETTE.pinkLight,
-  cyan: PALETTE.cyan,
-};
-
-/** Convertit une couleur hexadécimale `#rrggbb` en `rgba(...)` avec l'alpha demandé. */
-function withAlpha(hex: string, alpha: number): string {
-  const value = hex.replace('#', '');
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  const a = Math.max(0, Math.min(1, alpha));
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
-}
-
-/**
- * Dessine le décor de fond :
- * - dégradé vertical sombre (violet profond en haut → noir en bas) ;
- * - étoiles fixes dans le ciel ;
- * - ligne d'horizon néon (rose/cyan) à ~35 % de la hauteur ;
- * - grille en perspective sous l'horizon, convergent vers le centre de l'horizon,
- *   avec un défilement des lignes horizontales animé par `time`.
- */
-export function drawBackground(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  time: number,
-): void {
-  if (width <= 0 || height <= 0) return;
-
-  const horizonY = height * 0.35;
-  const cx = width / 2;
-  const groundHeight = height - horizonY;
-
-  ctx.save();
-
-  // --- 1. Ciel : dégradé vertical sombre --------------------------------
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, PALETTE.deepPurple);
-  sky.addColorStop(0.35, PALETTE.nightBlue);
-  sky.addColorStop(1, PALETTE.bg);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
-
-  // --- 2. Étoiles fixes (avec léger scintillement) ----------------------
-  for (let i = 0; i < STARS.length; i++) {
-    const star = STARS[i];
-    const twinkle = 0.78 + 0.22 * Math.sin(time * 1.4 + i * 1.73);
-    ctx.fillStyle = withAlpha(TINT_COLOR[star.tint], star.alpha * twinkle);
-    ctx.beginPath();
-    ctx.arc(star.x * width, star.y * horizonY, star.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // --- 3. Halo lumineux au-dessus de l'horizon --------------------------
-  const haloHeight = Math.min(64, horizonY * 0.6);
-  const halo = ctx.createLinearGradient(0, horizonY - haloHeight, 0, horizonY + 8);
-  halo.addColorStop(0, withAlpha(PALETTE.pink, 0));
-  halo.addColorStop(0.72, withAlpha(PALETTE.pink, 0.10));
-  halo.addColorStop(0.9, withAlpha(PALETTE.pink, 0.26));
-  halo.addColorStop(1, withAlpha(PALETTE.cyan, 0.14));
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, horizonY - haloHeight, width, haloHeight + 8);
-
-  // --- 4. Grille en perspective sous l'horizon --------------------------
-  // Point de fuite : centre de la ligne d'horizon.
-  const vpX = cx;
-  const vpY = horizonY;
-
-  // 4a. Lignes verticales (convergent vers le point de fuite).
-  const verticalHalfCount = 9;
-  const bottomSpacing = width / 5.5;
-  const drift = Math.sin(time * 0.35) * bottomSpacing * 0.06;
-  for (let i = -verticalHalfCount; i <= verticalHalfCount; i++) {
-    const xb = cx + i * bottomSpacing + drift;
-    if (xb < -bottomSpacing || xb > width + bottomSpacing) continue;
-
-    const lineGrad = ctx.createLinearGradient(vpX, vpY, xb, height);
-    lineGrad.addColorStop(0, withAlpha(PALETTE.cyan, 0));
-    lineGrad.addColorStop(0.18, withAlpha(PALETTE.cyan, 0.10));
-    lineGrad.addColorStop(0.65, withAlpha(PALETTE.pinkLight, 0.24));
-    lineGrad.addColorStop(1, withAlpha(PALETTE.pink, 0.46));
-
-    ctx.strokeStyle = lineGrad;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(vpX, vpY);
-    ctx.lineTo(xb, height);
-    ctx.stroke();
-  }
-
-  // 4b. Lignes horizontales (défilent vers le joueur, animées par `time`).
-  const rowCount = 14;
-  const scroll = time * 0.32;
-  const offset = ((scroll % 1) + 1) % 1;
-
-  ctx.shadowColor = PALETTE.pink;
-  for (let k = 0; k < rowCount; k++) {
-    const depth = (k + offset) / rowCount; // 0 = horizon, 1 = bas de l'écran
-    if (depth <= 0.001) continue;
-
-    const y = horizonY + groundHeight * Math.pow(depth, 2.1);
-    const fade = Math.min(1, depth * 1.4);
-    const alpha = (0.07 + 0.40 * depth) * fade;
-
-    ctx.strokeStyle = withAlpha(PALETTE.pink, alpha);
-    ctx.lineWidth = 0.7 + depth * 0.9;
-    ctx.shadowBlur = 3 + depth * 9;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
-  }
-  ctx.shadowBlur = 0;
-
-  // --- 5. Ligne d'horizon néon (rose → cyan → rose) ---------------------
-  const horizonGrad = ctx.createLinearGradient(0, 0, width, 0);
-  horizonGrad.addColorStop(0, PALETTE.pink);
-  horizonGrad.addColorStop(0.5, PALETTE.cyan);
-  horizonGrad.addColorStop(1, PALETTE.pink);
-
-  // Passe « glow » large.
-  ctx.shadowColor = PALETTE.pink;
-  ctx.shadowBlur = 18;
-  ctx.strokeStyle = withAlpha(PALETTE.pink, 0.55);
-  ctx.lineWidth = 3;
+function shape(ctx: CanvasRenderingContext2D, color: string, points: number[], edge?: string): void {
   ctx.beginPath();
-  ctx.moveTo(0, horizonY);
-  ctx.lineTo(width, horizonY);
-  ctx.stroke();
-
-  // Passe nette et lumineuse.
-  ctx.shadowColor = PALETTE.cyan;
-  ctx.shadowBlur = 10;
-  ctx.strokeStyle = horizonGrad;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, horizonY);
-  ctx.lineTo(width, horizonY);
-  ctx.stroke();
-
-  // Reflet fin juste sous l'horizon.
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = withAlpha(PALETTE.cyan, 0.22);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, horizonY + 2.5);
-  ctx.lineTo(width, horizonY + 2.5);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-/**
- * Dessine une petite barre de vie horizontale centrée sur `cx`.
- * `top` est le bord supérieur de la barre, `ratio` est borné à [0, 1].
- */
-function drawHealthBar(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  top: number,
-  barWidth: number,
-  barHeight: number,
-  ratio: number,
-  color: string,
-): void {
-  const clamped = Math.max(0, Math.min(1, ratio));
-  const left = cx - barWidth / 2;
-
-  ctx.save();
-  ctx.shadowBlur = 0;
-
-  // Cadre sombre.
-  ctx.fillStyle = withAlpha(PALETTE.bg, 0.85);
-  ctx.fillRect(left - 1, top - 1, barWidth + 2, barHeight + 2);
-
-  // Fond de barre.
-  ctx.fillStyle = withAlpha(PALETTE.gray, 0.30);
-  ctx.fillRect(left, top, barWidth, barHeight);
-
-  // Remplissage lumineux.
-  if (clamped > 0) {
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 6;
-    ctx.fillStyle = color;
-    ctx.fillRect(left, top, barWidth * clamped, barHeight);
-  }
-
-  ctx.restore();
-}
-
-/**
- * Dessine le héros : silhouette de cowboy/outlaw (buste + chapeau) orientée vers le haut,
- * avec un glow cyan. Une barre de vie cyan apparaît au-dessus lorsqu'il est blessé.
- */
-export function drawHero(ctx: CanvasRenderingContext2D, hero: Hero): void {
-  const x = hero.pos.x;
-  const y = hero.pos.y;
-  const r = hero.radius;
-
-  ctx.save();
-  ctx.shadowColor = PALETTE.cyan;
-
-  // Halo diffus autour du héros.
-  ctx.shadowBlur = 26;
-  ctx.fillStyle = withAlpha(PALETTE.cyan, 0.10);
-  ctx.beginPath();
-  ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Buste (cercle du corps).
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = withAlpha(PALETTE.nightBlue, 0.95);
-  ctx.strokeStyle = PALETTE.cyan;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Poncho : arc ouvert vers le haut.
-  ctx.shadowBlur = 12;
-  ctx.strokeStyle = withAlpha(PALETTE.cyan, 0.72);
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(x, y + r * 0.18, r * 0.78, Math.PI * 1.12, Math.PI * 1.88);
-  ctx.stroke();
-
-  // Point lumineux du visage (regard vers le haut).
-  ctx.fillStyle = withAlpha(PALETTE.cyan, 0.9);
-  ctx.beginPath();
-  ctx.arc(x, y - r * 0.3, Math.max(1.2, r * 0.2), 0, Math.PI * 2);
-  ctx.fill();
-
-  // Chapeau : bord large puis calotte arrondie.
-  ctx.shadowBlur = 14;
-  ctx.fillStyle = withAlpha(PALETTE.deepPurple, 0.95);
-  ctx.strokeStyle = PALETTE.cyan;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(x, y - r * 0.78, r * 1.02, r * 0.26, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(x - r * 0.52, y - r * 0.86);
-  ctx.quadraticCurveTo(x - r * 0.46, y - r * 1.5, x, y - r * 1.56);
-  ctx.quadraticCurveTo(x + r * 0.46, y - r * 1.5, x + r * 0.52, y - r * 0.86);
+  ctx.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
   ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Barre de vie uniquement si le héros est blessé.
-  if (hero.hp < hero.maxHp) {
-    drawHealthBar(ctx, x, y - r * 2.05, r * 2.3, 4, hero.hp / hero.maxHp, PALETTE.cyan);
-  }
-
-  ctx.restore();
-}
-
-/** Silhouette de bandit (corps circulaire + chapeau), éventuellement agrandie pour un boss. */
-function drawBandit(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  glow: string,
-  isBoss: boolean,
-): void {
-  // Corps.
-  ctx.shadowBlur = isBoss ? 22 : 16;
-  ctx.fillStyle = withAlpha(PALETTE.deepPurple, 0.95);
-  ctx.strokeStyle = glow;
-  ctx.lineWidth = isBoss ? 2.6 : 2;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Bandana lumineux.
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = withAlpha(glow, 0.85);
-  ctx.fillRect(x - r * 0.45, y - r * 0.35, r * 0.9, r * 0.22);
-
-  // Yeux.
-  ctx.beginPath();
-  ctx.arc(x - r * 0.3, y - r * 0.58, Math.max(1, r * 0.09), 0, Math.PI * 2);
-  ctx.arc(x + r * 0.3, y - r * 0.58, Math.max(1, r * 0.09), 0, Math.PI * 2);
-  ctx.fill();
-
-  // Chapeau : bord puis calotte.
-  ctx.shadowBlur = isBoss ? 16 : 12;
-  ctx.fillStyle = withAlpha(PALETTE.bg, 0.95);
-  ctx.strokeStyle = glow;
-  ctx.lineWidth = isBoss ? 2.4 : 1.8;
-  ctx.beginPath();
-  ctx.ellipse(x, y - r * 0.82, r * 1.08, r * 0.28, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(x - r * 0.55, y - r * 0.9);
-  ctx.quadraticCurveTo(x - r * 0.5, y - r * 1.62, x, y - r * 1.66);
-  ctx.quadraticCurveTo(x + r * 0.5, y - r * 1.62, x + r * 0.55, y - r * 0.9);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Épaulettes anguleuses réservées au boss.
-  if (isBoss) {
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = withAlpha(glow, 0.28);
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x - r, y - r * 0.1);
-    ctx.lineTo(x - r * 1.32, y + r * 0.42);
-    ctx.lineTo(x - r * 0.72, y + r * 0.38);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + r, y - r * 0.1);
-    ctx.lineTo(x + r * 1.32, y + r * 0.42);
-    ctx.lineTo(x + r * 0.72, y + r * 0.38);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-}
-
-/** Silhouette de robot : forme carrée/anguleuse avec visière lumineuse. */
-function drawRobot(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  glow: string,
-): void {
-  const h = r * 0.92; // demi-côté
-
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = withAlpha(PALETTE.nightBlue, 0.95);
-  ctx.strokeStyle = glow;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - h, y - h * 0.55);
-  ctx.lineTo(x - h * 0.55, y - h);
-  ctx.lineTo(x + h * 0.55, y - h);
-  ctx.lineTo(x + h, y - h * 0.55);
-  ctx.lineTo(x + h, y + h * 0.55);
-  ctx.lineTo(x + h * 0.55, y + h);
-  ctx.lineTo(x - h * 0.55, y + h);
-  ctx.lineTo(x - h, y + h * 0.55);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Visière.
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = withAlpha(glow, 0.9);
-  ctx.fillRect(x - h * 0.6, y - h * 0.18, h * 1.2, h * 0.28);
-
-  // Antennes.
-  ctx.strokeStyle = withAlpha(glow, 0.7);
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x - h * 0.7, y - h);
-  ctx.lineTo(x - h * 0.9, y - h * 1.5);
-  ctx.moveTo(x + h * 0.7, y - h);
-  ctx.lineTo(x + h * 0.9, y - h * 1.5);
-  ctx.stroke();
-}
-
-/**
- * Dessine un ennemi avec un glow rose.
- * - `bandit` : silhouette simple (corps + chapeau) ;
- * - `robot`  : forme carrée/anguleuse ;
- * - boss (`kind === 'boss'` ou `enemyType === 'boss'`) : silhouette plus grande
- *   + barre de HP rose proportionnelle à `hp / maxHp`.
- */
-export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy): void {
-  const x = enemy.pos.x;
-  const y = enemy.pos.y;
-  const r = enemy.radius;
-  const isBoss = enemy.kind === 'boss' || enemy.enemyType === 'boss';
-  const glow = isBoss ? PALETTE.pinkLight : PALETTE.pink;
-
-  ctx.save();
-  ctx.shadowColor = glow;
-
-  // Halo diffus.
-  ctx.shadowBlur = isBoss ? 34 : 22;
-  ctx.fillStyle = withAlpha(glow, isBoss ? 0.14 : 0.1);
-  ctx.beginPath();
-  ctx.arc(x, y, r * 1.4, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (enemy.enemyType === 'robot') {
-    drawRobot(ctx, x, y, r, glow);
-  } else {
-    drawBandit(ctx, x, y, r, glow, isBoss);
-  }
-
-  // Barre de HP du boss.
-  if (isBoss) {
-    drawHealthBar(ctx, x, y - r * 2, r * 2.2, 5, enemy.hp / enemy.maxHp, PALETTE.pink);
-  }
-
-  ctx.restore();
-}
-
-/** Orange chaud des projectiles ennemis (complète le rose de la palette). */
-const ENEMY_BULLET_ORANGE = '#ff8a3d';
-
-/** Vert néon des soins (complète le rose de la palette). */
-const HEALTH_GREEN = '#39ff88';
-
-/**
- * Dessine un projectile du joueur : petit trait/ellipse cyan avec glow,
- * orienté vers le haut (pointe vers `y - r`, traînée vers le bas).
- */
-export function drawBullet(ctx: CanvasRenderingContext2D, bullet: Bullet): void {
-  const x = bullet.pos.x;
-  const y = bullet.pos.y;
-  const r = bullet.radius;
-
-  ctx.save();
-  ctx.shadowColor = PALETTE.cyan;
-
-  // Halo diffus.
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = withAlpha(PALETTE.cyan, 0.16);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 1.5, r * 2.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Traînée vers le bas (le projectile monte).
-  ctx.shadowBlur = 0;
-  const trail = ctx.createLinearGradient(x, y, x, y + r * 3.2);
-  trail.addColorStop(0, withAlpha(PALETTE.cyan, 0.55));
-  trail.addColorStop(1, withAlpha(PALETTE.cyan, 0));
-  ctx.strokeStyle = trail;
-  ctx.lineWidth = Math.max(1.2, r * 0.55);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x, y + r * 0.4);
-  ctx.lineTo(x, y + r * 3.2);
-  ctx.stroke();
-
-  // Corps lumineux (ellipse verticale, pointe vers le haut).
-  ctx.shadowBlur = 14;
-  ctx.fillStyle = withAlpha(PALETTE.cyan, 0.92);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 0.68, r * 1.55, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Cœur très clair.
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = withAlpha(PALETTE.text, 0.92);
-  ctx.beginPath();
-  ctx.ellipse(x, y - r * 0.3, r * 0.3, r * 0.85, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/**
- * Dessine un projectile ennemi : petite goutte rose/orange avec glow,
- * orientée vers le bas (pointe vers `y + r`, traînée vers le haut).
- */
-export function drawEnemyBullet(ctx: CanvasRenderingContext2D, bullet: Bullet): void {
-  const x = bullet.pos.x;
-  const y = bullet.pos.y;
-  const r = bullet.radius;
-
-  ctx.save();
-  ctx.shadowColor = PALETTE.pink;
-
-  // Halo rose/orange.
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = withAlpha(ENEMY_BULLET_ORANGE, 0.14);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 1.55, r * 2.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Traînée vers le haut (le projectile descend).
-  ctx.shadowBlur = 0;
-  const trail = ctx.createLinearGradient(x, y, x, y - r * 3.2);
-  trail.addColorStop(0, withAlpha(ENEMY_BULLET_ORANGE, 0.7));
-  trail.addColorStop(1, withAlpha(PALETTE.pink, 0));
-  ctx.strokeStyle = trail;
-  ctx.lineWidth = Math.max(1.2, r * 0.55);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x, y - r * 0.4);
-  ctx.lineTo(x, y - r * 3.2);
-  ctx.stroke();
-
-  // Corps en goutte orienté vers le bas.
-  ctx.shadowColor = ENEMY_BULLET_ORANGE;
-  ctx.shadowBlur = 14;
-  const bodyGrad = ctx.createLinearGradient(x, y - r * 1.4, x, y + r * 1.7);
-  bodyGrad.addColorStop(0, PALETTE.pink);
-  bodyGrad.addColorStop(1, ENEMY_BULLET_ORANGE);
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.moveTo(x, y + r * 1.75);
-  ctx.quadraticCurveTo(x + r * 1.02, y + r * 0.35, x + r * 0.78, y - r * 0.45);
-  ctx.quadraticCurveTo(x + r * 0.55, y - r * 1.25, x, y - r * 1.25);
-  ctx.quadraticCurveTo(x - r * 0.55, y - r * 1.25, x - r * 0.78, y - r * 0.45);
-  ctx.quadraticCurveTo(x - r * 1.02, y + r * 0.35, x, y + r * 1.75);
-  ctx.closePath();
-  ctx.fill();
-
-  // Cœur clair.
-  ctx.shadowColor = PALETTE.pinkLight;
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = withAlpha(PALETTE.text, 0.88);
-  ctx.beginPath();
-  ctx.ellipse(x, y + r * 0.15, r * 0.28, r * 0.7, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/**
- * Dessine un pickup avec un glow et une légère pulsation basée sur `pickup.ttl` :
- * - `health` : croix rose néon à halo vert ;
- * - `xp`     : losange cyan avec facette lumineuse ;
- * - autre    : petit losange rose clair (repli).
- */
-export function drawPickup(ctx: CanvasRenderingContext2D, pickup: Pickup): void {
-  const x = pickup.pos.x;
-  const y = pickup.pos.y;
-  const r = pickup.radius;
-  const pulse = 0.5 + 0.5 * Math.sin(pickup.ttl * 7);
-  const scale = 1 + 0.07 * pulse;
-  const alpha = 0.82 + 0.18 * pulse;
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  if (pickup.pickupType === 'health') {
-    const arm = r * 0.62 * scale;
-    const span = r * 1.05 * scale;
-
-    // Halo vert.
-    ctx.shadowColor = HEALTH_GREEN;
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = withAlpha(HEALTH_GREEN, 0.16);
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Croix rose à contour vert.
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = PALETTE.pink;
-    ctx.strokeStyle = withAlpha(HEALTH_GREEN, 0.95);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x - arm, y - span);
-    ctx.lineTo(x + arm, y - span);
-    ctx.lineTo(x + arm, y - arm);
-    ctx.lineTo(x + span, y - arm);
-    ctx.lineTo(x + span, y + arm);
-    ctx.lineTo(x + arm, y + arm);
-    ctx.lineTo(x + arm, y + span);
-    ctx.lineTo(x - arm, y + span);
-    ctx.lineTo(x - arm, y + arm);
-    ctx.lineTo(x - span, y + arm);
-    ctx.lineTo(x - span, y - arm);
-    ctx.lineTo(x - arm, y - arm);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Reflet central.
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = withAlpha(PALETTE.pinkLight, 0.9);
-    ctx.fillRect(x - arm * 0.35, y - span * 0.72, arm * 0.7, span * 1.44);
-    ctx.fillRect(x - span * 0.72, y - arm * 0.35, span * 1.44, arm * 0.7);
-  } else {
-    const isXp = pickup.pickupType === 'xp';
-    const glow = isXp ? PALETTE.cyan : PALETTE.pinkLight;
-    const w = r * 0.85 * scale;
-    const h = r * 1.15 * scale;
-
-    // Halo diffus.
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = withAlpha(glow, 0.15);
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Losange.
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = withAlpha(glow, 0.28);
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x, y - h);
-    ctx.lineTo(x + w, y);
-    ctx.lineTo(x, y + h);
-    ctx.lineTo(x - w, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Facette lumineuse (XP).
-    if (isXp) {
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = withAlpha(PALETTE.text, 0.75);
-      ctx.beginPath();
-      ctx.moveTo(x, y - h * 0.52);
-      ctx.lineTo(x + w * 0.42, y);
-      ctx.lineTo(x, y + h * 0.52);
-      ctx.lineTo(x - w * 0.42, y);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-
-  ctx.restore();
-}
-
-/** Rouge néon des dégâts du héros. */
-const HIT_RED = '#ff2244';
-
-/** Dessine une petite explosion/étincelle rose centrée en `(x, y)`. */
-function drawKillSpark(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  const r = 16;
-
-  ctx.save();
-  ctx.shadowColor = PALETTE.pink;
-  ctx.lineCap = 'round';
-
-  // Halo rose.
-  ctx.shadowBlur = 22;
-  ctx.fillStyle = withAlpha(PALETTE.pink, 0.22);
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Branches de l'explosion.
-  ctx.shadowBlur = 14;
-  ctx.strokeStyle = withAlpha(PALETTE.pink, 0.92);
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const inner = r * 0.3;
-    const outer = r * (i % 2 === 0 ? 1.0 : 0.68);
-    ctx.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
-    ctx.lineTo(x + Math.cos(angle) * outer, y + Math.sin(angle) * outer);
-  }
-  ctx.stroke();
-
-  // Anneau lumineux.
-  ctx.shadowBlur = 10;
-  ctx.strokeStyle = withAlpha(PALETTE.pinkLight, 0.8);
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(x, y, r * 0.58, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Cœur clair.
-  ctx.shadowColor = PALETTE.pinkLight;
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = withAlpha(PALETTE.text, 0.95);
-  ctx.beginPath();
-  ctx.arc(x, y, r * 0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/** Dessine une petite étincelle cyan/verte centrée en `(x, y)`. */
-function drawPickupSpark(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  const r = 13;
-
-  ctx.save();
-  ctx.lineCap = 'round';
-
-  // Halo cyan/vert.
-  ctx.shadowColor = HEALTH_GREEN;
-  ctx.shadowBlur = 20;
-  ctx.fillStyle = withAlpha(HEALTH_GREEN, 0.2);
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Éclat en croix (rayons cyan).
-  ctx.shadowColor = PALETTE.cyan;
-  ctx.shadowBlur = 12;
-  ctx.strokeStyle = withAlpha(PALETTE.cyan, 0.95);
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - r, y);
-  ctx.lineTo(x + r, y);
-  ctx.moveTo(x, y - r);
-  ctx.lineTo(x, y + r);
-  ctx.stroke();
-
-  // Diagonales vertes plus courtes.
-  const d = r * 0.62;
-  ctx.shadowColor = HEALTH_GREEN;
-  ctx.strokeStyle = withAlpha(HEALTH_GREEN, 0.85);
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x - d, y - d);
-  ctx.lineTo(x + d, y + d);
-  ctx.moveTo(x + d, y - d);
-  ctx.lineTo(x - d, y + d);
-  ctx.stroke();
-
-  // Cœur clair.
-  ctx.shadowColor = PALETTE.cyan;
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = withAlpha(PALETTE.text, 0.95);
-  ctx.beginPath();
-  ctx.arc(x, y, r * 0.24, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/** Dessine un flash/vignette rouge sur les bords de l'écran (dégâts du héros). */
-function drawHeroHitVignette(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  const edge = Math.max(24, Math.min(width, height) * 0.22);
-
-  ctx.save();
-
-  // Vignette globale rougeâtre autour du centre.
-  const vignette = ctx.createRadialGradient(
-    width / 2,
-    height / 2,
-    Math.min(width, height) * 0.28,
-    width / 2,
-    height / 2,
-    Math.hypot(width, height) / 2,
-  );
-  vignette.addColorStop(0, withAlpha(HIT_RED, 0));
-  vignette.addColorStop(0.7, withAlpha(HIT_RED, 0.14));
-  vignette.addColorStop(1, withAlpha(HIT_RED, 0.5));
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, width, height);
-
-  // Bords renforcés (haut, bas, gauche, droite).
-  const top = ctx.createLinearGradient(0, 0, 0, edge);
-  top.addColorStop(0, withAlpha(HIT_RED, 0.55));
-  top.addColorStop(1, withAlpha(HIT_RED, 0));
-  ctx.fillStyle = top;
-  ctx.fillRect(0, 0, width, edge);
-
-  const bottom = ctx.createLinearGradient(0, height, 0, height - edge);
-  bottom.addColorStop(0, withAlpha(HIT_RED, 0.55));
-  bottom.addColorStop(1, withAlpha(HIT_RED, 0));
-  ctx.fillStyle = bottom;
-  ctx.fillRect(0, height - edge, width, edge);
-
-  const left = ctx.createLinearGradient(0, 0, edge, 0);
-  left.addColorStop(0, withAlpha(HIT_RED, 0.55));
-  left.addColorStop(1, withAlpha(HIT_RED, 0));
-  ctx.fillStyle = left;
-  ctx.fillRect(0, 0, edge, height);
-
-  const right = ctx.createLinearGradient(width, 0, width - edge, 0);
-  right.addColorStop(0, withAlpha(HIT_RED, 0.55));
-  right.addColorStop(1, withAlpha(HIT_RED, 0));
-  ctx.fillStyle = right;
-  ctx.fillRect(width - edge, 0, edge, height);
-
-  ctx.restore();
-}
-
-/** Dessine un texte néon centré horizontalement, avec bandeau sombre pour la lisibilité. */
-function drawEventBanner(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  color: string,
-  width: number,
-  height: number,
-): void {
-  const cy = height * 0.42;
-
-  ctx.save();
-
-  // Bandeau sombre translucide.
-  const bandHeight = 56;
-  const band = ctx.createLinearGradient(0, cy - bandHeight / 2, 0, cy + bandHeight / 2);
-  band.addColorStop(0, withAlpha(PALETTE.bg, 0));
-  band.addColorStop(0.5, withAlpha(PALETTE.bg, 0.72));
-  band.addColorStop(1, withAlpha(PALETTE.bg, 0));
-  ctx.fillStyle = band;
-  ctx.fillRect(0, cy - bandHeight / 2, width, bandHeight);
-
-  // Texte néon centré.
-  ctx.font = 'bold 34px system-ui, "Segoe UI", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 22;
   ctx.fillStyle = color;
-  ctx.fillText(text, width / 2, cy);
-  ctx.shadowBlur = 10;
-  ctx.fillText(text, width / 2, cy);
+  ctx.fill();
+  if (edge) {
+    ctx.strokeStyle = edge;
+    ctx.stroke();
+  }
+}
 
+function line(ctx: CanvasRenderingContext2D, color: string, points: number[], width = 1): void {
+  ctx.beginPath();
+  ctx.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function disk(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, TAU);
+  ctx.fill();
+}
+
+function unit(seed: number): number {
+  const value = Math.sin(seed * 183.37 + 3.781) * 38927.447;
+  return value - Math.floor(value);
+}
+
+const THEMES = [
+  ['#20132d', '#a54860', '#ffd3a0', '#4b2948', '#29203b'],
+  ['#171c37', '#476b80', '#b6e8df', '#293752', '#20253e'],
+  ['#2b1539', '#9d4c77', '#f7a8be', '#592747', '#30213f'],
+  ['#101d2d', '#317991', '#a3f6eb', '#204a61', '#172b43'],
+  ['#250f33', '#864e9e', '#e4a5f8', '#51264a', '#2d2042'],
+  ['#25162d', '#993e57', '#ff9e7d', '#522140', '#2d1b3d'],
+] as const;
+
+const backdrops = new Map<number, HTMLCanvasElement>();
+function backdrop(level: number): HTMLCanvasElement {
+  const previous = backdrops.get(level);
+  if (previous) return previous;
+
+  const image = document.createElement('canvas');
+  image.width = 400;
+  image.height = 700;
+  const ctx = image.getContext('2d')!;
+  const cover = level < 0;
+  const theme = THEMES[Math.max(0, level)] ?? THEMES[0];
+  const [skyDark, skyLight, sun, mesa, ground] = theme;
+  const horizon = cover ? 422 : 168;
+  const sunX = cover ? 196 : 300;
+  const sunY = cover ? 315 : 108;
+  const sunRadius = cover ? 102 : 48;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, skyDark);
+  sky.addColorStop(.64, skyLight);
+  sky.addColorStop(1, sun);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 400, horizon + 4);
+  for (let i = 1; i < 80; i++) {
+    ctx.globalAlpha = .15 + unit(i * 3) * .5;
+    disk(ctx, unit(i * 5) * 400, unit(i * 7) * (horizon - 22), .45 + unit(i * 9) * .9, sun);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunRadius, 0, TAU);
+  ctx.clip();
+  const sunset = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
+  sunset.addColorStop(0, '#fff0c1');
+  sunset.addColorStop(.5, sun);
+  sunset.addColorStop(1, skyLight);
+  ctx.fillStyle = sunset;
+  ctx.fillRect(sunX - sunRadius, sunY - sunRadius, 2 * sunRadius, 2 * sunRadius);
+  for (let i = 1; i < 13; i++) {
+    const y = sunY - sunRadius + i * (2 * sunRadius / 13);
+    ctx.fillStyle = skyLight;
+    ctx.globalAlpha = .19 + i / 24;
+    ctx.fillRect(sunX - sunRadius, y, 2 * sunRadius, .75 + i * .24);
+  }
+  ctx.restore();
+
+  const ridge = (x: number, y: number, w: number, h: number, color: string): void => {
+    shape(ctx, color, [x, y, x + w * .11, y - h * .33, x + w * .25, y - h * .43,
+      x + w * .38, y - h, x + w * .61, y - h, x + w * .67, y - h * .87, x + w * .79,
+      y - h * .87, x + w * .88, y - h * .32, x + w, y]);
+    line(ctx, '#eb926443', [x + w * .26, y - h * .46, x + w * .68, y - h * .46, x + w * .8, y - h * .4]);
+    line(ctx, '#eb926438', [x + w * .36, y - h * .76, x + w * .63, y - h * .76]);
+  };
+  ridge(-75, horizon, 245, cover ? 127 : 51, mesa);
+  ridge(229, horizon, 251, cover ? 145 : 65, mesa);
+  ridge(-17, horizon, 157, cover ? 68 : 35, ground);
+
+  // The town combines false-front storefronts and spot-lit relay towers.
+  for (let i = 0; i < 17; i++) {
+    const x = i * 25 - 8;
+    const spread = unit(i + 127 + level * 10);
+    const tall = cover ? 14 + spread * 62 : 10 + spread * (level > 2 ? 68 : 34);
+    const y = horizon - tall;
+    const w = 15 + unit(i * 2) * 15;
+    shape(ctx, '#1d172b', [x, horizon, x, y + 6, x + 3, y + 6, x + 3, y, x + w - 3, y,
+      x + w - 3, y + 6, x + w, y + 6, x + w, horizon]);
+    line(ctx, i % 2 ? '#f0919b7a' : '#76ffd874', [x + 2, y + 9, x + w - 2, y + 9]);
+    if (i % 3 === 0) line(ctx, '#292135', [x + w / 2, y, x + w / 2, y - 10 - spread * 15]);
+    for (let j = 0; y + 14 + j * 7 < horizon - 3; j++) {
+      ctx.fillStyle = unit(i + j) > .42 ? '#f7a66baa' : '#69d1b095';
+      ctx.fillRect(x + 5, y + 14 + j * 7, 2, 2);
+      ctx.fillRect(x + w - 7, y + 14 + j * 7, 2, 2);
+    }
+  }
+
+  const dirt = ctx.createLinearGradient(0, horizon, 0, 700);
+  dirt.addColorStop(0, ground);
+  dirt.addColorStop(1, '#100d1c');
+  ctx.fillStyle = dirt;
+  ctx.fillRect(0, horizon, 400, 700 - horizon);
+  shape(ctx, '#231d32', [175, horizon, 225, horizon, 400, 700, 0, 700]);
+  line(ctx, '#b078745a', [172, horizon, -10, 700]);
+  line(ctx, '#b078745a', [228, horizon, 410, 700]);
+  line(ctx, '#805d674e', [188, horizon, 125, 700]);
+  line(ctx, '#805d674e', [212, horizon, 275, 700]);
+  for (let i = 1; i < 30; i++) {
+    const progress = (i / 29) ** 2.9;
+    const y = horizon + progress * (700 - horizon);
+    line(ctx, '#c3788042', [200 - 30 - progress * 170, y, 200 + 30 + progress * 170, y]);
+  }
+  for (let i = 1; i < 780; i++) {
+    const x = unit(i * 2) * 400;
+    const y = (i % 5 === 0 ? 0 : horizon) + unit(i * 3) * (i % 5 === 0 ? horizon : 700 - horizon);
+    ctx.fillStyle = i % 3 ? '#f5b2a01b' : '#0c092850';
+    ctx.fillRect(x, y, .5 + unit(i * 4) * 4, .45 + unit(i * 5) * .75);
+  }
+  backdrops.set(level, image);
+  return image;
+}
+
+export function drawBackground(ctx: CanvasRenderingContext2D, time: number, level = -1): void {
+  ctx.drawImage(backdrop(level), 0, 0);
+  for (let i = 1; i < 31; i++) {
+    const x = (unit(i * 8) * 400 + time * (8 + unit(i * 2) * 22)) % 400;
+    const y = (level < 0 ? 285 : 150) + unit(i * 4) * (level < 0 ? 350 : 540);
+    ctx.globalAlpha = .09 + unit(i) * .32;
+    line(ctx, i % 3 === 0 ? TEAL : GOLD, [x, y, x + 2 + unit(i * 7) * 7, y + .5]);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Vesper's silhouette combines dusty fabric, hard-surface augments, and a cyan visor.
+function gunslinger(ctx: CanvasRenderingContext2D, hero: boolean, color: string, portrait = false): void {
+  const outline = hero ? '#8a6673' : '#b25e66';
+  const coat = hero ? '#513244' : '#693648';
+  const shade = hero ? '#282238' : '#3c253d';
+  ctx.lineWidth = portrait ? .4 : .65;
+  shape(ctx, '#151222', [-8, 3, 8, 3, 7, 15, 11, 23, 3, 23, 0, 12, -3, 23, -10, 23, -7, 15], outline);
+  shape(ctx, coat, [-7,-9,-14,-4,-16,9,-12,16,-7,14,-4,5,4,5,9,16,15,19,14,7,13,-5,7,-9], outline);
+  shape(ctx, '#774251', [-13,-3,-9,-7,-5,-6,-6,9,-12,14,-10,5], outline);
+  shape(ctx, shade, [-5,-9,-2,-4,-4,7,3,7,6,-3,6,-9]);
+  shape(ctx, '#ab6a67', [-5,-7,-2,-5,-5,2,-7,-3]);
+  shape(ctx, '#ab6a67', [6,-7,3,-4,5,2,8,-2]);
+  line(ctx, '#b97a69', [-10,2,-9,4,-10,11], .5);
+  line(ctx, '#b97a69', [10,-1,8,2,11,12], .5);
+  line(ctx, '#b18970', [-5,6,6,6], 1.15);
+  shape(ctx, color, [-1,5,1.5,5,2,6,1,7.3,-1,7.3,-1.7,6]);
+  shape(ctx, '#8e695c', [-5,-14,5,-14,5,-8,3,-5,-2,-5,-5,-8]);
+  shape(ctx, '#272039', [-6,-14,6,-14,5,-9,3,-8,-4,-9]);
+  line(ctx, color, [-3,-11,2,-11,4,-12], 1.05);
+  line(ctx, '#f5ffeb', [1,-11,2.4,-11], .55);
+  shape(ctx, '#292137', [-13,-14,-9,-16,-6,-16,-4,-22,3,-22,6,-17,12,-16,14,-14,6,-12,-6,-12], outline);
+  shape(ctx, '#6d4254', [-12,-15,-7,-16,5,-16,12,-15,6,-14,-6,-14]);
+  line(ctx, '#e3a081', [-4,-17,2,-17,5,-16.5], .7);
+  shape(ctx, '#3a2941', [-3,-22,-1,-20,2,-22,3,-22,4,-19,-4,-19]);
+  shape(ctx, '#423b53', [-14,3,-13,1,-11,2,-11,6,-13,9,-16,8], outline);
+  shape(ctx, '#4d6170', [11,-2,15,-3,17,0,16,4,12,8,10,5], outline);
+  line(ctx, color, [14,0,15,1,13,4], 1);
+  shape(ctx, '#3c3048', [15,2,18,-1,21,0,20,3,17,5,15,8,12,8,12,5], outline);
+  line(ctx, '#deb18d', [17,1,20,.7], .7);
+  if (portrait) {
+    line(ctx, '#ce9773', [-9,14,-7,10,-6,4], .45);
+    line(ctx, '#c48677', [7,-7,12,-4,14,3], .48);
+    line(ctx, '#a26565', [10,6,13,15,12,17], .5);
+    for (let i = 0; i < 7; i++) {
+      disk(ctx, -8 + unit(i * 3) * 4, -2 + i * 1.45, .22, '#d6a28d');
+    }
+    const scarf = ctx.createLinearGradient(-18, -1, 0, -6);
+    scarf.addColorStop(0, '#542c4c');
+    scarf.addColorStop(1, '#e4847a');
+    ctx.fillStyle = scarf;
+    ctx.beginPath();
+    ctx.moveTo(2, -8);
+    ctx.quadraticCurveTo(-8, -8, -13, -5);
+    ctx.quadraticCurveTo(-18, -2, -24, -4);
+    ctx.quadraticCurveTo(-19, 2, -12, -1);
+    ctx.quadraticCurveTo(-4, -5, 2, -5);
+    ctx.fill();
+    line(ctx, '#f0a08a', [1,-7,-6,-6,-13,-4,-19,-3], .4);
+  }
+}
+
+export function drawCover(ctx: CanvasRenderingContext2D, time: number, level = -1): void {
+  drawBackground(ctx, time, level);
+  if (level >= 0) return;
+  ctx.save();
+  ctx.translate(211, 383 + Math.sin(time * 1.6) * 1.45);
+  ctx.scale(7.5, 7.5);
+  ctx.shadowColor = '#1e112abf';
+  ctx.shadowBlur = 18;
+  gunslinger(ctx, true, TEAL, true);
   ctx.restore();
 }
 
-/**
- * Rend les événements transitoires de la frame (sans durée propre : le tableau est
- * réinitialisé à chaque `World.update`) :
- * - `kill` : petite explosion/étincelle rose à `pos` ;
- * - `heroHit` : flash/vignette rouge sur les bords ;
- * - `pickup` : petite étincelle cyan/verte à `pos` ;
- * - `levelComplete` / `gameOver` / `victory` : texte néon centré.
- */
-export function drawEvents(
-  ctx: CanvasRenderingContext2D,
-  events: GameEvent[],
-  width: number,
-  height: number,
-): void {
-  for (const event of events) {
-    switch (event.type) {
-      case 'kill':
-        if (event.pos) drawKillSpark(ctx, event.pos.x, event.pos.y);
-        break;
-      case 'pickup':
-        if (event.pos) drawPickupSpark(ctx, event.pos.x, event.pos.y);
-        break;
-      case 'heroHit':
-        drawHeroHitVignette(ctx, width, height);
-        break;
-      case 'levelComplete':
-        drawEventBanner(ctx, 'NIVEAU TERMINÉ', PALETTE.cyan, width, height);
-        break;
-      case 'gameOver':
-        drawEventBanner(ctx, 'GAME OVER', HIT_RED, width, height);
-        break;
-      case 'victory':
-        drawEventBanner(ctx, 'VICTOIRE', PALETTE.pinkLight, width, height);
-        break;
-      default:
-        break;
+function robot(ctx: CanvasRenderingContext2D, color: string, drone: boolean): void {
+  const metal = drone ? '#5d4b68' : '#55425b';
+  if (!drone) {
+    shape(ctx, '#2eb7ac', [-12,-3,-6,-10,7,-10,13,-2,9,12,-9,12], '#76697b');
+    shape(ctx, '#241c35', [-11,5,-7,2,-5,10,-7,15,-11,15,1,6,5,5,9,10,10,15,5,15], '#917078');
+  }
+  shape(ctx, metal, [-16,0,-12,-4,-8,-4,-5,-9,5,-9,9,-4,14,-4,17,0,15,6,8,6,5,10,-5,10,-8,6,-15,6], '#a67e80');
+  shape(ctx, '#2b263e', [-8,-3,-5,-6,5,-6,8,-3,6,6,-6,6], '#886b7f');
+  line(ctx, color, [-8,1,-4,-1,4,-1,8,1], 1.2);
+  disk(ctx, 0, 1, 2.5, color);
+  disk(ctx, 0, 1, 1, '#fff2db');
+  line(ctx, '#ecd0a9', [-15,2,-12,2,-10,3], 1);
+  line(ctx, '#ecd0a9', [15,2,12,2,10,3], 1);
+  if (drone) {
+    line(ctx, color, [-15,8,-11,8], 1.5);
+    line(ctx, color, [12,8,16,8], 1.5);
+  }
+}
+
+function heroBack(ctx: CanvasRenderingContext2D): void {
+  const edge = '#8da5a2';
+  ctx.lineWidth = .65;
+  shape(ctx, '#191825', [-9,9,9,9,8,19,10,22,3,22,0,13,-3,22,-10,22,-8,18], edge);
+  shape(ctx, '#27414a', [-6,-12,-12,-9,-16,-2,-12,7,-14,18,-8,16,-2,13,0,10,2,13,8,16,14,18,12,8,16,-2,12,-9,6,-12], edge);
+  shape(ctx, '#385e61', [-11,-8,-6,-10,0,-8,6,-10,11,-8,10,-3,0,1,-10,-3]);
+  shape(ctx, '#263242', [-9,-3,0,1,9,-3,9,3,5,12,0,9,-5,12,-9,3]);
+  line(ctx, '#689b92', [-12,-5,-9,-4,0,-2,9,-4,12,-5], .9);
+  line(ctx, TEAL, [-6,-7,-3,-5,0,-5,3,-5,6,-7], 1.15);
+  line(ctx, '#667e83', [0,-1,0,8], .75);
+  line(ctx, '#ba866f', [-8,5,-4,6,4,6,8,5], 1);
+  shape(ctx, '#526977', [-15,-5,-15,-10,-12,-12,-10,-9,-11,-4,-14,-2], edge);
+  shape(ctx, '#526977', [15,-5,15,-10,12,-12,10,-9,11,-4,14,-2], edge);
+  line(ctx, TEAL, [13,-10,14,-7], .95);
+  line(ctx, TEAL, [-13,-10,-14,-7], .95);
+  shape(ctx, '#373144', [-12,-14,-9,-18,-5,-18,-4,-23,4,-23,6,-18,10,-18,12,-14,8,-11,-8,-11], '#cea389');
+  shape(ctx, '#5e5760', [-9,-15,-5,-16,5,-16,9,-15,6,-12,-6,-12]);
+  shape(ctx, '#2b2639', [-4,-22,-1,-21,3,-22,4,-18,-4,-18]);
+  line(ctx, TEAL, [-5,-16,5,-16], .7);
+}
+
+function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number): void {
+  const hero = entity.kind === 'hero';
+  const boss = entity.kind === 'boss';
+  const phase = Number(entity.data.phase ?? 1);
+  const color = hero ? TEAL : boss ? [GOLD, PINK, '#ec93ff'][phase - 1] ?? GOLD : PINK;
+  const { x, y } = entity.pos;
+  const s = entity.radius / (boss ? 16 : 12);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#100a18b0';
+  ctx.beginPath();
+  ctx.ellipse(1, 13, 14, 5, -.11, 0, TAU);
+  ctx.fill();
+  if (boss || (!hero && entity.enemyType === 'enforcer')) {
+    shape(ctx, '#342640', [-9,-13,-19,-7,-22,1,-15,6,-12,15,-5,9,5,9,13,16,15,6,22,1,19,-7,9,-13], color);
+    line(ctx, color, [-20,0,-14,-4,-10,-3], 1);
+    line(ctx, color, [20,0,14,-4,10,-3], 1);
+  }
+  if (hero) {
+    heroBack(ctx);
+  } else if (entity.enemyType === 'robot' || entity.enemyType === 'drone') {
+    ctx.translate(0, Math.sin(time * 8 + entity.id) * 1.4);
+    robot(ctx, color, entity.enemyType === 'drone');
+  } else {
+    gunslinger(ctx, false, color);
+  }
+  ctx.restore();
+
+  if (boss) {
+    ctx.fillStyle = '#201728';
+    ctx.fillRect(x - 43, y + 35, 86, 5);
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 42, y + 36, 84 * Math.max(0, entity.hp / entity.maxHp), 3);
+    if (Number(entity.data.telegraph) > 0) {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = .6 + .2 * Math.sin(time * 17);
+      ctx.lineWidth = 2;
+      ctx.arc(x, y, entity.radius * (1.45 + Number(entity.data.telegraph) * .5), 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
   }
 }
 
-/**
- * Compose une frame complète du jeu :
- * 1. décor (`drawBackground` animé par `state.time`) ;
- * 2. entités de `state.entities`, dispatchées selon `kind` ;
- * 3. événements de la frame (`state.events`).
- */
-export function renderGame(
-  ctx: CanvasRenderingContext2D,
-  state: GameState,
-  width: number,
-  height: number,
-): void {
-  drawBackground(ctx, width, height, state.time);
+function shot(ctx: CanvasRenderingContext2D, entity: Entity): void {
+  const friendly = entity.kind === 'bullet';
+  const powered = friendly && entity.data.powerShot === true;
+  const { x, y } = entity.pos;
+  const length = Math.hypot(entity.vel.x, entity.vel.y) || 1;
+  const trail = powered ? 23 : friendly ? 14 : 9;
+  const dx = (entity.vel.x / length) * trail;
+  const dy = (entity.vel.y / length) * trail;
+  const color = powered ? GOLD : friendly ? TEAL : '#ff996f';
+  const halo = powered ? '#fbb66157' : friendly ? '#67eebc39' : '#fd825849';
+  line(ctx, halo, [x - dx, y - dy, x, y], entity.radius * 1.85);
+  line(ctx, color, [x - dx * .46, y - dy * .46, x, y], entity.radius * 1.25);
+  disk(ctx, x, y, entity.radius * .59, '#fff4d6');
+}
 
-  for (const entity of state.entities) {
-    switch (entity.kind) {
-      case 'hero':
-        drawHero(ctx, entity as Hero);
-        break;
-      case 'enemy':
-      case 'boss':
-        drawEnemy(ctx, entity as Enemy);
-        break;
-      case 'bullet':
-        drawBullet(ctx, entity as Bullet);
-        break;
-      case 'enemyBullet':
-        drawEnemyBullet(ctx, entity as Bullet);
-        break;
-      case 'pickup':
-        drawPickup(ctx, entity as Pickup);
-        break;
-      default:
-        break;
-    }
+function pickup(ctx: CanvasRenderingContext2D, item: Pickup, time: number): void {
+  const { x, y } = item.pos;
+  const s = item.radius * (1 + Math.sin(time * 8) * .09);
+  const health = item.pickupType === 'health';
+  const color = health ? '#9effb4' : item.pickupType === 'xp' ? TEAL : GOLD;
+  ctx.lineWidth = 1.35;
+  shape(ctx, '#1c313d', [x,y-s,x+s,y,x,y+s,x-s,y], color);
+  if (health) {
+    line(ctx, color, [x - s * .43,y,x + s * .43,y], 2);
+    line(ctx, color, [x,y - s * .43,x,y + s * .43], 2);
+  } else {
+    disk(ctx, x, y, s * .26, color);
+  }
+}
+
+interface Effect {
+  event: GameEvent;
+  at: number;
+}
+
+export class Scene {
+  private effects: Effect[] = [];
+
+  reset(): void {
+    this.effects = [];
   }
 
-  drawEvents(ctx, state.events, width, height);
+  ingest(state: GameState): void {
+    for (const event of state.events) {
+      if (event.pos || event.type === 'heroHit') this.effects.push({ event, at: state.time });
+    }
+    if (this.effects.length > 96) this.effects.splice(0, this.effects.length - 96);
+  }
+
+  render(ctx: CanvasRenderingContext2D, state: GameState, level: number): void {
+    drawBackground(ctx, state.time, level);
+    for (const entity of state.entities) {
+      switch (entity.kind) {
+        case 'hero':
+        case 'enemy':
+        case 'boss':
+          actor(ctx, entity as Hero | Enemy, state.time);
+          break;
+        case 'bullet':
+        case 'enemyBullet':
+          shot(ctx, entity);
+          break;
+        case 'pickup':
+          pickup(ctx, entity as Pickup, state.time);
+          break;
+      }
+    }
+    this.effects = this.effects.filter(({ at }) => state.time - at < .43);
+    for (const { event, at } of this.effects) {
+      const t = Math.max(0, state.time - at) / .43;
+      const pos = event.pos;
+      if (event.type === 'heroHit') {
+        ctx.globalAlpha = (1 - t) * .7;
+        ctx.strokeStyle = '#fd5871';
+        ctx.lineWidth = 12 * (1 - t);
+        ctx.strokeRect(0, 0, 400, 700);
+        ctx.globalAlpha = 1;
+      }
+      if (!pos) continue;
+      const { x, y } = pos;
+      const special = event.type === 'special';
+      const burst = event.type === 'kill' || event.type === 'bossPhase';
+      const color = special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
+      const radius = special ? Number(event.data?.radius ?? 270) * Math.max(.02, t ** .62) : 6 + (burst ? 27 : 14) * t;
+      ctx.globalAlpha = Math.max(0, (1 - t) * (special ? .85 : .7));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = special ? 3.5 * (1 - t) : 1;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, TAU);
+      ctx.stroke();
+      if (special || burst) {
+        for (let i = 1; i <= 12; i++) {
+          const angle = TAU * i / 12;
+          const distance = radius * (.65 + unit(i) * .6);
+          disk(ctx, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, (1 - t) * 1.7, i % 3 ? color : GOLD);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
 }

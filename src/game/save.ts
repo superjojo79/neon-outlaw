@@ -2,9 +2,11 @@
  * Sauvegarde — localStorage (ou mémoire pour les tests).
  */
 
-import type { HeroProgress } from './progression';
+import { UPGRADES, type HeroProgress } from './progression';
 
 export interface SaveData {
+  version: 2;
+  phase: 'story' | 'levelComplete' | 'victory';
   /** Niveau actuel */
   level: number;
   /** Progression du héros */
@@ -19,9 +21,17 @@ export interface SaveData {
   timestamp: number;
 }
 
+function cloneHero(hero: HeroProgress): HeroProgress {
+  return { ...hero, upgrades: [...hero.upgrades] };
+}
+
+export function cloneSave(data: SaveData): SaveData {
+  return { ...data, hero: cloneHero(data.hero) };
+}
+
 export interface SaveStore {
   load(): SaveData | null;
-  save(data: SaveData): void;
+  save(data: SaveData): boolean;
   clear(): void;
 }
 
@@ -29,11 +39,12 @@ export class MemorySaveStore implements SaveStore {
   private data: SaveData | null = null;
 
   load(): SaveData | null {
-    return this.data;
+      return this.data ? cloneSave(this.data) : null;
   }
 
-  save(data: SaveData): void {
-    this.data = { ...data };
+  save(data: SaveData): boolean {
+    this.data = cloneSave(data);
+    return true;
   }
 
   clear(): void {
@@ -51,18 +62,22 @@ export class LocalStorageSaveStore implements SaveStore {
   load(): SaveData | null {
     try {
       const raw = localStorage.getItem(this.key);
-      if (!raw) return null;
-      return JSON.parse(raw) as SaveData;
+      if (!raw || raw.length > 16384) return null;
+      const parsed: unknown = JSON.parse(raw);
+      const valid = validateSaveData(parsed);
+      if (!valid) this.clear();
+      return valid;
     } catch {
       return null;
     }
   }
 
-  save(data: SaveData): void {
+  save(data: SaveData): boolean {
     try {
       localStorage.setItem(this.key, JSON.stringify(data));
+      return true;
     } catch {
-      // Ignore
+      return false;
     }
   }
 
@@ -75,13 +90,39 @@ export class LocalStorageSaveStore implements SaveStore {
   }
 }
 
-export function createSaveData(level: number, hero: HeroProgress, totalScore: number, totalKills: number, maxCombo: number): SaveData {
+export function createSaveData(level: number, hero: HeroProgress, totalScore: number, totalKills: number, maxCombo: number, phase: SaveData['phase'] = 'story'): SaveData {
   return {
+    version: 2,
+    phase,
     level,
-    hero,
+    hero: cloneHero(hero),
     totalScore,
     totalKills,
     maxCombo,
     timestamp: Date.now(),
   };
+}
+
+/** Validate current saves and migrate valid pre-versioned saves from v1. */
+export function validateSaveData(value: unknown): SaveData | null {
+  if (!value || typeof value !== 'object') return null;
+  const d = value as Record<string, unknown>;
+  if (d.version !== undefined && d.version !== 1 && d.version !== 2) return null;
+  const h = d.hero as Record<string, unknown> | null;
+  const num = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
+  if (!Number.isInteger(d.level) || !num(d.level) || (d.level as number) > 5 ||
+      !num(d.totalScore) || !num(d.totalKills) || !num(d.maxCombo) || !num(d.timestamp) ||
+      !h || !Number.isInteger(h.level) || !num(h.level) || h.level === 0 || (d.version === 2 && !num(h.credits)) || !num(h.xp) || !num(h.xpToNext) || h.xpToNext === 0 ||
+      !Array.isArray(h.upgrades) || h.upgrades.some((id) => typeof id !== 'string' || !UPGRADES.some(u => u.id === id)) || new Set(h.upgrades).size !== h.upgrades.length ||
+      !Number.isInteger(h.xp) || !Number.isInteger(h.xpToNext) || (h.xp as number) >= (h.xpToNext as number) ||
+      !num(h.totalScore) || !num(h.totalKills) || !num(h.maxCombo)) return null;
+  const phase = d.version === 2 ? d.phase : 'story';
+  if (phase !== 'story' && phase !== 'levelComplete' && phase !== 'victory') return null;
+  if (phase === 'victory' && d.level !== 5) return null;
+  return { version: 2, phase, level: d.level as number,
+    hero: { level: h.level as number, xp: h.xp as number, xpToNext: h.xpToNext as number,
+      credits: num(h.credits) ? h.credits as number : 0, upgrades: [...h.upgrades] as string[],
+      totalScore: h.totalScore as number, totalKills: h.totalKills as number, maxCombo: h.maxCombo as number },
+    totalScore: d.totalScore as number, totalKills: d.totalKills as number,
+    maxCombo: d.maxCombo as number, timestamp: d.timestamp as number };
 }

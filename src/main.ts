@@ -1,446 +1,321 @@
-/**
- * NEON OUTLAW — Point d'entrée du jeu.
- * Étape 3.3 : boucle requestAnimationFrame + rendu Canvas 2D + input + HUD + audio.
- * Étape 3.4 : câblage des overlays UI (menu, story, level-complete + upgrades,
- * game-over, victory), synchronisés à chaque frame depuis `game.snapshot()`.
- */
+/// <reference types="vite/client" />
 
-import { Game, type GameSnapshot, type GamePhase } from './game/game';
-import { LocalStorageSaveStore, type SaveData } from './game/save';
-import { getAct } from './game/story';
-import type { Upgrade } from './game/progression';
-import { drawBackground, renderGame } from './render/canvas';
-import { InputManager } from './input/input';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { AudioManager, type SoundEffect } from './audio/audio';
 import type { GameEvent } from './core/types';
+import { Game, type GamePhase, type GameSnapshot } from './game/game';
+import { UPGRADES } from './game/progression';
+import { LocalStorageSaveStore } from './game/save';
+import { getAct } from './game/story';
+import { InputManager } from './input/input';
+import { drawCover, Scene } from './render/canvas';
 
-/** Pas de temps maximal (s) pour éviter les sauts après un onglet inactif. */
-const MAX_DT = 0.05;
-
-/** Vitesse de repli du héros (px/s) si le monde n'est pas encore initialisé. */
-const DEFAULT_HERO_SPEED = 260;
-
-/** Références DOM du HUD. */
-interface HudElements {
-  score: HTMLDivElement;
-  combo: HTMLDivElement;
-  hpBar: HTMLDivElement;
-  level: HTMLDivElement;
+declare global {
+  interface Window {
+    __NEON_OUTLAW__?: { game: Game; input: InputManager; audio: AudioManager };
+  }
 }
 
-/** Références DOM des overlays et de leurs boutons. */
-interface OverlayElements {
-  menu: HTMLDivElement;
-  menuSave: HTMLDivElement;
-  startBtn: HTMLButtonElement;
+const WIDTH = 400;
+const HEIGHT = 700;
+const STEP = 1 / 60;
 
-  storyOverlay: HTMLDivElement;
-  storyAct: HTMLDivElement;
-  storyTitle: HTMLDivElement;
-  storyText: HTMLDivElement;
-  storyBtn: HTMLButtonElement;
+const numbers = new Intl.NumberFormat('fr');
+const game = new Game(new LocalStorageSaveStore());
+const scene = new Scene();
+const audio = new AudioManager();
 
-  levelComplete: HTMLDivElement;
-  levelCompleteTitle: HTMLDivElement;
-  levelCompleteScore: HTMLDivElement;
-  upgrades: HTMLDivElement;
-  nextLevelBtn: HTMLButtonElement;
-
-  gameOver: HTMLDivElement;
-  gameOverTitle: HTMLDivElement;
-  gameOverScore: HTMLDivElement;
-  restartBtn: HTMLButtonElement;
-
-  victory: HTMLDivElement;
-  victoryTitle: HTMLDivElement;
-  victoryScore: HTMLDivElement;
-  victoryRestartBtn: HTMLButtonElement;
+function element<T extends HTMLElement = HTMLElement>(id: string): T {
+  const match = document.getElementById(id);
+  if (!match) throw new Error('Missing element #' + id);
+  return match as T;
 }
 
-/** État interne de synchronisation des overlays entre deux frames. */
-interface OverlayState {
-  lastPhase: GamePhase | null;
-  upgradeKey: string;
+function text(node: HTMLElement, value: string): void {
+  if (node.textContent !== value) node.textContent = value;
 }
 
-/** Effet sonore associé à chaque type d'événement de frame. */
-const EVENT_SOUND: Partial<Record<GameEvent['type'], SoundEffect>> = {
-  pickup: 'pickup',
+const canvas = element<HTMLCanvasElement>('game');
+const ctx = canvas.getContext('2d', { alpha: false })!;
+const input = new InputManager(canvas, () => {
+  const hero = game.currentWorld?.heroEntity;
+  return game.currentPhase === 'playing' && hero ? { ...hero.pos, radius: hero.radius } : null;
+}, WIDTH, HEIGHT);
+const help = element<HTMLDialogElement>('help');
+const special = element<HTMLButtonElement>('special-btn');
+const getBack = element<HTMLButtonElement>('continue-btn');
+const hp = element('hud-hp');
+const hpBar = element('hud-hp-bar');
+const level = element('hud-level');
+const score = element('hud-score');
+const combo = element('hud-combo');
+const wave = element('hud-wave');
+const specialState = element('special-state');
+const upgrades = element('upgrades');
+
+canvas.tabIndex = -1;
+const screens: Record<GamePhase, HTMLElement> = {
+  menu: element('menu'),
+  story: element('story-overlay'),
+  playing: element('hud'),
+  paused: element('pause'),
+  levelComplete: element('level-complete'),
+  gameOver: element('game-over'),
+  victory: element('victory'),
+};
+
+let lastPhase: GamePhase | null = null;
+let workshopKey = '';
+let lastBullet = 0;
+let foreground = true;
+let previous = performance.now();
+let accumulator = 0;
+
+const soundByEvent: Partial<Record<GameEvent['type'], SoundEffect>> = {
   kill: 'hit',
   heroHit: 'hit',
+  special: 'special',
+  pickup: 'pickup',
+  bossPhase: 'boss',
   levelComplete: 'levelComplete',
   gameOver: 'gameOver',
 };
 
-/** Partie exposée sur `window.__NEON_OUTLAW__` pour le débogage et les tests E2E. */
-interface NeonOutlawDebug {
-  game: Game;
-  input: InputManager;
-  audio: AudioManager;
-}
-
-declare global {
-  interface Window {
-    __NEON_OUTLAW__?: NeonOutlawDebug;
+function updateHud(snapshot: GameSnapshot): void {
+  const world = snapshot.world;
+  const hero = game.currentWorld?.heroEntity;
+  if (!world || !hero) return;
+  const health = Math.round(100 * Math.max(0, hero.hp / hero.maxHp));
+  const width = health + '%';
+  if (hpBar.style.width !== width) {
+    hpBar.style.width = width;
+    hp.setAttribute('aria-valuenow', String(health));
   }
+  text(level, snapshot.levelTitle);
+  text(score, String(world.score).padStart(5, '0'));
+  text(combo, world.combo > 1 ? '×' + world.combo : '');
+  text(wave, 'Vague ' + world.wave + '/' + world.waveCount);
+  special.disabled = world.specialCooldown > 0;
+  text(specialState, special.disabled ? Math.ceil(world.specialCooldown) + ' s' : 'Prête');
 }
 
-/** Récupère un élément HTMLDivElement du DOM ou lève une erreur explicite. */
-function requireDivElement(id: string): HTMLDivElement {
-  const el = document.getElementById(id);
-  if (!(el instanceof HTMLDivElement)) {
-    throw new Error(`NEON OUTLAW: élément #${id} introuvable dans le DOM.`);
+function workshop(snap: GameSnapshot): void {
+  const { credits, xp, level: rank, xpToNext } = snap.hero;
+  const key = credits + ':' + snap.hero.upgrades.join(',');
+  if (key === workshopKey) return;
+  workshopKey = key;
+  text(element('level-complete-score'), numbers.format(snap.hero.totalScore) + ' points cumulés · Vesper niv. ' + rank + ' · ' + xp + '/' + xpToNext + ' XP');
+  text(element('workshop-balance'), numbers.format(credits) + ' crédits');
+  upgrades.replaceChildren();
+  for (const upgrade of UPGRADES) {
+    const owned = snap.hero.upgrades.includes(upgrade.id);
+    const button = document.createElement('button');
+    const label = document.createElement('strong');
+    const detail = document.createElement('small');
+    const cost = document.createElement('span');
+    button.className = 'upgrade';
+    button.disabled = owned || credits < upgrade.cost;
+    label.textContent = upgrade.name;
+    detail.textContent = upgrade.description;
+    cost.textContent = owned ? 'Installé' : upgrade.cost + ' cr';
+    button.append(label, detail, cost);
+    button.onclick = () => {
+      game.applyUpgrade(upgrade.id);
+      audio.play('pickup');
+      sync();
+      (upgrades.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? element<HTMLButtonElement>('next-level-btn')).focus();
+    };
+    upgrades.append(button);
   }
-  return el;
+  text(element('next-level-btn'), snap.level + 1 === game.levelCount ? 'Voir le bilan' : 'Niveau suivant');
 }
 
-/** Récupère un élément HTMLButtonElement du DOM ou lève une erreur explicite. */
-function requireButtonElement(id: string): HTMLButtonElement {
-  const el = document.getElementById(id);
-  if (!(el instanceof HTMLButtonElement)) {
-    throw new Error(`NEON OUTLAW: bouton #${id} introuvable dans le DOM.`);
+function sync(): void {
+  const snap = game.snapshot();
+  const notice = element('save-warning');
+  const hideWarning = !game.sessionOnly || snap.phase === 'playing';
+  if (notice.hidden !== hideWarning) notice.hidden = hideWarning;
+  if (snap.phase === 'playing') updateHud(snap);
+  if (snap.phase === 'levelComplete') workshop(snap);
+  if (snap.phase === lastPhase) return;
+
+  for (const [phase, screen] of Object.entries(screens)) screen.hidden = phase !== snap.phase;
+  const active = screens[snap.phase];
+  if (snap.phase === 'menu') {
+    getBack.hidden = !snap.save;
+    const label = snap.save ? 'Sauvegarde · ' + numbers.format(snap.save.totalScore) + ' points' : '';
+    text(element('menu-save'), label);
+  } else if (snap.phase === 'story') {
+    workshopKey = '';
+    text(element('story-act'), 'Acte ' + getAct(snap.level) + ' · Niveau ' + (snap.level + 1) + '/' + game.levelCount);
+    text(element('story-title'), snap.levelTitle);
+    text(element('story-text'), snap.storyText);
+    element('story-guide').hidden = snap.level > 0;
+  } else if (snap.phase === 'gameOver') {
+    text(element('game-over-score'), numbers.format(snap.world?.score ?? 0) + ' points sur cette tentative.');
+  } else if (snap.phase === 'victory') {
+    text(element('victory-score'), numbers.format(snap.hero.totalScore) + ' points · Meilleur combo ×' + snap.hero.maxCombo);
   }
-  return el;
-}
-
-/** Écrit un texte uniquement s'il a changé (évite de repeindre le DOM à chaque frame). */
-function setText(el: HTMLElement, text: string): void {
-  if (el.textContent !== text) el.textContent = text;
-}
-
-/** Met à jour le HUD (score, combo, barre de HP, niveau) depuis le snapshot courant. */
-function updateHud(hud: HudElements, snap: GameSnapshot, game: Game): void {
-  const world = snap.world;
-
-  // Score
-  setText(hud.score, String(world ? world.score : 0));
-
-  // Combo : masqué tant que combo <= 1
-  const combo = world ? world.combo : 0;
-  if (combo > 1) {
-    setText(hud.combo, `x${combo} COMBO`);
-    hud.combo.classList.remove('hidden');
+  if (snap.phase === 'playing') {
+    if (lastPhase === 'story') {
+      scene.reset();
+      lastBullet = 0;
+    }
+    canvas.focus({ preventScroll: true });
   } else {
-    setText(hud.combo, '');
-    hud.combo.classList.add('hidden');
+    input.clear();
+    accumulator = 0;
+    if (lastPhase !== null) active.querySelector<HTMLElement>('button:not([hidden]):not(:disabled)')?.focus({ preventScroll: true });
   }
-
-  // Barre de HP : héros depuis les entités, repli sur les getters du World
-  let hp = 1;
-  let maxHp = 1;
-  const heroEntity = world?.entities.find((entity) => entity.kind === 'hero');
-  if (heroEntity) {
-    hp = heroEntity.hp;
-    maxHp = heroEntity.maxHp;
-  } else if (game.currentWorld) {
-    hp = game.currentWorld.heroHp;
-    maxHp = game.currentWorld.heroMaxHp;
-  }
-  const ratio = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
-  const width = `${Math.round(ratio * 1000) / 10}%`;
-  if (hud.hpBar.style.width !== width) hud.hpBar.style.width = width;
-
-  // Niveau
-  setText(hud.level, `NIVEAU ${snap.level + 1} — ${snap.levelTitle}`);
+  lastPhase = snap.phase;
 }
 
-/** Joue les sons correspondant aux événements de la frame (tableau réinitialisé chaque update). */
-function playEventSounds(audio: AudioManager, snap: GameSnapshot): void {
-  const world = snap.world;
+function bind(id: string, action: () => void): void {
+  element<HTMLButtonElement>(id).onclick = () => {
+    audio.unlock();
+    action();
+    sync();
+  };
+}
+
+bind('start-btn', () => {
+  if (game.snapshot().save && !window.confirm('Remplacer la campagne sauvegardée par une nouvelle partie ?')) return;
+  game.newGame();
+});
+bind('continue-btn', () => game.continueGame());
+bind('story-btn', () => game.startLevel());
+bind('pause-btn', () => game.pause());
+bind('resume-btn', () => game.resume());
+bind('special-btn', () => game.special());
+bind('next-level-btn', () => game.nextLevel());
+bind('restart-btn', () => game.retryLevel());
+
+function syncAudio(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="effects"], [data-action="music"]')) {
+    const music = button.dataset.action === 'music';
+    const on = music ? audio.musicEnabled : audio.effectsEnabled;
+    button.setAttribute('aria-pressed', String(on));
+    text(button, (music ? 'Musique' : 'Effets') + (on ? ' ✓' : ' ×'));
+  }
+}
+
+document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
+  button.onclick = () => {
+    audio.unlock();
+    switch (button.dataset.action) {
+      case 'menu': game.returnToMenu(); break;
+      case 'music': audio.toggleMusic(); break;
+      case 'effects': audio.toggleEffects(); break;
+      case 'help': help.showModal(); break;
+    }
+    syncAudio();
+    sync();
+  };
+});
+
+function back(): void {
+  if (help.open) help.close();
+  else if (game.currentPhase === 'playing') game.pause();
+  else if (game.currentPhase === 'paused') game.resume();
+  else if (game.currentPhase !== 'menu') game.returnToMenu();
+  else if (Capacitor.getPlatform() === 'android') void App.exitApp().catch(() => undefined);
+  sync();
+}
+
+window.addEventListener('keydown', (event) => {
+  if (event.repeat || event.defaultPrevented) return;
+  if (event.code === 'Escape' && game.currentPhase !== 'menu' && !help.open) {
+    event.preventDefault();
+    back();
+  }
+  if (event.code === 'Space' && game.currentPhase === 'playing' && !(event.target instanceof HTMLButtonElement)) {
+    event.preventDefault();
+    audio.unlock();
+    game.special();
+  }
+});
+
+function setForeground(active: boolean): void {
+  foreground = active;
+  audio.setForeground(active);
+  if (!active) {
+    game.pause();
+    input.clear();
+    accumulator = 0;
+    sync();
+  }
+}
+
+document.addEventListener('visibilitychange', () => setForeground(document.visibilityState === 'visible'));
+window.addEventListener('pagehide', () => setForeground(false));
+window.addEventListener('pageshow', () => setForeground(document.visibilityState === 'visible'));
+if (Capacitor.isNativePlatform()) {
+  void App.addListener('appStateChange', ({ isActive }) => setForeground(isActive && !document.hidden)).catch(() => undefined);
+  void App.addListener('backButton', back).catch(() => undefined);
+}
+
+function resize(): void {
+  const scale = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(canvas.clientWidth * scale);
+  canvas.height = Math.round(canvas.clientHeight * scale);
+  ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+}
+
+new ResizeObserver(resize).observe(canvas);
+resize();
+syncAudio();
+sync();
+
+if (import.meta.env.DEV) window.__NEON_OUTLAW__ = { game, input, audio };
+
+function simulate(): void {
+  const world = game.currentWorld;
   if (!world) return;
-  for (const event of world.events) {
-    const effect = EVENT_SOUND[event.type];
-    if (effect) audio.play(effect);
+  const target = input.getPointer();
+  if (target) {
+    game.followTarget(target.x, target.y, STEP);
+  } else {
+    const { dx, dy } = input.getDirection();
+    if (dx || dy) game.moveHero(dx * world.heroSpeed * STEP, dy * world.heroSpeed * STEP);
+  }
+  game.update(STEP);
+  scene.ingest(world.state);
+  for (const event of world.state.events) {
+    const sound = soundByEvent[event.type];
+    if (sound) audio.play(sound);
+  }
+  for (const entity of world.state.entities) {
+    if (entity.kind === 'bullet' && entity.id > lastBullet) {
+      lastBullet = entity.id;
+      audio.play('shoot');
+    }
   }
 }
 
-/** Texte de #menu-save à partir de la sauvegarde éventuelle. */
-function formatSaveLabel(save: SaveData | null): string {
-  if (!save) return 'Aucune sauvegarde';
-  const levelLabel = `niveau ${save.level + 1}`;
-  const heroLabel = save.hero ? ` — héros niv. ${save.hero.level}` : '';
-  return `Sauvegarde : ${levelLabel}${heroLabel} — score ${save.totalScore}`;
-}
-
-/** Construit les boutons d'upgrade dans #upgrades pour la liste et l'XP courants. */
-function renderUpgrades(
-  container: HTMLDivElement,
-  upgrades: Upgrade[],
-  heroXp: number,
-  game: Game,
-  state: OverlayState,
-): void {
-  container.replaceChildren();
-
-  if (upgrades.length === 0) {
-    const empty = document.createElement('div');
-    empty.textContent = 'Aucune amélioration disponible.';
-    container.appendChild(empty);
+function frame(now: number): void {
+  const elapsed = Math.min(.09, Math.max(0, (now - previous) / 1000));
+  previous = now;
+  const phase = game.currentPhase;
+  if (foreground && phase === 'playing') {
+    accumulator += elapsed;
+    while (accumulator >= STEP && game.currentPhase === 'playing') {
+      simulate();
+      accumulator -= STEP;
+    }
+  } else {
+    accumulator = 0;
   }
 
-  for (const upgrade of upgrades) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'upgrade-btn';
-    btn.disabled = heroXp < upgrade.cost;
-
-    const name = document.createElement('div');
-    name.textContent = upgrade.name;
-    const desc = document.createElement('div');
-    desc.textContent = upgrade.description;
-    const cost = document.createElement('div');
-    cost.textContent = `Coût : ${upgrade.cost} XP`;
-    btn.append(name, desc, cost);
-
-    btn.addEventListener('click', () => {
-      try {
-        game.applyUpgrade(upgrade.id);
-      } catch {
-        // Upgrade refusée (phase/XP) : on rafraîchit simplement la liste.
-      }
-      // Rafraîchit immédiatement la liste avec le nouvel état du héros.
-      const nextSnap = game.snapshot();
-      renderUpgrades(container, nextSnap.availableUpgrades, nextSnap.hero.xp, game, state);
-    });
-
-    container.appendChild(btn);
+  sync();
+  const world = game.currentWorld;
+  if (world && game.currentPhase !== 'story' && game.currentPhase !== 'menu') {
+    scene.render(ctx, world.state, game.currentLevel);
+  } else {
+    drawCover(ctx, now / 1000, game.currentPhase === 'story' ? game.currentLevel : -1);
   }
-
-  state.upgradeKey = upgradesKeyFrom(upgrades, heroXp);
-}
-
-/** Clé de comparaison de la liste d'upgrades affichable. */
-function upgradesKeyFrom(upgrades: Upgrade[], heroXp: number): string {
-  return `${heroXp}:${upgrades.map((u) => u.id).join(',')}`;
-}
-
-function upgradesKey(snap: GameSnapshot): string {
-  return upgradesKeyFrom(snap.availableUpgrades, snap.hero.xp);
-}
-
-/** Synchronise la visibilité et le contenu des overlays selon la phase courante. */
-function syncOverlays(
-  overlays: OverlayElements,
-  snap: GameSnapshot,
-  game: Game,
-  state: OverlayState,
-): void {
-  const phase = snap.phase;
-  const levelEntered = phase === 'levelComplete' && state.lastPhase !== 'levelComplete';
-
-  overlays.menu.classList.toggle('hidden', phase !== 'menu');
-  overlays.storyOverlay.classList.toggle('hidden', phase !== 'story');
-  overlays.levelComplete.classList.toggle('hidden', phase !== 'levelComplete');
-  overlays.gameOver.classList.toggle('hidden', phase !== 'gameOver');
-  overlays.victory.classList.toggle('hidden', phase !== 'victory');
-
-  switch (phase) {
-    case 'menu': {
-      setText(overlays.menuSave, formatSaveLabel(snap.save));
-      // La liste d'upgrades sera reconstruite à la prochaine entrée en levelComplete.
-      state.upgradeKey = '';
-      break;
-    }
-    case 'story': {
-      setText(overlays.storyAct, `ACTE ${getAct(snap.level)}`);
-      setText(overlays.storyTitle, snap.levelTitle);
-      setText(overlays.storyText, snap.storyText);
-      break;
-    }
-    case 'levelComplete': {
-      const worldScore = snap.world ? snap.world.score : 0;
-      const totalScore = snap.save ? snap.save.totalScore : worldScore;
-      setText(overlays.levelCompleteTitle, 'NIVEAU TERMINÉ');
-      setText(
-        overlays.levelCompleteScore,
-        `Score du niveau : ${worldScore} — Score total : ${totalScore}`,
-      );
-
-      const key = upgradesKey(snap);
-      if (levelEntered || state.upgradeKey !== key) {
-        renderUpgrades(overlays.upgrades, snap.availableUpgrades, snap.hero.xp, game, state);
-      }
-      break;
-    }
-    case 'gameOver': {
-      const worldScore = snap.world ? snap.world.score : 0;
-      setText(overlays.gameOverTitle, 'GAME OVER');
-      setText(overlays.gameOverScore, `Score : ${worldScore}`);
-      break;
-    }
-    case 'victory': {
-      const totalScore = snap.save ? snap.save.totalScore : snap.world ? snap.world.score : 0;
-      setText(overlays.victoryTitle, 'VICTOIRE');
-      setText(overlays.victoryScore, `Score total : ${totalScore}`);
-      break;
-    }
-    case 'playing':
-      break;
-  }
-
-  state.lastPhase = phase;
-}
-
-/** Câble les boutons des overlays sur les transitions de `Game`. */
-function bindOverlayButtons(
-  overlays: OverlayElements,
-  game: Game,
-  input: InputManager,
-): void {
-  overlays.startBtn.addEventListener('click', () => {
-    if (game.snapshot().save) {
-      game.load();
-    } else {
-      game.start();
-    }
-  });
-
-  overlays.storyBtn.addEventListener('click', () => {
-    game.startLevel();
-    input.clearPointer();
-  });
-
-  overlays.nextLevelBtn.addEventListener('click', () => {
-    game.nextLevel();
-  });
-
-  overlays.restartBtn.addEventListener('click', () => {
-    game.restart();
-  });
-
-  overlays.victoryRestartBtn.addEventListener('click', () => {
-    game.restart();
-  });
-}
-
-/** Récupère toutes les références DOM des overlays. */
-function getOverlayElements(): OverlayElements {
-  return {
-    menu: requireDivElement('menu'),
-    menuSave: requireDivElement('menu-save'),
-    startBtn: requireButtonElement('start-btn'),
-
-    storyOverlay: requireDivElement('story-overlay'),
-    storyAct: requireDivElement('story-act'),
-    storyTitle: requireDivElement('story-title'),
-    storyText: requireDivElement('story-text'),
-    storyBtn: requireButtonElement('story-btn'),
-
-    levelComplete: requireDivElement('level-complete'),
-    levelCompleteTitle: requireDivElement('level-complete-title'),
-    levelCompleteScore: requireDivElement('level-complete-score'),
-    upgrades: requireDivElement('upgrades'),
-    nextLevelBtn: requireButtonElement('next-level-btn'),
-
-    gameOver: requireDivElement('game-over'),
-    gameOverTitle: requireDivElement('game-over-title'),
-    gameOverScore: requireDivElement('game-over-score'),
-    restartBtn: requireButtonElement('restart-btn'),
-
-    victory: requireDivElement('victory'),
-    victoryTitle: requireDivElement('victory-title'),
-    victoryScore: requireDivElement('victory-score'),
-    victoryRestartBtn: requireButtonElement('victory-restart-btn'),
-  };
-}
-
-/** Lance la boucle de jeu (une frame = input → update → rendu → HUD → overlays → audio). */
-function startGameLoop(
-  canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  game: Game,
-  input: InputManager,
-  audio: AudioManager,
-  hud: HudElements,
-  overlays: OverlayElements,
-  overlayState: OverlayState,
-): void {
-  let lastTime = performance.now();
-
-  const frame = (now: number): void => {
-    // dt en secondes, borné à [0, MAX_DT]
-    const elapsed = (now - lastTime) / 1000;
-    const dt = Math.min(Math.max(elapsed, 0), MAX_DT);
-    lastTime = now;
-
-    const wasPlaying = game.currentPhase === 'playing';
-
-    if (wasPlaying) {
-      // Input : le pointeur (drag) est prioritaire sur le clavier
-      const pointer = input.getPointer();
-      if (pointer) {
-        game.moveHeroTo(pointer.x, pointer.y);
-      } else {
-        const dir = input.getDirection();
-        if (dir.dx !== 0 || dir.dy !== 0) {
-          const speed = game.currentWorld?.heroEntity.speed ?? DEFAULT_HERO_SPEED;
-          game.moveHero(dir.dx * speed * dt, dir.dy * speed * dt);
-        }
-      }
-
-      // Simulation (Game.update appelle World.update)
-      game.update(dt);
-    }
-
-    const snap = game.snapshot();
-
-    // Audio : uniquement la frame où le monde a été mis à jour (évite de rejouer
-    // les events levelComplete/gameOver figés dans les phases non-jouantes).
-    if (wasPlaying) playEventSounds(audio, snap);
-
-    // Rendu
-    if (snap.world) {
-      renderGame(ctx, snap.world, canvas.width, canvas.height);
-    } else {
-      drawBackground(ctx, canvas.width, canvas.height, now / 1000);
-    }
-
-    // HUD
-    updateHud(hud, snap, game);
-
-    // Overlays UI (menu, story, level-complete, game-over, victory)
-    syncOverlays(overlays, snap, game, overlayState);
-
-    requestAnimationFrame(frame);
-  };
-
+  if (foreground) audio.tick(game.currentPhase === 'playing');
   requestAnimationFrame(frame);
 }
 
-/** Initialise le canvas, les managers, le HUD et la boucle de jeu. */
-function bootstrap(): void {
-  const canvasEl = document.getElementById('game');
-  if (!(canvasEl instanceof HTMLCanvasElement)) {
-    throw new Error('NEON OUTLAW: canvas #game introuvable dans le DOM.');
-  }
-
-  const ctx = canvasEl.getContext('2d');
-  if (!ctx) {
-    throw new Error('NEON OUTLAW: contexte Canvas 2D indisponible pour #game.');
-  }
-
-  const hud: HudElements = {
-    score: requireDivElement('hud-score'),
-    combo: requireDivElement('hud-combo'),
-    hpBar: requireDivElement('hud-hp-bar'),
-    level: requireDivElement('hud-level'),
-  };
-
-  const overlays = getOverlayElements();
-  const overlayState: OverlayState = { lastPhase: null, upgradeKey: '' };
-
-  const game = new Game(new LocalStorageSaveStore());
-  const input = new InputManager(canvasEl);
-  const audio = new AudioManager();
-
-  // Hook de débogage / E2E (les overlays s'appuient sur ce même `game`).
-  window.__NEON_OUTLAW__ = { game, input, audio };
-
-  bindOverlayButtons(overlays, game, input);
-
-  startGameLoop(canvasEl, ctx, game, input, audio, hud, overlays, overlayState);
-}
-
-if (typeof document !== 'undefined') {
-  bootstrap();
-}
+requestAnimationFrame(frame);

@@ -7,3 +7,13 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
+*.keystore
+*.jks
+*.p12
+keystore.properties
+.env
+.env.*
+*.aab
+*.apk
+android/.kotlin/
+dist-preview/

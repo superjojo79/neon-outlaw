@@ -3,13 +3,13 @@
  */
 
 import { World } from '../core/world';
-import type { WorldConfig, GameState } from '../core/types';
+import type { GameState } from '../core/types';
 import { getLevel, getLevelCount } from './levels';
 import { getStoryBeat } from './story';
 import { createHeroProgress, addXp, applyUpgrade, getUpgradeEffect, getAvailableUpgrades, type HeroProgress, type Upgrade } from './progression';
-import { createSaveData, type SaveData, type SaveStore } from './save';
+import { cloneSave, createSaveData, type SaveData, type SaveStore } from './save';
 
-export type GamePhase = 'menu' | 'story' | 'playing' | 'levelComplete' | 'gameOver' | 'victory';
+export type GamePhase = 'menu' | 'story' | 'playing' | 'paused' | 'levelComplete' | 'gameOver' | 'victory';
 
 export interface GameSnapshot {
   phase: GamePhase;
@@ -31,9 +31,13 @@ export class Game {
   private totalScore = 0;
   private totalKills = 0;
   private maxCombo = 0;
+  sessionOnly = false;
+  private cachedSave: SaveData | null = null;
 
   constructor(saveStore: SaveStore | null = null) {
     this.saveStore = saveStore;
+    // Read once for the menu's Continue state; never touch storage from snapshot/render.
+    this.cachedSave = saveStore?.load() ?? null;
   }
 
   get currentLevel(): number {
@@ -62,11 +66,23 @@ export class Game {
     this.phase = 'story';
   }
 
+  newGame(): void { this.restart(); this.phase = 'story'; this.saveStore?.clear(); this.cachedSave = null; this.sessionOnly = false; }
+  continueGame(): boolean { return this.load(); }
+  retryLevel(): void { if (this.phase === 'gameOver') { this.world = null; this.phase = 'story'; } }
+  returnToMenu(): void {
+    this.world = null; this.phase = 'menu';
+    this.level = 0; this.hero = createHeroProgress();
+    this.totalScore = 0; this.totalKills = 0; this.maxCombo = 0;
+  }
+  pause(): void { if (this.phase === 'playing') this.phase = 'paused'; }
+  resume(): void { if (this.phase === 'paused') this.phase = 'playing'; }
+
   /** Démarre le niveau actuel (story -> playing) */
   startLevel(): void {
     if (this.phase !== 'story') return;
     const config = getLevel(this.level);
     this.world = new World(config, this.level + 1);
+    for (const id of this.hero.upgrades) this.world.applyUpgrade(getUpgradeEffect(id));
     this.phase = 'playing';
   }
 
@@ -81,11 +97,13 @@ export class Game {
       this.totalKills += state.kills;
       this.maxCombo = Math.max(this.maxCombo, state.maxCombo);
       // Ajouter XP
-      this.hero = addXp(this.hero, state.kills * 50);
+      this.hero = addXp({ ...this.hero, credits: this.hero.credits + state.credits }, state.earnedXp);
+      this.hero = { ...this.hero, totalScore: this.totalScore, totalKills: this.totalKills, maxCombo: this.maxCombo };
       // Sauvegarder
       this.save();
     } else if (state.phase === 'gameOver') {
       this.phase = 'gameOver';
+      this.save();
     }
   }
 
@@ -97,6 +115,7 @@ export class Game {
     if (this.world) {
       this.world.applyUpgrade(effect);
     }
+    this.save();
   }
 
   /** Passe au niveau suivant */
@@ -104,10 +123,12 @@ export class Game {
     if (this.phase !== 'levelComplete') return;
     if (this.level + 1 >= getLevelCount()) {
       this.phase = 'victory';
+      this.save();
       return;
     }
     this.level++;
     this.phase = 'story';
+    this.save();
   }
 
   /** Recommence la partie */
@@ -119,35 +140,45 @@ export class Game {
     this.totalScore = 0;
     this.totalKills = 0;
     this.maxCombo = 0;
+    this.cachedSave = null;
   }
 
   /** Déplace le héros */
   moveHero(dx: number, dy: number): void {
-    if (this.world) this.world.moveHero(dx, dy);
+    if (this.phase === 'playing' && this.world) this.world.moveHero(dx, dy);
   }
 
   moveHeroTo(x: number, y: number): void {
-    if (this.world) this.world.moveHeroTo(x, y);
+    if (this.phase === 'playing' && this.world) this.world.moveHeroTo(x, y);
   }
+
+  special(): boolean { return this.phase === 'playing' && !!this.world?.special(); }
+  followTarget(x: number, y: number, dt: number): void { if (this.phase === 'playing') this.world?.followTarget(x, y, dt); }
 
   /** Sauvegarde */
   private save(): void {
     if (!this.saveStore) return;
-    const data = createSaveData(this.level, this.hero, this.totalScore, this.totalKills, this.maxCombo);
-    this.saveStore.save(data);
+    const savedPhase = this.phase === 'victory' ? 'victory' : this.phase === 'levelComplete' ? 'levelComplete' : 'story';
+    const data = createSaveData(this.level, this.hero, this.totalScore, this.totalKills, this.maxCombo, savedPhase);
+    this.sessionOnly = !this.saveStore.save(data);
+    this.cachedSave = data;
   }
 
   /** Charge la sauvegarde */
-  load(): void {
-    if (!this.saveStore) return;
-    const data = this.saveStore.load();
-    if (!data) return;
+  load(): boolean {
+    if (!this.saveStore) return false;
+    const data = this.cachedSave ? cloneSave(this.cachedSave) : null;
+    if (!data) return false;
+    this.world = null;
     this.level = data.level;
     this.hero = data.hero;
     this.totalScore = data.totalScore;
     this.totalKills = data.totalKills;
     this.maxCombo = data.maxCombo;
-    this.phase = 'story';
+    this.hero = { ...this.hero, totalScore: data.totalScore, totalKills: data.totalKills, maxCombo: data.maxCombo };
+    this.cachedSave = data;
+    this.phase = data.phase;
+    return true;
   }
 
   /** Snapshot pour le rendu */
@@ -162,7 +193,7 @@ export class Game {
       hero: this.hero,
       world: this.world ? this.world.state : null,
       availableUpgrades: getAvailableUpgrades(this.hero),
-      save: this.saveStore ? this.saveStore.load() : null,
+      save: this.cachedSave,
     };
   }
 }

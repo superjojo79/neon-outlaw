@@ -1,220 +1,159 @@
-/**
- * NEON OUTLAW — Audio.
- * Étape 3.2 : stub audio WebAudio synthétique (aucun fichier asset son/musique fourni).
- * Module autonome : aucune dépendance à src/game, src/core ou src/render.
- *
- * L'AudioContext est créé PARESSEUSEMENT au premier `play()` : les navigateurs
- * bloquent l'audio tant que l'utilisateur n'a pas interagi avec la page.
- * Tous les échecs (API absente, contexte refusé, etc.) sont silencieux.
- */
+export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss';
 
-export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver';
-
-/** Clé de persistance du mute dans localStorage. */
-const MUTE_STORAGE_KEY = 'neon-outlaw-muted';
-
-/** Durée de l'attaque d'enveloppe (s) : évite les clics au démarrage du son. */
-const ATTACK = 0.008;
-
-/** Gain de crête par défaut (volume modéré). */
-const DEFAULT_PEAK = 0.06;
-
-/** Description d'une note synthétique (fréquence glissante sur `duration`). */
-interface ToneSpec {
-  /** Forme d'onde de l'oscillateur. */
-  type: OscillatorType;
-  /** Fréquence de départ (Hz). */
-  from: number;
-  /** Fréquence d'arrivée (Hz) ; égale à `from` pour une note tenue. */
-  to: number;
-  /** Durée totale (s), enveloppe comprise. */
+interface Tone {
+  wave: OscillatorType;
+  frequency: number;
+  end?: number;
   duration: number;
-  /** Décalage de départ par rapport au présent (s), pour les arpèges. */
+  volume: number;
   delay?: number;
-  /** Gain de crête (0-1). */
-  peak?: number;
 }
 
-/** Récupère l'état mute persisté, sans jamais planter si localStorage est absent. */
-function loadMuted(): boolean {
+const EFFECTS: Record<SoundEffect, Tone[]> = {
+  shoot: [{ wave: 'square', frequency: 410, end: 121, duration: .067, volume: .025 }],
+  hit: [{ wave: 'triangle', frequency: 175, end: 48, duration: .17, volume: .12 }],
+  pickup: [
+    { wave: 'sine', frequency: 480, end: 720, duration: .11, volume: .07 },
+    { wave: 'triangle', frequency: 960, duration: .095, volume: .045, delay: .062 },
+  ],
+  levelComplete: [220, 277.18, 329.63, 440].map((frequency, index) => ({
+    wave: 'triangle', frequency, duration: .36, volume: .075, delay: index * .093,
+  })),
+  gameOver: [{ wave: 'sawtooth', frequency: 110, end: 43, duration: .54, volume: .065 }],
+  special: [
+    { wave: 'triangle', frequency: 88, end: 460, duration: .23, volume: .18 },
+    { wave: 'sine', frequency: 420, end: 77, duration: .48, volume: .12, delay: .09 },
+  ],
+  boss: [{ wave: 'sawtooth', frequency: 70, end: 62, duration: .58, volume: .09 }],
+};
+
+function option(key: string): boolean {
   try {
-    if (typeof localStorage === 'undefined') return false;
-    return localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
+    return localStorage.getItem('neon-outlaw-' + key) !== 'true';
   } catch {
-    return false;
+    return true;
   }
 }
 
-/** Persiste l'état mute, sans jamais planter si localStorage est absent/refusé. */
-function persistMuted(muted: boolean): void {
+function persist(key: string, value: boolean): void {
   try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(MUTE_STORAGE_KEY, muted ? 'true' : 'false');
+    localStorage.setItem('neon-outlaw-' + key, String(!value));
   } catch {
-    // Stockage indisponible (mode privé, quota…) : on ignore.
+    // The preference remains usable in this session.
   }
 }
 
-/**
- * Gestionnaire audio minimal.
- * Génère des bips synthétiques à la volée : aucun asset requis.
- */
+function note(semitone: number): number {
+  return 440 * 2 ** ((semitone - 69) / 12);
+}
+
+const BASS = [45, 45, 48, 45, 43, 43, 45, 48, 41, 41, 48, 41, 43, 43, 40, 43];
+const MELODY = [69, 72, 76, 79, 74, 72, 69, 67, 69, 72, 77, 76, 74, 71, 67, 64];
+
 export class AudioManager {
-  private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private _muted: boolean;
-  private disposed = false;
+  private context: AudioContext | null = null;
+  private effectsBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private nextBeat = 0;
+  private beat = 0;
+  private lastShot = -1;
+  private foreground = true;
+  effectsEnabled = option('muted');
+  musicEnabled = option('music-muted');
 
-  constructor() {
-    this._muted = loadMuted();
-  }
-
-  /** Indique si le son est coupé. */
-  get muted(): boolean {
-    return this._muted;
-  }
-
-  /** Coupe ou rétablit le son (persisté dans localStorage si disponible). */
-  setMuted(muted: boolean): void {
-    this._muted = muted;
-
-    if (this.ctx && this.master) {
-      try {
-        this.master.gain.setValueAtTime(muted ? 0 : 1, this.ctx.currentTime);
-      } catch {
-        // Contexte fermé/invalide : rien à faire.
+  unlock(): void {
+    try {
+      if (!this.context) {
+        this.context = new AudioContext();
+        this.effectsBus = this.context.createGain();
+        this.musicBus = this.context.createGain();
+        this.effectsBus.connect(this.context.destination);
+        this.musicBus.connect(this.context.destination);
+        this.updateBuses();
       }
+      if (this.foreground && this.context.state !== 'running') void this.context.resume().catch(() => undefined);
+    } catch {
+      // Audio is optional on devices without Web Audio support.
     }
-
-    persistMuted(muted);
   }
 
-  /** Joue un effet sonore. No-op silencieux si le son est coupé ou l'API absente. */
+  toggleEffects(): void {
+    this.effectsEnabled = !this.effectsEnabled;
+    persist('muted', this.effectsEnabled);
+    this.updateBuses();
+  }
+
+  toggleMusic(): void {
+    this.musicEnabled = !this.musicEnabled;
+    persist('music-muted', this.musicEnabled);
+    this.updateBuses();
+  }
+
+  setForeground(foreground: boolean): void {
+    this.foreground = foreground;
+    const action = foreground ? this.context?.resume() : this.context?.suspend();
+    void action?.catch(() => undefined);
+  }
+
   play(effect: SoundEffect): void {
-    if (this._muted || this.disposed) return;
-
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    // Un contexte créé avant interaction peut être suspendu : on tente de le réveiller.
-    if (ctx.state === 'suspended') {
-      try {
-        void ctx.resume().catch(() => {
-          // Reprise refusée : le son restera muet, sans erreur.
-        });
-      } catch {
-        // `resume` indisponible : on continue quand même.
-      }
+    const context = this.context;
+    if (!context || context.state !== 'running' || !this.effectsEnabled || !this.effectsBus) return;
+    const time = context.currentTime;
+    if (effect === 'shoot') {
+      if (time - this.lastShot < .11) return;
+      this.lastShot = time;
     }
+    for (const spec of EFFECTS[effect]) this.tone(spec, time + (spec.delay ?? 0), this.effectsBus);
+  }
 
-    try {
-      switch (effect) {
-        case 'shoot':
-          // Carré aigu court, descendant.
-          this.tone({ type: 'square', from: 880, to: 440, duration: 0.12 });
-          break;
-        case 'hit':
-          // Saw court et grave.
-          this.tone({ type: 'sawtooth', from: 220, to: 110, duration: 0.15, peak: 0.07 });
-          break;
-        case 'pickup':
-          // Triangle montant, brillant.
-          this.tone({ type: 'triangle', from: 660, to: 1320, duration: 0.12 });
-          break;
-        case 'levelComplete':
-          // Arpège majeur de 3 notes.
-          this.tone({ type: 'triangle', from: 523.25, to: 523.25, duration: 0.1, delay: 0 });
-          this.tone({ type: 'triangle', from: 659.25, to: 659.25, duration: 0.1, delay: 0.1 });
-          this.tone({ type: 'triangle', from: 783.99, to: 783.99, duration: 0.16, delay: 0.2 });
-          break;
-        case 'gameOver':
-          // Note descendante grave, plus longue.
-          this.tone({ type: 'sawtooth', from: 220, to: 55, duration: 0.6, peak: 0.08 });
-          break;
+  tick(active: boolean): void {
+    const context = this.context;
+    const bus = this.musicBus;
+    if (!context || !bus || context.state !== 'running') return;
+    const now = context.currentTime;
+    bus.gain.setTargetAtTime(this.musicEnabled ? (active ? .56 : .17) : 0, now, .05);
+    if (!this.musicEnabled) return;
+    if (this.nextBeat < now) this.nextBeat = now + .025;
+    while (this.nextBeat - now < .18) {
+      const index = this.beat % BASS.length;
+      const bass = note(BASS[index]);
+      this.tone({ wave: 'triangle', frequency: bass, duration: .28, volume: .12 }, this.nextBeat, bus);
+      if (index % 2 === 0 || index === 15) {
+        const frequency = note(MELODY[index]);
+        this.tone({ wave: 'triangle', frequency, duration: .33, volume: .055 }, this.nextBeat + .04, bus);
+        this.tone({ wave: 'sine', frequency: frequency * 1.004, duration: .22, volume: .021 }, this.nextBeat + .16, bus);
       }
-    } catch {
-      // Toute erreur WebAudio est ignorée : l'audio ne doit jamais casser le jeu.
+      if (index % 4 === 0) this.tone({ wave: 'sine', frequency: 93, end: 40, duration: .11, volume: .15 }, this.nextBeat, bus);
+      this.beat++;
+      this.nextBeat += .305;
     }
   }
 
-  /** Ferme l'AudioContext et libère les références. */
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-
-    const ctx = this.ctx;
-    this.ctx = null;
-    this.master = null;
-
-    if (ctx && ctx.state !== 'closed') {
-      try {
-        void ctx.close().catch(() => {
-          // Fermeture déjà en cours : on ignore.
-        });
-      } catch {
-        // Contexte invalide : on ignore.
-      }
-    }
+  private updateBuses(): void {
+    if (!this.context || !this.effectsBus || !this.musicBus) return;
+    const time = this.context.currentTime;
+    this.effectsBus.gain.setTargetAtTime(this.effectsEnabled ? 1 : 0, time, .02);
+    this.musicBus.gain.setTargetAtTime(this.musicEnabled ? .36 : 0, time, .035);
   }
 
-  /** Crée le contexte audio au premier besoin ; retourne `null` si indisponible. */
-  private ensureContext(): AudioContext | null {
-    if (this.ctx) return this.ctx;
-    if (this.disposed) return null;
-    if (typeof window === 'undefined') return null;
-
-    try {
-      const Ctor =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return null;
-
-      const ctx = new Ctor();
-      const master = ctx.createGain();
-      master.gain.value = this._muted ? 0 : 1;
-      master.connect(ctx.destination);
-
-      this.ctx = ctx;
-      this.master = master;
-      return ctx;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Programme une note : oscillateur + enveloppe de gain, auto-nettoyée à la fin. */
-  private tone(spec: ToneSpec): void {
-    const ctx = this.ctx;
-    const master = this.master;
-    if (!ctx || !master) return;
-
-    const start = ctx.currentTime + (spec.delay ?? 0);
+  private tone(spec: Tone, start: number, destination: GainNode): void {
+    const context = this.context;
+    if (!context) return;
     const end = start + spec.duration;
-    const peak = spec.peak ?? DEFAULT_PEAK;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = spec.type;
-    osc.frequency.setValueAtTime(spec.from, start);
-    if (spec.to !== spec.from) {
-      osc.frequency.linearRampToValueAtTime(spec.to, end);
-    }
-
-    // Enveloppe : montée rapide puis retour à ~0 (évite les clics).
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(peak, start + ATTACK);
-    gain.gain.linearRampToValueAtTime(0.0001, end);
-
-    osc.connect(gain);
-    gain.connect(master);
-
-    osc.onended = (): void => {
-      osc.disconnect();
-      gain.disconnect();
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = spec.wave;
+    oscillator.frequency.setValueAtTime(spec.frequency, start);
+    if (spec.end) oscillator.frequency.exponentialRampToValueAtTime(spec.end, end);
+    envelope.gain.setValueAtTime(.001, start);
+    envelope.gain.linearRampToValueAtTime(spec.volume, start + .008);
+    envelope.gain.exponentialRampToValueAtTime(.001, end);
+    oscillator.connect(envelope).connect(destination);
+    oscillator.start(start);
+    oscillator.stop(end + .015);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
     };
-
-    osc.start(start);
-    osc.stop(end + 0.02);
   }
 }

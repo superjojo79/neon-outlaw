@@ -1,189 +1,100 @@
-/**
- * NEON OUTLAW — Gestion des entrées.
- * Étape 3.1 : clavier (flèches + WASD) et pointeur/tactile (drag sur le canvas).
- * Module autonome : aucune dépendance à src/game, src/core ou src/render.
- */
+interface Point { x: number; y: number }
 
-export interface InputVector {
-  dx: number;
-  dy: number;
+const MOVEMENT: Readonly<Record<string, Point>> = {
+  ArrowLeft: { x: -1, y: 0 }, KeyA: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 }, KeyD: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 }, KeyW: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 }, KeyS: { x: 0, y: 1 },
+};
+
+interface Drag {
+  id: number;
+  last: Point;
+  target: Point;
 }
 
-export interface PointerPos {
-  x: number;
-  y: number;
-}
-
-/** Codes clavier physiques utilisés par le jeu (indépendants de la disposition). */
-const KEY_UP = new Set(['ArrowUp', 'KeyW']);
-const KEY_DOWN = new Set(['ArrowDown', 'KeyS']);
-const KEY_LEFT = new Set(['ArrowLeft', 'KeyA']);
-const KEY_RIGHT = new Set(['ArrowRight', 'KeyD']);
-const GAME_KEYS = new Set([...KEY_UP, ...KEY_DOWN, ...KEY_LEFT, ...KEY_RIGHT]);
-
-/** Facteur de normalisation de la diagonale (1 / √2 ≈ 0.7071). */
-const DIAGONAL_FACTOR = Math.SQRT1_2;
-
-/**
- * Gestionnaire d'entrées clavier + pointeur.
- * - Clavier : flèches et WASD, écoutés sur `window` (touches suivies dans un Set).
- * - Pointeur : drag sur le canvas, converti en coordonnées canvas (ex. 400×700)
- *   même si le canvas est redimensionné en CSS.
- */
 export class InputManager {
-  private readonly canvas: HTMLCanvasElement;
-  private readonly keys = new Set<string>();
-  private pointer: PointerPos | null = null;
-  private activePointerId: number | null = null;
-  private disposed = false;
+  private keys = new Set<string>();
+  private drag: Drag | null = null;
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
-
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', this.onBlur);
-
-    canvas.addEventListener('pointerdown', this.onPointerDown);
-    canvas.addEventListener('lostpointercapture', this.onLostPointerCapture);
-    window.addEventListener('pointermove', this.onPointerMove);
-    window.addEventListener('pointerup', this.onPointerUp);
-    window.addEventListener('pointercancel', this.onPointerCancel);
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly heroPosition: () => (Point & { radius: number }) | null,
+    private readonly width: number,
+    private readonly height: number,
+  ) {
+    window.addEventListener('keydown', (event) => {
+      if (!MOVEMENT[event.code] || event.altKey || event.ctrlKey || event.metaKey || !heroPosition()) return;
+      event.preventDefault();
+      this.keys.add(event.code);
+    });
+    window.addEventListener('keyup', (event) => this.keys.delete(event.code));
+    window.addEventListener('blur', () => this.clear());
+    canvas.addEventListener('pointerdown', (event) => this.begin(event));
+    window.addEventListener('pointermove', (event) => this.move(event));
+    window.addEventListener('pointerup', (event) => this.end(event));
+    window.addEventListener('pointercancel', (event) => this.end(event));
+    canvas.addEventListener('lostpointercapture', (event) => this.end(event));
   }
 
-  /** Retourne la direction courante (dx, dy dans {-1, 0, 1}, diagonale normalisée). */
-  getDirection(): InputVector {
-    let dx = 0;
-    let dy = 0;
-
-    for (const code of this.keys) {
-      if (KEY_LEFT.has(code)) dx -= 1;
-      else if (KEY_RIGHT.has(code)) dx += 1;
-      else if (KEY_UP.has(code)) dy -= 1;
-      else if (KEY_DOWN.has(code)) dy += 1;
+  getDirection(): { dx: number; dy: number } {
+    let x = 0;
+    let y = 0;
+    for (const key of this.keys) {
+      x += MOVEMENT[key].x;
+      y += MOVEMENT[key].y;
     }
-
-    if (dx !== 0 && dy !== 0) {
-      dx *= DIAGONAL_FACTOR;
-      dy *= DIAGONAL_FACTOR;
-    }
-
-    return { dx, dy };
+    const magnitude = Math.hypot(x, y) || 1;
+    return { dx: x / magnitude, dy: y / magnitude };
   }
 
-  /** Retourne la position du pointeur pendant un drag, ou `null` hors drag. */
-  getPointer(): PointerPos | null {
-    return this.pointer ? { x: this.pointer.x, y: this.pointer.y } : null;
+  getPointer(): Point | null {
+    return this.drag?.target ?? null;
   }
 
-  /** Annule le pointeur courant (et met fin au drag en cours, le cas échéant). */
+  clear(): void {
+    this.keys.clear();
+    this.clearPointer();
+  }
+
   clearPointer(): void {
-    this.pointer = null;
-    if (this.activePointerId !== null) {
-      const pointerId = this.activePointerId;
-      this.activePointerId = null;
-      this.releaseCapture(pointerId);
-    }
+    const id = this.drag?.id;
+    this.drag = null;
+    if (id !== undefined && this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
   }
 
-  /** Retire tous les listeners et réinitialise l'état. */
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
-    window.removeEventListener('blur', this.onBlur);
-
-    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
-    this.canvas.removeEventListener('lostpointercapture', this.onLostPointerCapture);
-    window.removeEventListener('pointermove', this.onPointerMove);
-    window.removeEventListener('pointerup', this.onPointerUp);
-    window.removeEventListener('pointercancel', this.onPointerCancel);
-
-    this.clearPointer();
-    this.keys.clear();
-  }
-
-  private readonly onKeyDown = (e: KeyboardEvent): void => {
-    if (!GAME_KEYS.has(e.code)) return;
-    e.preventDefault();
-    this.keys.add(e.code);
-  };
-
-  private readonly onKeyUp = (e: KeyboardEvent): void => {
-    if (!GAME_KEYS.has(e.code)) return;
-    e.preventDefault();
-    this.keys.delete(e.code);
-  };
-
-  private readonly onBlur = (): void => {
-    // Évite les touches « bloquées » si la fenêtre perd le focus pendant un appui.
-    this.keys.clear();
-    this.clearPointer();
-  };
-
-  private readonly onPointerDown = (e: PointerEvent): void => {
-    // Un seul pointeur actif à la fois (le pointeur primaire / bouton gauche).
-    if (!e.isPrimary) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-    this.activePointerId = e.pointerId;
-    this.pointer = this.toCanvasPos(e);
-
+  private begin(event: PointerEvent): void {
+    const hero = this.heroPosition();
+    if (!hero || this.drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    this.drag = { id: event.pointerId, last: this.point(event), target: { x: hero.x, y: hero.y } };
     try {
-      this.canvas.setPointerCapture(e.pointerId);
+      this.canvas.setPointerCapture(event.pointerId);
     } catch {
-      // Capture indisponible : les listeners sur `window` suffisent.
-    }
-  };
-
-  private readonly onPointerMove = (e: PointerEvent): void => {
-    if (this.activePointerId === null || e.pointerId !== this.activePointerId) return;
-    this.pointer = this.toCanvasPos(e);
-  };
-
-  private readonly onPointerUp = (e: PointerEvent): void => {
-    if (this.activePointerId === null || e.pointerId !== this.activePointerId) return;
-    this.endDrag(e.pointerId);
-  };
-
-  private readonly onPointerCancel = (e: PointerEvent): void => {
-    if (this.activePointerId === null || e.pointerId !== this.activePointerId) return;
-    this.endDrag(e.pointerId);
-  };
-
-  private readonly onLostPointerCapture = (e: PointerEvent): void => {
-    if (this.activePointerId === null || e.pointerId !== this.activePointerId) return;
-    this.activePointerId = null;
-    this.pointer = null;
-  };
-
-  private endDrag(pointerId: number): void {
-    this.activePointerId = null;
-    this.pointer = null;
-    this.releaseCapture(pointerId);
-  }
-
-  private releaseCapture(pointerId: number): void {
-    try {
-      if (this.canvas.hasPointerCapture(pointerId)) {
-        this.canvas.releasePointerCapture(pointerId);
-      }
-    } catch {
-      // Rien à faire si la capture n'existe plus.
+      // Window listeners also handle gestures without pointer capture.
     }
   }
 
-  /** Convertit les coordonnées client en coordonnées de l'espace canvas (width×height). */
-  private toCanvasPos(e: PointerEvent): PointerPos {
+  private move(event: PointerEvent): void {
+    const drag = this.drag;
+    const hero = this.heroPosition();
+    if (!hero || !drag || drag.id !== event.pointerId) return;
+    const point = this.point(event);
+    const x = drag.target.x + point.x - drag.last.x;
+    const y = drag.target.y + point.y - drag.last.y;
+    drag.target.x = Math.max(hero.radius, Math.min(this.width - hero.radius, x));
+    drag.target.y = Math.max(hero.radius, Math.min(this.height - hero.radius, y));
+    drag.last = point;
+  }
+
+  private end(event: PointerEvent): void {
+    if (this.drag?.id === event.pointerId) this.clearPointer();
+  }
+
+  private point(event: PointerEvent): Point {
     const rect = this.canvas.getBoundingClientRect();
-    const scaleX = rect.width > 0 ? this.canvas.width / rect.width : 1;
-    const scaleY = rect.height > 0 ? this.canvas.height / rect.height : 1;
-
     return {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY,
+      x: (event.clientX - rect.left) * this.width / rect.width,
+      y: (event.clientY - rect.top) * this.height / rect.height,
     };
   }
 }

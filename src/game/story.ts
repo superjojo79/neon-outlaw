@@ -1,6 +1,4 @@
-/**
- * Story — fil conducteur entre les niveaux.
- */
+import { getLevel } from './levels';
 
 export interface StoryBeat {
   act: number;
@@ -9,50 +7,23 @@ export interface StoryBeat {
   text: string;
 }
 
-export const STORY: StoryBeat[] = [
-  {
-    act: 1,
-    level: 0,
-    title: 'Le Dernier Saloon',
-    text: 'Red Mesa. Le Syndicat Dust s\'en empare. Vesper, gunslinger cyber, tombe sur la ville assiégée.',
-  },
-  {
-    act: 1,
-    level: 1,
-    title: 'La Ligne des Neons',
-    text: 'Le Syndicat progresse vers la ville. Vesper doit tenir la ligne.',
-  },
-  {
-    act: 2,
-    level: 2,
-    title: 'Le Neon Canyon',
-    text: 'Les robots du Syndicat chassent. Vesper doit les arrêter.',
-  },
-  {
-    act: 2,
-    level: 3,
-    title: 'La Citadelle',
-    text: 'Le Syndicat s\'installe dans la citadelle. Vesper doit les expulser.',
-  },
-  {
-    act: 3,
-    level: 4,
-    title: 'Le Neon Baron',
-    text: 'Le Baron Neon se dresse. Vesper doit le vaincre.',
-  },
-  {
-    act: 3,
-    level: 5,
-    title: 'Le Baron Neon',
-    text: 'Le boss final. Le Baron Neon. Vesper doit le vaincre pour sauver Red Mesa.',
-  },
+const scenes = [
+  'Le piano du saloon joue encore, mais toute la ville est dans le noir. Vesper repère les câbles du Syndicat Dust. Ils pompent le courant de Red Mesa.',
+  'Les rails rougeoient sous les bottes de Vesper. Un train blindé emporte les batteries de la ville. Il faut dégager la voie.',
+  'Au fond du canyon, les drones suivent la chaleur du convoi. Vesper glisse son étoile de shérif dans la poussière. Les leurres sont prêts.',
+  'Derrière les portes de la citadelle, une voix grésille à la radio. « Ici Red Mesa. Les pompes à eau tiendront encore dix minutes. »',
+  'Le dernier relais alimente le bouclier du Baron. Vesper arme ses revolvers. Une seule ligne de défense sépare encore la ville de ses batteries.',
+  'Sur le toit, le Baron Neon branche son armure au réseau. Ses canons virent au rouge. Détruis son armure pour rallumer Red Mesa.',
 ];
 
+export const STORY: StoryBeat[] = scenes.map((text, level) => {
+  const { act, title } = getLevel(level);
+  return { act, level, title, text };
+});
+
 export function getStoryBeat(level: number): StoryBeat {
-  const beat = STORY.find((b) => b.level === level);
-  if (!beat) {
-    throw new Error(`No story beat for level ${level}`);
-  }
+  const beat = STORY[level];
+  if (!beat) throw new Error(`No story beat for level ${level}`);
   return beat;
 }
 
