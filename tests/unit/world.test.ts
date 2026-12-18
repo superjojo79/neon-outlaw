@@ -1,0 +1,1062 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { World, resetIds } from '../../src/core/world';
+import type { WorldConfig, Enemy, Bullet, Pickup } from '../../src/core/types';
+
+/** Config de base : monde 400×700, 3 ennemis, spawn 1/s. */
+function makeConfig(overrides: Partial<WorldConfig> = {}): WorldConfig {
+  return {
+    width: 400,
+    height: 700,
+    spawnRate: 1,
+    totalEnemies: 3,
+    enemySpeed: 50,
+    enemyHp: 10,
+    enemyDamage: 10,
+    boss: false,
+    ...overrides,
+  };
+}
+
+/**
+ * Config « silencieuse » : intervalle de spawn d'environ 10 000 s et ennemis restants > 0.
+ * Aucun ennemi n'est donc créé par update() et la phase ne peut pas passer en levelComplete.
+ */
+function idleConfig(overrides: Partial<WorldConfig> = {}): WorldConfig {
+  return makeConfig({ spawnRate: 0.0001, totalEnemies: 5, ...overrides });
+}
+
+function makeEnemy(overrides: Partial<Enemy> = {}): Enemy {
+  return {
+    id: 1000,
+    kind: 'enemy',
+    pos: { x: 100, y: 100 },
+    vel: { x: 0, y: 0 },
+    radius: 16,
+    hp: 10,
+    maxHp: 10,
+    enemyType: 'bandit',
+    speed: 0,
+    score: 100,
+    xp: 50,
+    data: {},
+    ...overrides,
+  };
+}
+
+function makeHeroBullet(overrides: Partial<Bullet> = {}): Bullet {
+  return {
+    id: 2000,
+    kind: 'bullet',
+    pos: { x: 0, y: 0 },
+    vel: { x: 0, y: 0 },
+    radius: 5,
+    hp: 1,
+    maxHp: 1,
+    damage: 12,
+    ttl: 1.5,
+    data: {},
+    ...overrides,
+  };
+}
+
+function makeEnemyBullet(overrides: Partial<Bullet> = {}): Bullet {
+  return {
+    id: 3000,
+    kind: 'enemyBullet',
+    pos: { x: 0, y: 0 },
+    vel: { x: 0, y: 0 },
+    radius: 6,
+    hp: 1,
+    maxHp: 1,
+    damage: 10,
+    ttl: 3,
+    data: {},
+    ...overrides,
+  };
+}
+
+function makePickup(overrides: Partial<Pickup> = {}): Pickup {
+  return {
+    id: 4000,
+    kind: 'pickup',
+    pos: { x: 0, y: 0 },
+    vel: { x: 0, y: 0 },
+    radius: 12,
+    hp: 1,
+    maxHp: 1,
+    pickupType: 'health',
+    value: 20,
+    ttl: 5,
+    data: {},
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  resetIds();
+});
+
+describe('World — état initial', () => {
+  it('initialise un état de partie vierge en phase playing', () => {
+    const world = new World(makeConfig(), 1);
+
+    expect(world.state.time).toBe(0);
+    expect(world.state.score).toBe(0);
+    expect(world.state.combo).toBe(0);
+    expect(world.state.maxCombo).toBe(0);
+    expect(world.state.comboTimer).toBe(0);
+    expect(world.state.kills).toBe(0);
+    expect(world.state.level).toBe(1);
+    expect(world.state.phase).toBe('playing');
+    expect(world.state.enemiesToSpawn).toBe(3);
+    expect(world.state.entities).toEqual([]);
+    expect(world.state.events).toEqual([]);
+  });
+
+  it('enemiesToSpawn reflète totalEnemies de la config', () => {
+    expect(new World(makeConfig({ totalEnemies: 7 }), 1).state.enemiesToSpawn).toBe(7);
+    expect(new World(makeConfig({ totalEnemies: 0 }), 1).state.enemiesToSpawn).toBe(0);
+  });
+
+  it('place le héros au centre bas avec les statistiques par défaut', () => {
+    const world = new World(makeConfig(), 1);
+    const hero = world.heroEntity;
+
+    expect(hero.kind).toBe('hero');
+    expect(hero.pos).toEqual({ x: 200, y: 620 }); // width / 2, height - 80
+    expect(hero.vel).toEqual({ x: 0, y: 0 });
+    expect(hero.radius).toBe(18);
+    expect(hero.hp).toBe(100);
+    expect(hero.maxHp).toBe(100);
+    expect(world.heroHp).toBe(100);
+    expect(world.heroMaxHp).toBe(100);
+    expect(world.heroDamage).toBe(12);
+    expect(world.heroFireRate).toBe(4);
+    expect(world.heroVolley).toBe(1);
+    expect(world.heroArmor).toBe(0);
+    expect(world.heroSpeed).toBe(260);
+
+    expect(world.enemiesList).toEqual([]);
+    expect(world.bulletsList).toEqual([]);
+    expect(world.enemyBulletsList).toEqual([]);
+    expect(world.pickupsList).toEqual([]);
+  });
+
+  it('adapte la position initiale du héros à la taille du monde', () => {
+    const world = new World(makeConfig({ width: 500, height: 900 }), 1);
+    expect(world.heroEntity.pos).toEqual({ x: 250, y: 820 });
+  });
+
+  it('resetIds réinitialise le compteur d’ids', () => {
+    const first = new World(makeConfig(), 1);
+    expect(first.heroEntity.id).toBe(1);
+
+    resetIds();
+    const second = new World(makeConfig(), 1);
+    expect(second.heroEntity.id).toBe(1);
+  });
+});
+
+describe('World — déplacement du héros', () => {
+  it('moveHero déplace le héros de (dx, dy)', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.moveHero(10, -20);
+    expect(world.heroEntity.pos).toEqual({ x: 210, y: 600 });
+
+    world.moveHero(-5.5, 12.25);
+    expect(world.heroEntity.pos).toEqual({ x: 204.5, y: 612.25 });
+  });
+
+  it('moveHero clampe la position dans [radius, width - radius] × [radius, height - radius]', () => {
+    const world = new World(makeConfig(), 1);
+    const r = world.heroEntity.radius;
+
+    world.moveHero(-10000, -10000);
+    expect(world.heroEntity.pos).toEqual({ x: r, y: r });
+
+    world.moveHero(10000, 10000);
+    expect(world.heroEntity.pos).toEqual({ x: 400 - r, y: 700 - r });
+
+    // Un petit déplacement depuis une borne reste dans le monde.
+    world.moveHero(-1, -1);
+    expect(world.heroEntity.pos).toEqual({ x: 400 - r - 1, y: 700 - r - 1 });
+
+    // Les valeurs déjà aux bornes restent aux bornes.
+    world.moveHeroTo(r, r);
+    world.moveHero(-1, -1);
+    expect(world.heroEntity.pos).toEqual({ x: r, y: r });
+
+    world.moveHeroTo(400 - r, 700 - r);
+    world.moveHero(1, 1);
+    expect(world.heroEntity.pos).toEqual({ x: 400 - r, y: 700 - r });
+  });
+
+  it('moveHeroTo place le héros à la position demandée', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.moveHeroTo(123, 456);
+    expect(world.heroEntity.pos).toEqual({ x: 123, y: 456 });
+  });
+
+  it('moveHeroTo clampe aussi la position', () => {
+    const world = new World(makeConfig(), 1);
+    const r = world.heroEntity.radius;
+
+    world.moveHeroTo(-50, 9999);
+    expect(world.heroEntity.pos).toEqual({ x: r, y: 700 - r });
+
+    world.moveHeroTo(9999, -50);
+    expect(world.heroEntity.pos).toEqual({ x: 400 - r, y: r });
+  });
+
+  it('moveHero et moveHeroTo ne font rien si la phase n’est pas playing', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.state.phase = 'gameOver';
+    world.moveHero(50, -50);
+    world.moveHeroTo(10, 10);
+    expect(world.heroEntity.pos).toEqual({ x: 200, y: 620 });
+
+    world.state.phase = 'levelComplete';
+    world.moveHero(10, 10);
+    world.moveHeroTo(300, 300);
+    expect(world.heroEntity.pos).toEqual({ x: 200, y: 620 });
+  });
+});
+
+describe('World — spawn des ennemis', () => {
+  it('ne spawn rien avant 1 / spawnRate puis spawn un ennemi', () => {
+    // spawnRate = 2 => intervalle de 0.5 s.
+    const world = new World(makeConfig({ spawnRate: 2, totalEnemies: 2, enemySpeed: 0 }), 1);
+    world.heroEntity.fireRate = 0;
+
+    world.update(0.25);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(world.state.enemiesToSpawn).toBe(2);
+
+    world.update(0.25); // 0.5 s écoulées
+    expect(world.enemiesList).toHaveLength(1);
+    expect(world.state.enemiesToSpawn).toBe(1);
+
+    const enemy = world.enemiesList[0];
+    expect(enemy.kind).toBe('enemy');
+    expect(['bandit', 'robot']).toContain(enemy.enemyType);
+    expect(enemy.hp).toBe(10);
+    expect(enemy.maxHp).toBe(10);
+    expect(enemy.score).toBe(100);
+    expect(enemy.xp).toBe(50);
+    expect(enemy.radius).toBe(16);
+    expect(enemy.pos.x).toBeGreaterThanOrEqual(16);
+    expect(enemy.pos.x).toBeLessThanOrEqual(400 - 16);
+  });
+
+  it('ne fait qu’un seul spawn par update et réinitialise le timer de spawn', () => {
+    const world = new World(makeConfig({ spawnRate: 1, totalEnemies: 3, enemySpeed: 0 }), 1);
+    world.heroEntity.fireRate = 0;
+
+    world.update(1.5); // l’intervalle (1 s) est dépassé de 0.5 s : un seul spawn
+    expect(world.enemiesList).toHaveLength(1);
+    expect(world.state.enemiesToSpawn).toBe(2);
+
+    // Timer remis à 0 : 0.5 s plus tard, pas de nouveau spawn.
+    world.update(0.5);
+    expect(world.enemiesList).toHaveLength(1);
+    expect(world.state.enemiesToSpawn).toBe(2);
+
+    world.update(0.5);
+    expect(world.enemiesList).toHaveLength(2);
+    expect(world.state.enemiesToSpawn).toBe(1);
+  });
+
+  it('le nombre total d’ennemis spawnés correspond à totalEnemies', () => {
+    const world = new World(makeConfig({ spawnRate: 1, totalEnemies: 3, enemySpeed: 0 }), 1);
+    world.heroEntity.fireRate = 0;
+
+    for (let i = 0; i < 5; i++) {
+      world.update(1);
+    }
+
+    expect(world.enemiesList).toHaveLength(3);
+    expect(world.state.enemiesToSpawn).toBe(0);
+
+    // Aucun spawn supplémentaire une fois totalEnemies atteint.
+    world.update(1);
+    expect(world.enemiesList).toHaveLength(3);
+    expect(world.state.enemiesToSpawn).toBe(0);
+  });
+
+  it('filtre les ennemis sortis du monde par le bas', () => {
+    // enemySpeed 2000 => vitesse réelle entre 1600 et 2400 px/s : sorti du monde en 1 s.
+    const world = new World(makeConfig({ spawnRate: 1, totalEnemies: 2, enemySpeed: 2000 }), 1);
+    world.heroEntity.fireRate = 0;
+
+    world.update(1);
+
+    expect(world.state.enemiesToSpawn).toBe(1);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(world.state.phase).toBe('playing');
+  });
+
+  it('garde un ennemi tant que pos.y < height + radius et le filtre à height + radius', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+
+    const inside = makeEnemy({ pos: { x: 80, y: 700 + 16 - 1 }, hp: 10 });
+    const outside = makeEnemy({ pos: { x: 300, y: 700 + 16 }, hp: 10 });
+    world.enemiesList.push(inside, outside);
+
+    world.update(0.001);
+
+    expect(world.enemiesList).toHaveLength(1);
+    expect(world.enemiesList[0]).toBe(inside);
+  });
+});
+
+describe('World — tir du héros', () => {
+  it('ne tire pas avant 1 / fireRate puis tire une balle après ~1 / fireRate secondes', () => {
+    // fireRate 4 => intervalle de 0.25 s.
+    const world = new World(idleConfig(), 1);
+
+    world.update(0.2);
+    expect(world.bulletsList).toHaveLength(0);
+
+    world.update(0.05); // fireTimer = 0.25 s
+    expect(world.bulletsList).toHaveLength(1);
+
+    const bullet = world.bulletsList[0];
+    expect(bullet.kind).toBe('bullet');
+    expect(bullet.radius).toBe(5);
+    expect(bullet.damage).toBe(12);
+    expect(bullet.vel).toEqual({ x: 0, y: -700 });
+    expect(bullet.pos.x).toBe(200);
+    // Créée à hero.y - radius puis avancée de 700 * 0.05 px pendant la frame.
+    expect(bullet.pos.y).toBeCloseTo(620 - 18 - 700 * 0.05, 6);
+    expect(bullet.ttl).toBeCloseTo(1.5 - 0.05, 6);
+  });
+
+  it('respecte la cadence de tir (fireRate tirs/s)', () => {
+    const world = new World(idleConfig(), 1);
+    world.applyUpgrade({ fireRate: 6 }); // 4 + 6 = 10 tirs/s => intervalle 0.1 s
+    expect(world.heroFireRate).toBe(10);
+
+    for (let i = 1; i <= 4; i++) {
+      world.update(0.1);
+      expect(world.bulletsList).toHaveLength(i);
+    }
+
+    expect(world.bulletsList.every((b) => b.kind === 'bullet')).toBe(true);
+  });
+
+  it('volley > 1 crée plusieurs balles par tir, réparties symétriquement', () => {
+    const world = new World(idleConfig(), 1);
+    world.applyUpgrade({ volley: 2 }); // 1 + 2 = 3 projectiles par tir
+    expect(world.heroVolley).toBe(3);
+
+    world.update(0.25);
+
+    const bullets = world.bulletsList;
+    expect(bullets).toHaveLength(3);
+    expect(bullets.every((b) => b.damage === 12)).toBe(true);
+
+    const xs = bullets.map((b) => b.pos.x).sort((a, b) => a - b);
+    expect(xs[1]).toBe(200);
+    expect(xs[0]).toBeLessThan(200);
+    expect(xs[2]).toBeGreaterThan(200);
+    expect(xs[1] - xs[0]).toBeCloseTo(xs[2] - xs[1], 6);
+  });
+
+  it('retire les balles du héros expirées ou sorties du monde', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+
+    world.bulletsList.push(
+      makeHeroBullet({ pos: { x: 200, y: 300 }, ttl: 0.0005, vel: { x: 0, y: 0 } }), // expire
+      makeHeroBullet({ pos: { x: 200, y: 0 }, ttl: 5, vel: { x: 0, y: -100000 } }), // sort par le haut
+      makeHeroBullet({ pos: { x: 200, y: 300 }, ttl: 5, vel: { x: 0, y: 0 } }), // reste
+    );
+
+    world.update(0.001);
+
+    expect(world.bulletsList).toHaveLength(1);
+    expect(world.bulletsList[0].ttl).toBeCloseTo(5 - 0.001, 6);
+  });
+});
+
+describe('World — tirs ennemis', () => {
+  it('un ennemi peut tirer une balle (RNG déterministe)', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(
+      makeEnemy({ pos: { x: 50, y: 100 }, radius: 16, hp: 10, maxHp: 10, enemyType: 'bandit' }),
+    );
+
+    let steps = 0;
+    while (world.enemyBulletsList.length === 0 && steps < 2000) {
+      world.update(0.01);
+      steps++;
+    }
+
+    expect(steps).toBeLessThan(2000);
+    expect(world.enemyBulletsList).toHaveLength(1);
+
+    const bullet = world.enemyBulletsList[0];
+    expect(bullet.kind).toBe('enemyBullet');
+    expect(bullet.radius).toBe(6);
+    expect(bullet.damage).toBe(10); // config.enemyDamage
+    expect(bullet.vel).toEqual({ x: 0, y: 300 });
+    expect(bullet.pos.x).toBe(50);
+    // Créée à enemy.y + radius, puis avancée de 300 * 0.01 px.
+    expect(bullet.pos.y).toBeCloseTo(100 + 16 + 300 * 0.01, 6);
+    expect(world.enemiesList).toHaveLength(1);
+  });
+
+  it('un boss peut aussi tirer', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(
+      makeEnemy({
+        kind: 'boss',
+        enemyType: 'boss',
+        radius: 40,
+        hp: 80,
+        maxHp: 80,
+        score: 1000,
+        xp: 500,
+        pos: { x: 200, y: 200 },
+      }),
+    );
+
+    let steps = 0;
+    while (world.enemyBulletsList.length === 0 && steps < 2000) {
+      world.update(0.01);
+      steps++;
+    }
+
+    expect(steps).toBeLessThan(2000);
+    expect(world.enemyBulletsList.length).toBeGreaterThan(0);
+    expect(world.enemyBulletsList[0].kind).toBe('enemyBullet');
+    expect(world.enemyBulletsList[0].damage).toBe(10);
+  });
+});
+
+describe('World — collision balle du héros → ennemi', () => {
+  it('tuer un ennemi incrémente kills, score et combo et émet un event kill', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(
+      makeEnemy({ pos: { x: 200, y: 560 }, hp: 5, maxHp: 5, enemyType: 'bandit', score: 100 }),
+    );
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+
+    world.update(0);
+
+    expect(world.state.kills).toBe(1);
+    expect(world.state.score).toBe(100);
+    expect(world.state.combo).toBe(1);
+    expect(world.state.maxCombo).toBe(1);
+    expect(world.state.comboTimer).toBe(2);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(world.bulletsList).toHaveLength(0);
+    expect(world.state.events).toHaveLength(1);
+    expect(world.state.events[0]).toEqual({
+      type: 'kill',
+      pos: { x: 200, y: 560 },
+      data: { enemyType: 'bandit' },
+    });
+  });
+
+  it('un tir non létal réduit les hp de l’ennemi sans le tuer', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    const enemy = makeEnemy({ pos: { x: 200, y: 560 }, hp: 20, maxHp: 20 });
+    world.enemiesList.push(enemy);
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+
+    world.update(0);
+
+    expect(enemy.hp).toBe(8);
+    expect(world.enemiesList).toHaveLength(1);
+    expect(world.bulletsList).toHaveLength(0);
+    expect(world.state.kills).toBe(0);
+    expect(world.state.score).toBe(0);
+    expect(world.state.combo).toBe(0);
+    expect(world.state.events).toEqual([]);
+  });
+
+  it('deux kills dans la même frame incrémentent combo et maxCombo', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(
+      makeEnemy({ pos: { x: 150, y: 560 }, hp: 5, maxHp: 5 }),
+      makeEnemy({ pos: { x: 250, y: 560 }, hp: 5, maxHp: 5 }),
+    );
+    world.bulletsList.push(
+      makeHeroBullet({ pos: { x: 150, y: 560 }, damage: 12 }),
+      makeHeroBullet({ pos: { x: 250, y: 560 }, damage: 12 }),
+    );
+
+    world.update(0);
+
+    expect(world.state.kills).toBe(2);
+    expect(world.state.score).toBe(200);
+    expect(world.state.combo).toBe(2);
+    expect(world.state.maxCombo).toBe(2);
+    expect(world.state.comboTimer).toBe(2);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(world.bulletsList).toHaveLength(0);
+    expect(world.state.events.filter((e) => e.type === 'kill')).toHaveLength(2);
+  });
+});
+
+describe('World — collision balle ennemie → héros', () => {
+  it('inflige damage - armor, réinitialise le combo et émet heroHit', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.state.combo = 3;
+    world.state.maxCombo = 3;
+    world.enemyBulletsList.push(
+      makeEnemyBullet({ pos: { x: 200, y: 620 }, damage: 10, ttl: 3 }),
+    );
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(90);
+    expect(world.state.combo).toBe(0);
+    expect(world.state.maxCombo).toBe(3);
+    expect(world.enemyBulletsList).toHaveLength(0);
+    expect(world.state.events).toHaveLength(1);
+    expect(world.state.events[0]).toEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 10 },
+    });
+  });
+
+  it('l’armure réduit les dégâts des balles ennemies', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.applyUpgrade({ armor: 4 });
+    world.enemyBulletsList.push(makeEnemyBullet({ pos: { x: 200, y: 620 }, damage: 10 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(94);
+    expect(world.state.events).toContainEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 6 },
+    });
+  });
+
+  it('une armure supérieure ou égale aux dégâts annule les dégâts', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.applyUpgrade({ armor: 15 });
+    world.enemyBulletsList.push(makeEnemyBullet({ pos: { x: 200, y: 620 }, damage: 10 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(100);
+    expect(world.enemyBulletsList).toHaveLength(0);
+    expect(world.state.events).toContainEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 0 },
+    });
+  });
+
+  it('utilise les dégâts portés par la balle (bullet.damage), pas enemyDamage', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemyBulletsList.push(makeEnemyBullet({ pos: { x: 200, y: 620 }, damage: 25 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(75);
+    expect(world.state.events).toContainEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 25 },
+    });
+  });
+});
+
+describe('World — collision ennemi → héros', () => {
+  it('inflige les dégâts, retire l’ennemi, réinitialise le combo et émet heroHit', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.state.combo = 2;
+    world.state.maxCombo = 2;
+
+    // Placé à 30 px du héros : collision (18 + 16 = 34). La balle éventuellement tirée
+    // par l'ennemi apparaît à +16 px en y et reste hors de portée du héros (distance ~34 > 24).
+    const enemy = makeEnemy({ pos: { x: 230, y: 620 }, hp: 50, maxHp: 50 });
+    world.enemiesList.push(enemy);
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(90);
+    expect(world.state.combo).toBe(0);
+    expect(world.state.maxCombo).toBe(2);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(enemy.hp).toBe(0);
+    expect(world.state.events).toContainEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 10 },
+    });
+  });
+
+  it('applique l’armure aux dégâts de collision ennemi', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.applyUpgrade({ armor: 4 });
+    world.enemiesList.push(makeEnemy({ pos: { x: 230, y: 620 }, hp: 50, maxHp: 50 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(94);
+    expect(world.state.events).toContainEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 6 },
+    });
+  });
+
+  it('annule les dégâts de collision si l’armure dépasse enemyDamage', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.applyUpgrade({ armor: 20 });
+    world.enemiesList.push(makeEnemy({ pos: { x: 230, y: 620 }, hp: 50, maxHp: 50 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(100);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(world.state.events).toContainEqual({
+      type: 'heroHit',
+      pos: { x: 200, y: 620 },
+      data: { damage: 0 },
+    });
+  });
+
+  it('passe en gameOver quand les hp du héros tombent à 0', () => {
+    const world = new World(idleConfig({ enemyDamage: 100 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 230, y: 620 }, hp: 50, maxHp: 50 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(0);
+    expect(world.state.phase).toBe('gameOver');
+    const types = world.state.events.map((e) => e.type);
+    expect(types).toContain('heroHit');
+    expect(types).toContain('gameOver');
+    expect(world.state.events.find((e) => e.type === 'gameOver')).toEqual({ type: 'gameOver' });
+
+    // Une fois gameOver, update ne fait plus avancer la simulation.
+    const time = world.state.time;
+    const events = world.state.events;
+    world.update(1);
+    expect(world.state.time).toBe(time);
+    expect(world.state.events).toBe(events);
+  });
+});
+
+describe('World — pickups', () => {
+  it('un pickup health soigne le héros et est retiré avec un event pickup', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.heroEntity.hp = 50;
+    world.pickupsList.push(
+      makePickup({ pos: { x: 200, y: 620 }, pickupType: 'health', value: 20 }),
+    );
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(70);
+    expect(world.pickupsList).toHaveLength(0);
+    expect(world.state.events).toContainEqual({
+      type: 'pickup',
+      pos: { x: 200, y: 620 },
+      data: { pickupType: 'health' },
+    });
+  });
+
+  it('le soin d’un pickup health est plafonné à maxHp', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.heroEntity.hp = 95;
+    world.pickupsList.push(
+      makePickup({ pos: { x: 200, y: 620 }, pickupType: 'health', value: 20 }),
+    );
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(100);
+    expect(world.heroMaxHp).toBe(100);
+    expect(world.pickupsList).toHaveLength(0);
+  });
+
+  it('un pickup xp ajoute son score et est retiré avec un event pickup', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.pickupsList.push(makePickup({ pos: { x: 200, y: 620 }, pickupType: 'xp', value: 50 }));
+
+    world.update(0.001);
+
+    expect(world.state.score).toBe(50);
+    expect(world.heroHp).toBe(100);
+    expect(world.pickupsList).toHaveLength(0);
+    expect(world.state.events).toContainEqual({
+      type: 'pickup',
+      pos: { x: 200, y: 620 },
+      data: { pickupType: 'xp' },
+    });
+  });
+
+  it('un pickup non touché reste dans le monde et se déplace selon vel.y', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.pickupsList.push(
+      makePickup({ pos: { x: 100, y: 200 }, vel: { x: 0, y: 80 }, pickupType: 'health', value: 20 }),
+    );
+
+    world.update(0.5);
+
+    expect(world.pickupsList).toHaveLength(1);
+    expect(world.pickupsList[0].pos).toEqual({ x: 100, y: 240 });
+    expect(world.heroHp).toBe(100);
+    expect(world.state.events).toEqual([]);
+  });
+
+  it('filtre les pickups dont pos.y > height + 20', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.pickupsList.push(
+      makePickup({ pos: { x: 100, y: 721 }, vel: { x: 0, y: 0 } }),
+      makePickup({ pos: { x: 300, y: 720 }, vel: { x: 0, y: 0 } }), // borne : height + 20
+      makePickup({ pos: { x: 200, y: 719 }, vel: { x: 0, y: 0 } }),
+    );
+
+    world.update(0.001);
+
+    expect(world.pickupsList).toHaveLength(1);
+    expect(world.pickupsList[0].pos.y).toBe(719);
+    expect(world.state.events).toEqual([]);
+  });
+});
+
+describe('World — combo timer', () => {
+  function killOne(world: World): void {
+    world.enemiesList.push(makeEnemy({ pos: { x: 200, y: 560 }, hp: 5, maxHp: 5 }));
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+  }
+
+  it('un kill remet comboTimer à 2 s', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    killOne(world);
+
+    world.update(0);
+
+    expect(world.state.combo).toBe(1);
+    expect(world.state.comboTimer).toBe(2);
+  });
+
+  it('le combo reste actif avant 2 s sans kill puis retombe à 0 après 2 s', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    killOne(world);
+    world.update(0);
+
+    expect(world.state.combo).toBe(1);
+    expect(world.state.comboTimer).toBe(2);
+
+    world.update(1.5);
+    expect(world.state.combo).toBe(1);
+    expect(world.state.comboTimer).toBeCloseTo(0.5, 6);
+
+    world.update(0.6); // 2.1 s sans kill au total
+    expect(world.state.combo).toBe(0);
+    expect(world.state.comboTimer).toBeLessThanOrEqual(0);
+    expect(world.state.maxCombo).toBe(1);
+  });
+
+  it('maxCombo conserve le meilleur combo et un nouveau kill repart à 1', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(
+      makeEnemy({ pos: { x: 150, y: 560 }, hp: 5, maxHp: 5 }),
+      makeEnemy({ pos: { x: 250, y: 560 }, hp: 5, maxHp: 5 }),
+    );
+    world.bulletsList.push(
+      makeHeroBullet({ pos: { x: 150, y: 560 }, damage: 12 }),
+      makeHeroBullet({ pos: { x: 250, y: 560 }, damage: 12 }),
+    );
+
+    world.update(0);
+    expect(world.state.combo).toBe(2);
+    expect(world.state.maxCombo).toBe(2);
+
+    world.update(2.1);
+    expect(world.state.combo).toBe(0);
+    expect(world.state.maxCombo).toBe(2);
+
+    killOne(world);
+    world.update(0);
+    expect(world.state.combo).toBe(1);
+    expect(world.state.maxCombo).toBe(2);
+    expect(world.state.comboTimer).toBe(2);
+  });
+});
+
+describe('World — transitions de phase', () => {
+  it('passe en levelComplete quand totalEnemies = 0 et qu’aucun ennemi n’est présent', () => {
+    const world = new World(makeConfig({ totalEnemies: 0, spawnRate: 1 }), 1);
+
+    expect(world.state.phase).toBe('playing');
+
+    world.update(0.001);
+
+    expect(world.state.phase).toBe('levelComplete');
+    expect(world.state.events).toContainEqual({ type: 'levelComplete' });
+
+    // La simulation est figée une fois levelComplete.
+    const time = world.state.time;
+    world.update(1);
+    expect(world.state.time).toBe(time);
+  });
+
+  it('ne passe pas en levelComplete s’il reste des ennemis à spawner', () => {
+    const world = new World(makeConfig({ totalEnemies: 1, spawnRate: 0.0001 }), 1);
+    world.heroEntity.fireRate = 0;
+
+    world.update(0.001);
+
+    expect(world.state.enemiesToSpawn).toBe(1);
+    expect(world.state.phase).toBe('playing');
+    expect(world.state.events).toEqual([]);
+  });
+
+  it('ne passe pas en levelComplete si un ennemi est encore en vie', () => {
+    const world = new World(makeConfig({ totalEnemies: 0, spawnRate: 1 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 100, y: 100 }, hp: 10 }));
+
+    world.update(0.001);
+
+    expect(world.enemiesList).toHaveLength(1);
+    expect(world.state.phase).toBe('playing');
+    expect(world.state.events).toEqual([]);
+  });
+
+  it('passe en levelComplete après le kill du dernier ennemi', () => {
+    const world = new World(makeConfig({ totalEnemies: 0, spawnRate: 1 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 200, y: 560 }, hp: 5, maxHp: 5 }));
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+
+    world.update(0);
+
+    expect(world.state.kills).toBe(1);
+    expect(world.state.phase).toBe('levelComplete');
+    const types = world.state.events.map((e) => e.type);
+    expect(types).toContain('kill');
+    expect(types).toContain('levelComplete');
+  });
+
+  it('donne la priorité à gameOver sur levelComplete si le héros meurt', () => {
+    const world = new World(makeConfig({ totalEnemies: 0, spawnRate: 1, enemyDamage: 100 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 230, y: 620 }, hp: 50, maxHp: 50 }));
+
+    world.update(0.001);
+
+    expect(world.heroHp).toBe(0);
+    expect(world.state.phase).toBe('gameOver');
+    const types = world.state.events.map((e) => e.type);
+    expect(types).toContain('gameOver');
+    expect(types).not.toContain('levelComplete');
+  });
+});
+
+describe('World — applyUpgrade', () => {
+  it('modifie damage, fireRate, volley, armor et speed', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.applyUpgrade({ damage: 5, fireRate: 1.5, volley: 2, armor: 3, speed: 40 });
+
+    expect(world.heroDamage).toBe(17);
+    expect(world.heroFireRate).toBe(5.5);
+    expect(world.heroVolley).toBe(3);
+    expect(world.heroArmor).toBe(3);
+    expect(world.heroSpeed).toBe(300);
+    expect(world.heroMaxHp).toBe(100);
+    expect(world.heroHp).toBe(100);
+  });
+
+  it('maxHp augmente la vie max et soigne le héros', () => {
+    const world = new World(makeConfig(), 1);
+    world.heroEntity.hp = 40;
+
+    world.applyUpgrade({ maxHp: 20 });
+
+    expect(world.heroMaxHp).toBe(120);
+    expect(world.heroHp).toBe(60);
+  });
+
+  it('maxHp au-dessus des hp actuelles soigne jusqu’au nouveau maximum', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.applyUpgrade({ maxHp: 25 });
+
+    expect(world.heroMaxHp).toBe(125);
+    expect(world.heroHp).toBe(125);
+  });
+
+  it('des upgrades absents ou à 0 ne modifient rien', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.applyUpgrade({});
+    world.applyUpgrade({ damage: 0, fireRate: 0, volley: 0, maxHp: 0, armor: 0, speed: 0 });
+
+    expect(world.heroDamage).toBe(12);
+    expect(world.heroFireRate).toBe(4);
+    expect(world.heroVolley).toBe(1);
+    expect(world.heroMaxHp).toBe(100);
+    expect(world.heroHp).toBe(100);
+    expect(world.heroArmor).toBe(0);
+    expect(world.heroSpeed).toBe(260);
+  });
+
+  it('les upgrades s’accumulent', () => {
+    const world = new World(makeConfig(), 1);
+
+    world.applyUpgrade({ damage: 3 });
+    world.applyUpgrade({ damage: 3, armor: 1 });
+
+    expect(world.heroDamage).toBe(18);
+    expect(world.heroArmor).toBe(1);
+  });
+});
+
+describe('World — events et entities', () => {
+  it('state.events est réinitialisé à chaque update et ne s’accumule pas', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 200, y: 560 }, hp: 5, maxHp: 5 }));
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+
+    world.update(0);
+    expect(world.state.events.map((e) => e.type)).toEqual(['kill']);
+
+    world.update(0.001);
+    expect(world.state.events).toEqual([]);
+
+    world.update(0.001);
+    expect(world.state.events).toEqual([]);
+  });
+
+  it('state.events contient les événements de la frame courante', () => {
+    const world = new World(idleConfig({ enemyDamage: 10 }), 1);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 200, y: 560 }, hp: 5, maxHp: 5 }));
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+    world.enemyBulletsList.push(makeEnemyBullet({ pos: { x: 200, y: 620 }, damage: 10 }));
+
+    world.update(0);
+
+    const types = world.state.events.map((e) => e.type).sort();
+    expect(types).toEqual(['heroHit', 'kill']);
+    expect(world.heroHp).toBe(90);
+    expect(world.state.kills).toBe(1);
+  });
+
+  it('state.entities contient le héros puis les ennemis, balles, balles ennemies et pickups', () => {
+    // Seed 1 : premier tirage RNG = 0.627 > 0.02, l'ennemi ne tire donc pas pendant ce test.
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+
+    const enemy = makeEnemy({ pos: { x: 50, y: 100 }, hp: 10, vel: { x: 0, y: 0 } });
+    const bullet = makeHeroBullet({ pos: { x: 350, y: 300 }, vel: { x: 0, y: 0 }, ttl: 1.5 });
+    const enemyBullet = makeEnemyBullet({ pos: { x: 60, y: 400 }, vel: { x: 0, y: 0 }, damage: 10 });
+    const pickup = makePickup({ pos: { x: 300, y: 500 }, vel: { x: 0, y: 0 }, pickupType: 'xp', value: 50 });
+
+    world.enemiesList.push(enemy);
+    world.bulletsList.push(bullet);
+    world.enemyBulletsList.push(enemyBullet);
+    world.pickupsList.push(pickup);
+
+    world.update(0.001);
+
+    const entities = world.state.entities;
+    expect(entities).toHaveLength(5);
+    expect(entities).toEqual([world.heroEntity, enemy, bullet, enemyBullet, pickup]);
+    expect(entities[0]).toBe(world.heroEntity);
+    expect(entities.filter((e) => e.kind === 'hero')).toHaveLength(1);
+    expect(entities.filter((e) => e.kind === 'enemy')).toHaveLength(1);
+    expect(entities.filter((e) => e.kind === 'bullet')).toHaveLength(1);
+    expect(entities.filter((e) => e.kind === 'enemyBullet')).toHaveLength(1);
+    expect(entities.filter((e) => e.kind === 'pickup')).toHaveLength(1);
+  });
+
+  it('state.entities ne contient plus les entités retirées', () => {
+    // Seed 2 : pas de tir ennemi (0.734) ni de pickup (0.325 puis 0.285).
+    const world = new World(idleConfig(), 2);
+    world.heroEntity.fireRate = 0;
+    world.enemiesList.push(makeEnemy({ pos: { x: 200, y: 560 }, hp: 5, maxHp: 5 }));
+    world.bulletsList.push(makeHeroBullet({ pos: { x: 200, y: 560 }, damage: 12 }));
+
+    world.update(0);
+
+    expect(world.state.entities).toEqual([world.heroEntity]);
+  });
+});
+
+describe('World — boss', () => {
+  it('avec boss = true et totalEnemies = 1, l’ennemi spawné est un boss renforcé', () => {
+    const world = new World(
+      makeConfig({ boss: true, totalEnemies: 1, spawnRate: 1, enemySpeed: 50, enemyHp: 10 }),
+      1,
+    );
+    world.heroEntity.fireRate = 0;
+
+    world.update(1);
+
+    expect(world.state.enemiesToSpawn).toBe(0);
+    expect(world.enemiesList).toHaveLength(1);
+
+    const boss = world.enemiesList[0];
+    expect(boss.kind).toBe('boss');
+    expect(boss.enemyType).toBe('boss');
+    expect(boss.radius).toBe(40);
+    expect(boss.hp).toBe(10 * 8);
+    expect(boss.maxHp).toBe(10 * 8);
+    expect(boss.score).toBe(1000);
+    expect(boss.xp).toBe(500);
+    expect(boss.speed).toBe(25); // enemySpeed * 0.5
+    expect(boss.vel.y).toBe(25);
+    expect(boss.data).toEqual({ isBoss: true });
+    expect(boss.pos.x).toBeGreaterThanOrEqual(40);
+    expect(boss.pos.x).toBeLessThanOrEqual(400 - 40);
+  });
+
+  it('avec totalEnemies = 2, le boss est le dernier ennemi spawné', () => {
+    const world = new World(
+      makeConfig({ boss: true, totalEnemies: 2, spawnRate: 1, enemySpeed: 0 }),
+      1,
+    );
+    world.heroEntity.fireRate = 0;
+
+    world.update(1);
+    world.update(1);
+
+    expect(world.enemiesList).toHaveLength(2);
+    expect(world.enemiesList[0].kind).toBe('enemy');
+    expect(world.enemiesList[0].enemyType).not.toBe('boss');
+    expect(world.enemiesList[1].kind).toBe('boss');
+    expect(world.enemiesList[1].enemyType).toBe('boss');
+  });
+});
