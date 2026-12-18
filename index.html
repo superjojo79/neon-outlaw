@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <title>NEON OUTLAW — Shoot'm'all Far-West Cyberpunk</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" width="400" height="700"></canvas>
+    <div id="ui">
+      <div id="hud">
+        <div id="hud-score">0</div>
+        <div id="hud-combo"></div>
+        <div id="hud-hp"><div id="hud-hp-bar"></div></div>
+        <div id="hud-level"></div>
+      </div>
+      <div id="story-overlay" class="hidden">
+        <div id="story-act"></div>
+        <div id="story-title"></div>
+        <div id="story-text"></div>
+        <button id="story-btn">Commencer</button>
+      </div>
+      <div id="level-complete" class="hidden">
+        <div id="level-complete-title"></div>
+        <div id="level-complete-score"></div>
+        <div id="upgrades"></div>
+        <button id="next-level-btn">Niveau suivant</button>
+      </div>
+      <div id="game-over" class="hidden">
+        <div id="game-over-title"></div>
+        <div id="game-over-score"></div>
+        <button id="restart-btn">Recommencer</button>
+      </div>
+      <div id="victory" class="hidden">
+        <div id="victory-title"></div>
+        <div id="victory-score"></div>
+        <button id="victory-restart-btn">Rejouer</button>
+      </div>
+      <div id="menu">
+        <div id="menu-title">NEON OUTLAW</div>
+        <div id="menu-subtitle">Shoot'm'all Far-West Cyberpunk</div>
+        <button id="start-btn">Commencer</button>
+        <div id="menu-save"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
