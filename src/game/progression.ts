@@ -94,10 +94,9 @@ export function createHeroProgress(): HeroProgress {
 }
 
 export function addXp(progress: HeroProgress, xp: number): HeroProgress {
-  const newXp = progress.xp + xp;
+  let newXp = progress.xp + xp;
   let newLevel = progress.level;
   let newXpToNext = progress.xpToNext;
-  let newXp = newXp;
   while (newXp >= newXpToNext) {
     newXp -= newXpToNext;
     newLevel++;
