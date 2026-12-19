@@ -18,7 +18,8 @@
         <div id="hud-hp" role="progressbar" aria-label="Santé de Vesper" aria-valuemin="0" aria-valuemax="100">
           <div id="hud-hp-bar"></div>
         </div>
-        <span id="hud-wave"></span>
+        <div id="hud-shield" role="progressbar" aria-label="Bouclier cybernétique" aria-valuemin="0" aria-valuemax="100" hidden><div id="hud-shield-bar"></div></div>
+        <p class="hud-detail"><span id="hud-wave"></span><span id="hud-weapon"></span></p>
       </div>
       <button id="pause-btn" class="icon-button" aria-label="Mettre en pause"><span class="pause-icon" aria-hidden="true"></span></button>
       <button id="special-btn" class="special" aria-keyshortcuts="Space">
@@ -60,6 +61,7 @@
         <p id="story-text" class="body-copy"></p>
         <p id="story-guide" class="tutorial">Glissez pour déplacer Vesper. Le tir est automatique.</p>
         <button id="story-btn" class="primary">Entrer en jeu <span aria-hidden="true">↗</span></button>
+        <button id="story-workshop-btn" class="secondary">Équipement de Vesper</button>
       </div>
     </section>
 
@@ -68,8 +70,7 @@
         <p class="eyebrow">Niveau terminé</p>
         <h2 id="level-complete-title">L’atelier</h2>
         <p id="level-complete-score" class="body-copy"></p>
-        <p id="workshop-balance" class="eyebrow"></p>
-        <div id="upgrades"></div>
+        <div id="completion-workshop"></div>
         <button id="next-level-btn" class="primary">Niveau suivant</button>
       </div>
     </section>
@@ -107,6 +108,25 @@
       </div>
     </section>
 
+    <dialog id="field-workshop" aria-labelledby="field-workshop-title">
+      <div class="panel">
+        <h2 id="field-workshop-title">L’atelier</h2>
+        <div id="story-workshop"></div>
+        <form method="dialog"><button class="secondary">Retour à la mission</button></form>
+      </div>
+    </dialog>
+    <template id="workshop-template">
+      <div id="workshop-content">
+        <div class="workshop-meta"><p id="workshop-balance" class="eyebrow"></p><span id="workshop-equipped"></span></div>
+        <div class="workshop-tabs" role="group" aria-label="Rayons de l’atelier">
+          <button type="button" data-workshop="upgrades" aria-pressed="true">Améliorations</button>
+          <button type="button" data-workshop="arsenal" aria-pressed="false">Arsenal</button>
+          <button type="button" data-workshop="skills" aria-pressed="false">Compétences</button>
+        </div>
+        <div id="upgrades"></div>
+      </div>
+    </template>
+
     <dialog id="help" aria-labelledby="help-title">
       <div class="panel">
         <p class="eyebrow">Guide de Vesper</p>
@@ -119,7 +139,7 @@
           <dt>Impulsion</dt>
           <dd>Appuyez sur Impulsion ou sur Espace pour repousser la menace et effacer les projectiles proches.</dd>
           <dt>Duel</dt>
-          <dd>Appuyez sur Duel ou sur D pour ralentir l’action pendant 3 secondes. Touchez chaque ennemi une fois pour le marquer. Tous les ennemis marqués subissent un tir critique à la fin du Duel.</dd>
+          <dd>Appuyez sur Duel ou sur D pour ralentir l’action. La compétence Œil mort prolonge sa durée. Touchez chaque ennemi une fois pour le marquer. Tous les ennemis marqués subissent un tir critique à la fin du Duel.</dd>
         </dl>
         <form method="dialog"><button class="primary">Compris</button></form>
       </div>

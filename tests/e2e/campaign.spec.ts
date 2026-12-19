@@ -144,3 +144,46 @@ test('Duel slows the round and resolves marked enemies only once', async ({ page
   }, point.id);
   expect(remainingHp).toBeLessThan(point.hp);
 });
+
+test('arsenal and skill ranks persist and change the next mission HUD', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const { game } = window.__NEON_OUTLAW__!;
+    const world = game.currentWorld!;
+    world.state.phase = 'levelComplete';
+    world.state.credits = 1000;
+    game.update(1 / 60);
+  });
+  const arsenal = page.getByRole('button', { name: 'Arsenal', exact: true });
+  const skills = page.getByRole('button', { name: 'Compétences', exact: true });
+  await arsenal.click();
+  const twins = page.getByRole('button', { name: /Pistolets jumeaux/ });
+  await expect(twins).toContainText('Acheter');
+  await twins.click();
+  await expect(twins).toContainText('Équiper');
+  await twins.click();
+  await expect(twins).toContainText('Équipé');
+  await skills.click();
+  const cyber = page.getByRole('button', { name: /Réflexes cyber/ });
+  await cyber.click();
+  await expect(cyber).toContainText('Rang 1/3');
+  const deadeye = page.getByRole('button', { name: /Œil mort/ });
+  await deadeye.click();
+  await expect(deadeye).toContainText('Rang 1/3');
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Reprendre la campagne' }).click();
+  await arsenal.click();
+  await expect(twins).toBeDisabled();
+  await expect(twins).toContainText('Équipé');
+  await page.getByRole('button', { name: 'Niveau suivant' }).click();
+  await page.getByRole('button', { name: 'Équipement de Vesper' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(twins).toBeDisabled();
+  await page.getByRole('button', { name: 'Retour à la mission' }).click();
+  await page.getByRole('button', { name: 'Entrer en jeu' }).click();
+  await expect(page.locator('#hud-weapon')).toHaveText('Pistolets jumeaux');
+  await expect(page.getByRole('progressbar', { name: 'Bouclier cybernétique' })).toHaveAttribute('aria-valuenow', '100');
+  const duration = await page.evaluate(() => window.__NEON_OUTLAW__!.game.currentWorld!.state.duelDuration);
+  expect(duration).toBeGreaterThan(3);
+});

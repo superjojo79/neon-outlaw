@@ -1,6 +1,8 @@
 /**
  * Progression du héros — XP, niveaux, upgrades.
  */
+import type { WeaponId } from '../core/types';
+export type { WeaponId } from '../core/types';
 
 export interface HeroProgress {
   /** Niveau du héros */
@@ -19,7 +21,25 @@ export interface HeroProgress {
   totalKills: number;
   /** Combo max */
   maxCombo: number;
+  weapon: WeaponId;
+  weapons: WeaponId[];
+  skills: Record<SkillId, number>;
 }
+
+export type SkillId = 'gunslinger' | 'cyber' | 'deadeye';
+export interface WeaponDefinition { id: WeaponId; name: string; description: string; cost: number; }
+export interface SkillDefinition { id: SkillId; name: string; description: string; maxLevel: 3; costs: [number, number, number]; rankDescriptions: [string, string, string]; }
+export const WEAPONS: WeaponDefinition[] = [
+  { id: 'revolver', name: 'Revolver', description: 'Arme équilibrée de Vesper.', cost: 0 },
+  { id: 'dual', name: 'Pistolets jumeaux', description: 'Deux armes à cadence rapide.', cost: 90 },
+  { id: 'shotgun', name: 'Fusil à pompe', description: 'Gerbe rapprochée, dégâts lourds.', cost: 160 },
+  { id: 'carbine', name: 'Carabine', description: 'Tirs précis à longue portée.', cost: 220 },
+];
+export const SKILLS: SkillDefinition[] = [
+  { id: 'gunslinger', name: 'As du tir', description: 'Dégâts, cadence, puis tir puissant régulier.', maxLevel: 3, costs: [50, 80, 120], rankDescriptions: ['+3 dégâts de base.', '+0,7 tir/s.', 'Chaque quatrième tir inflige ×1,65 dégâts.'] },
+  { id: 'cyber', name: 'Réflexes cyber', description: 'Bouclier et impulsion améliorés.', maxLevel: 3, costs: [50, 80, 120], rankDescriptions: ['Bouclier de 15 PV, impulsion renforcée et élargie.', 'Bouclier de 25 PV, recharge de l’impulsion −1 s.', 'Bouclier de 38 PV, recharge −2 s, régénération de 7 PV/s après 3 s sans dégâts.'] },
+  { id: 'deadeye', name: 'Œil mort', description: 'Duel plus long, ricochets et cibles multiples.', maxLevel: 3, costs: [50, 80, 120], rankDescriptions: ['Duel 3,45 s, recharge 15 s, critique ×1,08; ricochet et recharge du duel sur élimination.', 'Duel 3,85 s, recharge 13 s, critique ×1,16; une élimination peut prolonger le duel.', 'Duel 4,25 s, recharge 11 s, critique ×1,24; marque une cible voisine supplémentaire.'] },
+];
 
 export interface Upgrade {
   id: string;
@@ -56,7 +76,7 @@ export const UPGRADES: Upgrade[] = [
   {
     id: 'volley_1',
     name: 'Double Neon',
-    description: '+1 tir par volley',
+    description: '+1 tir par volley avec le revolver (sans effet sur les autres armes)',
     effect: { volley: 1 },
     cost: 300,
   },
@@ -93,6 +113,7 @@ export function createHeroProgress(): HeroProgress {
     totalScore: 0,
     totalKills: 0,
     maxCombo: 0,
+    weapon: 'revolver', weapons: ['revolver'], skills: { gunslinger: 0, cyber: 0, deadeye: 0 },
   };
 }
 
@@ -143,4 +164,33 @@ export function getAvailableUpgrades(progress: HeroProgress): Upgrade[] {
   return UPGRADES.filter(
     (u) => !progress.upgrades.includes(u.id) && (progress.credits ?? 0) >= u.cost,
   );
+}
+
+export function buyWeapon(progress: HeroProgress, id: string): HeroProgress {
+  const weapon = WEAPONS.find((w) => w.id === id);
+  if (!weapon) throw new Error(`Unknown weapon: ${id}`);
+  if (progress.weapons.includes(weapon.id)) throw new Error(`Weapon already owned: ${id}`);
+  if (progress.credits < weapon.cost) throw new Error(`Not enough credits: ${id}`);
+  return { ...progress, credits: progress.credits - weapon.cost, weapons: [...progress.weapons, weapon.id] };
+}
+export function getAvailableWeapons(progress: HeroProgress): WeaponDefinition[] {
+  return WEAPONS.filter(w => !progress.weapons.includes(w.id) && progress.credits >= w.cost);
+}
+export function getSkillCost(progress: HeroProgress, id: string): number | null {
+  const skill = SKILLS.find(s => s.id === id);
+  if (!skill) return null;
+  const rank = progress.skills[id as SkillId] ?? 0;
+  return rank >= skill.maxLevel ? null : skill.costs[rank];
+}
+export function getAvailableSkills(progress: HeroProgress): SkillDefinition[] {
+  return SKILLS.filter(s => getSkillCost(progress, s.id) !== null && progress.credits >= (getSkillCost(progress, s.id) ?? Infinity));
+}
+export function trainSkill(progress: HeroProgress, id: string): HeroProgress {
+  const skill = SKILLS.find(s => s.id === id);
+  if (!skill) throw new Error(`Unknown skill: ${id}`);
+  const rank = progress.skills[skill.id];
+  if (rank >= skill.maxLevel) throw new Error(`Skill maxed: ${id}`);
+  const cost = skill.costs[rank];
+  if (progress.credits < cost) throw new Error(`Not enough credits: ${id}`);
+  return { ...progress, credits: progress.credits - cost, skills: { ...progress.skills, [skill.id]: rank + 1 } };
 }

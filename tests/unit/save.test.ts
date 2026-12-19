@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { LocalStorageSaveStore, createSaveData } from '../../src/game/save';
+import { validateSaveData, LocalStorageSaveStore, createSaveData } from '../../src/game/save';
 import { createHeroProgress } from '../../src/game/progression';
 
 describe('versioned campaign saves', () => {
@@ -7,10 +7,10 @@ describe('versioned campaign saves', () => {
     const data = new Map<string, string>();
     vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k) });
   };
-  it('creates v2 data with detached hero state', () => {
+  it('creates v3 data with detached hero state', () => {
     const hero = createHeroProgress(); hero.credits = 55;
     const save = createSaveData(2, hero, 12, 3, 2);
-    expect(save.version).toBe(2); expect(save.hero.credits).toBe(55);
+    expect(save.version).toBe(3); expect(save.hero.credits).toBe(55);
     hero.credits = 0; expect(save.hero.credits).toBe(55);
   });
   it('migrates valid v1 data and defaults credits to zero', () => {
@@ -18,7 +18,27 @@ describe('versioned campaign saves', () => {
     const hero = createHeroProgress() as unknown as Record<string, unknown>; delete hero.credits;
     localStorage.setItem('save-test', JSON.stringify({ level: 1, hero, totalScore: 0, totalKills: 0, maxCombo: 0, timestamp: 1 }));
     const save = new LocalStorageSaveStore('save-test').load();
-    expect(save?.version).toBe(2); expect(save?.hero.credits).toBe(0);
+    expect(save?.version).toBe(3); expect(save?.hero.credits).toBe(0);
+  });
+  it('preserves v2 campaign progress and initializes the arsenal', () => {
+    const saved = createSaveData(3, createHeroProgress(), 540, 10, 4, 'levelComplete');
+    const hero: Partial<typeof saved.hero> = { ...saved.hero, credits: 220 };
+    delete hero.weapons;
+    delete hero.weapon;
+    delete hero.skills;
+    expect(validateSaveData({ ...saved, version: 2, hero })).toEqual({
+      ...saved, hero: { ...saved.hero, credits: 220 },
+    });
+  });
+  it('rejects broken v3 loadouts and ranks', () => {
+    const saved = createSaveData(0, createHeroProgress(), 0, 0, 0);
+    for (const patch of [
+      { weapon: 'dual' }, { weapons: ['revolver', 'revolver'] }, { weapons: ['revolver', 'unknown'] },
+      { weapon: 'dual', weapons: ['dual'] }, { skills: null },
+      ...[-1, 0.5, 4].map(deadeye => ({ skills: { ...saved.hero.skills, deadeye } })),
+    ]) {
+      expect(validateSaveData({ ...saved, hero: { ...saved.hero, ...patch } })).toBeNull();
+    }
   });
   it('clears malformed and unsupported saves', () => {
     memoryStorage();

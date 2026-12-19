@@ -1,6 +1,6 @@
 {
   "name": "neon-outlaw",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Jeu de tir western cyberpunk pour Android, solo hors ligne",
   "scripts": {
     "dev": "vite",

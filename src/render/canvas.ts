@@ -1,5 +1,4 @@
 import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup, Vec2 } from '../core/types';
-import { DUEL_DURATION } from '../core/world';
 
 const TEAL = '#76ffd8';
 const GOLD = '#ffc287';
@@ -294,6 +293,51 @@ function charger(ctx: CanvasRenderingContext2D, charging: boolean): void {
   }
 }
 
+function rider(ctx: CanvasRenderingContext2D, time: number): void {
+  ctx.translate(Math.sin(time * 10) * 2, 0);
+  ctx.lineWidth = .85;
+  shape(ctx, '#50374d', [-20,-5,-12,-12,8,-11,19,-7,24,0,15,7,9,13,-12,13,-21,6], '#c38991');
+  shape(ctx, '#2b2238', [-17,-3,-9,-8,9,-7,16,-3,15,4,0,8,-15,4], '#734a62');
+  shape(ctx, '#634961', [11,-7,18,-11,23,-7,24,-1,18,3,13,1], '#da887b');
+  line(ctx, '#ffe092', [18,-5,22,-4], 1.4);
+  line(ctx, '#f080926e', [-19,3,-29,3,-34,6], 2.8);
+  line(ctx, '#ff997f8a', [-19,-1,-27,-1], 2);
+  shape(ctx, '#906078', [-9,-7,-9,-12,-1,-16,7,-13,7,-7,2,-2,-7,-2], '#e8a88c');
+  line(ctx, '#fff0cc', [-8,-10,-1,-9,6,-10], 1.1);
+}
+
+function cover(ctx: CanvasRenderingContext2D, entity: Entity): void {
+  const { x, y } = entity.pos;
+  const r = entity.radius;
+  const angle = unit(entity.id) * .16 - .08;
+  const damage = 1 - entity.hp / entity.maxHp;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  const crate = entity.data.coverType === 'crate';
+  const w = r * (crate ? .79 : 1.15);
+  const h = r * (crate ? .72 : .49);
+  ctx.lineWidth = 1;
+  shape(ctx, '#120f20b0', [-w-4,-h,w+6,-h,w+7,h+8,-w-2,h+8]);
+  shape(ctx, crate ? '#604251' : '#343347', [-w,-h,w,-h,w,h,-w,h], '#9f7680');
+  if (crate) {
+    for (let i = -1; i <= 1; i++) line(ctx, '#ad786d', [-w + 2, i * h * .45, w - 2, i * h * .45]);
+    line(ctx, '#b78c7d', [-w + 2,h - 2,w - 2,-h + 2], 2.8);
+    line(ctx, '#352840', [-w + 3,-h + 3,-w + 3,h - 3], 2.1);
+    line(ctx, '#352840', [w - 3,-h + 3,w - 3,h - 3], 2.1);
+  } else {
+    shape(ctx, '#605570', [-w,-h,-w + 5,-h-4,w-5,-h-4,w,-h,w,h,-w,h], '#ab8893');
+    line(ctx, '#443b52', [-w+4,0,w-4,0], h * .95);
+    for (let i = -2; i <= 2; i++) {
+      const px = i * w / 3;
+      line(ctx, '#d6a86e', [px - h * .26, h * .36, px + h * .26, -h * .36], 2);
+    }
+  }
+  if (damage > .15) line(ctx, '#241a2c', [-w,-h * .3,-w * .27,-h*.23,-w*.06,h*.42,w*.32,h], 1.5);
+  if (damage > .55) line(ctx, '#251827', [w*.2,-h,w*.4,-h*.38,w*.22,h*.13,w*.7,h*.46], 1.8);
+  ctx.restore();
+}
+
 function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number): void {
   const hero = entity.kind === 'hero';
   const boss = entity.kind === 'boss';
@@ -324,7 +368,7 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   ctx.beginPath();
   ctx.ellipse(1, 13, 14, 5, -.11, 0, TAU);
   ctx.fill();
-  if (boss || (!hero && entity.enemyType === 'enforcer')) {
+  if (boss || type === 'enforcer' || type === 'marshal') {
     shape(ctx, '#342640', [-9,-13,-19,-7,-22,1,-15,6,-12,15,-5,9,5,9,13,16,15,6,22,1,19,-7,9,-13], color);
     line(ctx, color, [-20,0,-14,-4,-10,-3], 1);
     line(ctx, color, [20,0,14,-4,10,-3], 1);
@@ -335,15 +379,24 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
     sniper(ctx, aim);
   } else if (type === 'charger') {
     charger(ctx, Boolean(entity.data.charging));
-  } else if (entity.enemyType === 'robot' || entity.enemyType === 'drone') {
+  } else if (type === 'rider') {
+    rider(ctx, time);
+  } else if (type === 'robot' || type === 'drone' || type === 'explosive') {
     ctx.translate(0, Math.sin(time * 8 + entity.id) * 1.4);
-    robot(ctx, color, entity.enemyType === 'drone');
+    robot(ctx, type === 'explosive' ? '#ffd384' : color, type !== 'robot');
+    if (type === 'explosive') {
+      shape(ctx, '#b8494f', [-8,6,-4,4,4,4,8,6,6,11,-6,11], '#ffd191');
+      disk(ctx, 0, 7, warning > 0 ? 2.1 + Math.sin(time * 38) : 1.6, '#ffeeae');
+    }
   } else {
-    gunslinger(ctx, false, color);
+    gunslinger(ctx, false, type === 'marshal' ? GOLD : color);
+    if (type === 'marshal') {
+      shape(ctx, GOLD, [0,-5,1.3,-1.7,5,-1,2.4,1.2,3,4,0,2.2,-3,4,-2.4,1.2,-5,-1,-1.3,-1.7]);
+    }
   }
   ctx.restore();
 
-  if (boss) {
+  if (boss || type === 'marshal') {
     ctx.fillStyle = '#201728';
     ctx.fillRect(x - 43, y + 35, 86, 5);
     ctx.fillStyle = color;
@@ -446,10 +499,13 @@ function shot(ctx: CanvasRenderingContext2D, entity: Entity): void {
   const powered = friendly && entity.data.powerShot === true;
   const { x, y } = entity.pos;
   const length = Math.hypot(entity.vel.x, entity.vel.y) || 1;
-  const trail = powered ? 23 : friendly ? 14 : 9;
+  const rifle = friendly && entity.data.weapon === 'carbine';
+  const shotgun = friendly && entity.data.weapon === 'shotgun';
+  const twins = friendly && entity.data.weapon === 'dual';
+  const trail = rifle ? 30 : shotgun ? 9 : powered ? 23 : friendly ? 14 : 9;
   const dx = (entity.vel.x / length) * trail;
   const dy = (entity.vel.y / length) * trail;
-  const color = powered ? GOLD : friendly ? TEAL : '#ff996f';
+  const color = rifle ? '#bde7ff' : shotgun ? '#eeb283' : twins ? '#71ffbf' : powered ? GOLD : friendly ? TEAL : '#ff996f';
   const halo = powered ? '#fbb66157' : friendly ? '#67eebc39' : '#fd825849';
   line(ctx, halo, [x - dx, y - dy, x, y], entity.radius * 1.85);
   line(ctx, color, [x - dx * .46, y - dy * .46, x, y], entity.radius * 1.25);
@@ -469,6 +525,25 @@ function pickup(ctx: CanvasRenderingContext2D, item: Pickup, time: number): void
   } else {
     disk(ctx, x, y, s * .26, color);
   }
+}
+
+function muzzle(ctx: CanvasRenderingContext2D, origin: Vec2, age: number, heavy: boolean, reduced: boolean): void {
+  const { x, y } = origin;
+  const fade = 1 - age / .17;
+  const length = heavy ? 23 : 15;
+  ctx.save();
+  ctx.globalAlpha = fade * .88;
+  shape(ctx, '#ffcf93', [x - 3,y,x - length,y - 6,x - 5,y - 10,x,y - length,x + 5,y - 10,x + length,y - 6,x + 3,y]);
+  disk(ctx, x, y - 5, heavy ? 5 : 3.2, '#fff5c8');
+  if (!reduced) {
+    for (let i = 0; i < (heavy ? 7 : 4); i++) {
+      const spread = (unit(i + 8) - .5) * 80;
+      const rise = 13 + unit(i + 27) * 35;
+      ctx.globalAlpha = fade * .3;
+      disk(ctx, x + spread * age * 6, y - rise * age * 5, (heavy ? 3 : 1.5) + age * 16, '#ecc6a3');
+    }
+  }
+  ctx.restore();
 }
 
 interface Effect {
@@ -554,7 +629,12 @@ export class Scene {
   private effects: Effect[] = [];
   private marks = new Map<number, { elapsed: number; image?: Enemy }>();
   private salvo: Salvo | null = null;
+  private mostRecentBullet = 0;
+  private muzzleAt = -Infinity;
+  private muzzleOrigin: Vec2 = { x: 0, y: 0 };
+  private muzzleHeavy = false;
   private duelEndedAt = -Infinity;
+  private duelBonus = 0;
   private terminalStartedAt: number | null = null;
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -562,12 +642,23 @@ export class Scene {
     this.effects = [];
     this.marks.clear();
     this.salvo = null;
+    this.mostRecentBullet = 0;
+    this.muzzleAt = -Infinity;
     this.duelEndedAt = -Infinity;
     this.terminalStartedAt = null;
   }
 
   ingest(state: GameState): void {
     const hero = state.entities.find(({ kind }) => kind === 'hero');
+    if (hero) {
+      for (const entity of state.entities) {
+        if (entity.kind !== 'bullet' || entity.id <= this.mostRecentBullet) continue;
+        this.mostRecentBullet = entity.id;
+        this.muzzleAt = state.time;
+        this.muzzleOrigin = { x: hero.pos.x, y: hero.pos.y - hero.radius };
+        this.muzzleHeavy = entity.data.weapon === 'shotgun' || entity.data.weapon === 'carbine';
+      }
+    }
     const hits = state.events.filter(({ type, pos }) => type === 'critical' && pos);
     if (hero && hits.length) {
       const step = Math.min(.058, .2 / Math.max(1, hits.length - 1));
@@ -582,10 +673,13 @@ export class Scene {
     }
     for (const event of state.events) {
       if (event.type === 'mark') {
-        this.marks.set(Number(event.data?.id), { elapsed: DUEL_DURATION - state.duelRemaining });
+        this.marks.set(Number(event.data?.id), { elapsed: Math.max(0, state.duelDuration - state.duelRemaining) });
       } else if (event.type === 'duelStart' || event.type === 'duelEnd') {
         this.marks.clear();
-        if (event.type === 'duelEnd') this.duelEndedAt = state.time;
+        if (event.type === 'duelEnd') {
+          this.duelEndedAt = state.time;
+          this.duelBonus = Number(event.data?.scoreBonus ?? 0);
+        }
       } else if (event.type !== 'critical' && (event.pos || event.type === 'heroHit')) {
         this.effects.push({ event, at: state.time });
       }
@@ -607,7 +701,7 @@ export class Scene {
     if (state.phase !== 'playing') this.terminalStartedAt ??= performance.now();
     const terminalAge = this.terminalStartedAt === null ? 0 : (performance.now() - this.terminalStartedAt) / 1000;
     const dueling = state.duelRemaining > 0;
-    const elapsed = DUEL_DURATION - state.duelRemaining;
+    const elapsed = Math.max(0, state.duelDuration - state.duelRemaining);
     const salvoAge = this.salvo ? state.time - this.salvo.at + terminalAge : Infinity;
     const strength = dueling
       ? reduced ? 1 : Math.min(1, elapsed / .2) ** .65
@@ -619,8 +713,27 @@ export class Scene {
       ctx.globalAlpha = 1;
     }
     for (const entity of state.entities) {
+      if (entity.kind === 'cover') cover(ctx, entity);
+    }
+    const muzzleAge = state.time - this.muzzleAt + terminalAge;
+    for (const entity of state.entities) {
       switch (entity.kind) {
-        case 'hero':
+        case 'hero': {
+          const recoil = !reduced && muzzleAge < .115 ? (1 - muzzleAge / .115) ** 2 * (this.muzzleHeavy ? 6 : 3) : 0;
+          actor(ctx, { ...entity, pos: { x: entity.pos.x, y: entity.pos.y + recoil } } as Hero, state.time);
+          if (!reduced && muzzleAge < .17) muzzle(ctx, this.muzzleOrigin, muzzleAge, this.muzzleHeavy, reduced);
+          if (state.shield > 0) {
+            ctx.save();
+            ctx.globalAlpha = .33 + .29 * state.shield / state.maxShield;
+            ctx.beginPath();
+            ctx.ellipse(entity.pos.x, entity.pos.y, entity.radius * 1.55, entity.radius * 1.82, 0, Math.PI * .07, Math.PI * .93, true);
+            ctx.strokeStyle = TEAL;
+            ctx.lineWidth = 1.65;
+            ctx.stroke();
+            ctx.restore();
+          }
+          break;
+        }
         case 'enemy':
         case 'boss':
           actor(ctx, entity as Hero | Enemy, state.time);
@@ -646,6 +759,20 @@ export class Scene {
         if (order >= 0) targetMark(ctx, entity, elapsed - (mark?.elapsed ?? 0), order, reduced);
       }
     }
+    const bonusAge = state.time - this.duelEndedAt + terminalAge;
+    if (this.duelBonus > 0 && bonusAge < 1.25) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1.25 - bonusAge) * 4);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#21142b';
+      ctx.fillStyle = GOLD;
+      const label = `DUEL  +${this.duelBonus} PTS`;
+      ctx.strokeText(label, 200, 125);
+      ctx.fillText(label, 200, 125);
+      ctx.restore();
+    }
     if (this.salvo) {
       if (salvoAge > .7) this.salvo = null;
       else for (const shot of this.salvo.shots) criticalShot(ctx, shot, salvoAge, reduced);
@@ -664,16 +791,40 @@ export class Scene {
       if (!pos) continue;
       const { x, y } = pos;
       const special = event.type === 'special';
-      const burst = event.type === 'kill' || event.type === 'bossPhase';
-      const color = special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
-      const radius = special ? Number(event.data?.radius ?? 270) * Math.max(.02, t ** .62) : 6 + (burst ? 27 : 14) * t;
+      const blast = event.type === 'explosion';
+      const debris = event.type === 'coverBreak';
+      const burst = event.type === 'kill' || event.type === 'bossPhase' || blast || debris;
+      if (event.type === 'ricochet') {
+        const to = event.data?.to as Vec2 | undefined;
+        if (to && Number.isFinite(to.x) && Number.isFinite(to.y)) {
+          ctx.globalAlpha = .74 * (1 - t);
+          line(ctx, '#b9fff0', [x, y, to.x, to.y], 1.8);
+          disk(ctx, to.x, to.y, 3 * (1 - t), '#e4fff0');
+        }
+      }
+      const color = debris ? '#d5a283' : blast ? '#ffad70' : special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
+      const radius = special || blast
+        ? Number(event.data?.radius ?? 85) * Math.max(.02, t ** .62)
+        : 6 + (burst ? 27 : 14) * t;
       ctx.globalAlpha = Math.max(0, (1 - t) * (special ? .85 : .7));
       ctx.strokeStyle = color;
       ctx.lineWidth = special ? 3.5 * (1 - t) : 1;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, TAU);
       ctx.stroke();
-      if (special || burst) {
+      if (debris && !reduced) {
+        for (let i = 1; i <= 8; i++) {
+          const angle = TAU * unit(i + 45);
+          const range = (10 + 26 * unit(i + 57)) * t;
+          const dx = Math.cos(angle) * range;
+          const dy = Math.sin(angle) * range + t * t * 7;
+          const material = event.data?.coverType === 'crate' ? '#b77b64' : '#9d8bad';
+          line(ctx, material, [x + dx, y + dy, x + dx + Math.cos(angle + t) * 5, y + dy + 3], 2.6);
+          ctx.globalAlpha = .15 * (1 - t);
+          disk(ctx, x + dx * .8, y + dy * .8, 2.5 + t * 3, '#d9ac8a');
+          ctx.globalAlpha = .65 * (1 - t);
+        }
+      } else if (special || burst) {
         for (let i = 1; i <= 12; i++) {
           const angle = TAU * i / 12;
           const distance = radius * (.65 + unit(i) * .6);

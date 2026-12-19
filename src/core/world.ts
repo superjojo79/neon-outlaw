@@ -1,4 +1,4 @@
-import type { Bullet, Enemy, Hero, Pickup, GameState, WorldConfig, Vec2, GameEvent } from './types';
+import type { Bullet, Enemy, Hero, Pickup, GameState, WorldConfig, Vec2, GameEvent, Entity, WeaponId } from './types';
 import { Rng } from './rng';
 import { circleCollision, clamp } from './collision';
 
@@ -10,6 +10,12 @@ export const DUEL_DURATION = 3;
 export const DUEL_COOLDOWN = 15;
 const DUEL_TIME_SCALE = 0.2;
 const MARK_REACH = 34;
+const WEAPONS = {
+  revolver: { damage: 1, rate: 1, pellets: 1, speed: 700, ttl: 1.5 },
+  dual: { damage: 0.78, rate: 1.08, pellets: 2, speed: 700, ttl: 1.4 },
+  shotgun: { damage: 0.62, rate: 0.68, pellets: 5, speed: 630, ttl: 0.52 },
+  carbine: { damage: 1.48, rate: 0.78, pellets: 1, speed: 965, ttl: 1.25 },
+} as const;
 
 const ENEMIES = {
   bandit:   { radius: 16, hp: 1.00, speed: 1.00, score: 100, xp: 50,  credits: 10, interval: 2.8 },
@@ -18,6 +24,9 @@ const ENEMIES = {
   enforcer: { radius: 24, hp: 1.70, speed: 0.60, score: 220, xp: 85,  credits: 18, interval: 2.6 },
   sniper:   { radius: 15, hp: 0.92, speed: 0.68, score: 180, xp: 75,  credits: 16, interval: 3.8 },
   charger:  { radius: 19, hp: 1.15, speed: 0.88, score: 190, xp: 72,  credits: 16, interval: 0.0 },
+  explosive: { radius: 15, hp: 0.72, speed: 1.22, score: 170, xp: 68, credits: 15, interval: 0 },
+  rider:    { radius: 20, hp: 1.25, speed: 0.89, score: 210, xp: 82, credits: 17, interval: 3.2 },
+  marshal:  { radius: 30, hp: 3.65, speed: 0.55, score: 520, xp: 220, credits: 62, interval: 2.15 },
   boss:     { radius: 40, hp: 8.00, speed: 0.50, score: 1000, xp: 500, credits: 150, interval: 2.0 },
 } as const;
 
@@ -33,6 +42,15 @@ export class World {
   private pickups: Pickup[] = [];
   private enemyBullets: Bullet[] = [];
   private fireTimer = 0;
+  private cover: Entity[] = [];
+  private gunslinger = 0;
+  private cyber = 0;
+  private deadeye = 0;
+  private shieldRegenAt = 0;
+  private shots = 0;
+  private duelExtension = 0;
+  private duelKills = 0;
+  private duelHits = new Set<number>();
   private specialPending = false;
   private events: GameEvent[] = [];
   private duelEvents: GameEvent[] = [];
@@ -50,9 +68,18 @@ export class World {
       time: 0, entities: [], score: 0, combo: 0, maxCombo: 0, comboTimer: 0,
       level: 1, enemiesToSpawn: config.totalEnemies, kills: 0, earnedXp: 0, credits: 0,
       specialCooldown: 0, wave: 1, waveCount: Math.max(1, Math.ceil(config.totalEnemies / this.waveSize)),
-      duelRemaining: 0, duelCooldown: 0, markedIds: [],
+      duelRemaining: 0, duelCooldown: 0, duelDuration: DUEL_DURATION, duelCooldownMax: DUEL_COOLDOWN,
+      markedIds: [], shield: 0, maxShield: 0, weapon: 'revolver',
       phase: 'playing', events: [],
     };
+    this.cover = (config.cover ?? []).map(({ x, y, coverType }) => {
+      const barrier = coverType === 'barrier';
+      const hp = barrier ? 85 : 46;
+      return {
+        id: this.nextId++, kind: 'cover', pos: { x, y }, vel: { x: 0, y: 0 },
+        radius: barrier ? 29 : 23, hp, maxHp: hp, data: { coverType },
+      };
+    });
   }
 
   private get waveSize(): number {
@@ -66,9 +93,9 @@ export class World {
   get pickupsList(): Pickup[] { return this.pickups; }
   get heroHp(): number { return this.hero.hp; }
   get heroMaxHp(): number { return this.hero.maxHp; }
-  get heroDamage(): number { return this.hero.damage; }
-  get heroFireRate(): number { return this.hero.fireRate; }
-  get heroVolley(): number { return this.hero.volley; }
+  get heroDamage(): number { return Math.round((this.hero.damage + (this.gunslinger >= 1 ? 3 : 0)) * WEAPONS[this.state.weapon].damage); }
+  get heroFireRate(): number { return (this.hero.fireRate + (this.gunslinger >= 2 ? 0.7 : 0)) * WEAPONS[this.state.weapon].rate; }
+  get heroVolley(): number { return this.state.weapon === 'revolver' ? this.hero.volley : WEAPONS[this.state.weapon].pellets; }
   get heroArmor(): number { return this.hero.armor; }
   get heroSpeed(): number { return this.hero.speed; }
 
@@ -104,17 +131,32 @@ export class World {
     if (upgrade.speed) this.hero.speed += upgrade.speed;
   }
 
+  equip(weapon: WeaponId, skills: Readonly<Record<string, number>>): void {
+    this.state.weapon = weapon;
+    this.gunslinger = skillRank(skills.gunslinger);
+    this.cyber = skillRank(skills.cyber);
+    this.deadeye = skillRank(skills.deadeye);
+    const previousShield = this.state.maxShield;
+    this.state.maxShield = [0, 15, 25, 38][this.cyber];
+    this.state.shield = clamp(this.state.shield + Math.max(0, this.state.maxShield - previousShield), 0, this.state.maxShield);
+    this.state.duelDuration = [DUEL_DURATION, 3.45, 3.85, 4.25][this.deadeye];
+    this.state.duelCooldownMax = DUEL_COOLDOWN - Math.max(0, this.deadeye - 1) * 2;
+  }
+
   special(): boolean {
     if (this.state.phase !== 'playing' || this.state.specialCooldown > 0) return false;
-    this.state.specialCooldown = SPECIAL_COOLDOWN;
+    this.state.specialCooldown = SPECIAL_COOLDOWN - Math.max(0, this.cyber - 1);
     this.specialPending = true;
     return true;
   }
 
   startDuel(): boolean {
     if (this.state.phase !== 'playing' || this.state.duelRemaining > 0 || this.state.duelCooldown > 0) return false;
-    this.state.duelRemaining = DUEL_DURATION;
-    this.state.duelCooldown = DUEL_COOLDOWN;
+    this.state.duelRemaining = this.state.duelDuration;
+    this.state.duelCooldown = this.state.duelCooldownMax;
+    this.duelExtension = this.deadeye >= 2 ? 1.2 : 0;
+    this.duelKills = 0;
+    this.duelHits.clear();
     this.state.markedIds = [];
     this.duelEvents.push({ type: 'duelStart', pos: { ...this.hero.pos } });
     return true;
@@ -126,38 +168,80 @@ export class World {
     let target: Enemy | undefined;
     let nearest = Infinity;
     for (const enemy of this.enemies) {
-      if (enemy.hp <= 0 || enemy.pos.y < 0 || enemy.pos.y > this.config.height) continue;
+      if (enemy.hp <= 0 || this.duelHits.has(enemy.id) || enemy.pos.y < 0 || enemy.pos.y > this.config.height) continue;
       const distance = Math.hypot(enemy.pos.x - x, enemy.pos.y - y);
       if (distance > enemy.radius + MARK_REACH || distance >= nearest) continue;
       target = enemy;
       nearest = distance;
     }
     if (!target || this.state.markedIds.includes(target.id)) return false;
-    this.state.markedIds = [...this.state.markedIds, target.id];
-    this.duelEvents.push({ type: 'mark', pos: { ...target.pos }, data: { id: target.id } });
+    const targets = [target];
+    if (this.deadeye >= 3) {
+      const nearby = this.enemies.find(enemy => enemy !== target && enemy.hp > 0 && enemy.pos.y >= 0
+        && enemy.pos.y <= this.config.height && !this.duelHits.has(enemy.id) && !this.state.markedIds.includes(enemy.id)
+        && Math.hypot(target.pos.x - enemy.pos.x, target.pos.y - enemy.pos.y) <= 68);
+      if (nearby) targets.push(nearby);
+    }
+    this.state.markedIds = [...this.state.markedIds, ...targets.map(enemy => enemy.id)];
+    for (const enemy of targets) {
+      this.duelEvents.push({ type: 'mark', pos: { ...enemy.pos }, data: { id: enemy.id } });
+    }
     return true;
   }
 
   private resolveDuel(): void {
-    const damage = Math.max(120, 8 * this.hero.damage);
-    for (const id of this.state.markedIds) {
+    const damage = Math.round(Math.max(120, 8 * this.heroDamage) * (1 + this.deadeye * 0.08));
+    const killsBefore = this.state.kills;
+    const queued = new Set(this.state.markedIds);
+    for (const id of queued) {
       const enemy = this.enemies.find(target => target.id === id && target.hp > 0);
       if (!enemy) continue;
+      this.duelHits.add(id);
       this.events.push({ type: 'critical', pos: { ...enemy.pos }, data: { id, damage } });
       this.damageEnemy(enemy, damage);
+      if (enemy.hp === 0 && this.deadeye >= 1) this.ricochet(enemy, queued, damage);
     }
     this.state.markedIds = [];
-    this.events.push({ type: 'duelEnd', pos: { ...this.hero.pos } });
+
+    const kills = this.state.kills - killsBefore;
+    if (kills > 0) {
+      this.state.score += 50 * (kills - (this.duelKills === 0 ? 1 : 0));
+      this.duelKills += kills;
+    }
+    if (kills > 0 && this.deadeye > 0) this.state.duelCooldown = Math.max(0, this.state.duelCooldown - kills * 0.75);
+    if (kills > 0 && this.duelExtension > 0 && this.enemies.some(enemy => enemy.hp > 0 && !this.duelHits.has(enemy.id))) {
+      const gained = Math.min(this.duelExtension, kills * 0.4);
+      this.state.duelRemaining = gained;
+      this.duelExtension = Math.max(0, this.duelExtension - gained);
+      return;
+    }
+    this.events.push({ type: 'duelEnd', pos: { ...this.hero.pos }, data: { scoreBonus: Math.max(0, this.duelKills - 1) * 50 } });
+  }
+
+  private ricochet(origin: Enemy, queued: ReadonlySet<number>, damage: number): void {
+    let target: Enemy | undefined;
+    let nearest = 125;
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || enemy.pos.y < 0 || queued.has(enemy.id) || this.duelHits.has(enemy.id)) continue;
+      const distance = Math.hypot(enemy.pos.x - origin.pos.x, enemy.pos.y - origin.pos.y);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      target = enemy;
+    }
+    if (!target) return;
+    this.duelHits.add(target.id);
+    this.events.push({ type: 'ricochet', pos: { ...origin.pos }, data: { to: { ...target.pos } } });
+    this.damageEnemy(target, Math.round(damage * 0.48));
   }
 
   private applySpecial(): void {
     this.specialPending = false;
-    const area = { pos: { ...this.hero.pos }, radius: SPECIAL_RADIUS };
+    const area = { pos: { ...this.hero.pos }, radius: SPECIAL_RADIUS + this.cyber * 24 };
     this.events.push({ type: 'special', pos: area.pos, data: { radius: area.radius } });
     this.enemyBullets = this.enemyBullets.filter(b => !circleCollision(area, b));
     for (const enemy of this.enemies) {
       if (enemy.hp > 0 && circleCollision(area, enemy)) {
-        this.damageEnemy(enemy, 3 * this.hero.damage + 22);
+        this.damageEnemy(enemy, 3 * this.hero.damage + 22 + this.cyber * 12);
       }
     }
   }
@@ -166,19 +250,39 @@ export class World {
     const isBoss = this.config.boss && this.state.enemiesToSpawn === 1;
     const openingPool = this.state.wave === 1 ? this.config.openingEnemyTypes : undefined;
     const pool = openingPool ?? this.config.enemyTypes ?? ['bandit', 'robot'];
-    const type = isBoss ? 'boss' : this.rng.pick(pool) ?? 'bandit';
+    const isMarshal = this.config.marshal && this.state.enemiesToSpawn === 1;
+    const type = isBoss ? 'boss' : isMarshal ? 'marshal' : this.rng.pick(pool) ?? 'bandit';
     const stats = ENEMIES[type];
     const hp = Math.ceil(this.config.enemyHp * stats.hp);
     const speed = this.config.enemySpeed * stats.speed * (isBoss ? 1 : this.rng.float(0.9, 1.1));
-    const x = isBoss
+    const randomX = isBoss || isMarshal
       ? this.config.width / 2
       : this.rng.float(stats.radius + 12, this.config.width - stats.radius - 12);
+    const x = isBoss || isMarshal ? randomX : this.formationX(randomX, stats.radius);
     this.enemies.push({
       id: this.nextId++, kind: isBoss ? 'boss' : 'enemy', enemyType: type,
       pos: { x, y: -stats.radius }, vel: { x: 0, y: speed },
       radius: stats.radius, hp, maxHp: hp, speed, score: stats.score, xp: stats.xp,
       data: { isBoss, phase: 1, age: 0, originX: x, fireIn: isBoss ? 1.6 : this.rng.float(1.0, 3.0), telegraph: 0 },
     });
+  }
+
+  private formationX(randomX: number, radius: number): number {
+    const index = (this.config.totalEnemies - this.state.enemiesToSpawn) % this.waveSize;
+    const width = this.config.width;
+    let lane: number | undefined;
+    switch (this.config.formation) {
+      case 'line':
+        lane = [0.2, 0.4, 0.6, 0.8][index % 4];
+        break;
+      case 'flanks':
+        lane = index % 2 === 0 ? 0.24 : 0.76;
+        break;
+      case 'wedge':
+        lane = [0.5, 0.32, 0.68, 0.16, 0.84][index % 5];
+        break;
+    }
+    return lane === undefined ? randomX : clamp(lane * width + (randomX / width - 0.5) * 55, radius, width - radius);
   }
 
   private updateSpawn(dt: number): void {
@@ -200,8 +304,14 @@ export class World {
   }
 
   private fireHero(): void {
-    const { volley, damage, pos, radius } = this.hero;
-    const powerShot = damage >= 17;
+    const { pos, radius } = this.hero;
+    const weapon = this.state.weapon;
+    const { speed, ttl } = WEAPONS[weapon];
+    const volley = this.heroVolley;
+    const baseDamage = this.heroDamage;
+    const critical = ++this.shots % 4 === 0 && this.gunslinger >= 3;
+    const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
+    const powerShot = critical || damage >= 17;
     const y = pos.y - radius;
     let target: Enemy | undefined;
     let closest = Infinity;
@@ -214,16 +324,15 @@ export class World {
     }
 
     for (let i = 0; i < volley; i++) {
-      const offset = (i - (volley - 1) / 2) * 21;
-      const x = pos.x + offset;
-      const launchX = target
-        ? clamp((target.pos.x - x) / closest * 700, -135, 135)
-        : (pos.x - x) * 700 / 310;
+      const pellet = i - (volley - 1) / 2;
+      const x = pos.x + pellet * (weapon === 'shotgun' ? 3 : 21);
+      const aim = target ? clamp((target.pos.x - x) / closest * speed, -135, 135) : (pos.x - x) * speed / 310;
+      const launchX = weapon === 'shotgun' ? aim + pellet * 105 : aim;
       this.bullets.push({
         id: this.nextId++, kind: 'bullet',
-        pos: { x, y }, vel: { x: launchX, y: -700 },
-        radius: powerShot ? 7 : 5, hp: 1, maxHp: 1, damage, ttl: 1.5,
-        data: { powerShot, volley },
+        pos: { x, y }, vel: { x: launchX, y: -speed },
+        radius: weapon === 'shotgun' ? 4 : powerShot ? 7 : 5, hp: 1, maxHp: 1, damage, ttl,
+        data: { powerShot, volley, weapon, critical, pierce: weapon === 'carbine' ? 1 : 0 },
       });
     }
   }
@@ -245,6 +354,12 @@ export class World {
         break;
       case 'drone':
         angles = [aimed * 0.8];
+        break;
+      case 'rider':
+        angles = [-0.16, 0.16].map(angle => angle + aimed * 0.33);
+        break;
+      case 'marshal':
+        angles = [-0.33, 0, 0.33].map(angle => angle + aimed * 0.24);
         break;
       case 'enforcer':
         angles = [-0.22, 0, 0.22];
@@ -297,6 +412,29 @@ export class World {
     }
   }
 
+  private updateExplosive(enemy: Enemy, dt: number): void {
+    const dx = this.hero.pos.x - enemy.pos.x;
+    const dy = this.hero.pos.y - enemy.pos.y;
+    if (enemy.data.telegraph || (dy > 0 && Math.hypot(dx, dy) < 112)) {
+      const remaining = Number(enemy.data.telegraph || 0.62) - dt;
+      enemy.data.telegraph = Math.max(remaining, 0);
+      if (remaining <= EPSILON) {
+        enemy.hp = 0;
+        this.explodeEnemy(enemy);
+      }
+      return;
+    }
+    enemy.pos.x = clamp(enemy.pos.x + clamp(dx, -62, 62) * dt, enemy.radius, this.config.width - enemy.radius);
+    enemy.pos.y += enemy.vel.y * dt;
+  }
+
+  private explodeEnemy(enemy: Enemy): void {
+    const radius = 72;
+    const pos = { ...enemy.pos };
+    this.events.push({ type: 'explosion', pos, data: { radius } });
+    if (this.hero.hp > 0 && circleCollision({ pos, radius }, this.hero)) this.damageHero(this.config.enemyDamage * 1.35);
+  }
+
   private updateEnemy(enemy: Enemy, dt: number): void {
     const age = Number(enemy.data.age ?? 0) + dt;
     enemy.data.age = age;
@@ -307,7 +445,14 @@ export class World {
       this.updateCharger(enemy, dt);
       return;
     }
-    if (boss) {
+    if (enemy.enemyType === 'explosive') {
+      this.updateExplosive(enemy, dt);
+      return;
+    }
+    if (enemy.enemyType === 'marshal') {
+      enemy.pos.y = Math.min(this.config.height * 0.37, enemy.pos.y + enemy.speed * dt);
+      enemy.pos.x = clamp(enemy.pos.x + Math.cos(age * 1.55) * 68 * dt, enemy.radius, this.config.width - enemy.radius);
+    } else if (boss) {
       const anchor = this.config.height * 0.23;
       enemy.pos.y = Math.min(anchor, enemy.pos.y + enemy.speed * dt);
       if (enemy.pos.y >= anchor) {
@@ -322,6 +467,9 @@ export class World {
       if (enemy.enemyType === 'drone') {
         const originX = Number(enemy.data.originX ?? enemy.pos.x);
         enemy.pos.x = clamp(originX + Math.sin(age * 3.2) * 42, enemy.radius, this.config.width - enemy.radius);
+      } else if (enemy.enemyType === 'rider') {
+        const originX = Number(enemy.data.originX ?? this.config.width / 2);
+        enemy.pos.x = clamp(originX + Math.sin(age * 2.45) * 95, enemy.radius, this.config.width - enemy.radius);
       } else if (enemy.enemyType === 'enforcer') {
         enemy.pos.x = clamp(enemy.pos.x + Math.sign(this.hero.pos.x - enemy.pos.x) * 14 * dt,
           enemy.radius, this.config.width - enemy.radius);
@@ -330,7 +478,7 @@ export class World {
 
     if (enemy.pos.y < enemy.radius || (!boss && !sniper && enemy.pos.y > this.hero.pos.y - 35)) return;
     const fireIn = Number(enemy.data.fireIn ?? 1.8) - dt;
-    const chargeTime = boss ? 0.45 : sniper ? 0.9 : 0.20;
+    const chargeTime = boss || enemy.enemyType === 'marshal' ? 0.45 : sniper ? 0.9 : 0.20;
     if (sniper && fireIn <= chargeTime && !enemy.data.telegraph) {
       enemy.data.aimAngle = Math.atan2(this.hero.pos.x - enemy.pos.x, this.hero.pos.y - enemy.pos.y);
     }
@@ -363,7 +511,8 @@ export class World {
 
     const stats = ENEMIES[enemy.enemyType as keyof typeof ENEMIES] ?? ENEMIES.bandit;
     this.state.kills++;
-    this.state.score += enemy.score;
+    const comboBonus = this.state.combo < 2 ? 0 : Math.round(enemy.score * Math.min(this.state.combo * 0.05, 0.4));
+    this.state.score += enemy.score + comboBonus;
     this.state.earnedXp += enemy.xp;
     this.state.credits += stats.credits;
     this.state.combo++;
@@ -371,6 +520,7 @@ export class World {
     this.state.comboTimer = 2;
     this.events.push({ type: 'kill', pos, data: { enemyType: enemy.enemyType } });
     if (enemy.kind === 'boss') return;
+    if (enemy.enemyType === 'explosive') this.explodeEnemy(enemy);
     const drop = this.rng.float(0, 1);
     if (drop < 0.24) this.spawnPickup(pos, 'health', 20);
     else if (drop < 0.39) this.spawnPickup(pos, 'xp', 40);
@@ -385,7 +535,11 @@ export class World {
   }
 
   private damageHero(rawDamage: number): void {
-    const damage = Math.max(0, rawDamage - this.hero.armor);
+    const impact = Math.max(0, rawDamage - this.hero.armor);
+    const absorbed = Math.min(this.state.shield, impact);
+    const damage = impact - absorbed;
+    this.state.shield -= absorbed;
+    if (impact > 0) this.shieldRegenAt = this.state.time + 3;
     this.hero.hp = Math.max(0, this.hero.hp - damage);
     this.state.combo = 0;
     this.state.comboTimer = 0;
@@ -399,22 +553,30 @@ export class World {
       let best: Enemy | undefined;
       let bestTime = Infinity;
       for (const enemy of this.enemies) {
-        if (enemy.hp <= 0) continue;
+        if (enemy.hp <= 0 || enemy.id === bullet.data.piercedId) continue;
         const time = impactTime(start, bullet, enemy);
         if (time < bestTime) {
           best = enemy;
           bestTime = time;
         }
       }
+      if (this.hitCover(start, bullet, bestTime)) continue;
       if (best) {
         this.damageEnemy(best, bullet.damage);
-        bullet.ttl = 0;
+        if (Number(bullet.data.pierce ?? 0) > 0) {
+          bullet.data.pierce = 0;
+          bullet.data.piercedId = best.id;
+        } else {
+          bullet.ttl = 0;
+        }
       }
     }
 
     for (const bullet of this.enemyBullets) {
       const start = this.advanceBullet(bullet, dt);
-      if (bullet.ttl > 0 && this.hero.hp > 0 && impactTime(start, bullet, this.hero) !== Infinity) {
+      if (bullet.ttl <= 0) continue;
+      const heroTime = this.hero.hp > 0 ? impactTime(start, bullet, this.hero) : Infinity;
+      if (!this.hitCover(start, bullet, heroTime) && heroTime !== Infinity) {
         this.damageHero(bullet.damage);
         bullet.ttl = 0;
       }
@@ -422,6 +584,23 @@ export class World {
 
     this.bullets = this.bullets.filter(b => this.bulletInBounds(b));
     this.enemyBullets = this.enemyBullets.filter(b => this.bulletInBounds(b));
+  }
+
+  private hitCover(start: Vec2, bullet: Bullet, before: number): boolean {
+    let target: Entity | undefined;
+    let nearest = before;
+    for (const cover of this.cover) {
+      if (cover.hp <= 0) continue;
+      const time = impactTime(start, bullet, cover);
+      if (time >= nearest) continue;
+      nearest = time;
+      target = cover;
+    }
+    if (!target) return false;
+    target.hp = Math.max(0, target.hp - bullet.damage);
+    bullet.ttl = 0;
+    if (target.hp === 0) this.events.push({ type: 'coverBreak', pos: { ...target.pos }, data: { coverType: target.data.coverType } });
+    return true;
   }
 
   private advanceBullet(bullet: Bullet, dt: number): Vec2 {
@@ -470,6 +649,9 @@ export class World {
     this.state.duelRemaining = Math.max(0, this.state.duelRemaining - realDt);
     if (this.state.duelRemaining < EPSILON) this.state.duelRemaining = 0;
     this.state.time += dt;
+    if (this.cyber >= 3 && this.state.time >= this.shieldRegenAt) {
+      this.state.shield = Math.min(this.state.maxShield, this.state.shield + dt * 7);
+    }
     this.state.specialCooldown = Math.max(0, this.state.specialCooldown - dt);
     if (this.state.specialCooldown < EPSILON) this.state.specialCooldown = 0;
     this.state.comboTimer = Math.max(0, this.state.comboTimer - dt);
@@ -482,7 +664,12 @@ export class World {
     if (dueling && this.state.duelRemaining === 0 && this.hero.hp > 0) this.resolveDuel();
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0 || this.hero.hp <= 0 || !circleCollision(enemy, this.hero)) continue;
-      if (enemy.kind === 'boss') {
+      if (enemy.enemyType === 'explosive') {
+        enemy.hp = 0;
+        this.explodeEnemy(enemy);
+        continue;
+      }
+      if (enemy.kind === 'boss' || enemy.enemyType === 'marshal') {
         if (Number(enemy.data.contactReady ?? 0) > this.state.time) continue;
         enemy.data.contactReady = this.state.time + 0.7;
       } else {
@@ -501,8 +688,8 @@ export class World {
       this.events.push({ type: 'levelComplete' });
     } else {
       this.updateSpawn(dt);
-      if (!dueling && this.hero.fireRate > 0) {
-        const interval = 1 / this.hero.fireRate;
+      if (!dueling && this.heroFireRate > 0) {
+        const interval = 1 / this.heroFireRate;
         this.fireTimer += dt;
         while (this.fireTimer + EPSILON >= interval) {
           this.fireTimer -= interval;
@@ -529,8 +716,13 @@ export class World {
     } while (remaining > EPSILON && this.state.phase === 'playing');
 
     this.state.events = this.events;
-    this.state.entities = [this.hero, ...this.enemies, ...this.bullets, ...this.enemyBullets, ...this.pickups];
+    this.cover = this.cover.filter(cover => cover.hp > 0);
+    this.state.entities = [this.hero, ...this.cover, ...this.enemies, ...this.bullets, ...this.enemyBullets, ...this.pickups];
   }
+}
+
+function skillRank(value: number | undefined): number {
+  return Number.isFinite(value) ? clamp(Math.floor(value ?? 0), 0, 3) : 0;
 }
 
 /** Premier contact sur le trajet du projectile, en fraction du pas courant. */

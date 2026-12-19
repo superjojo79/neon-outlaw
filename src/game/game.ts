@@ -6,7 +6,7 @@ import { World } from '../core/world';
 import type { GameState } from '../core/types';
 import { getLevel, getLevelCount } from './levels';
 import { getStoryBeat } from './story';
-import { createHeroProgress, addXp, applyUpgrade, getUpgradeEffect, getAvailableUpgrades, type HeroProgress, type Upgrade } from './progression';
+import { createHeroProgress, addXp, applyUpgrade, getUpgradeEffect, getAvailableUpgrades, buyWeapon as purchaseWeapon, trainSkill as purchaseSkill, WEAPONS, type HeroProgress, type Upgrade, type WeaponId } from './progression';
 import { cloneSave, createSaveData, type SaveData, type SaveStore } from './save';
 
 export type GamePhase = 'menu' | 'story' | 'playing' | 'paused' | 'levelComplete' | 'gameOver' | 'victory';
@@ -83,6 +83,7 @@ export class Game {
     const config = getLevel(this.level);
     this.world = new World(config, this.level + 1);
     for (const id of this.hero.upgrades) this.world.applyUpgrade(getUpgradeEffect(id));
+    this.world.equip(this.hero.weapon, this.hero.skills);
     this.phase = 'playing';
   }
 
@@ -109,13 +110,34 @@ export class Game {
 
   /** Applique un upgrade */
   applyUpgrade(upgradeId: string): void {
-    if (this.phase !== 'levelComplete') return;
+    if (!this.canChangeLoadout()) return;
     this.hero = applyUpgrade(this.hero, upgradeId);
     const effect = getUpgradeEffect(upgradeId);
     if (this.world) {
       this.world.applyUpgrade(effect);
     }
     this.save();
+  }
+
+  private canChangeLoadout(): boolean { return this.phase === 'story' || this.phase === 'levelComplete'; }
+  buyWeapon(id: string): boolean {
+    if (!this.canChangeLoadout()) return false;
+    const updated = purchaseWeapon(this.hero, id);
+    this.hero = updated;
+    this.save();
+    return true;
+  }
+  equipWeapon(id: string): boolean {
+    if (!this.canChangeLoadout() || !WEAPONS.some(w => w.id === id) || !this.hero.weapons.includes(id as WeaponId)) return false;
+    this.hero = { ...this.hero, weapon: id as WeaponId };
+    this.save();
+    return true;
+  }
+  trainSkill(id: string): boolean {
+    if (!this.canChangeLoadout()) return false;
+    this.hero = purchaseSkill(this.hero, id);
+    this.save();
+    return true;
   }
 
   /** Passe au niveau suivant */

@@ -74,6 +74,23 @@ describe('offline campaign lifecycle', () => {
     expect(second.currentHero.upgrades).toEqual(['damage_1']);
   });
 
+  it('unlocks and equips weapons, trains skills between missions, and charges once', () => {
+    const store = new MemorySaveStore(); const game = new Game(store); game.newGame();
+    // Workshop is available before mission one; grants here emulate retained campaign earnings.
+    game.currentHero.credits = 250;
+    expect(game.buyWeapon('dual')).toBe(true);
+    expect(game.currentHero.weapon).toBe('revolver');
+    expect(game.currentHero.credits).toBe(160);
+    expect(() => game.buyWeapon('dual')).toThrow('Weapon already owned: dual');
+    expect(game.equipWeapon('dual')).toBe(true);
+    expect(game.trainSkill('gunslinger')).toBe(true);
+    expect(game.currentHero.credits).toBe(110);
+    const restored = new Game(store); expect(restored.continueGame()).toBe(true);
+    expect(restored.currentHero.weapon).toBe('dual');
+    expect(restored.currentHero.skills.gunslinger).toBe(1);
+    expect(restored.currentHero.credits).toBe(110);
+  });
+
   it('restores a completed-level shop checkpoint without awarding level rewards twice', () => {
     const store = new MemorySaveStore();
     const first = new Game(store); first.newGame(); finishCurrentLevel(first, 200, 300);

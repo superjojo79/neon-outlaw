@@ -46,6 +46,7 @@ it('termine les six niveaux avec déplacement, esquive, duel, impulsion et achat
   const game = new Game();
   game.start();
   let bossDefeated = false;
+  let marshalDefeated = false;
   let specialUses = 0;
   let firstLevelChargerWave = 0;
   let sniperSeen = false;
@@ -82,6 +83,7 @@ it('termine les six niveaux avec déplacement, esquive, duel, impulsion et achat
       game.update(STEP);
       criticalHits += world.state.events.filter(event => event.type === 'critical').length;
       bossDefeated ||= world.state.events.some(event => event.type === 'kill' && event.data?.enemyType === 'boss');
+      marshalDefeated ||= world.state.events.some(event => event.type === 'kill' && event.data?.enemyType === 'marshal');
     }
 
     expect(game.currentPhase, `niveau ${level + 1}`).toBe('levelComplete');
@@ -98,5 +100,6 @@ it('termine les six niveaux avec déplacement, esquive, duel, impulsion et achat
   expect(sniperSeen).toBe(true);
   expect(criticalHits).toBe(1);
   expect(bossDefeated).toBe(true);
+  expect(marshalDefeated).toBe(true);
   expect(game.currentPhase).toBe('victory');
 });

@@ -27,6 +27,9 @@ describe('createHeroProgress', () => {
       totalScore: 0,
       totalKills: 0,
       maxCombo: 0,
+      weapon: 'revolver',
+      weapons: ['revolver'],
+      skills: { gunslinger: 0, cyber: 0, deadeye: 0 },
     });
   });
 

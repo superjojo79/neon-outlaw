@@ -126,7 +126,36 @@ canvas { position: absolute; width: 100%; height: 100%; touch-action: none; }
 .body-copy, dd { color: var(--muted); font-size: .9rem; }
 .panel .primary { margin-top: 6px; }
 #pause { align-items: center; background: #110c19b0; }
-#upgrades { display: grid; gap: 6px; }
+#workshop-content, #upgrades { display: grid; gap: 6px; }
+.workshop-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px;
+  padding: 8px 0;
+  color: var(--teal);
+  font-size: .73rem;
+  font-weight: 700;
+}
+.workshop-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.workshop-tabs button {
+  min-width: 0;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  background: #211a2b;
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 800;
+}
+.workshop-tabs button[aria-pressed=true] {
+  border-color: var(--amber);
+  background: #593447;
+  color: var(--cream);
+}
+#upgrades { min-height: 65px; }
+#field-workshop .panel {
+  max-height: calc(100dvh - var(--top, 14px) - var(--bottom, 16px) - 25px);
+}
 .upgrade {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -162,7 +191,10 @@ dd:last-child { margin-bottom: 0; }
 #hud-combo { color: var(--amber); font-size: .76rem; font-weight: 800; }
 #hud-hp { width: 115px; height: 6px; margin-top: 5px; border: 1px solid #9a6b75; background: #3f2534; }
 #hud-hp-bar { height: 100%; background: linear-gradient(90deg,#f36d83,#ffbf86); }
-#hud-wave { font-size: .68rem; color: var(--muted); font-weight: 700; }
+#hud-shield { width: 115px; height: 5px; margin-top: 3px; border: 1px solid #469a99; background: #263c4a; }
+#hud-shield-bar { height: 100%; background: linear-gradient(90deg,#4abfc8,#a0f8e1); }
+.hud-detail { display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: .68rem; color: var(--muted); font-weight: 700; }
+#hud-weapon { color: var(--teal); }
 .icon-button {
   position: absolute;
   top: var(--top);
@@ -210,7 +242,7 @@ dd:last-child { margin-bottom: 0; }
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 5px 10px;
-  top: calc(var(--top) + 77px);
+  top: calc(var(--top) + 88px);
   left: max(env(safe-area-inset-left), 13px);
   width: min(68%, 245px);
   padding: 8px 11px;
@@ -222,6 +254,7 @@ dd:last-child { margin-bottom: 0; }
 }
 .duel-track { grid-column: 1 / -1; height: 3px; background: #563a43; }
 #duel-meter { height: 100%; background: #ffba78; }
+.duel::after { position: absolute; content: ''; pointer-events: none; bottom: 0; left: 0; height: 2px; width: var(--duel-ready, 100%); background: #f7bc84; }
 
 @media (max-height: 460px) {
   #menu { flex-direction: row; gap: 20px; }

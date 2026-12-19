@@ -1,6 +1,6 @@
 # Neon Outlaw
 
-Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Six niveaux, six types d’adversaires et un duel en trois phases contre le Baron Neon.
+Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Six niveaux, neuf types d’adversaires et un duel en trois phases contre le Baron Neon.
 
 <p align="center">
   <img src="docs/menu.png" width="220" alt="Vesper devant Red Mesa au coucher du soleil">
@@ -9,9 +9,19 @@ Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des ba
 
 ## Jouer
 
-Fais glisser le doigt sur le terrain pour déplacer Vesper. Le tir est automatique. Utilise **Impulsion** pour détruire les projectiles proches et toucher les ennemis autour de toi. Sa recharge dure neuf secondes. Le bouton Retour met le combat en pause.
+Fais glisser le doigt sur le terrain pour déplacer Vesper. Le tir est automatique. Utilise **Impulsion** pour détruire les projectiles proches et toucher les ennemis autour de toi. Sa recharge de base dure neuf secondes. Le bouton Retour met le combat en pause.
 
-**Duel** ralentit l’action à 20 % pendant trois secondes. Touche les ennemis un par un. Au retour à la vitesse normale, chaque adversaire marqué encore en vie sur le terrain reçoit un tir critique. Une seule marque par ennemi. Le pouvoir redevient disponible quinze secondes après son activation. Sur ordinateur, appuie sur D et clique sur les cibles.
+**Duel** ralentit l’action à 20 % pendant trois secondes. Touche les ennemis à l’écran pour les marquer. À la fin du ralenti, chaque cible marquée encore en vie reçoit un tir critique. Chaque élimination après la première dans le même Duel rapporte 50 points supplémentaires. La recharge de base dure quinze secondes dès l’activation. Sur ordinateur, appuie sur D et clique sur les cibles.
+
+Dans **Arsenal**, achète une arme puis touche **Équiper** pour la sélectionner. Le revolver est disponible dès le départ. Essaie les pistolets jumeaux pour maintenir un feu nourri, le fusil à pompe pour sa gerbe à courte portée ou la carabine pour les tirs à distance. Tu peux changer d’arme avant une mission sans payer à nouveau.
+
+L’onglet **Compétences** propose trois branches de trois rangs chacune.
+
+- **As du tir** augmente les dégâts puis la cadence. Au dernier rang, chaque quatrième tir est renforcé.
+- **Réflexes cyber** ajoute un bouclier et améliore Impulsion. Au dernier rang, le bouclier se régénère après trois secondes sans dégâts.
+- **Œil mort** prolonge le Duel et renforce ses critiques. Dès le premier rang, une élimination peut provoquer un ricochet et réduit la recharge. Au deuxième, tu peux gagner jusqu’à 1,2 seconde de marquage supplémentaire. Au troisième, un contact peut marquer deux ennemis voisins.
+
+Les caisses et les barricades interceptent les tirs des deux camps jusqu’à leur destruction. Méfie-toi des cavaliers mécaniques, des drones explosifs et du Marshal.
 
 Surveille le faisceau du tireur de précision et les charges ennemies. Les deux thèmes de Red Mesa alternent selon le niveau. Lorsque les tirs se rapprochent, que Vesper est en difficulté ou qu’un boss entre en scène, *Red Mesa — La Poursuite* prend le relais par un fondu progressif. Les trois pistes sont disponibles hors ligne dans le jeu et dans le prototype HTML.
 

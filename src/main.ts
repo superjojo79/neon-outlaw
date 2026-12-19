@@ -4,9 +4,8 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AudioManager, type SoundEffect } from './audio/audio';
 import type { GameEvent } from './core/types';
-import { DUEL_DURATION } from './core/world';
 import { Game, type GamePhase, type GameSnapshot } from './game/game';
-import { UPGRADES } from './game/progression';
+import { getSkillCost, SKILLS, UPGRADES, WEAPONS } from './game/progression';
 import { LocalStorageSaveStore } from './game/save';
 import { getAct } from './game/story';
 import { InputManager } from './input/input';
@@ -64,7 +63,16 @@ const score = element('hud-score');
 const combo = element('hud-combo');
 const wave = element('hud-wave');
 const specialState = element('special-state');
+const fieldWorkshop = element<HTMLDialogElement>('field-workshop');
+const workshopTemplate = element<HTMLTemplateElement>('workshop-template');
+const completionWorkshop = element('completion-workshop');
+completionWorkshop.append(workshopTemplate.content.cloneNode(true));
+const workshopContent = element('workshop-content');
 const upgrades = element('upgrades');
+const workshopTabs = [...workshopContent.querySelectorAll<HTMLButtonElement>('[data-workshop]')];
+const weapon = element('hud-weapon');
+const shield = element('hud-shield');
+const shieldBar = element('hud-shield-bar');
 
 canvas.tabIndex = -1;
 const screens: Record<GamePhase, HTMLElement> = {
@@ -78,7 +86,9 @@ const screens: Record<GamePhase, HTMLElement> = {
 };
 
 let lastPhase: GamePhase | null = null;
+type WorkshopTab = 'upgrades' | 'arsenal' | 'skills';
 let workshopKey = '';
+let workshopTab: WorkshopTab = 'upgrades';
 let lastBullet = 0;
 let foreground = true;
 let previous = performance.now();
@@ -94,6 +104,8 @@ const soundByEvent: Partial<Record<GameEvent['type'], SoundEffect>> = {
   gameOver: 'gameOver',
   duelStart: 'duel',
   critical: 'critical',
+  ricochet: 'ricochet',
+  explosion: 'blast',
 };
 
 function updateHud(snapshot: GameSnapshot): void {
@@ -110,51 +122,105 @@ function updateHud(snapshot: GameSnapshot): void {
   text(score, String(world.score).padStart(5, '0'));
   text(combo, world.combo > 1 ? '×' + world.combo : '');
   text(wave, 'Vague ' + world.wave + '/' + world.waveCount);
+  text(weapon, WEAPONS.find((entry) => entry.id === world.weapon)?.name ?? '');
+  shield.hidden = world.maxShield <= 0;
+  if (!shield.hidden) {
+    const shieldPercent = Math.round(100 * world.shield / world.maxShield);
+    const shieldWidth = shieldPercent + '%';
+    if (shieldBar.style.width !== shieldWidth) {
+      shieldBar.style.width = shieldWidth;
+      shield.setAttribute('aria-valuenow', String(shieldPercent));
+    }
+  }
   special.disabled = world.specialCooldown > 0;
   text(specialState, special.disabled ? Math.ceil(world.specialCooldown) + ' s' : 'Prête');
   const dueling = world.duelRemaining > 0;
   duel.disabled = dueling || world.duelCooldown > 0;
   duel.classList.toggle('engaged', dueling);
   duelStatus.hidden = !dueling;
+  const readiness = 100 * (1 - world.duelCooldown / world.duelCooldownMax);
+  duel.style.setProperty('--duel-ready', readiness + '%');
   text(duelState, dueling ? 'En cours' : duel.disabled ? Math.ceil(world.duelCooldown) + ' s' : 'Prêt');
   if (dueling) {
     const count = world.markedIds.length;
     text(duelLabel, count ? count + (count === 1 ? ' cible marquée' : ' cibles marquées') : 'Marquez vos cibles');
     const remaining = Math.ceil(world.duelRemaining * 10) / 10;
     text(duelTime, remaining.toLocaleString('fr', { minimumFractionDigits: 1 }) + ' s');
-    duelMeter.style.width = (100 * world.duelRemaining / DUEL_DURATION) + '%';
+    duelMeter.style.width = (100 * world.duelRemaining / world.duelDuration) + '%';
   }
 }
 
+function workshopRow(name: string, description: string, caption: string, blocked: boolean, action: () => void): void {
+  const button = document.createElement('button');
+  const label = document.createElement('strong');
+  const detail = document.createElement('small');
+  const cost = document.createElement('span');
+  button.className = 'upgrade';
+  button.disabled = blocked;
+  label.textContent = name;
+  detail.textContent = description;
+  cost.textContent = caption;
+  button.append(label, detail, cost);
+  button.onclick = () => {
+    const index = [...upgrades.children].indexOf(button);
+    action();
+    audio.play('pickup');
+    sync();
+    const refreshed = upgrades.children[index] as HTMLButtonElement | undefined;
+    if (refreshed && !refreshed.disabled) refreshed.focus();
+    else workshopTabs.find((tab) => tab.dataset.workshop === workshopTab)?.focus();
+  };
+  upgrades.append(button);
+}
+
 function workshop(snap: GameSnapshot): void {
-  const { credits, xp, level: rank, xpToNext } = snap.hero;
-  const key = credits + ':' + snap.hero.upgrades.join(',');
+  const hero = snap.hero;
+  const { credits, xp, level: rank, xpToNext } = hero;
+  const key = workshopTab + JSON.stringify(hero);
   if (key === workshopKey) return;
   workshopKey = key;
-  text(element('level-complete-score'), numbers.format(snap.hero.totalScore) + ' points cumulés · Vesper niv. ' + rank + ' · ' + xp + '/' + xpToNext + ' XP');
+  text(element('level-complete-score'), numbers.format(hero.totalScore) + ' points cumulés · Vesper niv. ' + rank + ' · ' + xp + '/' + xpToNext + ' XP');
   text(element('workshop-balance'), numbers.format(credits) + ' crédits');
+  text(element('workshop-equipped'), WEAPONS.find((entry) => entry.id === hero.weapon)?.name ?? '');
+  for (const tab of workshopTabs) tab.setAttribute('aria-pressed', String(tab.dataset.workshop === workshopTab));
   upgrades.replaceChildren();
-  for (const upgrade of UPGRADES) {
-    const owned = snap.hero.upgrades.includes(upgrade.id);
-    const button = document.createElement('button');
-    const label = document.createElement('strong');
-    const detail = document.createElement('small');
-    const cost = document.createElement('span');
-    button.className = 'upgrade';
-    button.disabled = owned || credits < upgrade.cost;
-    label.textContent = upgrade.name;
-    detail.textContent = upgrade.description;
-    cost.textContent = owned ? 'Installé' : upgrade.cost + ' cr';
-    button.append(label, detail, cost);
-    button.onclick = () => {
-      game.applyUpgrade(upgrade.id);
-      audio.play('pickup');
-      sync();
-      (upgrades.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? element<HTMLButtonElement>('next-level-btn')).focus();
-    };
-    upgrades.append(button);
+
+  if (workshopTab === 'arsenal') {
+    for (const entry of WEAPONS) {
+      const owned = hero.weapons.includes(entry.id);
+      const equipped = hero.weapon === entry.id;
+      const label = equipped ? 'Équipé' : owned ? 'Équiper' : 'Acheter · ' + entry.cost + ' cr';
+      workshopRow(entry.name, entry.description, label, equipped || (!owned && credits < entry.cost), () => {
+        if (owned) game.equipWeapon(entry.id);
+        else game.buyWeapon(entry.id);
+      });
+    }
+  } else if (workshopTab === 'skills') {
+    for (const entry of SKILLS) {
+      const rank = hero.skills[entry.id];
+      const cost = getSkillCost(hero, entry.id);
+      const next = entry.rankDescriptions[Math.min(rank, entry.maxLevel - 1)];
+      const detail = 'Rang ' + rank + '/' + entry.maxLevel + ' · ' + next;
+      workshopRow(entry.name, detail, cost === null ? 'Maximum' : cost + ' cr', cost === null || credits < cost, () => {
+        game.trainSkill(entry.id);
+      });
+    }
+  } else {
+    for (const entry of UPGRADES) {
+      const owned = hero.upgrades.includes(entry.id);
+      workshopRow(entry.name, entry.description, owned ? 'Installé' : entry.cost + ' cr', owned || credits < entry.cost, () => {
+        game.applyUpgrade(entry.id);
+      });
+    }
   }
   text(element('next-level-btn'), snap.level + 1 === game.levelCount ? 'Voir le bilan' : 'Niveau suivant');
+}
+
+for (const tab of workshopTabs) {
+  tab.onclick = () => {
+    workshopTab = tab.dataset.workshop as WorkshopTab;
+    workshop(game.snapshot());
+  };
 }
 
 function sync(): void {
@@ -163,7 +229,16 @@ function sync(): void {
   const hideWarning = !game.sessionOnly || snap.phase === 'playing';
   if (notice.hidden !== hideWarning) notice.hidden = hideWarning;
   if (snap.phase === 'playing') updateHud(snap);
-  if (snap.phase === 'levelComplete') workshop(snap);
+  if (snap.phase === 'levelComplete') {
+    if (lastPhase !== 'levelComplete') {
+      completionWorkshop.append(workshopContent);
+      workshopTab = 'upgrades';
+      workshopKey = '';
+    }
+    workshop(snap);
+  } else if (snap.phase === 'story' && fieldWorkshop.open) {
+    workshop(snap);
+  }
   if (snap.phase === lastPhase) return;
 
   for (const [phase, screen] of Object.entries(screens)) screen.hidden = phase !== snap.phase;
@@ -211,6 +286,13 @@ bind('start-btn', () => {
 });
 bind('continue-btn', () => game.continueGame());
 bind('story-btn', () => game.startLevel());
+bind('story-workshop-btn', () => {
+  element('story-workshop').append(workshopContent);
+  workshopTab = 'arsenal';
+  workshopKey = '';
+  workshop(game.snapshot());
+  fieldWorkshop.showModal();
+});
 bind('pause-btn', () => game.pause());
 bind('resume-btn', () => game.resume());
 bind('special-btn', () => game.special());
@@ -249,7 +331,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) =
 });
 
 function back(): void {
-  if (help.open) help.close();
+  if (fieldWorkshop.open) fieldWorkshop.close();
+  else if (help.open) help.close();
   else if (game.currentPhase === 'playing') game.pause();
   else if (game.currentPhase === 'paused') game.resume();
   else if (game.currentPhase !== 'menu') game.returnToMenu();
@@ -259,7 +342,7 @@ function back(): void {
 
 window.addEventListener('keydown', (event) => {
   if (event.repeat || event.defaultPrevented) return;
-  if (event.code === 'Escape' && game.currentPhase !== 'menu' && !help.open) {
+  if (event.code === 'Escape' && game.currentPhase !== 'menu' && !help.open && !fieldWorkshop.open) {
     event.preventDefault();
     back();
   }
@@ -330,7 +413,7 @@ function simulate(): void {
   for (const entity of world.state.entities) {
     if (entity.kind === 'bullet' && entity.id > lastBullet) {
       lastBullet = entity.id;
-      audio.play('shoot');
+      audio.play('shoot', world.state.weapon);
     }
   }
 }

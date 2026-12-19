@@ -1259,3 +1259,112 @@ describe('World — duel et nouveaux archétypes', () => {
     expect(world.enemyBulletsList).toHaveLength(0);
   });
 });
+
+
+describe('World — armement, compétences et couverts', () => {
+  it.each([
+    ['revolver', 1, 12, 700],
+    ['dual', 2, 9, 700],
+    ['shotgun', 5, 7, 630],
+    ['carbine', 1, 18, 965],
+  ] as const)('différencie les tirs de %s', (weapon, count, damage, speed) => {
+    const world = new World(idleConfig(), 1);
+    world.equip(weapon, {});
+    world.update(1 / world.heroFireRate);
+    expect(world.bulletsList).toHaveLength(count);
+    expect(world.bulletsList.every(bullet => bullet.damage === damage && bullet.vel.y === -speed && bullet.data.weapon === weapon)).toBe(true);
+    if (weapon === 'shotgun') {
+      expect(world.bulletsList.length).toBeGreaterThan(1);
+      expect(world.bulletsList[0].ttl).toBeLessThan(0.6);
+      expect(world.bulletsList[0].vel.x).toBeLessThan(world.bulletsList[4].vel.x);
+    }
+  });
+
+  it('une balle de carabine traverse sa première cible une seule fois', () => {
+    const world = new World(idleConfig(), 1);
+    world.equip('carbine', {});
+    const near = makeEnemy({ id: 1001, pos: { x: 200, y: 430 }, hp: 100, maxHp: 100 });
+    const far = makeEnemy({ id: 1002, pos: { x: 200, y: 300 }, hp: 100, maxHp: 100 });
+    world.enemiesList.push(near, far);
+    world.update(1 / world.heroFireRate);
+    world.heroEntity.fireRate = 0;
+    world.update(0.4);
+    expect(near.hp).toBe(82);
+    expect(far.hp).toBe(82);
+    expect(world.bulletsList).toHaveLength(0);
+  });
+
+  it('le rang trois de Pistolero renforce le quatrième tir', () => {
+    const world = new World(idleConfig(), 1);
+    world.equip('revolver', { gunslinger: 3 });
+    expect(world.heroDamage).toBe(15);
+    expect(world.heroFireRate).toBe(4.7);
+    world.update(4 / world.heroFireRate);
+    expect(world.bulletsList.map(bullet => bullet.damage)).toEqual([15, 15, 15, 25]);
+  });
+
+  it('le bouclier absorbe puis se reconstitue, et le pulse est renforcé', () => {
+    const world = new World(idleConfig(), 1);
+    world.equip('revolver', { cyber: 3 });
+    world.enemyBulletsList.push(makeEnemyBullet({ damage: 30, pos: { ...world.heroEntity.pos } }));
+    world.update(0);
+    expect(world.heroHp).toBe(100);
+    expect(world.state.shield).toBe(8);
+    world.update(4);
+    expect(world.state.shield).toBeCloseTo(15, 0);
+    expect(world.special()).toBe(true);
+    expect(world.state.specialCooldown).toBe(SPECIAL_COOLDOWN - 2);
+    world.update(0);
+    expect(world.state.events.find(e => e.type === 'special')?.data?.radius).toBe(342);
+  });
+
+  it('le duel avancé marque en groupe, ricoche, restitue du temps et bonifie le score', () => {
+    const world = new World(idleConfig(), 1);
+    world.equip('revolver', { deadeye: 3 });
+    world.enemiesList.push(
+      makeEnemy({ id: 101, pos: { x: 80, y: 280 } }),
+      makeEnemy({ id: 102, pos: { x: 135, y: 280 } }),
+      makeEnemy({ id: 103, pos: { x: 225, y: 280 } }),
+      makeEnemy({ id: 104, pos: { x: 380, y: 280 } }),
+    );
+    expect(world.startDuel()).toBe(true);
+    expect(world.state.duelCooldown).toBe(11);
+    expect(world.markTarget(80, 280)).toBe(true);
+    expect(world.state.markedIds).toEqual([101, 102]);
+    world.update(world.state.duelDuration);
+    expect(world.state.kills).toBe(3);
+    expect(world.state.score).toBe(410);
+    expect(world.state.duelRemaining).toBeCloseTo(1.2);
+    expect(world.state.duelCooldown).toBeCloseTo(4.5);
+    expect(world.state.events.filter(e => e.type === 'ricochet')).toHaveLength(1);
+    world.update(1.2);
+    expect(world.state.events.find(e => e.type === 'duelEnd')?.data?.scoreBonus).toBe(100);
+  });
+
+  it('un couvert prend une balle ennemie à la place du héros puis se brise sous les tirs', () => {
+    const world = new World(idleConfig({ cover: [{ x: 200, y: 542, coverType: 'crate' }] }), 1);
+    world.enemyBulletsList.push(makeEnemyBullet({ pos: { x: 200, y: 500 }, vel: { x: 0, y: 11000 } }));
+    world.update(1 / 60);
+    expect(world.heroHp).toBe(100);
+    const cover = world.state.entities.find(entity => entity.kind === 'cover');
+    expect(cover?.hp).toBe(36);
+    world.bulletsList.push(makeHeroBullet({ damage: 36, pos: { x: 200, y: 580 }, vel: { x: 0, y: -11000 } }));
+    world.update(1 / 60);
+    expect(world.state.entities.some(entity => entity.kind === 'cover')).toBe(false);
+    expect(world.state.events.some(event => event.type === 'coverBreak')).toBe(true);
+  });
+
+  it('un drone explosif avertit avant la détonation de proximité', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    const drone = makeEnemy({ enemyType: 'explosive', pos: { x: 200, y: 550 } });
+    world.enemiesList.push(drone);
+    world.update(0.25);
+    expect(Number(drone.data.telegraph)).toBeGreaterThan(0);
+    expect(world.heroHp).toBe(100);
+    world.update(0.4);
+    expect(world.enemiesList).toHaveLength(0);
+    expect(world.heroHp).toBe(86.5);
+    expect(world.state.events.some(event => event.type === 'explosion')).toBe(true);
+  });
+});

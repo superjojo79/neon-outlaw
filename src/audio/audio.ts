@@ -1,10 +1,11 @@
 import western from './red-mesa.mp3';
 import original from './red-mesa-original.mp3';
 import pursuit from './red-mesa-pursuit.mp3';
+import type { WeaponId } from '../core/types';
 
 const SONGS = [western, original, pursuit] as const;
 
-export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss' | 'duel' | 'critical';
+export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss' | 'duel' | 'critical' | 'ricochet' | 'blast';
 
 interface Tone {
   wave: OscillatorType;
@@ -15,13 +16,27 @@ interface Tone {
   delay?: number;
 }
 
-const EFFECTS: Record<SoundEffect, Tone[]> = {
+const GUNS: Record<WeaponId, Tone[]> = {
+  revolver: [{ wave: 'triangle', frequency: 154, end: 48, duration: .092, volume: .1 }],
+  dual: [0, .058].map(delay => ({ wave: 'triangle', frequency: 208, end: 60, duration: .074, volume: .085, delay })),
+  shotgun: [
+    { wave: 'sine', frequency: 140, end: 38, duration: .24, volume: .23 },
+    { wave: 'triangle', frequency: 490, end: 185, duration: .055, volume: .05, delay: .26 },
+  ],
+  carbine: [
+    { wave: 'triangle', frequency: 310, end: 72, duration: .12, volume: .11 },
+    { wave: 'sine', frequency: 960, end: 390, duration: .23, volume: .025 },
+  ],
+};
+
+const EFFECTS: Record<Exclude<SoundEffect, 'shoot'>, Tone[]> = {
   duel: [
     { wave: 'sine', frequency: 790, end: 380, duration: .65, volume: .12 },
     { wave: 'sine', frequency: 1180, end: 571, duration: .8, volume: .055 },
   ],
   critical: [{ wave: 'triangle', frequency: 172, end: 35, duration: .3, volume: .22 }],
-  shoot: [{ wave: 'triangle', frequency: 154, end: 48, duration: .092, volume: .1 }],
+  ricochet: [{ wave: 'sine', frequency: 1840, end: 570, duration: .17, volume: .055 }],
+  blast: [{ wave: 'sine', frequency: 125, end: 28, duration: .45, volume: .24 }],
   hit: [{ wave: 'triangle', frequency: 175, end: 48, duration: .17, volume: .12 }],
   pickup: [
     { wave: 'sine', frequency: 480, end: 720, duration: .11, volume: .07 },
@@ -116,7 +131,7 @@ export class AudioManager {
     void action?.catch(() => undefined);
   }
 
-  play(effect: SoundEffect): void {
+  play(effect: SoundEffect, weapon: WeaponId = 'revolver'): void {
     const context = this.context;
     if (!context || context.state !== 'running' || !this.effectsEnabled || !this.effectsBus) return;
     const time = context.currentTime;
@@ -128,10 +143,11 @@ export class AudioManager {
       if (time - this.lastCritical < .05) return;
       this.lastCritical = time;
     }
-    if (effect === 'shoot' || effect === 'critical' || effect === 'hit') {
-      this.percussion(context, this.effectsBus, effect === 'critical');
+    if (effect === 'shoot' || effect === 'critical' || effect === 'hit' || effect === 'blast') {
+      this.percussion(context, this.effectsBus, effect === 'critical' || effect === 'blast' || weapon === 'shotgun');
     }
-    for (const spec of EFFECTS[effect]) this.tone(spec, time + (spec.delay ?? 0), this.effectsBus);
+    const tones = effect === 'shoot' ? GUNS[weapon] : EFFECTS[effect];
+    for (const spec of tones) this.tone(spec, time + (spec.delay ?? 0), this.effectsBus);
   }
 
   tick(active: boolean, dueling = false, level = 0, pressure = 0): void {

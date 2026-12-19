@@ -8,13 +8,16 @@ export interface Vec2 {
   y: number;
 }
 
+export type WeaponId = 'revolver' | 'dual' | 'shotgun' | 'carbine';
+
 export type EntityKind =
   | 'hero'
   | 'enemy'
   | 'bullet'
   | 'enemyBullet'
   | 'pickup'
-  | 'boss';
+  | 'boss'
+  | 'cover';
 
 export interface Entity {
   id: number;
@@ -100,6 +103,11 @@ export interface GameState {
   wave: number;
   waveCount: number;
   duelRemaining: number;
+  duelDuration: number;
+  duelCooldownMax: number;
+  shield: number;
+  maxShield: number;
+  weapon: WeaponId;
   duelCooldown: number;
   markedIds: number[];
   /** État de la partie */
@@ -109,7 +117,7 @@ export interface GameState {
 }
 
 export interface GameEvent {
-  type: 'kill' | 'hit' | 'levelComplete' | 'gameOver' | 'victory' | 'levelStart' | 'pickup' | 'heroHit' | 'special' | 'bossPhase' | 'wave' | 'duelStart' | 'mark' | 'critical' | 'duelEnd';
+  type: 'kill' | 'hit' | 'levelComplete' | 'gameOver' | 'victory' | 'levelStart' | 'pickup' | 'heroHit' | 'special' | 'bossPhase' | 'wave' | 'duelStart' | 'mark' | 'critical' | 'duelEnd' | 'ricochet' | 'explosion' | 'coverBreak';
   /** Position de l'événement */
   pos?: Vec2;
   /** Données additionnelles */
@@ -135,6 +143,9 @@ export interface WorldConfig {
   boss: boolean;
   /** Nombre d'ennemis par vague et types disponibles */
   waveSize?: number;
-  enemyTypes?: ReadonlyArray<'bandit' | 'robot' | 'drone' | 'enforcer' | 'sniper' | 'charger'>;
+  enemyTypes?: ReadonlyArray<'bandit' | 'robot' | 'drone' | 'enforcer' | 'sniper' | 'charger' | 'explosive' | 'rider'>;
   openingEnemyTypes?: WorldConfig['enemyTypes'];
+  formation?: 'line' | 'flanks' | 'wedge';
+  marshal?: boolean;
+  cover?: ReadonlyArray<{ x: number; y: number; coverType: 'crate' | 'barrier' }>;
 }
