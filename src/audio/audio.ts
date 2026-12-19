@@ -1,4 +1,8 @@
 import western from './red-mesa.mp3';
+import original from './red-mesa-original.mp3';
+import pursuit from './red-mesa-pursuit.mp3';
+
+const SONGS = [western, original, pursuit] as const;
 
 export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss' | 'duel' | 'critical';
 
@@ -55,7 +59,10 @@ export class AudioManager {
   private effectsBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private filter: BiquadFilterNode | null = null;
-  private track: HTMLAudioElement | null = null;
+  private tracks: { audio: HTMLAudioElement; gain: GainNode }[] = [];
+  private currentSong = 0;
+  private tense = false;
+  private calmSince: number | null = null;
   private noise: AudioBuffer | null = null;
   private lastCritical = -1;
   private lastShot = -1;
@@ -73,10 +80,14 @@ export class AudioManager {
         this.filter = this.context.createBiquadFilter();
         this.filter.frequency.value = 18000;
         this.musicBus.connect(this.filter).connect(this.context.destination);
-        const track = new Audio(western);
-        track.loop = true;
-        this.context.createMediaElementSource(track).connect(this.musicBus);
-        this.track = track;
+        this.tracks = SONGS.map((url, index) => {
+          const audio = new Audio(url);
+          audio.loop = true;
+          const gain = this.context!.createGain();
+          gain.gain.value = index === this.currentSong ? 1 : 0;
+          this.context!.createMediaElementSource(audio).connect(gain).connect(this.musicBus!);
+          return { audio, gain };
+        });
         this.updateBuses();
       }
       this.syncTrack();
@@ -123,19 +134,39 @@ export class AudioManager {
     for (const spec of EFFECTS[effect]) this.tone(spec, time + (spec.delay ?? 0), this.effectsBus);
   }
 
-  tick(active: boolean, dueling = false): void {
+  tick(active: boolean, dueling = false, level = 0, pressure = 0): void {
     const context = this.context;
     const bus = this.musicBus;
     if (!context || !bus || context.state !== 'running') return;
     const now = context.currentTime;
+    // Un seuil différent pour redescendre évite les allers-retours entre deux tirs.
+    if (!active) {
+      this.tense = false;
+      this.calmSince = null;
+    } else if (!dueling) {
+      if (pressure >= 3) this.tense = true;
+      if (pressure > 1) this.calmSince = null;
+      else {
+        this.calmSince ??= now;
+        if (now - this.calmSince >= 4) this.tense = false;
+      }
+    }
+    const song = this.tense ? 2 : active && level % 2 !== 0 ? 1 : 0;
+    if (song !== this.currentSong) {
+      this.currentSong = song;
+      this.tracks.forEach(({ gain }, index) => {
+        gain.gain.setTargetAtTime(index === song ? 1 : 0, now, .56);
+      });
+    }
     this.filter?.frequency.setTargetAtTime(dueling ? 650 : 18000, now, .08);
     bus.gain.setTargetAtTime(this.musicEnabled ? (dueling ? .23 : active ? .56 : .17) : 0, now, .05);
   }
 
   private syncTrack(): void {
-    if (!this.track) return;
-    if (!this.foreground || !this.musicEnabled) this.track.pause();
-    else if (this.track.paused) void this.track.play().catch(() => undefined);
+    for (const { audio } of this.tracks) {
+      if (!this.foreground || !this.musicEnabled) audio.pause();
+      else if (audio.paused) void audio.play().catch(() => undefined);
+    }
   }
 
   // Transitoire sec et résonance grave pour les coups de feu.

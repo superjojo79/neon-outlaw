@@ -356,7 +356,25 @@ function frame(now: number): void {
   } else {
     drawCover(ctx, now / 1000, game.currentPhase === 'story' ? game.currentLevel : -1);
   }
-  if (foreground) audio.tick(game.currentPhase === 'playing', (world?.state.duelRemaining ?? 0) > 0);
+  if (foreground) {
+    const active = phase === 'playing' && world;
+    let pressure = 0;
+    if (active) {
+      const hero = world.heroEntity;
+      if (hero.hp <= hero.maxHp * .35) pressure += 2;
+      let visibleEnemies = 0;
+      for (const enemy of world.enemiesList) {
+        if (enemy.pos.y <= 0) continue;
+        visibleEnemies++;
+        if (enemy.kind === 'boss') pressure += 3;
+      }
+      for (const bullet of world.enemyBulletsList) {
+        if (Math.abs(bullet.pos.x - hero.pos.x) < 100 && Math.abs(bullet.pos.y - hero.pos.y) < 160) pressure++;
+      }
+      if (visibleEnemies >= 6) pressure += 2;
+    }
+    audio.tick(!!active, (world?.state.duelRemaining ?? 0) > 0, game.currentLevel, pressure);
+  }
   requestAnimationFrame(frame);
 }
 

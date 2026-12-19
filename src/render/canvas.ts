@@ -1,4 +1,5 @@
-import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup } from '../core/types';
+import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup, Vec2 } from '../core/types';
+import { DUEL_DURATION } from '../core/world';
 
 const TEAL = '#76ffd8';
 const GOLD = '#ffc287';
@@ -359,18 +360,85 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   }
 }
 
-function targetMark(ctx: CanvasRenderingContext2D, entity: Entity): void {
+function targetMark(
+  ctx: CanvasRenderingContext2D,
+  entity: Entity,
+  elapsed: number,
+  order: number,
+  reduced: boolean,
+): void {
   const { x, y } = entity.pos;
-  const r = entity.radius * 1.55;
-  ctx.strokeStyle = '#ffb971';
-  ctx.lineWidth = 2;
+  const locking = reduced ? 0 : (1 - Math.min(1, elapsed / .2)) ** 2;
+  const r = entity.radius * 1.45 + 5 + locking * 21;
+  ctx.save();
+  ctx.translate(x, y);
+  disk(ctx, 0, 0, r - 3, '#9b482737');
+  ctx.lineWidth = 1;
+  ctx.rotate(-locking * .48);
+  ctx.strokeStyle = '#ffbf78';
+  ctx.lineWidth = 1.85 + locking;
+  for (let quarter = 0; quarter < 4; quarter++) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, -.57, .57);
+    ctx.stroke();
+    line(ctx, '#fff0bd', [r - 5, 0, r + 5, 0], 1.85);
+    ctx.rotate(Math.PI / 2);
+  }
+  ctx.restore();
+  const plateY = Math.max(12, y - r - 5);
+  shape(ctx, '#44252f', [x, plateY - 10, x + 10, plateY, x, plateY + 10, x - 10, plateY], GOLD);
+  ctx.save();
+  ctx.fillStyle = '#fff0bd';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 10px monospace';
+  ctx.fillText(String(order + 1), x, plateY);
+  ctx.restore();
+}
+
+function duelGrade(ctx: CanvasRenderingContext2D, strength: number): void {
+  ctx.save();
+  ctx.globalAlpha = strength;
+  const vignette = ctx.createRadialGradient(200, 320, 153, 200, 320, 416);
+  vignette.addColorStop(0, '#120b1b00');
+  vignette.addColorStop(.7, '#2211276a');
+  vignette.addColorStop(1, '#120b1bea');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, 400, 700);
+  const letterbox = Math.round(14 * strength);
+  ctx.fillStyle = '#170e1b';
+  ctx.fillRect(0, 0, 400, letterbox);
+  ctx.fillRect(0, 700 - letterbox, 400, letterbox);
+  const trim = '#eab07fb2';
+  const inset = (1 - strength) * 29;
+  line(ctx, trim, [0, 105, 28, 105, 43, 90, 142 - inset, 90]);
+  line(ctx, trim, [400, 105, 372, 105, 357, 90, 258 + inset, 90]);
+  line(ctx, trim, [0, 602, 27, 602, 45, 621, 106 - inset, 621]);
+  line(ctx, trim, [400, 602, 373, 602, 355, 621, 294 + inset, 621]);
+  ctx.restore();
+}
+
+function duelEntrance(ctx: CanvasRenderingContext2D, hero: Hero, elapsed: number): void {
+  const { x, y } = hero.pos;
+  const p = elapsed / .44;
+  const fade = (1 - p) ** 2;
+  const radius = 30 + 405 * (1 - (1 - p) ** 2);
+  ctx.save();
+  ctx.globalAlpha = .5 * fade;
+  ctx.strokeStyle = '#ffbf83';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
+  ctx.arc(x, y, radius, 0, TAU);
   ctx.stroke();
-  line(ctx, '#fff0bd', [x - r - 5, y, x - r + 5, y], 2);
-  line(ctx, '#fff0bd', [x + r - 5, y, x + r + 5, y], 2);
-  line(ctx, '#fff0bd', [x, y - r - 5, x, y - r + 5], 2);
-  line(ctx, '#fff0bd', [x, y + r - 5, x, y + r + 5], 2);
+  ctx.globalAlpha = .2 * fade;
+  ctx.beginPath();
+  ctx.arc(x, y, radius * .82, 0, TAU);
+  ctx.stroke();
+  line(ctx, '#ffb77c', [0, y, x - 24, y]);
+  line(ctx, '#ffb77c', [x + 24, y, 400, y]);
+  ctx.globalAlpha = .35 * fade;
+  actor(ctx, { ...hero, pos: { x: x - p * 14, y: y + p * 10 } }, 0);
+  ctx.restore();
 }
 
 function shot(ctx: CanvasRenderingContext2D, entity: Entity): void {
@@ -408,26 +476,147 @@ interface Effect {
   at: number;
 }
 
+interface CriticalShot {
+  origin: Vec2;
+  target: Vec2;
+  delay: number;
+  image?: Enemy;
+}
+
+interface Salvo {
+  at: number;
+  shots: CriticalShot[];
+}
+
+function criticalShot(ctx: CanvasRenderingContext2D, shot: CriticalShot, age: number, reduced: boolean): void {
+  const { origin, target, delay, image } = shot;
+  const local = age - delay;
+  const distance = Math.hypot(target.x - origin.x, target.y - origin.y);
+  const flight = .05 + distance / 9100;
+  const impact = local - flight;
+  ctx.save();
+  if (!reduced && image && impact < .23) {
+    ctx.globalAlpha = .4 * (1 - Math.max(0, impact) / .23);
+    actor(ctx, { ...image, pos: target, data: { ...image.data, telegraph: 0 } }, 0);
+  }
+  if (age < .095) {
+    ctx.globalAlpha = .63 * (1 - age / .095);
+    disk(ctx, target.x, target.y, 3.8, '#ffe1a4');
+  }
+  if (!reduced && local >= 0 && impact < .14) {
+    const tip = Math.min(1, local / flight);
+    const tail = Math.max(0, (local - .065) / (flight + .08));
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    if (tip > tail) {
+      const trail = [origin.x + dx * tail, origin.y + dy * tail, origin.x + dx * tip, origin.y + dy * tip];
+      ctx.globalAlpha = Math.max(0, .9 - Math.max(0, impact) * 5);
+      line(ctx, '#a35c725b', trail, 12);
+      line(ctx, '#fdae7794', trail, 5);
+      line(ctx, '#fff3c9', trail, 1.65);
+      disk(ctx, trail[2], trail[3], 3, '#fff4d6');
+    }
+    if (local < .07) {
+      ctx.globalAlpha = .77 * (1 - local / .07);
+      const { x, y } = origin;
+      shape(ctx, '#fff0bd', [x - 11,y,x - 3,y - 3,x,y - 13,x + 3,y - 3,x + 11,y,x + 3,y + 3,x,y + 8,x - 3,y + 3]);
+    }
+  }
+  const impactAge = reduced ? age : impact;
+  if (impactAge >= 0 && impactAge < .33) {
+    const progress = impactAge / .33;
+    const radius = reduced ? 17 : 8 + 34 * (1 - (1 - progress) ** 2);
+    const { x, y } = target;
+    ctx.globalAlpha = .83 * (1 - progress);
+    ctx.strokeStyle = '#ffc386';
+    ctx.lineWidth = 2.2 * (1 - progress);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, TAU);
+    ctx.stroke();
+    if (!reduced) {
+      for (let i = 0; i < 9; i++) {
+        const angle = TAU * (i / 9 + unit(i + 11) * .1);
+        const reach = radius * (.65 + unit(i + 7) * .65);
+        const ax = Math.cos(angle) * reach;
+        const ay = Math.sin(angle) * reach;
+        line(ctx, i % 3 ? '#ffb578' : '#fff1be', [x + ax * .56, y + ay * .56, x + ax, y + ay], 1.6);
+      }
+    }
+    ctx.globalAlpha = .84 * (1 - progress);
+    const blade = reduced ? 6 : 12 * (1 - progress) + 4;
+    line(ctx, '#fff4c4', [x - blade, y - blade, x + blade, y + blade], 1.7);
+    line(ctx, '#fff4c4', [x - blade, y + blade, x + blade, y - blade], 1.7);
+  }
+  ctx.restore();
+}
+
 export class Scene {
   private effects: Effect[] = [];
+  private marks = new Map<number, { elapsed: number; image?: Enemy }>();
+  private salvo: Salvo | null = null;
+  private duelEndedAt = -Infinity;
+  private terminalStartedAt: number | null = null;
+  private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   reset(): void {
     this.effects = [];
+    this.marks.clear();
+    this.salvo = null;
+    this.duelEndedAt = -Infinity;
+    this.terminalStartedAt = null;
   }
 
   ingest(state: GameState): void {
+    const hero = state.entities.find(({ kind }) => kind === 'hero');
+    const hits = state.events.filter(({ type, pos }) => type === 'critical' && pos);
+    if (hero && hits.length) {
+      const step = Math.min(.058, .2 / Math.max(1, hits.length - 1));
+      const origin = { x: hero.pos.x, y: hero.pos.y - hero.radius * 1.15 };
+      this.salvo = {
+        at: state.time,
+        shots: hits.map((event, index) => ({
+          origin, target: event.pos!, delay: index * step,
+          image: this.marks.get(Number(event.data?.id))?.image,
+        })),
+      };
+    }
     for (const event of state.events) {
-      if (event.pos || event.type === 'heroHit') this.effects.push({ event, at: state.time });
+      if (event.type === 'mark') {
+        this.marks.set(Number(event.data?.id), { elapsed: DUEL_DURATION - state.duelRemaining });
+      } else if (event.type === 'duelStart' || event.type === 'duelEnd') {
+        this.marks.clear();
+        if (event.type === 'duelEnd') this.duelEndedAt = state.time;
+      } else if (event.type !== 'critical' && (event.pos || event.type === 'heroHit')) {
+        this.effects.push({ event, at: state.time });
+      }
+    }
+    if (state.duelRemaining > 0) {
+      for (const entity of state.entities) {
+        const mark = this.marks.get(entity.id);
+        if (mark && (entity.kind === 'enemy' || entity.kind === 'boss')) {
+          mark.image = { ...entity, pos: { ...entity.pos } } as Enemy;
+        }
+      }
     }
     if (this.effects.length > 96) this.effects.splice(0, this.effects.length - 96);
   }
 
   render(ctx: CanvasRenderingContext2D, state: GameState, level: number): void {
     drawBackground(ctx, state.time, level);
+    const reduced = this.reducedMotion.matches;
+    if (state.phase !== 'playing') this.terminalStartedAt ??= performance.now();
+    const terminalAge = this.terminalStartedAt === null ? 0 : (performance.now() - this.terminalStartedAt) / 1000;
     const dueling = state.duelRemaining > 0;
-    if (dueling) {
-      ctx.fillStyle = '#53262f66';
+    const elapsed = DUEL_DURATION - state.duelRemaining;
+    const salvoAge = this.salvo ? state.time - this.salvo.at + terminalAge : Infinity;
+    const strength = dueling
+      ? reduced ? 1 : Math.min(1, elapsed / .2) ** .65
+      : reduced ? 0 : Math.max(0, 1 - (state.time - this.duelEndedAt + terminalAge) / .42);
+    if (strength > 0) {
+      ctx.globalAlpha = strength;
+      ctx.fillStyle = '#67382965';
       ctx.fillRect(0, 0, 400, 700);
+      ctx.globalAlpha = 1;
     }
     for (const entity of state.entities) {
       switch (entity.kind) {
@@ -445,19 +634,21 @@ export class Scene {
           break;
       }
     }
+    if (strength > 0) duelGrade(ctx, strength);
     if (dueling) {
-      const vignette = ctx.createRadialGradient(200, 320, 160, 200, 320, 414);
-      vignette.addColorStop(0, '#120b1b00');
-      vignette.addColorStop(1, '#120b1bda');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, 400, 700);
-      line(ctx, '#eab07f94', [0, 105, 28, 105, 43, 90, 142, 90]);
-      line(ctx, '#eab07f94', [400, 105, 372, 105, 357, 90, 258, 90]);
-      line(ctx, '#eab07f94', [0, 602, 27, 602, 45, 621, 106, 621]);
-      line(ctx, '#eab07f94', [400, 602, 373, 602, 355, 621, 294, 621]);
-      for (const entity of state.entities) {
-        if (state.markedIds.includes(entity.id)) targetMark(ctx, entity);
+      if (!reduced && elapsed < .44) {
+        const hero = state.entities.find(({ kind }) => kind === 'hero');
+        if (hero) duelEntrance(ctx, hero as Hero, elapsed);
       }
+      for (const entity of state.entities) {
+        const order = state.markedIds.indexOf(entity.id);
+        const mark = this.marks.get(entity.id);
+        if (order >= 0) targetMark(ctx, entity, elapsed - (mark?.elapsed ?? 0), order, reduced);
+      }
+    }
+    if (this.salvo) {
+      if (salvoAge > .7) this.salvo = null;
+      else for (const shot of this.salvo.shots) criticalShot(ctx, shot, salvoAge, reduced);
     }
     this.effects = this.effects.filter(({ at }) => state.time - at < .43);
     for (const { event, at } of this.effects) {
@@ -473,21 +664,15 @@ export class Scene {
       if (!pos) continue;
       const { x, y } = pos;
       const special = event.type === 'special';
-      const critical = event.type === 'critical';
-      const burst = critical || event.type === 'kill' || event.type === 'bossPhase';
-      const color = critical ? '#ffe19f' : special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
-      const radius = special ? Number(event.data?.radius ?? 270) * Math.max(.02, t ** .62) : 6 + (critical ? 42 : burst ? 27 : 14) * t;
+      const burst = event.type === 'kill' || event.type === 'bossPhase';
+      const color = special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
+      const radius = special ? Number(event.data?.radius ?? 270) * Math.max(.02, t ** .62) : 6 + (burst ? 27 : 14) * t;
       ctx.globalAlpha = Math.max(0, (1 - t) * (special ? .85 : .7));
       ctx.strokeStyle = color;
       ctx.lineWidth = special ? 3.5 * (1 - t) : 1;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, TAU);
       ctx.stroke();
-      if (critical) {
-        const blade = (1 - t) * 31 + 8;
-        line(ctx, '#fff4bd', [x - blade, y - blade, x + blade, y + blade], 2 * (1 - t));
-        line(ctx, '#fff4bd', [x - blade, y + blade, x + blade, y - blade], 2 * (1 - t));
-      }
       if (special || burst) {
         for (let i = 1; i <= 12; i++) {
           const angle = TAU * i / 12;
