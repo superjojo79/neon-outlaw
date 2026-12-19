@@ -103,3 +103,44 @@ test('workshop spends credits and survives a reload', async ({ page }) => {
   expect(status.upgrades).toContain('damage_1');
   expect(status.damage).toBeGreaterThan(5);
 });
+
+test('Duel slows the round and resolves marked enemies only once', async ({ page, isMobile }) => {
+  await start(page);
+  const firstEnemy = () => page.evaluate(() => {
+    const world = window.__NEON_OUTLAW__!.game.currentWorld!;
+    const enemy = world.enemiesList.find((entry) => entry.pos.y > 105);
+    if (!enemy) return null;
+    return { id: enemy.id, x: enemy.pos.x, y: enemy.pos.y, hp: enemy.hp };
+  });
+  await expect.poll(firstEnemy).not.toBeNull();
+  const duel = page.getByRole('button', { name: /Duel/ });
+  if (isMobile) await duel.tap();
+  else await page.keyboard.press('d');
+  await expect(duel).toBeDisabled();
+  await expect(page.getByText('Marquez vos cibles')).toBeVisible();
+  const point = (await firstEnemy())!;
+  const metrics = () => page.evaluate(() => {
+    const state = window.__NEON_OUTLAW__!.game.currentWorld!.state;
+    return { time: state.time, remaining: state.duelRemaining, marks: state.markedIds };
+  });
+  const before = await metrics();
+  const box = (await page.locator('canvas').boundingBox())!;
+  const pointX = box.x + point.x / 400 * box.width;
+  const pointY = box.y + point.y / 700 * box.height;
+  if (isMobile) {
+    await page.touchscreen.tap(pointX, pointY);
+    await page.touchscreen.tap(pointX, pointY);
+  } else {
+    await page.mouse.click(pointX, pointY);
+    await page.mouse.click(pointX, pointY);
+  }
+  await expect(page.getByText('1 cible marquée')).toBeVisible();
+  const after = await metrics();
+  expect(after.marks).toEqual([point.id]);
+  expect(after.time - before.time).toBeCloseTo((before.remaining - after.remaining) * .2, 2);
+  await expect(page.locator('#duel-status')).toBeHidden({ timeout: 5000 });
+  const remainingHp = await page.evaluate((id) => {
+    return window.__NEON_OUTLAW__!.game.currentWorld!.enemiesList.find((enemy) => enemy.id === id)?.hp ?? 0;
+  }, point.id);
+  expect(remainingHp).toBeLessThan(point.hp);
+});

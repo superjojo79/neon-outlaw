@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AudioManager, type SoundEffect } from './audio/audio';
 import type { GameEvent } from './core/types';
+import { DUEL_DURATION } from './core/world';
 import { Game, type GamePhase, type GameSnapshot } from './game/game';
 import { UPGRADES } from './game/progression';
 import { LocalStorageSaveStore } from './game/save';
@@ -41,9 +42,20 @@ const ctx = canvas.getContext('2d', { alpha: false })!;
 const input = new InputManager(canvas, () => {
   const hero = game.currentWorld?.heroEntity;
   return game.currentPhase === 'playing' && hero ? { ...hero.pos, radius: hero.radius } : null;
-}, WIDTH, HEIGHT);
+}, WIDTH, HEIGHT, ({ x, y }) => {
+  const world = game.currentWorld;
+  if (game.currentPhase !== 'playing' || !world || world.state.duelRemaining <= 0) return false;
+  world.markTarget(x, y);
+  return true;
+});
 const help = element<HTMLDialogElement>('help');
 const special = element<HTMLButtonElement>('special-btn');
+const duel = element<HTMLButtonElement>('duel-btn');
+const duelState = element('duel-state');
+const duelStatus = element('duel-status');
+const duelLabel = element('duel-label');
+const duelTime = element('duel-time');
+const duelMeter = element('duel-meter');
 const getBack = element<HTMLButtonElement>('continue-btn');
 const hp = element('hud-hp');
 const hpBar = element('hud-hp-bar');
@@ -80,6 +92,8 @@ const soundByEvent: Partial<Record<GameEvent['type'], SoundEffect>> = {
   bossPhase: 'boss',
   levelComplete: 'levelComplete',
   gameOver: 'gameOver',
+  duelStart: 'duel',
+  critical: 'critical',
 };
 
 function updateHud(snapshot: GameSnapshot): void {
@@ -98,6 +112,18 @@ function updateHud(snapshot: GameSnapshot): void {
   text(wave, 'Vague ' + world.wave + '/' + world.waveCount);
   special.disabled = world.specialCooldown > 0;
   text(specialState, special.disabled ? Math.ceil(world.specialCooldown) + ' s' : 'Prête');
+  const dueling = world.duelRemaining > 0;
+  duel.disabled = dueling || world.duelCooldown > 0;
+  duel.classList.toggle('engaged', dueling);
+  duelStatus.hidden = !dueling;
+  text(duelState, dueling ? 'En cours' : duel.disabled ? Math.ceil(world.duelCooldown) + ' s' : 'Prêt');
+  if (dueling) {
+    const count = world.markedIds.length;
+    text(duelLabel, count ? count + (count === 1 ? ' cible marquée' : ' cibles marquées') : 'Marquez vos cibles');
+    const remaining = Math.ceil(world.duelRemaining * 10) / 10;
+    text(duelTime, remaining.toLocaleString('fr', { minimumFractionDigits: 1 }) + ' s');
+    duelMeter.style.width = (100 * world.duelRemaining / DUEL_DURATION) + '%';
+  }
 }
 
 function workshop(snap: GameSnapshot): void {
@@ -188,8 +214,16 @@ bind('story-btn', () => game.startLevel());
 bind('pause-btn', () => game.pause());
 bind('resume-btn', () => game.resume());
 bind('special-btn', () => game.special());
+bind('duel-btn', startDuel);
 bind('next-level-btn', () => game.nextLevel());
 bind('restart-btn', () => game.retryLevel());
+
+function startDuel(): void {
+  if (game.currentPhase === 'playing' && game.currentWorld?.startDuel()) {
+    input.clear();
+    canvas.focus({ preventScroll: true });
+  }
+}
 
 function syncAudio(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="effects"], [data-action="music"]')) {
@@ -234,6 +268,12 @@ window.addEventListener('keydown', (event) => {
     audio.unlock();
     game.special();
   }
+  if (event.code === 'KeyD' && game.currentPhase === 'playing' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    audio.unlock();
+    startDuel();
+    sync();
+  }
 });
 
 function setForeground(active: boolean): void {
@@ -272,12 +312,14 @@ if (import.meta.env.DEV) window.__NEON_OUTLAW__ = { game, input, audio };
 function simulate(): void {
   const world = game.currentWorld;
   if (!world) return;
-  const target = input.getPointer();
-  if (target) {
-    game.followTarget(target.x, target.y, STEP);
-  } else {
-    const { dx, dy } = input.getDirection();
-    if (dx || dy) game.moveHero(dx * world.heroSpeed * STEP, dy * world.heroSpeed * STEP);
+  if (world.state.duelRemaining <= 0) {
+    const target = input.getPointer();
+    if (target) {
+      game.followTarget(target.x, target.y, STEP);
+    } else {
+      const { dx, dy } = input.getDirection();
+      if (dx || dy) game.moveHero(dx * world.heroSpeed * STEP, dy * world.heroSpeed * STEP);
+    }
   }
   game.update(STEP);
   scene.ingest(world.state);
@@ -314,7 +356,7 @@ function frame(now: number): void {
   } else {
     drawCover(ctx, now / 1000, game.currentPhase === 'story' ? game.currentLevel : -1);
   }
-  if (foreground) audio.tick(game.currentPhase === 'playing');
+  if (foreground) audio.tick(game.currentPhase === 'playing', (world?.state.duelRemaining ?? 0) > 0);
   requestAnimationFrame(frame);
 }
 

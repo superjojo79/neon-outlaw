@@ -6,12 +6,18 @@ const STEP = 1 / 60;
 const EPSILON = 1e-9;
 export const SPECIAL_COOLDOWN = 9;
 export const SPECIAL_RADIUS = 270;
+export const DUEL_DURATION = 3;
+export const DUEL_COOLDOWN = 15;
+const DUEL_TIME_SCALE = 0.2;
+const MARK_REACH = 34;
 
 const ENEMIES = {
   bandit:   { radius: 16, hp: 1.00, speed: 1.00, score: 100, xp: 50,  credits: 10, interval: 2.8 },
   robot:    { radius: 19, hp: 1.35, speed: 0.75, score: 150, xp: 65,  credits: 14, interval: 3.2 },
   drone:    { radius: 13, hp: 0.65, speed: 1.35, score: 130, xp: 55,  credits: 12, interval: 2.2 },
   enforcer: { radius: 24, hp: 1.70, speed: 0.60, score: 220, xp: 85,  credits: 18, interval: 2.6 },
+  sniper:   { radius: 15, hp: 0.92, speed: 0.68, score: 180, xp: 75,  credits: 16, interval: 3.8 },
+  charger:  { radius: 19, hp: 1.15, speed: 0.88, score: 190, xp: 72,  credits: 16, interval: 0.0 },
   boss:     { radius: 40, hp: 8.00, speed: 0.50, score: 1000, xp: 500, credits: 150, interval: 2.0 },
 } as const;
 
@@ -29,6 +35,7 @@ export class World {
   private fireTimer = 0;
   private specialPending = false;
   private events: GameEvent[] = [];
+  private duelEvents: GameEvent[] = [];
 
   constructor(config: WorldConfig, seed = 1) {
     this.config = config;
@@ -43,6 +50,7 @@ export class World {
       time: 0, entities: [], score: 0, combo: 0, maxCombo: 0, comboTimer: 0,
       level: 1, enemiesToSpawn: config.totalEnemies, kills: 0, earnedXp: 0, credits: 0,
       specialCooldown: 0, wave: 1, waveCount: Math.max(1, Math.ceil(config.totalEnemies / this.waveSize)),
+      duelRemaining: 0, duelCooldown: 0, markedIds: [],
       phase: 'playing', events: [],
     };
   }
@@ -69,7 +77,7 @@ export class World {
   }
 
   moveHeroTo(x: number, y: number): void {
-    if (this.state.phase !== 'playing') return;
+    if (this.state.phase !== 'playing' || this.state.duelRemaining > 0) return;
     this.hero.pos.x = clamp(x, this.hero.radius, this.config.width - this.hero.radius);
     this.hero.pos.y = clamp(y, this.hero.radius, this.config.height - this.hero.radius);
   }
@@ -103,6 +111,45 @@ export class World {
     return true;
   }
 
+  startDuel(): boolean {
+    if (this.state.phase !== 'playing' || this.state.duelRemaining > 0 || this.state.duelCooldown > 0) return false;
+    this.state.duelRemaining = DUEL_DURATION;
+    this.state.duelCooldown = DUEL_COOLDOWN;
+    this.state.markedIds = [];
+    this.duelEvents.push({ type: 'duelStart', pos: { ...this.hero.pos } });
+    return true;
+  }
+
+  markTarget(x: number, y: number): boolean {
+    if (this.state.phase !== 'playing' || this.state.duelRemaining <= 0 ||
+      !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    let target: Enemy | undefined;
+    let nearest = Infinity;
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || enemy.pos.y < 0 || enemy.pos.y > this.config.height) continue;
+      const distance = Math.hypot(enemy.pos.x - x, enemy.pos.y - y);
+      if (distance > enemy.radius + MARK_REACH || distance >= nearest) continue;
+      target = enemy;
+      nearest = distance;
+    }
+    if (!target || this.state.markedIds.includes(target.id)) return false;
+    this.state.markedIds = [...this.state.markedIds, target.id];
+    this.duelEvents.push({ type: 'mark', pos: { ...target.pos }, data: { id: target.id } });
+    return true;
+  }
+
+  private resolveDuel(): void {
+    const damage = Math.max(120, 8 * this.hero.damage);
+    for (const id of this.state.markedIds) {
+      const enemy = this.enemies.find(target => target.id === id && target.hp > 0);
+      if (!enemy) continue;
+      this.events.push({ type: 'critical', pos: { ...enemy.pos }, data: { id, damage } });
+      this.damageEnemy(enemy, damage);
+    }
+    this.state.markedIds = [];
+    this.events.push({ type: 'duelEnd', pos: { ...this.hero.pos } });
+  }
+
   private applySpecial(): void {
     this.specialPending = false;
     const area = { pos: { ...this.hero.pos }, radius: SPECIAL_RADIUS };
@@ -117,7 +164,8 @@ export class World {
 
   private spawnEnemy(): void {
     const isBoss = this.config.boss && this.state.enemiesToSpawn === 1;
-    const pool = this.config.enemyTypes ?? ['bandit', 'robot'];
+    const openingPool = this.state.wave === 1 ? this.config.openingEnemyTypes : undefined;
+    const pool = openingPool ?? this.config.enemyTypes ?? ['bandit', 'robot'];
     const type = isBoss ? 'boss' : this.rng.pick(pool) ?? 'bandit';
     const stats = ENEMIES[type];
     const hp = Math.ceil(this.config.enemyHp * stats.hp);
@@ -183,7 +231,8 @@ export class World {
   private fireEnemy(enemy: Enemy): void {
     const phase = Number(enemy.data.phase ?? 1);
     const boss = enemy.kind === 'boss';
-    const speed = boss ? 215 + 22 * phase : 245;
+    const sniper = enemy.enemyType === 'sniper';
+    const speed = boss ? 215 + 22 * phase : sniper ? 405 : 245;
     const heroDx = this.hero.pos.x - enemy.pos.x;
     const heroDy = this.hero.pos.y - enemy.pos.y;
     const aimed = Math.atan2(heroDx, Math.max(35, heroDy));
@@ -203,6 +252,9 @@ export class World {
       case 'robot':
         angles = [-0.14, 0.14];
         break;
+      case 'sniper':
+        angles = [Number(enemy.data.aimAngle)];
+        break;
       default:
         angles = [0];
     }
@@ -210,10 +262,38 @@ export class World {
       const angle = boss && heroDy < 0 ? offset + Math.atan2(heroDx, heroDy) : offset;
       this.enemyBullets.push({
         id: this.nextId++, kind: 'enemyBullet',
-        pos: { x: enemy.pos.x, y: enemy.pos.y + enemy.radius },
+        pos: sniper
+          ? { x: enemy.pos.x + Math.sin(angle) * enemy.radius, y: enemy.pos.y + Math.cos(angle) * enemy.radius }
+          : { x: enemy.pos.x, y: enemy.pos.y + enemy.radius },
         vel: { x: Math.sin(angle) * speed, y: Math.cos(angle) * speed },
-        radius: boss ? 7 : 6, hp: 1, maxHp: 1, damage: this.config.enemyDamage, ttl: 4, data: {},
+        radius: boss || sniper ? 7 : 6, hp: 1, maxHp: 1,
+        damage: sniper ? Math.round(this.config.enemyDamage * 1.35) : this.config.enemyDamage,
+        ttl: 4, data: { sniper },
       });
+    }
+  }
+
+  private updateCharger(enemy: Enemy, dt: number): void {
+    const dashLeft = Number(enemy.data.dashLeft ?? 0);
+    if (dashLeft > 0) {
+      enemy.pos.x = clamp(enemy.pos.x + Number(enemy.data.dashX) * dt, enemy.radius, this.config.width - enemy.radius);
+      enemy.pos.y += Math.max(320, enemy.speed * 2.45) * dt;
+      enemy.data.dashLeft = Math.max(0, dashLeft - dt);
+      enemy.data.charging = dashLeft > dt;
+      return;
+    }
+
+    if (enemy.data.dashDone || enemy.pos.y < this.config.height * 0.26) {
+      enemy.pos.y += enemy.vel.y * dt;
+      return;
+    }
+    const chargeIn = Number(enemy.data.telegraph || 0.65) - dt;
+    enemy.data.telegraph = Math.max(0, chargeIn);
+    if (chargeIn <= EPSILON) {
+      enemy.data.dashX = clamp((this.hero.pos.x - enemy.pos.x) * 2.2, -185, 185);
+      enemy.data.dashLeft = 0.95;
+      enemy.data.dashDone = true;
+      enemy.data.charging = true;
     }
   }
 
@@ -222,6 +302,11 @@ export class World {
     enemy.data.age = age;
     const phase = Number(enemy.data.phase ?? 1);
     const boss = enemy.kind === 'boss';
+    const sniper = enemy.enemyType === 'sniper';
+    if (enemy.enemyType === 'charger') {
+      this.updateCharger(enemy, dt);
+      return;
+    }
     if (boss) {
       const anchor = this.config.height * 0.23;
       enemy.pos.y = Math.min(anchor, enemy.pos.y + enemy.speed * dt);
@@ -233,7 +318,7 @@ export class World {
         );
       }
     } else {
-      enemy.pos.y += enemy.vel.y * dt;
+      if (!sniper || !enemy.data.telegraph) enemy.pos.y += enemy.vel.y * dt;
       if (enemy.enemyType === 'drone') {
         const originX = Number(enemy.data.originX ?? enemy.pos.x);
         enemy.pos.x = clamp(originX + Math.sin(age * 3.2) * 42, enemy.radius, this.config.width - enemy.radius);
@@ -243,9 +328,12 @@ export class World {
       }
     }
 
-    if (enemy.pos.y < enemy.radius || (!boss && enemy.pos.y > this.hero.pos.y - 35)) return;
+    if (enemy.pos.y < enemy.radius || (!boss && !sniper && enemy.pos.y > this.hero.pos.y - 35)) return;
     const fireIn = Number(enemy.data.fireIn ?? 1.8) - dt;
-    const chargeTime = boss ? 0.45 : 0.20;
+    const chargeTime = boss ? 0.45 : sniper ? 0.9 : 0.20;
+    if (sniper && fireIn <= chargeTime && !enemy.data.telegraph) {
+      enemy.data.aimAngle = Math.atan2(this.hero.pos.x - enemy.pos.x, this.hero.pos.y - enemy.pos.y);
+    }
     enemy.data.fireIn = fireIn;
     enemy.data.telegraph = fireIn > 0 && fireIn <= chargeTime ? fireIn : 0;
     if (fireIn <= EPSILON) {
@@ -304,8 +392,8 @@ export class World {
     this.events.push({ type: 'heroHit', pos: { ...this.hero.pos }, data: { damage } });
   }
 
-  private updateProjectiles(dt: number): void {
-    for (const bullet of this.bullets) {
+  private updateProjectiles(dt: number, suspendHeroFire: boolean): void {
+    for (const bullet of suspendHeroFire ? [] : this.bullets) {
       const start = this.advanceBullet(bullet, dt);
       if (bullet.ttl <= 0) continue;
       let best: Enemy | undefined;
@@ -374,7 +462,13 @@ export class World {
     this.pickups = this.pickups.filter(p => p.ttl > 0 && p.pos.y < this.config.height + 20);
   }
 
-  private step(dt: number): void {
+  private step(realDt: number): void {
+    const dueling = this.state.duelRemaining > 0;
+    const dt = dueling ? realDt * DUEL_TIME_SCALE : realDt;
+    this.state.duelCooldown = Math.max(0, this.state.duelCooldown - realDt);
+    if (this.state.duelCooldown < EPSILON) this.state.duelCooldown = 0;
+    this.state.duelRemaining = Math.max(0, this.state.duelRemaining - realDt);
+    if (this.state.duelRemaining < EPSILON) this.state.duelRemaining = 0;
     this.state.time += dt;
     this.state.specialCooldown = Math.max(0, this.state.specialCooldown - dt);
     if (this.state.specialCooldown < EPSILON) this.state.specialCooldown = 0;
@@ -384,7 +478,8 @@ export class World {
     for (const enemy of this.enemies) {
       if (enemy.hp > 0) this.updateEnemy(enemy, dt);
     }
-    this.updateProjectiles(dt);
+    this.updateProjectiles(dt, dueling);
+    if (dueling && this.state.duelRemaining === 0 && this.hero.hp > 0) this.resolveDuel();
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0 || this.hero.hp <= 0 || !circleCollision(enemy, this.hero)) continue;
       if (enemy.kind === 'boss') {
@@ -406,7 +501,7 @@ export class World {
       this.events.push({ type: 'levelComplete' });
     } else {
       this.updateSpawn(dt);
-      if (this.hero.fireRate > 0) {
+      if (!dueling && this.hero.fireRate > 0) {
         const interval = 1 / this.hero.fireRate;
         this.fireTimer += dt;
         while (this.fireTimer + EPSILON >= interval) {
@@ -415,15 +510,20 @@ export class World {
         }
       }
     }
+    if (this.state.phase !== 'playing') {
+      this.state.duelRemaining = 0;
+      this.state.markedIds = [];
+    }
   }
 
   /** Les grands pas sont subdivisés pour conserver les collisions et la cadence des tirs. */
   update(dt: number): void {
     if (this.state.phase !== 'playing' || !Number.isFinite(dt) || dt < 0) return;
-    this.events = [];
+    this.events = this.duelEvents;
+    this.duelEvents = [];
     let remaining = dt;
     do {
-      const step = Math.min(remaining, STEP);
+      const step = Math.min(remaining, STEP, this.state.duelRemaining || Infinity);
       this.step(step);
       remaining -= step;
     } while (remaining > EPSILON && this.state.phase === 'playing');

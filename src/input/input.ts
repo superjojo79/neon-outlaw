@@ -2,7 +2,7 @@ interface Point { x: number; y: number }
 
 const MOVEMENT: Readonly<Record<string, Point>> = {
   ArrowLeft: { x: -1, y: 0 }, KeyA: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 }, KeyD: { x: 1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
   ArrowUp: { x: 0, y: -1 }, KeyW: { x: 0, y: -1 },
   ArrowDown: { x: 0, y: 1 }, KeyS: { x: 0, y: 1 },
 };
@@ -22,6 +22,7 @@ export class InputManager {
     private readonly heroPosition: () => (Point & { radius: number }) | null,
     private readonly width: number,
     private readonly height: number,
+    private readonly markIfDueling: (point: Point) => boolean,
   ) {
     window.addEventListener('keydown', (event) => {
       if (!MOVEMENT[event.code] || event.altKey || event.ctrlKey || event.metaKey || !heroPosition()) return;
@@ -64,9 +65,12 @@ export class InputManager {
   }
 
   private begin(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const point = this.point(event);
+    if (this.markIfDueling(point)) return;
     const hero = this.heroPosition();
-    if (!hero || this.drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    this.drag = { id: event.pointerId, last: this.point(event), target: { x: hero.x, y: hero.y } };
+    if (!hero || this.drag) return;
+    this.drag = { id: event.pointerId, last: point, target: { x: hero.x, y: hero.y } };
     try {
       this.canvas.setPointerCapture(event.pointerId);
     } catch {

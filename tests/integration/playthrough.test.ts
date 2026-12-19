@@ -42,11 +42,15 @@ function chooseLane(world: World): number {
   return lane;
 }
 
-it('termine les six niveaux avec déplacement, esquive, impulsion et achats', () => {
+it('termine les six niveaux avec déplacement, esquive, duel, impulsion et achats', () => {
   const game = new Game();
   game.start();
   let bossDefeated = false;
   let specialUses = 0;
+  let firstLevelChargerWave = 0;
+  let sniperSeen = false;
+  let criticalHits = 0;
+  let usedDuel = false;
   for (let level = 0; level < game.levelCount; level++) {
     game.startLevel();
     const world = game.currentWorld;
@@ -54,6 +58,21 @@ it('termine les six niveaux avec déplacement, esquive, impulsion et achats', ()
     if (!world) throw new Error('Niveau non initialisé');
 
     for (let tick = 0; tick < 6000 && game.currentPhase === 'playing'; tick++) {
+      const charger = world.enemiesList.find(enemy => enemy.enemyType === 'charger' && enemy.pos.y > 0);
+      if (level === 0 && charger && !firstLevelChargerWave) firstLevelChargerWave = world.state.wave;
+      sniperSeen ||= world.enemiesList.some(enemy => enemy.enemyType === 'sniper');
+      if (level === 0 && charger && !usedDuel && world.startDuel()) {
+        expect(world.markTarget(charger.pos.x, charger.pos.y)).toBe(true);
+        usedDuel = true;
+        game.pause();
+        const remaining = world.state.duelRemaining;
+        const cooldown = world.state.duelCooldown;
+        game.update(5);
+        expect(world.state.duelRemaining).toBe(remaining);
+        expect(world.state.duelCooldown).toBe(cooldown);
+        game.resume();
+      }
+
       game.followTarget(chooseLane(world), PILOT_Y, STEP);
       const hero = world.heroEntity.pos;
       const nearbyEnemies = world.enemiesList.filter(e => Math.hypot(e.pos.x - hero.x, e.pos.y - hero.y) < 253);
@@ -61,6 +80,7 @@ it('termine les six niveaux avec déplacement, esquive, impulsion et achats', ()
       if ((nearbyEnemies.length >= 2 || nearbyBullet) && game.special()) specialUses++;
 
       game.update(STEP);
+      criticalHits += world.state.events.filter(event => event.type === 'critical').length;
       bossDefeated ||= world.state.events.some(event => event.type === 'kill' && event.data?.enemyType === 'boss');
     }
 
@@ -74,6 +94,9 @@ it('termine les six niveaux avec déplacement, esquive, impulsion et achats', ()
   }
   expect(game.currentHero.upgrades).toContain('volley_1');
   expect(specialUses).toBeGreaterThan(0);
+  expect(firstLevelChargerWave).toBeGreaterThan(1);
+  expect(sniperSeen).toBe(true);
+  expect(criticalHits).toBe(1);
   expect(bossDefeated).toBe(true);
   expect(game.currentPhase).toBe('victory');
 });

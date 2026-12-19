@@ -1,3 +1,8 @@
+# Validation de la version 0.6.0
+
+189 tests Vitest et 10 scénarios Playwright réussis. La campagne se termine avec Duel, le chargeur apparaît après la première vague et le tireur de précision verrouille sa visée. Les tests vérifient le marquage unique, les critiques multiples, la pause, la recharge et la lecture musicale. TypeScript, Oxlint et règles de dépendances passent.
+
+Le HTML autonome a été ouvert hors ligne dans Chromium. La piste dure 71,11 secondes après fondu en boucle (ACE-Step 1.5, graine 518233, 108 BPM demandés). Le rendu musical et la transition restent à apprécier à l’écoute. Le MP3 et le code du jeu sont présents dans les deux archives Android recompilées. Relecture de sécurité du changement sans régression identifiée. Les essais sur appareil restent à effectuer.
 # Validation de la version 0.5.0
 
 ## Contrôles locaux

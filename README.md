@@ -1,6 +1,6 @@
 # Neon Outlaw
 
-Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Six niveaux, quatre types d’adversaires et un duel en trois phases contre le Baron Neon.
+Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Six niveaux, six types d’adversaires et un duel en trois phases contre le Baron Neon.
 
 <p align="center">
   <img src="docs/menu.png" width="220" alt="Vesper devant Red Mesa au coucher du soleil">
@@ -10,6 +10,10 @@ Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des ba
 ## Jouer
 
 Fais glisser le doigt sur le terrain pour déplacer Vesper. Le tir est automatique. Utilise **Impulsion** pour détruire les projectiles proches et toucher les ennemis autour de toi. Sa recharge dure neuf secondes. Le bouton Retour met le combat en pause.
+
+**Duel** ralentit l’action à 20 % pendant trois secondes. Touche les ennemis un par un. Au retour à la vitesse normale, chaque adversaire marqué encore en vie sur le terrain reçoit un tir critique. Une seule marque par ennemi. Le pouvoir redevient disponible quinze secondes après son activation. Sur ordinateur, appuie sur D et clique sur les cibles.
+
+Surveille le faisceau du tireur de précision et les charges ennemies. La piste instrumentale *Red Mesa — Dust Trail* est intégrée au jeu et au fichier HTML. Elle a été générée localement avec ACE-Step 1.5, puis montée en boucle.
 
 Entre les niveaux, dépense les crédits à l’atelier. L’expérience augmente le rang de Vesper indépendamment des achats. Le score mesure la performance. L’application mémorise localement les niveaux terminés, les achats et le passage au niveau suivant. Un combat interrompu reprend au début du niveau après fermeture du processus. La désinstallation efface les données.
 

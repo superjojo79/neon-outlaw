@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const result = await build({
   build: {
     write: false,
+    assetsInlineLimit: 3_000_000,
     modulePreload: false,
     rolldownOptions: { output: { codeSplitting: false } },
   },

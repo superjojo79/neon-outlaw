@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SPECIAL_COOLDOWN, World } from '../../src/core/world';
+import { DUEL_COOLDOWN, DUEL_DURATION, SPECIAL_COOLDOWN, World } from '../../src/core/world';
 import type { WorldConfig, Enemy, Bullet, Pickup } from '../../src/core/types';
 
 /** Config de base : monde 400×700, 3 ennemis, spawn 1/s. */
@@ -1169,5 +1169,93 @@ describe('World — boss', () => {
     expect(world.enemiesList[0].enemyType).not.toBe('boss');
     expect(world.enemiesList[1].kind).toBe('boss');
     expect(world.enemiesList[1].enemyType).toBe('boss');
+  });
+});
+
+describe('World — duel et nouveaux archétypes', () => {
+  it('ralentit le monde, suspend le tir et recharge selon le temps réel', () => {
+    const world = new World(idleConfig(), 1);
+    expect(world.startDuel()).toBe(true);
+    expect(world.startDuel()).toBe(false);
+    world.followTarget(80, 550, 1);
+    expect(world.heroEntity.pos).toEqual({ x: 200, y: 620 });
+    world.update(1);
+    expect(world.state.time).toBeCloseTo(0.2);
+    expect(world.state.duelRemaining).toBeCloseTo(2);
+    expect(world.state.duelCooldown).toBeCloseTo(14);
+    expect(world.bulletsList).toHaveLength(0);
+    const paused = { ...world.state };
+    world.update(0);
+    expect(world.state.duelRemaining).toBe(paused.duelRemaining);
+    expect(world.state.duelCooldown).toBe(paused.duelCooldown);
+
+    world.update(DUEL_DURATION - 1);
+    expect(world.state.duelRemaining).toBe(0);
+    expect(world.state.time).toBeCloseTo(0.6);
+    expect(world.bulletsList).toHaveLength(0);
+    expect(world.state.events.some(e => e.type === 'duelEnd')).toBe(true);
+    world.update(0.25);
+    expect(world.bulletsList).toHaveLength(1);
+    world.update(DUEL_COOLDOWN - DUEL_DURATION - 0.25);
+    expect(world.state.duelCooldown).toBe(0);
+    expect(world.startDuel()).toBe(true);
+  });
+
+  it('marque des cibles visibles distinctes et tire une fois sur chacune à la fin', () => {
+    const world = new World(idleConfig(), 1);
+    const first = makeEnemy({ id: 1001, pos: { x: 100, y: 280 }, hp: 100, maxHp: 100 });
+    const second = makeEnemy({ id: 1002, pos: { x: 300, y: 280 }, hp: 280, maxHp: 280 });
+    const outside = makeEnemy({ id: 1003, pos: { x: 100, y: -15 } });
+    world.enemiesList.push(first, second, outside);
+    world.applyUpgrade({ damage: 5 });
+    expect(world.markTarget(100, 280)).toBe(false);
+    expect(world.startDuel()).toBe(true);
+    expect(world.markTarget(132, 280)).toBe(true);
+    expect(world.markTarget(100, 280)).toBe(false);
+    expect(world.markTarget(300, 280)).toBe(true);
+    expect(world.markTarget(100, 0)).toBe(false);
+    expect(world.state.markedIds).toEqual([1001, 1002]);
+
+    world.update(DUEL_DURATION);
+    expect(world.state.earnedXp).toBe(first.xp);
+    expect(world.state.kills).toBe(1);
+    expect(second.hp).toBe(280 - 8 * 17);
+    expect(outside.hp).toBe(10);
+    expect(world.state.markedIds).toEqual([]);
+    expect(world.state.events.filter(e => e.type === 'critical').map(e => e.data?.id)).toEqual([1001, 1002]);
+  });
+
+  it('le tireur d’élite verrouille sa direction avant de tirer', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    const sniper = makeEnemy({ enemyType: 'sniper', pos: { x: 80, y: 200 }, data: { fireIn: 0.95 } });
+    world.enemiesList.push(sniper);
+    world.update(0.1);
+    expect(Number(sniper.data.telegraph)).toBeGreaterThan(0.8);
+    expect(world.enemyBulletsList).toHaveLength(0);
+    const angle = Number(sniper.data.aimAngle);
+    expect(angle).toBeCloseTo(Math.atan2(120, 420));
+    world.moveHeroTo(320, 620);
+    world.update(0.85);
+    expect(world.enemyBulletsList).toHaveLength(1);
+    expect(world.enemyBulletsList[0].vel.x).toBeCloseTo(Math.sin(angle) * 405);
+    expect(world.enemyBulletsList[0].damage).toBe(14);
+  });
+
+  it('le chargeur avertit puis accélère brièvement sans tirer', () => {
+    const world = new World(idleConfig(), 1);
+    world.heroEntity.fireRate = 0;
+    const charger = makeEnemy({ enemyType: 'charger', pos: { x: 100, y: 200 }, vel: { x: 0, y: 90 }, speed: 90 });
+    world.enemiesList.push(charger);
+    world.update(0.5);
+    expect(charger.pos.y).toBe(200);
+    expect(Number(charger.data.telegraph)).toBeGreaterThan(0);
+    world.update(0.35);
+    expect(charger.data.charging).toBe(true);
+    expect(charger.pos.y).toBeCloseTo(264);
+    expect(charger.pos.x).toBeGreaterThan(100);
+    world.update(0.85);
+    expect(charger.data.charging).toBe(false);
+    expect(world.enemyBulletsList).toHaveLength(0);
   });
 });

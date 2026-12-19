@@ -263,6 +263,36 @@ function heroBack(ctx: CanvasRenderingContext2D): void {
   line(ctx, TEAL, [-5,-16,5,-16], .7);
 }
 
+function sniper(ctx: CanvasRenderingContext2D, angle: number): void {
+  ctx.lineWidth = .8;
+  shape(ctx, '#49394d', [-7,-11,6,-11,12,-5,9,3,7,10,5,16,-7,16,-9,10,-10,2,-13,-5], '#b68eae');
+  shape(ctx, '#9c78a9', [-10,-5,-5,-11,6,-10,11,-4,9,0,-6,1]);
+  shape(ctx, '#27213c', [-7,-13,6,-13,8,-9,6,-4,-7,-4,-9,-8]);
+  line(ctx, '#ef9dff', [-5,-8,6,-8], 1.1);
+  ctx.save();
+  ctx.rotate(-angle);
+  shape(ctx, '#26213c', [7,-4,10,-5,12,16,10,19,7,18,8,7], '#d9a5bd');
+  line(ctx, '#f4adff', [9,1,10,8,10,16], 1);
+  disk(ctx, 10, 4, 1.5, '#fff2de');
+  ctx.restore();
+}
+
+function charger(ctx: CanvasRenderingContext2D, charging: boolean): void {
+  ctx.lineWidth = .8;
+  const flare = charging ? '#ffe4ad' : '#ffae7b';
+  shape(ctx, '#522c3d', [-10,-11,10,-11,12,10,6,16,-6,16,-12,10], '#b66b68');
+  shape(ctx, '#8a4c55', [-19,-7,-14,-13,-8,-10,-6,0,-12,7,-18,4], '#d48271');
+  shape(ctx, '#8a4c55', [19,-7,14,-13,8,-10,6,0,12,7,18,4], '#d48271');
+  shape(ctx, '#2b2034', [-7,-14,7,-14,9,-7,6,-1,-6,-1,-9,-7], '#b67c79');
+  line(ctx, flare, [-6,-7,-3,-5,3,-5,6,-7], 1.3);
+  line(ctx, flare, [-16,-5,-12,-2,-9,-4], 1.4);
+  line(ctx, flare, [16,-5,12,-2,9,-4], 1.4);
+  if (charging) {
+    line(ctx, '#f987686d', [-11,0,-12,-22,-9,-31], 2.4);
+    line(ctx, '#f987686d', [11,0,12,-22,9,-31], 2.4);
+  }
+}
+
 function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number): void {
   const hero = entity.kind === 'hero';
   const boss = entity.kind === 'boss';
@@ -270,6 +300,22 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   const color = hero ? TEAL : boss ? [GOLD, PINK, '#ec93ff'][phase - 1] ?? GOLD : PINK;
   const { x, y } = entity.pos;
   const s = entity.radius / (boss ? 16 : 12);
+  const warning = Number(entity.data.telegraph ?? 0);
+  const aim = Number(entity.data.aimAngle ?? 0);
+  const type = hero ? '' : entity.enemyType;
+  if (type === 'sniper' && warning > 0) {
+    ctx.save();
+    ctx.setLineDash([6, 8]);
+    ctx.globalAlpha = .45 + .22 * Math.sin(time * 40);
+    line(ctx, '#f8a6ff', [x, y, x + Math.sin(aim) * 800, y + Math.cos(aim) * 800], 1.4);
+    ctx.restore();
+  }
+  if (type === 'charger' && warning > 0) {
+    ctx.save();
+    ctx.globalAlpha = .5 + .25 * Math.sin(time * 35);
+    line(ctx, GOLD, [x - 16, y + 23, x, y + 36, x + 16, y + 23], 2);
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
@@ -284,6 +330,10 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   }
   if (hero) {
     heroBack(ctx);
+  } else if (type === 'sniper') {
+    sniper(ctx, aim);
+  } else if (type === 'charger') {
+    charger(ctx, Boolean(entity.data.charging));
   } else if (entity.enemyType === 'robot' || entity.enemyType === 'drone') {
     ctx.translate(0, Math.sin(time * 8 + entity.id) * 1.4);
     robot(ctx, color, entity.enemyType === 'drone');
@@ -307,6 +357,20 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
       ctx.globalAlpha = 1;
     }
   }
+}
+
+function targetMark(ctx: CanvasRenderingContext2D, entity: Entity): void {
+  const { x, y } = entity.pos;
+  const r = entity.radius * 1.55;
+  ctx.strokeStyle = '#ffb971';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.stroke();
+  line(ctx, '#fff0bd', [x - r - 5, y, x - r + 5, y], 2);
+  line(ctx, '#fff0bd', [x + r - 5, y, x + r + 5, y], 2);
+  line(ctx, '#fff0bd', [x, y - r - 5, x, y - r + 5], 2);
+  line(ctx, '#fff0bd', [x, y + r - 5, x, y + r + 5], 2);
 }
 
 function shot(ctx: CanvasRenderingContext2D, entity: Entity): void {
@@ -360,6 +424,11 @@ export class Scene {
 
   render(ctx: CanvasRenderingContext2D, state: GameState, level: number): void {
     drawBackground(ctx, state.time, level);
+    const dueling = state.duelRemaining > 0;
+    if (dueling) {
+      ctx.fillStyle = '#53262f66';
+      ctx.fillRect(0, 0, 400, 700);
+    }
     for (const entity of state.entities) {
       switch (entity.kind) {
         case 'hero':
@@ -376,6 +445,20 @@ export class Scene {
           break;
       }
     }
+    if (dueling) {
+      const vignette = ctx.createRadialGradient(200, 320, 160, 200, 320, 414);
+      vignette.addColorStop(0, '#120b1b00');
+      vignette.addColorStop(1, '#120b1bda');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, 400, 700);
+      line(ctx, '#eab07f94', [0, 105, 28, 105, 43, 90, 142, 90]);
+      line(ctx, '#eab07f94', [400, 105, 372, 105, 357, 90, 258, 90]);
+      line(ctx, '#eab07f94', [0, 602, 27, 602, 45, 621, 106, 621]);
+      line(ctx, '#eab07f94', [400, 602, 373, 602, 355, 621, 294, 621]);
+      for (const entity of state.entities) {
+        if (state.markedIds.includes(entity.id)) targetMark(ctx, entity);
+      }
+    }
     this.effects = this.effects.filter(({ at }) => state.time - at < .43);
     for (const { event, at } of this.effects) {
       const t = Math.max(0, state.time - at) / .43;
@@ -390,15 +473,21 @@ export class Scene {
       if (!pos) continue;
       const { x, y } = pos;
       const special = event.type === 'special';
-      const burst = event.type === 'kill' || event.type === 'bossPhase';
-      const color = special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
-      const radius = special ? Number(event.data?.radius ?? 270) * Math.max(.02, t ** .62) : 6 + (burst ? 27 : 14) * t;
+      const critical = event.type === 'critical';
+      const burst = critical || event.type === 'kill' || event.type === 'bossPhase';
+      const color = critical ? '#ffe19f' : special || event.type === 'pickup' ? TEAL : burst ? PINK : GOLD;
+      const radius = special ? Number(event.data?.radius ?? 270) * Math.max(.02, t ** .62) : 6 + (critical ? 42 : burst ? 27 : 14) * t;
       ctx.globalAlpha = Math.max(0, (1 - t) * (special ? .85 : .7));
       ctx.strokeStyle = color;
       ctx.lineWidth = special ? 3.5 * (1 - t) : 1;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, TAU);
       ctx.stroke();
+      if (critical) {
+        const blade = (1 - t) * 31 + 8;
+        line(ctx, '#fff4bd', [x - blade, y - blade, x + blade, y + blade], 2 * (1 - t));
+        line(ctx, '#fff4bd', [x - blade, y + blade, x + blade, y - blade], 2 * (1 - t));
+      }
       if (special || burst) {
         for (let i = 1; i <= 12; i++) {
           const angle = TAU * i / 12;

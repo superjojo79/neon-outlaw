@@ -25,6 +25,15 @@
         <span class="special-mark" aria-hidden="true">✦</span>
         <span>Impulsion<small id="special-state">Prête</small></span>
       </button>
+      <button id="duel-btn" class="special duel" aria-keyshortcuts="D">
+        <span class="special-mark" aria-hidden="true">⊙</span>
+        <span>Duel<small id="duel-state">Prêt</small></span>
+      </button>
+      <div id="duel-status" hidden>
+        <span id="duel-label">Marquez vos cibles</span>
+        <span id="duel-time">3,0 s</span>
+        <div class="duel-track"><div id="duel-meter"></div></div>
+      </div>
     </div>
 
     <section id="menu" class="screen" aria-labelledby="menu-title">
@@ -109,6 +118,8 @@
           <dd>Vesper tire en continu. Alignez-vous avec les ennemis et esquivez les projectiles orange.</dd>
           <dt>Impulsion</dt>
           <dd>Appuyez sur Impulsion ou sur Espace pour repousser la menace et effacer les projectiles proches.</dd>
+          <dt>Duel</dt>
+          <dd>Appuyez sur Duel ou sur D pour ralentir l’action pendant 3 secondes. Touchez chaque ennemi une fois pour le marquer. Tous les ennemis marqués subissent un tir critique à la fin du Duel.</dd>
         </dl>
         <form method="dialog"><button class="primary">Compris</button></form>
       </div>
