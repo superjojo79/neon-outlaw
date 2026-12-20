@@ -1,3 +1,9 @@
+# Validation de la version 0.10.0
+
+204 tests Vitest et 18 scénarios Playwright passent. Le navigateur vérifie notamment le dessin des personnages, le repli en cas d’allocation impossible et la persistance du réglage de vibrations. Les cinq WebP et le viseur PNG du prototype autonome, de l’APK debug et de l’AAB non signé correspondent aux sources.
+
+Une mise à jour sur émulateur API 36 a conservé la campagne à 600 points et permis de reprendre le deuxième niveau. La revue statique indépendante a signalé un risque de disparition des acteurs en cas d’échec de création du contexte de dessin. Le repli vectoriel est corrigé et testé. Le manifeste fusionné déclare VIBRATE et ne demande pas INTERNET. Il reste à mesurer la fluidité et à tester les vibrations sur appareil physique (issue #2).
+
 # Validation de la version 0.6.0
 
 189 tests Vitest et 10 scénarios Playwright réussis. La campagne se termine avec Duel, le chargeur apparaît après la première vague et le tireur de précision verrouille sa visée. Les tests vérifient le marquage unique, les critiques multiples, la pause, la recharge et la lecture musicale. TypeScript, Oxlint et règles de dépendances passent.

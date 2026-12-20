@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="192" height="192" viewBox="-96 -96 192 192">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fffad5"/><stop offset=".45" stop-color="#ffbf64"/><stop offset="1" stop-color="#ff8156"/>
+    </linearGradient>
+    <g id="notch" stroke="#351729" stroke-width="2">
+      <path d="M-11 -78L0 -93L11 -78L0 -57Z" fill="#ffb365"/>
+      <path d="M0 -88L5 -78L0 -68L-5 -78Z" fill="#fff9cd" stroke="none"/>
+      <path d="M-35 -69L-31 -61M35 -69L31 -61" stroke="#fff1bc" stroke-width="4"/>
+    </g>
+  </defs>
+  <circle r="75" fill="none" stroke="#291729" stroke-width="12"/>
+  <circle r="75" fill="none" stroke="url(#brass)" stroke-width="6"/>
+  <circle r="65" fill="none" stroke="#ffd99d" stroke-width="2" stroke-dasharray="3 5.508"/>
+  <use xlink:href="#notch"/><use xlink:href="#notch" transform="rotate(90)"/>
+  <use xlink:href="#notch" transform="rotate(180)"/><use xlink:href="#notch" transform="rotate(270)"/>
+</svg>

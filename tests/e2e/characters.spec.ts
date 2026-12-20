@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+
+test('illustrated combat uses local sprites and remembers vibration settings', async ({ page }) => {
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: Parameters<typeof draw>) {
+      const [source] = args;
+      if (this.canvas.id === 'game' && source instanceof HTMLCanvasElement && source.width === 960) {
+        this.canvas.dataset.illustrated = 'true';
+      }
+      Reflect.apply(draw, this, args);
+    } as typeof draw;
+  });
+  await page.goto('/');
+  const vibration = page.locator('#menu [data-action=haptics]');
+  await expect(vibration).toHaveAttribute('aria-pressed', 'false');
+  await vibration.click();
+  await page.reload();
+  await expect(vibration).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#start-btn').click();
+  await page.locator('#story-btn').click();
+  await expect(page.locator('#game')).toHaveAttribute('data-illustrated', 'true');
+  await page.locator('#pause-btn').click();
+  const toggle = page.locator('#pause [data-action=haptics]');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('combat still renders when a sprite canvas cannot be allocated', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
+      if (this.width === 960 && this.height === 960 && !this.id) {
+        document.documentElement.dataset.refused = 'true';
+        return null;
+      }
+      return Reflect.apply(getContext, this, args);
+    } as typeof getContext;
+  });
+  await page.goto('/');
+  await page.locator('#start-btn').click();
+  await page.locator('#story-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('data-refused', 'true');
+  await expect.poll(() => page.evaluate(() => window.__NEON_OUTLAW__!.game.currentWorld?.state.time ?? 0)).toBeGreaterThan(.3);
+  expect(errors).toEqual([]);
+});

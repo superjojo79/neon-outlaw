@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { AudioManager, type SoundEffect } from './audio/audio';
 import type { GameEvent } from './core/types';
 import { Game, type GamePhase, type GameSnapshot } from './game/game';
+import { Haptics } from './game/haptics';
 import { getSkillCost, SKILLS, UPGRADES, WEAPONS } from './game/progression';
 import { LocalStorageSaveStore } from './game/save';
 import { getAct } from './game/story';
@@ -25,6 +26,7 @@ const numbers = new Intl.NumberFormat('fr');
 const game = new Game(new LocalStorageSaveStore());
 const scene = new Scene();
 const audio = new AudioManager();
+const haptics = new Haptics();
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
   const match = document.getElementById(id);
@@ -336,6 +338,10 @@ function syncAudio(): void {
     button.setAttribute('aria-pressed', String(on));
     text(button, (music ? 'Musique' : 'Effets') + (on ? ' ✓' : ' ×'));
   }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="haptics"]')) {
+    button.setAttribute('aria-pressed', String(haptics.isEnabled));
+    text(button, 'Vibrations ' + (haptics.isEnabled ? '✓' : '×'));
+  }
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
@@ -345,6 +351,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) =
       case 'menu': game.returnToMenu(); break;
       case 'music': audio.toggleMusic(); break;
       case 'effects': audio.toggleEffects(); break;
+      case 'haptics': haptics.toggle(); break;
       case 'help': help.showModal(); break;
     }
     syncAudio();
@@ -383,6 +390,7 @@ window.addEventListener('keydown', (event) => {
 
 function setForeground(active: boolean): void {
   foreground = active;
+  haptics.setForeground(active);
   audio.setForeground(active);
   if (!active) {
     game.pause();
@@ -431,6 +439,8 @@ function simulate(): void {
   for (const event of world.state.events) {
     const sound = soundByEvent[event.type];
     if (sound) audio.play(sound);
+    if (event.type === 'duelStart') haptics.pulse('duel', game.currentPhase === 'playing');
+    else if (event.type === 'heroHit') haptics.pulse('damage', game.currentPhase === 'playing');
   }
   for (const entity of world.state.entities) {
     if (entity.kind === 'bullet' && entity.id > lastBullet) {

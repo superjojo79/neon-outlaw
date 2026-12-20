@@ -1,3 +1,7 @@
+import outlaw from './outlaw.webp';
+import syndicate from './syndicate.webp';
+import sight from './sight.png';
+import { Spectacle } from './spectacle';
 import { drawLandscape } from './landscape';
 import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup, Vec2 } from '../core/types';
 
@@ -357,6 +361,107 @@ interface ActorMotion {
   muzzleAge?: number;
 }
 
+// Bake outlines once at twice the largest expected display size. A separate
+// transparent margin on every tile keeps the next frame out of the outline.
+const TILE = 240;
+const INSET = 7;
+function lightSheet(url: string, rim: string): HTMLCanvasElement {
+  const atlas = document.createElement('canvas');
+  atlas.width = 0;
+  const image = new Image();
+  image.onload = () => {
+    atlas.width = atlas.height = TILE * 4;
+    const paint = atlas.getContext('2d');
+    if (!paint) { atlas.width = 0; return; }
+    atlas.addEventListener('contextlost', () => { atlas.width = 0; }, { once: true });
+    const cell = image.naturalWidth / 4;
+    for (let i = 0; i < 16; i++) {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const sx = Math.round(col * cell);
+      const sy = Math.round(row * cell);
+      paint.drawImage(image, sx, sy, Math.round((col + 1) * cell) - sx, Math.round((row + 1) * cell) - sy,
+        col * TILE + INSET, row * TILE + INSET, TILE - 2 * INSET, TILE - 2 * INSET);
+    }
+    const edge = document.createElement('canvas');
+    edge.width = edge.height = atlas.width;
+    const mask = edge.getContext('2d');
+    if (!mask) { atlas.width = 0; return; }
+    mask.drawImage(atlas, 0, 0);
+    mask.globalCompositeOperation = 'source-in';
+    mask.fillStyle = rim;
+    mask.fillRect(0, 0, edge.width, edge.height);
+    paint.globalCompositeOperation = 'screen';
+    paint.globalAlpha = .52;
+    paint.drawImage(atlas, 0, 0);
+    paint.globalCompositeOperation = 'destination-over';
+    paint.globalAlpha = .85;
+    for (const [x, y] of [[-4, 0], [4, 0], [0, -4], [0, 2]]) paint.drawImage(edge, x, y);
+    edge.width = 0;
+  };
+  image.src = url;
+  return atlas;
+}
+
+const vesper = lightSheet(outlaw, '#72ffe4');
+const foes = lightSheet(syndicate, '#ffab77');
+const reticle = new Image();
+reticle.src = sight;
+const weapons = { revolver: 0, dual: 1, shotgun: 2, carbine: 3 };
+const enemyFrames: Record<string, number> = {
+  bandit: 0, robot: 1, drone: 2, enforcer: 3, sniper: 4, charger: 5, explosive: 6, rider: 7, marshal: 12,
+};
+
+function pose(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, index: number,
+  width: number, x: number, y: number): void {
+  const extent = width * TILE / (TILE - 2 * INSET);
+  ctx.drawImage(image, index % 4 * TILE, Math.floor(index / 4) * TILE, TILE, TILE,
+    x - extent / 2, y - extent / 2, extent, extent);
+}
+
+function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion: ActorMotion,
+  time: number, warning: number): boolean {
+  if (entity.kind === 'hero') {
+    if (!vesper.width) return false;
+    const weapon = motion.weapon ?? 'revolver';
+    const row = weapons[weapon];
+    const stride = motion.stride ?? 0;
+    const age = motion.muzzleAge ?? Infinity;
+    const frame = age < .085 ? 3 : stride > .32 ? 1 : stride < -.32 ? 2 : 0;
+    const heavy = row >= 2;
+    const x = frame === 3 ? 1 : 0;
+    const y = (motion.recoil ?? 0) * 1.4 - (motion.dueling ? 1.2 : 0);
+    ctx.save();
+    ctx.rotate((motion.lean ?? 0) * .075);
+    pose(ctx, vesper, row * 4 + frame, 49, x, y);
+    if (age < .15) {
+      ctx.scale(.56, .56);
+      muzzle(ctx, { x: heavy ? 23 : 15, y: (y - 21) / .56 }, age, heavy, false);
+      if (weapon === 'dual') muzzle(ctx, { x: -13, y: (y - 21) / .56 }, age, false, false);
+    }
+    ctx.restore();
+    return true;
+  }
+  if (!foes.width) return false;
+  const type = entity.enemyType;
+  const boss = entity.kind === 'boss';
+  const airborne = type === 'drone' || type === 'explosive';
+  const frame = boss ? 12 + Number(entity.data.phase ?? 1) : enemyFrames[type];
+  if (!Number.isInteger(frame) || frame < 0 || frame > 15) return false;
+  const beat = time ? Math.sin(time * (airborne ? 6 : 8) + entity.id) : 0;
+  const action = frame < 4 && (warning > 0 || (time && beat > .25));
+  const size = boss ? 46 : type === 'marshal' ? 42 : airborne ? 40 : type === 'enforcer' ? 35 : 40;
+  const lift = airborne ? -3 + beat * 2.2 : -Math.abs(beat) * .85;
+  pose(ctx, foes, frame + (action ? 8 : 0), size, 0, lift);
+  if (warning > 0) {
+    const radius = 2.7 + Math.sin(time * 31);
+    disk(ctx, 0, lift + 6, radius + 1, '#531123');
+    disk(ctx, 0, lift + 6, radius, type === 'explosive' ? GOLD : '#ff415b');
+    disk(ctx, 0, lift + 6, radius * .5, '#fff3b8');
+  }
+  return true;
+}
+
 function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number, motion: ActorMotion = {}): void {
   const hero = entity.kind === 'hero';
   const boss = entity.kind === 'boss';
@@ -388,38 +493,41 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   ctx.scale(s, s);
   ctx.fillStyle = '#100a18b0';
   ctx.beginPath();
-  ctx.ellipse(1, 13, boss || marshal ? 20 : 14, 5, -.11, 0, TAU);
+  ctx.ellipse(1, hero ? 21 : boss ? 22 : 17, boss || marshal ? 20 : 14, 4, -.11, 0, TAU);
   ctx.fill();
-  if (type === 'enforcer') {
-    shape(ctx, '#342640', [-9,-13,-19,-7,-22,1,-15,6,-12,15,-5,9,5,9,13,16,15,6,22,1,19,-7,9,-13], color);
-    line(ctx, color, [-20,0,-14,-4,-10,-3], 1);
-    line(ctx, color, [20,0,14,-4,10,-3], 1);
-  }
-  if (hero) {
-    heroBack(ctx, animationTime, motion.weapon ?? 'revolver', motion.stride ?? 0, motion.lean ?? 0,
-      motion.recoil ?? 0, motion.dueling ?? false, motion.muzzleAge ?? Infinity);
-  } else if (boss || marshal) {
-    const step = animationTime ? Math.sin(Number(entity.data.age ?? 0) * (marshal ? 8 : 4)) : 0;
-    const fireIn = Number(entity.data.fireIn);
-    const interval = boss ? 2.35 - .29 * phase : 2.15;
-    const recoil = animationTime && Number(entity.data.age) > .5 && fireIn > interval - .16
-      ? Math.min(1, 1 - (interval - fireIn) / .16) : 0;
-    bossArmor(ctx, marshal, phase, color, step, warning > 0 && motion.reduced ? .85 : charge, recoil);
-  } else if (type === 'sniper') {
-    sniper(ctx, aim);
-  } else if (type === 'charger') {
-    charger(ctx, Boolean(entity.data.charging));
-  } else if (type === 'rider') {
-    rider(ctx, animationTime);
-  } else if (type === 'robot' || type === 'drone' || type === 'explosive') {
-    if (animationTime) ctx.translate(0, Math.sin(animationTime * 8 + entity.id) * 1.4);
-    robot(ctx, type === 'explosive' ? '#ffd384' : color, type !== 'robot');
-    if (type === 'explosive') {
-      shape(ctx, '#b8494f', [-8,6,-4,4,4,4,8,6,6,11,-6,11], '#ffd191');
-      disk(ctx, 0, 7, warning > 0 ? 2.1 + Math.sin(animationTime * 38) : 1.6, '#ffeeae');
+  // The vector cast remains playable while textures decode or if loading fails.
+  if (!illustrated(ctx, entity, motion, animationTime, warning)) {
+    if (type === 'enforcer') {
+      shape(ctx, '#342640', [-9,-13,-19,-7,-22,1,-15,6,-12,15,-5,9,5,9,13,16,15,6,22,1,19,-7,9,-13], color);
+      line(ctx, color, [-20,0,-14,-4,-10,-3], 1);
+      line(ctx, color, [20,0,14,-4,10,-3], 1);
     }
-  } else {
-    gunslinger(ctx, color);
+    if (hero) {
+      heroBack(ctx, animationTime, motion.weapon ?? 'revolver', motion.stride ?? 0, motion.lean ?? 0,
+        motion.recoil ?? 0, motion.dueling ?? false, motion.muzzleAge ?? Infinity);
+    } else if (boss || marshal) {
+      const step = animationTime ? Math.sin(Number(entity.data.age ?? 0) * (marshal ? 8 : 4)) : 0;
+      const fireIn = Number(entity.data.fireIn);
+      const interval = boss ? 2.35 - .29 * phase : 2.15;
+      const recoil = animationTime && Number(entity.data.age) > .5 && fireIn > interval - .16
+        ? Math.min(1, 1 - (interval - fireIn) / .16) : 0;
+      bossArmor(ctx, marshal, phase, color, step, warning > 0 && motion.reduced ? .85 : charge, recoil);
+    } else if (type === 'sniper') {
+      sniper(ctx, aim);
+    } else if (type === 'charger') {
+      charger(ctx, Boolean(entity.data.charging));
+    } else if (type === 'rider') {
+      rider(ctx, animationTime);
+    } else if (type === 'robot' || type === 'drone' || type === 'explosive') {
+      if (animationTime) ctx.translate(0, Math.sin(animationTime * 8 + entity.id) * 1.4);
+      robot(ctx, type === 'explosive' ? '#ffd384' : color, type !== 'robot');
+      if (type === 'explosive') {
+        shape(ctx, '#b8494f', [-8,6,-4,4,4,4,8,6,6,11,-6,11], '#ffd191');
+        disk(ctx, 0, 7, warning > 0 ? 2.1 + Math.sin(animationTime * 38) : 1.6, '#ffeeae');
+      }
+    } else {
+      gunslinger(ctx, color);
+    }
   }
   ctx.restore();
 
@@ -471,14 +579,19 @@ function targetMark(
   disk(ctx, 0, 0, r - 3, '#9b482737');
   ctx.lineWidth = 1;
   ctx.rotate(-locking * .48);
-  ctx.strokeStyle = '#ffbf78';
-  ctx.lineWidth = 1.85 + locking;
-  for (let quarter = 0; quarter < 4; quarter++) {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, -.57, .57);
-    ctx.stroke();
-    line(ctx, '#fff0bd', [r - 5, 0, r + 5, 0], 1.85);
-    ctx.rotate(Math.PI / 2);
+  if (reticle.complete && reticle.naturalWidth) {
+    const half = r * 1.28;
+    ctx.drawImage(reticle, -half, -half, 2 * half, 2 * half);
+  } else {
+    ctx.strokeStyle = '#ffbf78';
+    ctx.lineWidth = 1.85 + locking;
+    for (let quarter = 0; quarter < 4; quarter++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -.57, .57);
+      ctx.stroke();
+      line(ctx, '#fff0bd', [r - 5, 0, r + 5, 0], 1.85);
+      ctx.rotate(Math.PI / 2);
+    }
   }
   ctx.restore();
   const plateY = Math.max(12, y - r - 5);
@@ -514,7 +627,7 @@ function duelGrade(ctx: CanvasRenderingContext2D, strength: number): void {
   ctx.restore();
 }
 
-function duelEntrance(ctx: CanvasRenderingContext2D, hero: Hero, elapsed: number): void {
+function duelEntrance(ctx: CanvasRenderingContext2D, hero: Hero, elapsed: number, weapon: GameState["weapon"]): void {
   const { x, y } = hero.pos;
   const p = elapsed / .44;
   const fade = (1 - p) ** 2;
@@ -533,7 +646,7 @@ function duelEntrance(ctx: CanvasRenderingContext2D, hero: Hero, elapsed: number
   line(ctx, '#ffb77c', [0, y, x - 24, y]);
   line(ctx, '#ffb77c', [x + 24, y, 400, y]);
   ctx.globalAlpha = .35 * fade;
-  actor(ctx, { ...hero, pos: { x: x - p * 14, y: y + p * 10 } }, 0);
+  actor(ctx, { ...hero, pos: { x: x - p * 14, y: y + p * 10 } }, 0, { weapon });
   ctx.restore();
 }
 
@@ -669,6 +782,7 @@ function criticalShot(ctx: CanvasRenderingContext2D, shot: CriticalShot, age: nu
 }
 
 export class Scene {
+  private spectacle = new Spectacle();
   private effects: Effect[] = [];
   private marks = new Map<number, { elapsed: number; image?: Enemy }>();
   private salvo: Salvo | null = null;
@@ -685,6 +799,7 @@ export class Scene {
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   reset(): void {
+    this.spectacle.reset();
     this.effects = [];
     this.marks.clear();
     this.salvo = null;
@@ -699,6 +814,7 @@ export class Scene {
   }
 
   ingest(state: GameState): void {
+    this.spectacle.ingest(state);
     const hero = state.entities.find(({ kind }) => kind === 'hero');
     if (hero) {
       for (const entity of state.entities) {
@@ -814,7 +930,7 @@ export class Scene {
     if (dueling) {
       if (!reduced && elapsed < .44) {
         const hero = state.entities.find(({ kind }) => kind === 'hero');
-        if (hero) duelEntrance(ctx, hero as Hero, elapsed);
+        if (hero) duelEntrance(ctx, hero as Hero, elapsed, state.weapon);
       }
       for (const entity of state.entities) {
         const order = state.markedIds.indexOf(entity.id);
@@ -840,6 +956,7 @@ export class Scene {
       if (salvoAge > .7) this.salvo = null;
       else for (const shot of this.salvo.shots) criticalShot(ctx, shot, salvoAge, reduced);
     }
+    this.spectacle.render(ctx, state, reduced, terminalAge);
     this.effects = this.effects.filter(({ at }) => state.time - at < .43);
     for (const { event, at } of this.effects) {
       const t = Math.max(0, state.time - at) / .43;
