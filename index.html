@@ -19,6 +19,10 @@
           <div id="hud-hp-bar"></div>
         </div>
         <div id="hud-shield" role="progressbar" aria-label="Bouclier cybernétique" aria-valuemin="0" aria-valuemax="100" hidden><div id="hud-shield-bar"></div></div>
+        <div id="rival" hidden>
+          <span id="rival-name"></span>
+          <progress id="rival-hp" aria-label="Santé de l’adversaire" max="100"></progress>
+        </div>
         <p class="hud-detail"><span id="hud-wave"></span><span id="hud-weapon"></span></p>
       </div>
       <button id="pause-btn" class="icon-button" aria-label="Mettre en pause"><span class="pause-icon" aria-hidden="true"></span></button>
@@ -56,6 +60,7 @@
 
     <section id="story-overlay" class="screen sheet" aria-labelledby="story-title" hidden>
       <div class="panel">
+        <div id="chapter" aria-hidden="true"></div>
         <p id="story-act" class="eyebrow"></p>
         <h2 id="story-title"></h2>
         <p id="story-text" class="body-copy"></p>

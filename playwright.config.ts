@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 5173;
+const PORT = Number(process.env.NEON_TEST_PORT ?? 5173);
+if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) throw new Error('Invalid NEON_TEST_PORT');
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({

@@ -9,7 +9,7 @@ import { getSkillCost, SKILLS, UPGRADES, WEAPONS } from './game/progression';
 import { LocalStorageSaveStore } from './game/save';
 import { getAct } from './game/story';
 import { InputManager } from './input/input';
-import { drawCover, Scene } from './render/canvas';
+import { Scene } from './render/canvas';
 
 declare global {
   interface Window {
@@ -90,6 +90,10 @@ type WorkshopTab = 'upgrades' | 'arsenal' | 'skills';
 let workshopKey = '';
 let workshopTab: WorkshopTab = 'upgrades';
 let lastBullet = 0;
+const rival = element('rival');
+const rivalHp = element<HTMLProgressElement>('rival-hp');
+const rivalName = element('rival-name');
+let announced = -1;
 let foreground = true;
 let previous = performance.now();
 let accumulator = 0;
@@ -99,7 +103,7 @@ const soundByEvent: Partial<Record<GameEvent['type'], SoundEffect>> = {
   heroHit: 'hit',
   special: 'special',
   pickup: 'pickup',
-  bossPhase: 'boss',
+  bossPhase: 'phase',
   levelComplete: 'levelComplete',
   gameOver: 'gameOver',
   duelStart: 'duel',
@@ -112,6 +116,20 @@ function updateHud(snapshot: GameSnapshot): void {
   const world = snapshot.world;
   const hero = game.currentWorld?.heroEntity;
   if (!world || !hero) return;
+  const foe = game.currentWorld?.enemiesList.find(e =>
+    e.hp > 0 && e.pos.y >= 0 && (e.kind === 'boss' || e.enemyType === 'marshal'));
+  rival.hidden = !foe;
+  if (foe) {
+    const baron = foe.kind === 'boss';
+    if (announced !== foe.id) {
+      announced = foe.id;
+      audio.play(baron ? 'baron' : 'marshal');
+    }
+    const phase = Number(foe.data.phase ?? 1);
+    text(rivalName, baron ? 'Baron Neon · ' + ['Blindage', 'Surcharge', 'Furie'][phase - 1] : 'Le Marshal');
+    const percent = Math.ceil(100 * foe.hp / foe.maxHp);
+    if (rivalHp.value !== percent) rivalHp.value = percent;
+  }
   const health = Math.round(100 * Math.max(0, hero.hp / hero.maxHp));
   const width = health + '%';
   if (hpBar.style.width !== width) {
@@ -249,6 +267,7 @@ function sync(): void {
     text(element('menu-save'), label);
   } else if (snap.phase === 'story') {
     workshopKey = '';
+    element('chapter').style.backgroundPosition = (snap.level % 2 * 100) + '% ' + (Math.floor(snap.level / 2) * 50) + '%';
     text(element('story-act'), 'Acte ' + getAct(snap.level) + ' · Niveau ' + (snap.level + 1) + '/' + game.levelCount);
     text(element('story-title'), snap.levelTitle);
     text(element('story-text'), snap.storyText);
@@ -256,10 +275,13 @@ function sync(): void {
   } else if (snap.phase === 'gameOver') {
     text(element('game-over-score'), numbers.format(snap.world?.score ?? 0) + ' points sur cette tentative.');
   } else if (snap.phase === 'victory') {
+    if (lastPhase === 'levelComplete') audio.play('victory');
     text(element('victory-score'), numbers.format(snap.hero.totalScore) + ' points · Meilleur combo ×' + snap.hero.maxCombo);
   }
   if (snap.phase === 'playing') {
     if (lastPhase === 'story') {
+      announced = -1;
+      audio.play('wind');
       scene.reset();
       lastBullet = 0;
     }
@@ -436,8 +458,6 @@ function frame(now: number): void {
   const world = game.currentWorld;
   if (world && game.currentPhase !== 'story' && game.currentPhase !== 'menu') {
     scene.render(ctx, world.state, game.currentLevel);
-  } else {
-    drawCover(ctx, now / 1000, game.currentPhase === 'story' ? game.currentLevel : -1);
   }
   if (foreground) {
     const active = phase === 'playing' && world;

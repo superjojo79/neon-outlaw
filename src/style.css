@@ -54,7 +54,7 @@ canvas { position: absolute; width: 100%; height: 100%; touch-action: none; }
   align-items: center;
   padding: calc(var(--top) + clamp(6px, 2.4dvh, 30px)) 25px calc(var(--bottom) + 3px);
   text-align: center;
-  background: linear-gradient(180deg,#100b17e8 0%,#100b1750 29%,transparent 42%,transparent 65%,#110b18a8 80%,#110b18 98%);
+  background: linear-gradient(180deg,#100b17e8 0%,#100b1750 29%,transparent 42%,transparent 65%,#110b18a8 80%,#110b18 98%), url('./render/vesper.webp') center 40% / cover;
   overflow: auto;
 }
 .title-lockup { padding-top: 6px; }
@@ -262,3 +262,39 @@ dd:last-child { margin-bottom: 0; }
 }
 
 .tutorial { color: var(--teal); font-size: .79rem; border-left: 2px solid #6bcaac; padding-left: 9px; }
+
+#story-overlay {
+  background: radial-gradient(ellipse at top, #673546, #160f21 70%);
+  align-items: center;
+}
+#story-overlay .panel {
+  border-top: 0;
+  gap: clamp(7px, 1.35dvh, 12px);
+  padding-top: 0;
+}
+#chapter {
+  margin: 0 -18px 5px;
+  background: url('./render/chapters.webp') no-repeat;
+  background-size: 200% auto;
+  aspect-ratio: 1;
+  width: calc(100% + 36px);
+  height: auto;
+  max-height: min(46dvh, max(110px, 100dvh - 415px));
+  border-bottom: 2px solid var(--amber);
+}
+#rival { margin: 4px 0; color: #ffabb0; font: bold .7rem monospace; text-transform: uppercase; }
+#rival-hp { display: block; width: 100%; height: 5px; margin-top: 3px; appearance: none; border: 0; }
+#rival-hp::-webkit-progress-bar { background: #482032; }
+#rival-hp::-webkit-progress-value { background: linear-gradient(90deg, #ed446d, #ffae76); }
+@media (prefers-reduced-motion: no-preference) {
+  #rival:not([hidden]) { animation: reveal .42s ease-out; }
+  #story-overlay:not([hidden]) #chapter { animation: reveal .6s ease-out; }
+  @keyframes reveal { from { opacity: .25; } to { opacity: 1; } }
+}
+
+@media (max-height: 690px) {
+  #story-overlay .panel { padding-bottom: 10px; }
+  #story-title { font-size: 1.52rem; }
+  #story-overlay button { min-height: 46px; }
+  #story-text { font-size: .84rem; }
+}

@@ -1,3 +1,4 @@
+import { drawLandscape } from './landscape';
 import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup, Vec2 } from '../core/types';
 
 const TEAL = '#76ffd8';
@@ -39,133 +40,11 @@ function unit(seed: number): number {
   return value - Math.floor(value);
 }
 
-const THEMES = [
-  ['#20132d', '#a54860', '#ffd3a0', '#4b2948', '#29203b'],
-  ['#171c37', '#476b80', '#b6e8df', '#293752', '#20253e'],
-  ['#2b1539', '#9d4c77', '#f7a8be', '#592747', '#30213f'],
-  ['#101d2d', '#317991', '#a3f6eb', '#204a61', '#172b43'],
-  ['#250f33', '#864e9e', '#e4a5f8', '#51264a', '#2d2042'],
-  ['#25162d', '#993e57', '#ff9e7d', '#522140', '#2d1b3d'],
-] as const;
-
-const backdrops = new Map<number, HTMLCanvasElement>();
-function backdrop(level: number): HTMLCanvasElement {
-  const previous = backdrops.get(level);
-  if (previous) return previous;
-
-  const image = document.createElement('canvas');
-  image.width = 400;
-  image.height = 700;
-  const ctx = image.getContext('2d')!;
-  const cover = level < 0;
-  const theme = THEMES[Math.max(0, level)] ?? THEMES[0];
-  const [skyDark, skyLight, sun, mesa, ground] = theme;
-  const horizon = cover ? 422 : 168;
-  const sunX = cover ? 196 : 300;
-  const sunY = cover ? 315 : 108;
-  const sunRadius = cover ? 102 : 48;
-
-  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, skyDark);
-  sky.addColorStop(.64, skyLight);
-  sky.addColorStop(1, sun);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 400, horizon + 4);
-  for (let i = 1; i < 80; i++) {
-    ctx.globalAlpha = .15 + unit(i * 3) * .5;
-    disk(ctx, unit(i * 5) * 400, unit(i * 7) * (horizon - 22), .45 + unit(i * 9) * .9, sun);
-  }
-  ctx.globalAlpha = 1;
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, sunRadius, 0, TAU);
-  ctx.clip();
-  const sunset = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
-  sunset.addColorStop(0, '#fff0c1');
-  sunset.addColorStop(.5, sun);
-  sunset.addColorStop(1, skyLight);
-  ctx.fillStyle = sunset;
-  ctx.fillRect(sunX - sunRadius, sunY - sunRadius, 2 * sunRadius, 2 * sunRadius);
-  for (let i = 1; i < 13; i++) {
-    const y = sunY - sunRadius + i * (2 * sunRadius / 13);
-    ctx.fillStyle = skyLight;
-    ctx.globalAlpha = .19 + i / 24;
-    ctx.fillRect(sunX - sunRadius, y, 2 * sunRadius, .75 + i * .24);
-  }
-  ctx.restore();
-
-  const ridge = (x: number, y: number, w: number, h: number, color: string): void => {
-    shape(ctx, color, [x, y, x + w * .11, y - h * .33, x + w * .25, y - h * .43,
-      x + w * .38, y - h, x + w * .61, y - h, x + w * .67, y - h * .87, x + w * .79,
-      y - h * .87, x + w * .88, y - h * .32, x + w, y]);
-    line(ctx, '#eb926443', [x + w * .26, y - h * .46, x + w * .68, y - h * .46, x + w * .8, y - h * .4]);
-    line(ctx, '#eb926438', [x + w * .36, y - h * .76, x + w * .63, y - h * .76]);
-  };
-  ridge(-75, horizon, 245, cover ? 127 : 51, mesa);
-  ridge(229, horizon, 251, cover ? 145 : 65, mesa);
-  ridge(-17, horizon, 157, cover ? 68 : 35, ground);
-
-  // The town combines false-front storefronts and spot-lit relay towers.
-  for (let i = 0; i < 17; i++) {
-    const x = i * 25 - 8;
-    const spread = unit(i + 127 + level * 10);
-    const tall = cover ? 14 + spread * 62 : 10 + spread * (level > 2 ? 68 : 34);
-    const y = horizon - tall;
-    const w = 15 + unit(i * 2) * 15;
-    shape(ctx, '#1d172b', [x, horizon, x, y + 6, x + 3, y + 6, x + 3, y, x + w - 3, y,
-      x + w - 3, y + 6, x + w, y + 6, x + w, horizon]);
-    line(ctx, i % 2 ? '#f0919b7a' : '#76ffd874', [x + 2, y + 9, x + w - 2, y + 9]);
-    if (i % 3 === 0) line(ctx, '#292135', [x + w / 2, y, x + w / 2, y - 10 - spread * 15]);
-    for (let j = 0; y + 14 + j * 7 < horizon - 3; j++) {
-      ctx.fillStyle = unit(i + j) > .42 ? '#f7a66baa' : '#69d1b095';
-      ctx.fillRect(x + 5, y + 14 + j * 7, 2, 2);
-      ctx.fillRect(x + w - 7, y + 14 + j * 7, 2, 2);
-    }
-  }
-
-  const dirt = ctx.createLinearGradient(0, horizon, 0, 700);
-  dirt.addColorStop(0, ground);
-  dirt.addColorStop(1, '#100d1c');
-  ctx.fillStyle = dirt;
-  ctx.fillRect(0, horizon, 400, 700 - horizon);
-  shape(ctx, '#231d32', [175, horizon, 225, horizon, 400, 700, 0, 700]);
-  line(ctx, '#b078745a', [172, horizon, -10, 700]);
-  line(ctx, '#b078745a', [228, horizon, 410, 700]);
-  line(ctx, '#805d674e', [188, horizon, 125, 700]);
-  line(ctx, '#805d674e', [212, horizon, 275, 700]);
-  for (let i = 1; i < 30; i++) {
-    const progress = (i / 29) ** 2.9;
-    const y = horizon + progress * (700 - horizon);
-    line(ctx, '#c3788042', [200 - 30 - progress * 170, y, 200 + 30 + progress * 170, y]);
-  }
-  for (let i = 1; i < 780; i++) {
-    const x = unit(i * 2) * 400;
-    const y = (i % 5 === 0 ? 0 : horizon) + unit(i * 3) * (i % 5 === 0 ? horizon : 700 - horizon);
-    ctx.fillStyle = i % 3 ? '#f5b2a01b' : '#0c092850';
-    ctx.fillRect(x, y, .5 + unit(i * 4) * 4, .45 + unit(i * 5) * .75);
-  }
-  backdrops.set(level, image);
-  return image;
-}
-
-export function drawBackground(ctx: CanvasRenderingContext2D, time: number, level = -1): void {
-  ctx.drawImage(backdrop(level), 0, 0);
-  for (let i = 1; i < 31; i++) {
-    const x = (unit(i * 8) * 400 + time * (8 + unit(i * 2) * 22)) % 400;
-    const y = (level < 0 ? 285 : 150) + unit(i * 4) * (level < 0 ? 350 : 540);
-    ctx.globalAlpha = .09 + unit(i) * .32;
-    line(ctx, i % 3 === 0 ? TEAL : GOLD, [x, y, x + 2 + unit(i * 7) * 7, y + .5]);
-  }
-  ctx.globalAlpha = 1;
-}
-
-// Vesper's silhouette combines dusty fabric, hard-surface augments, and a cyan visor.
-function gunslinger(ctx: CanvasRenderingContext2D, hero: boolean, color: string, portrait = false): void {
-  const outline = hero ? '#8a6673' : '#b25e66';
-  const coat = hero ? '#513244' : '#693648';
-  const shade = hero ? '#282238' : '#3c253d';
-  ctx.lineWidth = portrait ? .4 : .65;
+function gunslinger(ctx: CanvasRenderingContext2D, color: string): void {
+  const outline = '#b25e66';
+  const coat = '#693648';
+  const shade = '#3c253d';
+  ctx.lineWidth = .65;
   shape(ctx, '#151222', [-8, 3, 8, 3, 7, 15, 11, 23, 3, 23, 0, 12, -3, 23, -10, 23, -7, 15], outline);
   shape(ctx, coat, [-7,-9,-14,-4,-16,9,-12,16,-7,14,-4,5,4,5,9,16,15,19,14,7,13,-5,7,-9], outline);
   shape(ctx, '#774251', [-13,-3,-9,-7,-5,-6,-6,9,-12,14,-10,5], outline);
@@ -189,38 +68,6 @@ function gunslinger(ctx: CanvasRenderingContext2D, hero: boolean, color: string,
   line(ctx, color, [14,0,15,1,13,4], 1);
   shape(ctx, '#3c3048', [15,2,18,-1,21,0,20,3,17,5,15,8,12,8,12,5], outline);
   line(ctx, '#deb18d', [17,1,20,.7], .7);
-  if (portrait) {
-    line(ctx, '#ce9773', [-9,14,-7,10,-6,4], .45);
-    line(ctx, '#c48677', [7,-7,12,-4,14,3], .48);
-    line(ctx, '#a26565', [10,6,13,15,12,17], .5);
-    for (let i = 0; i < 7; i++) {
-      disk(ctx, -8 + unit(i * 3) * 4, -2 + i * 1.45, .22, '#d6a28d');
-    }
-    const scarf = ctx.createLinearGradient(-18, -1, 0, -6);
-    scarf.addColorStop(0, '#542c4c');
-    scarf.addColorStop(1, '#e4847a');
-    ctx.fillStyle = scarf;
-    ctx.beginPath();
-    ctx.moveTo(2, -8);
-    ctx.quadraticCurveTo(-8, -8, -13, -5);
-    ctx.quadraticCurveTo(-18, -2, -24, -4);
-    ctx.quadraticCurveTo(-19, 2, -12, -1);
-    ctx.quadraticCurveTo(-4, -5, 2, -5);
-    ctx.fill();
-    line(ctx, '#f0a08a', [1,-7,-6,-6,-13,-4,-19,-3], .4);
-  }
-}
-
-export function drawCover(ctx: CanvasRenderingContext2D, time: number, level = -1): void {
-  drawBackground(ctx, time, level);
-  if (level >= 0) return;
-  ctx.save();
-  ctx.translate(211, 383 + Math.sin(time * 1.6) * 1.45);
-  ctx.scale(7.5, 7.5);
-  ctx.shadowColor = '#1e112abf';
-  ctx.shadowBlur = 18;
-  gunslinger(ctx, true, TEAL, true);
-  ctx.restore();
 }
 
 function robot(ctx: CanvasRenderingContext2D, color: string, drone: boolean): void {
@@ -242,25 +89,97 @@ function robot(ctx: CanvasRenderingContext2D, color: string, drone: boolean): vo
   }
 }
 
-function heroBack(ctx: CanvasRenderingContext2D): void {
-  const edge = '#8da5a2';
-  ctx.lineWidth = .65;
-  shape(ctx, '#191825', [-9,9,9,9,8,19,10,22,3,22,0,13,-3,22,-10,22,-8,18], edge);
-  shape(ctx, '#27414a', [-6,-12,-12,-9,-16,-2,-12,7,-14,18,-8,16,-2,13,0,10,2,13,8,16,14,18,12,8,16,-2,12,-9,6,-12], edge);
-  shape(ctx, '#385e61', [-11,-8,-6,-10,0,-8,6,-10,11,-8,10,-3,0,1,-10,-3]);
-  shape(ctx, '#263242', [-9,-3,0,1,9,-3,9,3,5,12,0,9,-5,12,-9,3]);
-  line(ctx, '#689b92', [-12,-5,-9,-4,0,-2,9,-4,12,-5], .9);
-  line(ctx, TEAL, [-6,-7,-3,-5,0,-5,3,-5,6,-7], 1.15);
-  line(ctx, '#667e83', [0,-1,0,8], .75);
-  line(ctx, '#ba866f', [-8,5,-4,6,4,6,8,5], 1);
-  shape(ctx, '#526977', [-15,-5,-15,-10,-12,-12,-10,-9,-11,-4,-14,-2], edge);
-  shape(ctx, '#526977', [15,-5,15,-10,12,-12,10,-9,11,-4,14,-2], edge);
-  line(ctx, TEAL, [13,-10,14,-7], .95);
-  line(ctx, TEAL, [-13,-10,-14,-7], .95);
-  shape(ctx, '#373144', [-12,-14,-9,-18,-5,-18,-4,-23,4,-23,6,-18,10,-18,12,-14,8,-11,-8,-11], '#cea389');
-  shape(ctx, '#5e5760', [-9,-15,-5,-16,5,-16,9,-15,6,-12,-6,-12]);
-  shape(ctx, '#2b2639', [-4,-22,-1,-21,3,-22,4,-18,-4,-18]);
-  line(ctx, TEAL, [-5,-16,5,-16], .7);
+function vesperGun(ctx: CanvasRenderingContext2D, weapon: GameState['weapon'], muzzleAge: number): void {
+  const barrel = weapon === 'carbine' ? -23 : weapon === 'shotgun' ? -20 : -12;
+  const width = weapon === 'shotgun' ? 3.2 : 2.4;
+  shape(ctx, '#35232c', [-2,1,3,1,3,5,-1,8,-3,5], '#bd896a');
+  shape(ctx, '#354b59', [-width,1,-width,barrel,width,barrel,width,-1,1,2,-2,2], '#c4b8a5');
+  line(ctx, '#e2c29b', [-width + .8,barrel + 1,-width + .8,-3], .9);
+  line(ctx, '#242538', [-width,barrel + 1,width,barrel + 1], 1.25);
+  if (weapon === 'revolver' || weapon === 'dual') {
+    shape(ctx, '#8e817d', [-3.1,-7,3.2,-7,3.2,-2,-3.1,-2], '#d1b798');
+    line(ctx, '#4d4253', [-1,-6,-1,-3,1,-3,1,-6], .7);
+  } else {
+    shape(ctx, weapon === 'shotgun' ? '#965844' : '#2b3549', [-3.5,-11,3.5,-11,3.5,-5,-3.5,-5], '#d5a579');
+    line(ctx, TEAL, [0,barrel + 3,0,barrel + 7], .9);
+  }
+  if (muzzleAge >= 0 && muzzleAge < .17) {
+    ctx.save();
+    ctx.translate(0, barrel);
+    ctx.scale(.68, .68);
+    muzzle(ctx, { x: 0, y: 0 }, muzzleAge, weapon === 'shotgun' || weapon === 'carbine', false);
+    ctx.restore();
+  }
+}
+
+function heroBack(
+  ctx: CanvasRenderingContext2D,
+  time: number,
+  weapon: GameState['weapon'],
+  stride: number,
+  lean: number,
+  recoil: number,
+  dueling: boolean,
+  muzzleAge: number,
+): void {
+  const pace = stride;
+  const hem = -lean * 3 + pace * 1.5 + Math.sin(time * 5) * (time ? 1.2 : 0);
+  const longGun = weapon === 'shotgun' || weapon === 'carbine';
+  ctx.lineWidth = .7;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * 5.2, 8);
+    ctx.rotate(side * (.12 - pace * .25));
+    shape(ctx, '#252437', [-3.6,-2,3.7,-2,3,8,4,13,-3.9,13,-3.3,8], '#777482');
+    shape(ctx, '#403141', [-3.5,8,2.9,8,4,12,3,15,-4,15,-4.5,12], '#9f816f');
+    line(ctx, '#a27964', [-3.4,11,2.7,11], .85);
+    ctx.restore();
+  }
+  ctx.translate(0, -Math.abs(pace) * 1.35);
+  ctx.rotate(lean * .12);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    shape(ctx, '#20454e', [0,2,9,1,11,8,13 + hem * side,19,7 + hem * side,17,1,12], '#6b9b99');
+    shape(ctx, '#356872', [5,4,9,3,9,8,11 + hem * side,16,8 + hem * side,14,5,9]);
+    line(ctx, '#658388', [4,7,5,11,7 + hem * side,15], .7);
+    ctx.restore();
+  }
+  shape(ctx, '#2b575e', [-8,-11,-14,-7,-11,1,-8,9,8,9,11,1,14,-7,8,-11], '#91aaa2');
+  shape(ctx, '#436e73', [-12,-7,-7,-10,0,-7,7,-10,12,-7,8,-2,0,1,-8,-2]);
+  shape(ctx, '#243c4c', [-8,0,0,2,8,0,7,6,0,7,-7,6]);
+  line(ctx, '#a7b3a5', [-10,-5,-6,-3,0,-1,6,-3,10,-5], .7);
+  line(ctx, TEAL, [-6,-7,0,-4,6,-7], 1.2);
+  line(ctx, '#bc8568', [-8,5,-5,6,4,6,8,5], 1.45);
+  shape(ctx, '#bc8568', [-2,4,2,4,2,7,-2,7], '#ffe0a6');
+  for (const side of [-1, 1]) {
+    const armed = side === 1 || weapon === 'dual';
+    const supporting = !armed && longGun;
+    const forward = armed || longGun || dueling;
+    ctx.save();
+    ctx.translate(side * 11, -7);
+    ctx.rotate(supporting ? .65 : side * (forward ? -.15 - recoil * .14 : -.2 + pace * .24));
+    shape(ctx, '#496d75', [-3,-3,3,-3,4,3,2,5,-3,4,-4,1], '#abaaa1');
+    line(ctx, TEAL, [side * 2,-2,side * 3,1], 1);
+    ctx.translate(side, forward ? -2 + recoil * 3 : 3);
+    ctx.rotate(supporting ? .48 : forward ? side * .14 : side * (.24 + pace * .1));
+    shape(ctx, '#27505e', [-2.7,-5,2.6,-5,3,3,0,6,-3,3], '#759797');
+    line(ctx, '#c9aa8d', [-2.3,-4,2.4,-4], 1);
+    disk(ctx, 0, forward ? -6 : 5, 2.2, '#4d3e48');
+    if (armed) {
+      ctx.translate(longGun ? -3 : 0, -7);
+      vesperGun(ctx, weapon, muzzleAge);
+    }
+    ctx.restore();
+  }
+  shape(ctx, '#a45149', [-8,-11,8,-12,9,-8,4,-7,-5,-7], '#dd9072');
+  shape(ctx, '#883e48', [6,-10,11,-9,16 + hem,-4,13 + hem,-4,12 + hem,-2,7,-6]);
+  line(ctx, '#ef9a73', [8,-9,12 + hem,-6,15 + hem,-4], .7);
+  shape(ctx, '#372e40', [-13,-14,-11,-17,-6,-18,-5,-23,0,-24,5,-23,7,-18,11,-17,13,-14,9,-11,-8,-11], '#d3ac88');
+  shape(ctx, '#625660', [-10,-15,-6,-16,6,-16,10,-15,7,-12,-7,-12]);
+  shape(ctx, '#4c4354', [-5,-22,0,-23,4,-22,6,-18,-5,-18]);
+  line(ctx, '#e0b294', [-4,-23,0,-23.5,3,-23], .65);
+  line(ctx, TEAL, [-6,-17,6,-17], .85);
 }
 
 function sniper(ctx: CanvasRenderingContext2D, angle: number): void {
@@ -338,26 +257,129 @@ function cover(ctx: CanvasRenderingContext2D, entity: Entity): void {
   ctx.restore();
 }
 
-function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number): void {
+function bossArmor(
+  ctx: CanvasRenderingContext2D,
+  marshal: boolean,
+  phase: number,
+  color: string,
+  step: number,
+  charge: number,
+  recoil: number,
+): void {
+  const dark = marshal ? '#293c4b' : ['#483039', '#48273a', '#38233e'][phase - 1];
+  const metal = marshal ? '#62747a' : ['#a68065', '#ae626f', '#9d71aa'][phase - 1];
+  const rim = marshal ? '#deb68a' : ['#dcb392', '#e0a1a0', '#d6a5bb'][phase - 1];
+  const lit = charge > .7 ? '#fff1cb' : color;
+  ctx.lineWidth = .65;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.translate(5, 6);
+    ctx.rotate(.2 + side * step * .14);
+    shape(ctx, dark, [-4,-1,5,0,6,6,4,11,-4,12,-5,7], rim);
+    line(ctx, metal, [3,0,4,5,2,8], 1.4);
+    shape(ctx, '#252035', [-4,9,4,9,6,14,-4,14], rim);
+    ctx.restore();
+  }
+  ctx.translate(step * .8, recoil * -.9);
+  if (marshal) {
+    shape(ctx, '#3a273d', [-11,-10,-15,-5,-12,9,-14,17,-4,13,0,8,4,13,14,17,12,9,15,-5,11,-10], '#a9837d');
+    shape(ctx, '#673d49', [-13,-5,-9,-5,-4,10,-10,14,-10,7]);
+    shape(ctx, '#673d49', [13,-5,9,-5,4,10,10,14,10,7]);
+  } else {
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.rotate(-.07 - (phase - 1) * .17 - charge * .17);
+      shape(ctx, dark, [8,-13,15,-15,21,-9,21,0,16,5,15,12,9,9,9,3], rim);
+      shape(ctx, metal, [12,-12,15,-13,19,-8,18,-2,13,1,11,-6]);
+      line(ctx, lit, [15,-10,17,-7,16,-3], 1);
+      if (phase > 1) {
+        shape(ctx, '#382b48', [13,-12,17,-19,21,-16,23,-7,21,-3,19,-8], rim);
+        line(ctx, lit, [17,-17,20,-13,21,-8], 1.3);
+      }
+      if (phase === 3) {
+        shape(ctx, '#503053', [16,3,22,-1,22,6,19,11,16,10], rim);
+        line(ctx, lit, [18,6,21,3], 1.2);
+      }
+      ctx.restore();
+    }
+  }
+  shape(ctx, '#251e32', [-10,-10,10,-10,12,0,8,9,-8,9,-12,0], rim);
+  shape(ctx, metal, [-9,-8,9,-8,10,-3,6,6,-6,6,-10,-3]);
+  shape(ctx, dark, [-8,-3,-5,-5,5,-5,8,-3,5,5,-5,5]);
+  line(ctx, rim, [-6,7,6,7], 1);
+  if (marshal) {
+    shape(ctx, lit, [0,-5,1.3,-1.7,5,-1,2.4,1.2,3,4,0,2.2,-3,4,-2.4,1.2,-5,-1,-1.3,-1.7]);
+    line(ctx, '#ffc287', [-8,-5,-5,3,-4,6], 1);
+  } else {
+    const core = 2.45 + phase * .43 + charge;
+    disk(ctx, 0, -.4, core + 1.4, '#211b32');
+    disk(ctx, 0, -.4, core, lit);
+    disk(ctx, 0, -.4, core * .44, '#fff0d4');
+    line(ctx, rim, [-8,-2,-6,-2,-5,3,-3,4], .7);
+    line(ctx, rim, [8,-2,6,-2,5,3,3,4], .7);
+  }
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * (marshal ? 11 : 13), -5);
+    ctx.rotate(side * (.22 - charge * .31 + recoil * .14 + step * .07));
+    shape(ctx, metal, [-4,-3,3,-4,4,3,2,6,-3,5], rim);
+    disk(ctx, 0, 4, 2.1, dark);
+    ctx.translate(side * .5, 5 + charge * 2 - recoil * 1.5);
+    ctx.rotate(side * (-.22 + charge * .2));
+    shape(ctx, '#2b263c', [-3.6,-2,3.8,-2,4,5,2.5,12,-2.7,12,-4,4], rim);
+    shape(ctx, metal, [-2.7,0,2.8,0,2.7,6,-2.5,6]);
+    line(ctx, lit, [-2.5,3,2.5,3], charge > 0 ? 1.8 : .9);
+    line(ctx, lit, [-2.2,11,2.2,11], charge > 0 ? 1.55 : .8);
+    ctx.restore();
+  }
+  shape(ctx, '#2a2237', [-7,-14,7,-14,7,-8,4,-4,-4,-4,-7,-8], rim);
+  if (marshal) {
+    shape(ctx, '#4e4b58', [-14,-13,-10,-17,-6,-17,-5,-21,5,-21,6,-17,10,-17,14,-13,8,-11,-8,-11], rim);
+    line(ctx, '#f3bd83', [-7,-16,7,-16], .8);
+    line(ctx, '#fff0cd', [-4,-9,4,-9], 1.25);
+  } else {
+    shape(ctx, metal, [-12,-12,-12,-17,-9,-19,-6,-15,-4,-19,4,-19,6,-15,9,-19,12,-17,12,-12,7,-10,-7,-10], rim);
+    shape(ctx, dark, [-8,-15,8,-15,7,-11,-7,-11]);
+    line(ctx, lit, [-6,-9,-3,-7,3,-7,6,-9], 1.25);
+    if (phase === 3) line(ctx, lit, [0,-18,0,-12], 1.2);
+  }
+}
+
+interface ActorMotion {
+  reduced?: boolean;
+  weapon?: GameState['weapon'];
+  stride?: number;
+  lean?: number;
+  recoil?: number;
+  dueling?: boolean;
+  muzzleAge?: number;
+}
+
+function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number, motion: ActorMotion = {}): void {
   const hero = entity.kind === 'hero';
   const boss = entity.kind === 'boss';
   const phase = Number(entity.data.phase ?? 1);
-  const color = hero ? TEAL : boss ? [GOLD, PINK, '#ec93ff'][phase - 1] ?? GOLD : PINK;
+  const marshal = !hero && entity.enemyType === 'marshal';
+  const color = hero ? TEAL : boss ? [GOLD, PINK, '#ec93ff'][phase - 1] ?? GOLD : marshal ? '#ffc977' : PINK;
   const { x, y } = entity.pos;
   const s = entity.radius / (boss ? 16 : 12);
   const warning = Number(entity.data.telegraph ?? 0);
+  const charge = warning > 0 ? Math.min(1, 1 - warning / .46) : 0;
+  const animationTime = motion.reduced ? 0 : time;
   const aim = Number(entity.data.aimAngle ?? 0);
   const type = hero ? '' : entity.enemyType;
   if (type === 'sniper' && warning > 0) {
     ctx.save();
     ctx.setLineDash([6, 8]);
-    ctx.globalAlpha = .45 + .22 * Math.sin(time * 40);
+    ctx.globalAlpha = .45 + .22 * Math.sin(animationTime * 40);
     line(ctx, '#f8a6ff', [x, y, x + Math.sin(aim) * 800, y + Math.cos(aim) * 800], 1.4);
     ctx.restore();
   }
   if (type === 'charger' && warning > 0) {
     ctx.save();
-    ctx.globalAlpha = .5 + .25 * Math.sin(time * 35);
+    ctx.globalAlpha = .5 + .25 * Math.sin(animationTime * 35);
     line(ctx, GOLD, [x - 16, y + 23, x, y + 36, x + 16, y + 23], 2);
     ctx.restore();
   }
@@ -366,49 +388,70 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   ctx.scale(s, s);
   ctx.fillStyle = '#100a18b0';
   ctx.beginPath();
-  ctx.ellipse(1, 13, 14, 5, -.11, 0, TAU);
+  ctx.ellipse(1, 13, boss || marshal ? 20 : 14, 5, -.11, 0, TAU);
   ctx.fill();
-  if (boss || type === 'enforcer' || type === 'marshal') {
+  if (type === 'enforcer') {
     shape(ctx, '#342640', [-9,-13,-19,-7,-22,1,-15,6,-12,15,-5,9,5,9,13,16,15,6,22,1,19,-7,9,-13], color);
     line(ctx, color, [-20,0,-14,-4,-10,-3], 1);
     line(ctx, color, [20,0,14,-4,10,-3], 1);
   }
   if (hero) {
-    heroBack(ctx);
+    heroBack(ctx, animationTime, motion.weapon ?? 'revolver', motion.stride ?? 0, motion.lean ?? 0,
+      motion.recoil ?? 0, motion.dueling ?? false, motion.muzzleAge ?? Infinity);
+  } else if (boss || marshal) {
+    const step = animationTime ? Math.sin(Number(entity.data.age ?? 0) * (marshal ? 8 : 4)) : 0;
+    const fireIn = Number(entity.data.fireIn);
+    const interval = boss ? 2.35 - .29 * phase : 2.15;
+    const recoil = animationTime && Number(entity.data.age) > .5 && fireIn > interval - .16
+      ? Math.min(1, 1 - (interval - fireIn) / .16) : 0;
+    bossArmor(ctx, marshal, phase, color, step, warning > 0 && motion.reduced ? .85 : charge, recoil);
   } else if (type === 'sniper') {
     sniper(ctx, aim);
   } else if (type === 'charger') {
     charger(ctx, Boolean(entity.data.charging));
   } else if (type === 'rider') {
-    rider(ctx, time);
+    rider(ctx, animationTime);
   } else if (type === 'robot' || type === 'drone' || type === 'explosive') {
-    ctx.translate(0, Math.sin(time * 8 + entity.id) * 1.4);
+    if (animationTime) ctx.translate(0, Math.sin(animationTime * 8 + entity.id) * 1.4);
     robot(ctx, type === 'explosive' ? '#ffd384' : color, type !== 'robot');
     if (type === 'explosive') {
       shape(ctx, '#b8494f', [-8,6,-4,4,4,4,8,6,6,11,-6,11], '#ffd191');
-      disk(ctx, 0, 7, warning > 0 ? 2.1 + Math.sin(time * 38) : 1.6, '#ffeeae');
+      disk(ctx, 0, 7, warning > 0 ? 2.1 + Math.sin(animationTime * 38) : 1.6, '#ffeeae');
     }
   } else {
-    gunslinger(ctx, false, type === 'marshal' ? GOLD : color);
-    if (type === 'marshal') {
-      shape(ctx, GOLD, [0,-5,1.3,-1.7,5,-1,2.4,1.2,3,4,0,2.2,-3,4,-2.4,1.2,-5,-1,-1.3,-1.7]);
-    }
+    gunslinger(ctx, color);
   }
   ctx.restore();
 
-  if (boss || type === 'marshal') {
+  if (boss || marshal) {
+    const barY = y + (boss ? 61 : 54);
     ctx.fillStyle = '#201728';
-    ctx.fillRect(x - 43, y + 35, 86, 5);
+    ctx.fillRect(x - 43, barY, 86, 5);
     ctx.fillStyle = color;
-    ctx.fillRect(x - 42, y + 36, 84 * Math.max(0, entity.hp / entity.maxHp), 3);
-    if (Number(entity.data.telegraph) > 0) {
+    ctx.fillRect(x - 42, barY + 1, 84 * Math.max(0, entity.hp / entity.maxHp), 3);
+    if (boss) {
+      ctx.fillStyle = '#201728';
+      ctx.fillRect(x - 15, barY, 2, 5);
+      ctx.fillRect(x + 13, barY, 2, 5);
+    }
+    if (warning > 0) {
+      ctx.save();
+      const progress = motion.reduced ? 1 : charge;
+      const r = entity.radius * (1.3 + .2 * progress);
+      const start = Math.PI * .24;
+      const end = Math.PI * .76;
+      ctx.globalAlpha = .55;
       ctx.beginPath();
       ctx.strokeStyle = color;
-      ctx.globalAlpha = .6 + .2 * Math.sin(time * 17);
-      ctx.lineWidth = 2;
-      ctx.arc(x, y, entity.radius * (1.45 + Number(entity.data.telegraph) * .5), 0, TAU);
+      ctx.lineWidth = 1.2;
+      ctx.arc(x, y, r, start, end);
       ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.globalAlpha = .96;
+      ctx.lineWidth = 2;
+      ctx.arc(x, y, r, Math.PI / 2 - (Math.PI / 2 - start) * progress, Math.PI / 2 + (end - Math.PI / 2) * progress);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 }
@@ -631,8 +674,11 @@ export class Scene {
   private salvo: Salvo | null = null;
   private mostRecentBullet = 0;
   private muzzleAt = -Infinity;
-  private muzzleOrigin: Vec2 = { x: 0, y: 0 };
   private muzzleHeavy = false;
+  private lastHeroPosition: Vec2 | null = null;
+  private heroStride = 0;
+  private heroPace = 0;
+  private heroLean = 0;
   private duelEndedAt = -Infinity;
   private duelBonus = 0;
   private terminalStartedAt: number | null = null;
@@ -644,6 +690,10 @@ export class Scene {
     this.salvo = null;
     this.mostRecentBullet = 0;
     this.muzzleAt = -Infinity;
+    this.lastHeroPosition = null;
+    this.heroStride = 0;
+    this.heroPace = 0;
+    this.heroLean = 0;
     this.duelEndedAt = -Infinity;
     this.terminalStartedAt = null;
   }
@@ -655,7 +705,6 @@ export class Scene {
         if (entity.kind !== 'bullet' || entity.id <= this.mostRecentBullet) continue;
         this.mostRecentBullet = entity.id;
         this.muzzleAt = state.time;
-        this.muzzleOrigin = { x: hero.pos.x, y: hero.pos.y - hero.radius };
         this.muzzleHeavy = entity.data.weapon === 'shotgun' || entity.data.weapon === 'carbine';
       }
     }
@@ -696,8 +745,8 @@ export class Scene {
   }
 
   render(ctx: CanvasRenderingContext2D, state: GameState, level: number): void {
-    drawBackground(ctx, state.time, level);
     const reduced = this.reducedMotion.matches;
+    drawLandscape(ctx, reduced ? 0 : state.time, level);
     if (state.phase !== 'playing') this.terminalStartedAt ??= performance.now();
     const terminalAge = this.terminalStartedAt === null ? 0 : (performance.now() - this.terminalStartedAt) / 1000;
     const dueling = state.duelRemaining > 0;
@@ -719,9 +768,23 @@ export class Scene {
     for (const entity of state.entities) {
       switch (entity.kind) {
         case 'hero': {
-          const recoil = !reduced && muzzleAge < .115 ? (1 - muzzleAge / .115) ** 2 * (this.muzzleHeavy ? 6 : 3) : 0;
-          actor(ctx, { ...entity, pos: { x: entity.pos.x, y: entity.pos.y + recoil } } as Hero, state.time);
-          if (!reduced && muzzleAge < .17) muzzle(ctx, this.muzzleOrigin, muzzleAge, this.muzzleHeavy, reduced);
+          const dx = entity.pos.x - (this.lastHeroPosition?.x ?? entity.pos.x);
+          const dy = entity.pos.y - (this.lastHeroPosition?.y ?? entity.pos.y);
+          const distance = Math.min(14, Math.hypot(dx, dy));
+          this.lastHeroPosition = { ...entity.pos };
+          this.heroStride = (this.heroStride + distance * .19) % TAU;
+          this.heroPace += (Math.min(1, distance / 2) - this.heroPace) * .26;
+          this.heroLean += (Math.max(-1, Math.min(1, dx / 3)) - this.heroLean) * .23;
+          const recoil = !reduced && muzzleAge >= 0 && muzzleAge < .115 ? (1 - muzzleAge / .115) ** 2 : 0;
+          actor(ctx, entity as Hero, state.time, {
+            reduced,
+            weapon: state.weapon,
+            stride: reduced ? 0 : Math.sin(this.heroStride) * this.heroPace,
+            lean: reduced ? 0 : this.heroLean,
+            recoil: recoil * (this.muzzleHeavy ? 1.35 : .8),
+            dueling,
+            muzzleAge: reduced ? Infinity : muzzleAge,
+          });
           if (state.shield > 0) {
             ctx.save();
             ctx.globalAlpha = .33 + .29 * state.shield / state.maxShield;
@@ -736,7 +799,7 @@ export class Scene {
         }
         case 'enemy':
         case 'boss':
-          actor(ctx, entity as Hero | Enemy, state.time);
+          actor(ctx, entity as Enemy, state.time, { reduced });
           break;
         case 'bullet':
         case 'enemyBullet':

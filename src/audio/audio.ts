@@ -5,7 +5,7 @@ import type { WeaponId } from '../core/types';
 
 const SONGS = [western, original, pursuit] as const;
 
-export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss' | 'duel' | 'critical' | 'ricochet' | 'blast';
+export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss' | 'duel' | 'critical' | 'ricochet' | 'blast' | 'marshal' | 'baron' | 'phase' | 'victory' | 'wind';
 
 interface Tone {
   wave: OscillatorType;
@@ -51,6 +51,30 @@ const EFFECTS: Record<Exclude<SoundEffect, 'shoot'>, Tone[]> = {
     { wave: 'sine', frequency: 420, end: 77, duration: .48, volume: .12, delay: .09 },
   ],
   boss: [{ wave: 'sawtooth', frequency: 70, end: 62, duration: .58, volume: .09 }],
+  // Signatures western mécaniques, synthétisées sans ressource externe.
+  marshal: [
+    { wave: 'triangle', frequency: 92, end: 138, duration: .42, volume: .16 },
+    { wave: 'sine', frequency: 440, end: 392, duration: .32, volume: .045, delay: .16 },
+    { wave: 'triangle', frequency: 660, end: 523, duration: .4, volume: .035, delay: .23 },
+  ],
+  baron: [
+    { wave: 'sawtooth', frequency: 58, end: 43, duration: .72, volume: .11 },
+    { wave: 'triangle', frequency: 185, end: 73, duration: .58, volume: .07, delay: .08 },
+    { wave: 'sine', frequency: 880, end: 220, duration: .24, volume: .025, delay: .31 },
+  ],
+  phase: [
+    { wave: 'sine', frequency: 330, end: 495, duration: .22, volume: .055 },
+    { wave: 'triangle', frequency: 495, end: 742, duration: .24, volume: .04, delay: .09 },
+  ],
+  victory: [
+    { wave: 'triangle', frequency: 392, duration: .42, volume: .06 },
+    { wave: 'triangle', frequency: 523.25, duration: .42, volume: .055, delay: .12 },
+    { wave: 'sine', frequency: 659.25, duration: .56, volume: .05, delay: .24 },
+  ],
+  wind: [
+    { wave: 'sine', frequency: 310, end: 95, duration: .7, volume: .025 },
+    { wave: 'triangle', frequency: 720, end: 260, duration: .48, volume: .012, delay: .06 },
+  ],
 };
 
 function option(key: string): boolean {
@@ -146,6 +170,7 @@ export class AudioManager {
     if (effect === 'shoot' || effect === 'critical' || effect === 'hit' || effect === 'blast') {
       this.percussion(context, this.effectsBus, effect === 'critical' || effect === 'blast' || weapon === 'shotgun');
     }
+    if (effect === 'wind') this.wind(context, this.effectsBus);
     const tones = effect === 'shoot' ? GUNS[weapon] : EFFECTS[effect];
     for (const spec of tones) this.tone(spec, time + (spec.delay ?? 0), this.effectsBus);
   }
@@ -186,6 +211,26 @@ export class AudioManager {
   }
 
   // Transitoire sec et résonance grave pour les coups de feu.
+  private wind(ctx: AudioContext, bus: GainNode): void {
+    const gust = ctx.createBufferSource();
+    const length = 2.4;
+    gust.buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const samples = gust.buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    const now = ctx.currentTime;
+    band.frequency.setValueAtTime(220, now);
+    band.frequency.exponentialRampToValueAtTime(850, now + .65);
+    band.frequency.exponentialRampToValueAtTime(320, now + length);
+    const volume = ctx.createGain();
+    volume.gain.setValueAtTime(0, now);
+    volume.gain.linearRampToValueAtTime(.17, now + .55);
+    volume.gain.linearRampToValueAtTime(0, now + length);
+    gust.connect(band).connect(volume).connect(bus);
+    gust.start(now);
+  }
+
   private percussion(ctx: AudioContext, bus: GainNode, critical: boolean): void {
     if (!this.noise) {
       this.noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .28), ctx.sampleRate);

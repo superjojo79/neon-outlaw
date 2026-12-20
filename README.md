@@ -4,7 +4,8 @@ Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des ba
 
 <p align="center">
   <img src="docs/menu.png" width="220" alt="Vesper devant Red Mesa au coucher du soleil">
-  <img src="docs/jeu.png" width="220" alt="Deuxième niveau, attaque des drones">
+  <img src="docs/mission.png" width="220" alt="Introduction illustrée du Dernier Saloon">
+  <img src="docs/jeu.png" width="220" alt="Combat dans la rue du saloon">
 </p>
 
 ## Jouer
@@ -26,6 +27,12 @@ Les caisses et les barricades interceptent les tirs des deux camps jusqu’à le
 Surveille le faisceau du tireur de précision et les charges ennemies. Les deux thèmes de Red Mesa alternent selon le niveau. Lorsque les tirs se rapprochent, que Vesper est en difficulté ou qu’un boss entre en scène, *Red Mesa — La Poursuite* prend le relais par un fondu progressif. Les trois pistes sont disponibles hors ligne dans le jeu et dans le prototype HTML.
 
 Entre les niveaux, dépense les crédits à l’atelier. L’expérience augmente le rang de Vesper indépendamment des achats. Le score mesure la performance. L’application mémorise localement les niveaux terminés, les achats et le passage au niveau suivant. Un combat interrompu reprend au début du niveau après fermeture du processus. La désinstallation efface les données.
+
+## Illustration et animation
+
+La version 0.9.0 utilise trois images originales générées avec OpenAI ImageGen puis encodées en WebP. Le portrait de Vesper, les six vignettes de chapitre et les six paysages sont embarqués dans le jeu. Les planches se trouvent dans `src/render`. Les chapitres se lisent sur deux colonnes et trois lignes, les paysages sur trois colonnes et deux lignes.
+
+Le moteur dessine les personnages, les armes et les effets en temps réel. Le réglage système de réduction des animations désactive le mouvement des paysages. Lors des affrontements avec le Marshal et le Baron, une jauge indique les points de vie restants. Le Baron passe du blindage à la surcharge puis à la furie.
 
 ## Construire pour Android
 
