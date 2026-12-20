@@ -1368,3 +1368,20 @@ describe('World — armement, compétences et couverts', () => {
     expect(world.state.events.some(event => event.type === 'explosion')).toBe(true);
   });
 });
+
+it('keeps hidden enemies harmless until they reach the road', () => {
+  const world = new World(idleConfig(), 1);
+  const hero = world.heroEntity;
+  hero.fireRate = 0;
+  hero.pos.y = hero.radius;
+  const drone = makeEnemy({ enemyType: 'explosive', pos: { x: hero.pos.x + 55, y: -4 } });
+  const bandit = makeEnemy({ id: 1001, pos: { x: hero.pos.x, y: -4 } });
+  world.enemiesList.push(drone, bandit);
+  world.update(.15);
+  expect(world.heroHp).toBe(100);
+  expect(drone.data.telegraph).toBeFalsy();
+  expect(bandit.hp).toBeGreaterThan(0);
+  drone.pos.y = 1;
+  world.update(.05);
+  expect(Number(drone.data.telegraph)).toBeGreaterThan(0);
+});

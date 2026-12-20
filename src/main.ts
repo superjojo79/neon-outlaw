@@ -10,6 +10,7 @@ import { getSkillCost, SKILLS, UPGRADES, WEAPONS } from './game/progression';
 import { LocalStorageSaveStore } from './game/save';
 import { getAct } from './game/story';
 import { InputManager } from './input/input';
+import { roads } from './render/road';
 import { Scene } from './render/canvas';
 
 declare global {
@@ -25,6 +26,14 @@ const STEP = 1 / 60;
 const numbers = new Intl.NumberFormat('fr');
 const game = new Game(new LocalStorageSaveStore());
 const scene = new Scene();
+const shakeStorageKey = 'neon-outlaw-camera-shake';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let shakeEnabled = true;
+try {
+  const savedShake = localStorage.getItem(shakeStorageKey);
+  if (savedShake !== null) shakeEnabled = savedShake === 'true';
+} catch { /* The preference remains available for this session. */ }
+scene.shakeEnabled = shakeEnabled;
 const audio = new AudioManager();
 const haptics = new Haptics();
 
@@ -42,13 +51,14 @@ const canvas = element<HTMLCanvasElement>('game');
 const ctx = canvas.getContext('2d', { alpha: false })!;
 const input = new InputManager(canvas, () => {
   const hero = game.currentWorld?.heroEntity;
-  return game.currentPhase === 'playing' && hero ? { ...hero.pos, radius: hero.radius } : null;
+  return game.currentPhase === 'playing' && hero ? { ...roads[game.currentLevel].project(hero.pos), radius: hero.radius } : null;
 }, WIDTH, HEIGHT, ({ x, y }) => {
   const world = game.currentWorld;
   if (game.currentPhase !== 'playing' || !world || world.state.duelRemaining <= 0) return false;
-  world.markTarget(x, y);
+  const enemy = roads[game.currentLevel].target(world.enemiesList, { x, y });
+  if (enemy) world.markTarget(enemy.pos.x, enemy.pos.y);
   return true;
-});
+}, (point, radius) => roads[game.currentLevel].constrain(point, radius));
 const help = element<HTMLDialogElement>('help');
 const special = element<HTMLButtonElement>('special-btn');
 const duel = element<HTMLButtonElement>('duel-btn');
@@ -92,6 +102,7 @@ type WorkshopTab = 'upgrades' | 'arsenal' | 'skills';
 let workshopKey = '';
 let workshopTab: WorkshopTab = 'upgrades';
 let lastBullet = 0;
+let projected: ReturnType<typeof roads[number]['frame']> | undefined;
 const rival = element('rival');
 const rivalHp = element<HTMLProgressElement>('rival-hp');
 const rivalName = element('rival-name');
@@ -284,6 +295,7 @@ function sync(): void {
     if (lastPhase === 'story') {
       announced = -1;
       audio.play('wind');
+      projected = undefined;
       scene.reset();
       lastBullet = 0;
     }
@@ -331,6 +343,7 @@ function startDuel(): void {
   }
 }
 
+reducedMotion.addEventListener('change', syncAudio);
 function syncAudio(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="effects"], [data-action="music"]')) {
     const music = button.dataset.action === 'music';
@@ -342,6 +355,12 @@ function syncAudio(): void {
     button.setAttribute('aria-pressed', String(haptics.isEnabled));
     text(button, 'Vibrations ' + (haptics.isEnabled ? '✓' : '×'));
   }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="shake"]')) {
+    button.disabled = reducedMotion.matches;
+    const active = scene.shakeEnabled && !reducedMotion.matches;
+    button.setAttribute('aria-pressed', String(active));
+    text(button, 'Secousses ' + (active ? '✓' : '×'));
+  }
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
@@ -352,6 +371,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) =
       case 'music': audio.toggleMusic(); break;
       case 'effects': audio.toggleEffects(); break;
       case 'haptics': haptics.toggle(); break;
+      case 'shake':
+        scene.shakeEnabled = !scene.shakeEnabled;
+        try { localStorage.setItem(shakeStorageKey, String(scene.shakeEnabled)); } catch { /* Session-only preference. */ }
+        break;
       case 'help': help.showModal(); break;
     }
     syncAudio();
@@ -428,16 +451,19 @@ function simulate(): void {
   if (world.state.duelRemaining <= 0) {
     const target = input.getPointer();
     if (target) {
-      game.followTarget(target.x, target.y, STEP);
+      const destination = roads[game.currentLevel].inverse(target);
+      game.followTarget(destination.x, destination.y, STEP);
     } else {
       const { dx, dy } = input.getDirection();
       if (dx || dy) game.moveHero(dx * world.heroSpeed * STEP, dy * world.heroSpeed * STEP);
     }
   }
   game.update(STEP);
-  scene.ingest(world.state);
+  projected = roads[game.currentLevel].frame(world.state);
+  scene.ingest(projected);
   for (const event of world.state.events) {
-    const sound = soundByEvent[event.type];
+    const heavyKill = event.type === 'kill' && ['boss', 'marshal'].includes(String(event.data?.enemyType));
+    const sound = heavyKill ? 'blast' : soundByEvent[event.type];
     if (sound) audio.play(sound);
     if (event.type === 'duelStart') haptics.pulse('duel', game.currentPhase === 'playing');
     else if (event.type === 'heroHit') haptics.pulse('damage', game.currentPhase === 'playing');
@@ -467,7 +493,7 @@ function frame(now: number): void {
   sync();
   const world = game.currentWorld;
   if (world && game.currentPhase !== 'story' && game.currentPhase !== 'menu') {
-    scene.render(ctx, world.state, game.currentLevel);
+    scene.render(ctx, projected ?? roads[game.currentLevel].frame(world.state), game.currentLevel);
   }
   if (foreground) {
     const active = phase === 'playing' && world;

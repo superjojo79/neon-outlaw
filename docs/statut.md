@@ -1,3 +1,9 @@
+# Validation de la version 0.11.0
+
+213 tests Vitest et 18 scénarios Playwright passent. Les contrôles couvrent les six perspectives, la visée du Duel et les ennemis hors champ. Le prototype autonome a été testé hors ligne. La mise à jour Android sur émulateur API 36 conserve la sauvegarde à 600 points et la reprise sur la voie ferrée.
+
+La revue a identifié un risque de dégâts hors champ, corrigé et testé. La seconde revue statique indépendante n’a relevé aucun problème bloquant. La fluidité en charge, le mix des quatre armes et le confort des secousses restent à mesurer sur téléphone physique (issue #2).
+
 # Validation de la version 0.10.0
 
 204 tests Vitest et 18 scénarios Playwright passent. Le navigateur vérifie notamment le dessin des personnages, le repli en cas d’allocation impossible et la persistance du réglage de vibrations. Les cinq WebP et le viseur PNG du prototype autonome, de l’APK debug et de l’AAB non signé correspondent aux sources.

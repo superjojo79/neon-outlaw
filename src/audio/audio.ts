@@ -17,17 +17,47 @@ interface Tone {
 }
 
 const GUNS: Record<WeaponId, Tone[]> = {
-  revolver: [{ wave: 'triangle', frequency: 154, end: 48, duration: .092, volume: .1 }],
-  dual: [0, .058].map(delay => ({ wave: 'triangle', frequency: 208, end: 60, duration: .074, volume: .085, delay })),
+  revolver: [
+    { wave: 'triangle', frequency: 174, end: 53, duration: .13, volume: .13 },
+    { wave: 'sine', frequency: 910, end: 410, duration: .055, volume: .028, delay: .02 },
+  ],
+  dual: [0, .045].map(delay => ({ wave: 'triangle', frequency: 222, end: 74, duration: .084, volume: .089, delay })),
   shotgun: [
-    { wave: 'sine', frequency: 140, end: 38, duration: .24, volume: .23 },
-    { wave: 'triangle', frequency: 490, end: 185, duration: .055, volume: .05, delay: .26 },
+    { wave: 'sine', frequency: 124, end: 36, duration: .23, volume: .22 },
+    { wave: 'triangle', frequency: 470, end: 188, duration: .06, volume: .037, delay: .18 },
+    { wave: 'triangle', frequency: 880, end: 386, duration: .048, volume: .026, delay: .225 },
   ],
   carbine: [
-    { wave: 'triangle', frequency: 310, end: 72, duration: .12, volume: .11 },
-    { wave: 'sine', frequency: 960, end: 390, duration: .23, volume: .025 },
+    { wave: 'triangle', frequency: 287, end: 65, duration: .15, volume: .14 },
+    { wave: 'sine', frequency: 1080, end: 510, duration: .11, volume: .037, delay: .009 },
   ],
 };
+
+interface Noise {
+  frequency: number;
+  end: number;
+  duration: number;
+  volume: number;
+  delay?: number;
+}
+
+const GUN_NOISE: Record<WeaponId, Noise[]> = {
+  revolver: [{ frequency: 4300, end: 620, duration: .105, volume: .27 }],
+  dual: [0, .045].map((delay, index) => ({
+    frequency: 5700 - index * 1100, end: 870, duration: .08, volume: .21 - index * .035, delay,
+  })),
+  shotgun: [
+    { frequency: 3200, end: 140, duration: .235, volume: .41 },
+    { frequency: 2700, end: 850, duration: .067, volume: .087, delay: .19 },
+  ],
+  carbine: [{ frequency: 6500, end: 460, duration: .145, volume: .31 }],
+};
+
+const IMPACT_NOISE = {
+  hit: { frequency: 2250, end: 580, duration: .082, volume: .14 },
+  critical: { frequency: 5200, end: 230, duration: .27, volume: .42 },
+  blast: { frequency: 3850, end: 95, duration: .49, volume: .41 },
+} satisfies Record<'hit' | 'critical' | 'blast', Noise>;
 
 const EFFECTS: Record<Exclude<SoundEffect, 'shoot'>, Tone[]> = {
   duel: [
@@ -36,7 +66,11 @@ const EFFECTS: Record<Exclude<SoundEffect, 'shoot'>, Tone[]> = {
   ],
   critical: [{ wave: 'triangle', frequency: 172, end: 35, duration: .3, volume: .22 }],
   ricochet: [{ wave: 'sine', frequency: 1840, end: 570, duration: .17, volume: .055 }],
-  blast: [{ wave: 'sine', frequency: 125, end: 28, duration: .45, volume: .24 }],
+  blast: [
+    { wave: 'sine', frequency: 120, end: 29, duration: .49, volume: .23 },
+    { wave: 'triangle', frequency: 221, end: 50, duration: .24, volume: .065, delay: .103 },
+    { wave: 'sine', frequency: 530, end: 110, duration: .35, volume: .036, delay: .212 },
+  ],
   hit: [{ wave: 'triangle', frequency: 175, end: 48, duration: .17, volume: .12 }],
   pickup: [
     { wave: 'sine', frequency: 480, end: 720, duration: .11, volume: .07 },
@@ -105,6 +139,7 @@ export class AudioManager {
   private noise: AudioBuffer | null = null;
   private lastCritical = -1;
   private lastShot = -1;
+  private lastHit = -1;
   private foreground = true;
   effectsEnabled = option('muted');
   musicEnabled = option('music-muted');
@@ -160,15 +195,21 @@ export class AudioManager {
     if (!context || context.state !== 'running' || !this.effectsEnabled || !this.effectsBus) return;
     const time = context.currentTime;
     if (effect === 'shoot') {
-      if (time - this.lastShot < .11) return;
+      if (time - this.lastShot < .078) return;
       this.lastShot = time;
     }
     if (effect === 'critical') {
       if (time - this.lastCritical < .05) return;
       this.lastCritical = time;
     }
-    if (effect === 'shoot' || effect === 'critical' || effect === 'hit' || effect === 'blast') {
-      this.percussion(context, this.effectsBus, effect === 'critical' || effect === 'blast' || weapon === 'shotgun');
+    if (effect === 'hit') {
+      if (time - this.lastHit < .05) return;
+      this.lastHit = time;
+    }
+    if (effect === 'shoot') {
+      for (const spec of GUN_NOISE[weapon]) this.percussion(context, this.effectsBus, spec);
+    } else if (effect === 'critical' || effect === 'hit' || effect === 'blast') {
+      this.percussion(context, this.effectsBus, IMPACT_NOISE[effect]);
     }
     if (effect === 'wind') this.wind(context, this.effectsBus);
     const tones = effect === 'shoot' ? GUNS[weapon] : EFFECTS[effect];
@@ -210,7 +251,6 @@ export class AudioManager {
     }
   }
 
-  // Transitoire sec et résonance grave pour les coups de feu.
   private wind(ctx: AudioContext, bus: GainNode): void {
     const gust = ctx.createBufferSource();
     const length = 2.4;
@@ -231,9 +271,9 @@ export class AudioManager {
     gust.start(now);
   }
 
-  private percussion(ctx: AudioContext, bus: GainNode, critical: boolean): void {
+  private percussion(ctx: AudioContext, bus: GainNode, spec: Noise): void {
     if (!this.noise) {
-      this.noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .28), ctx.sampleRate);
+      this.noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .5), ctx.sampleRate);
       const samples = this.noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     }
@@ -241,14 +281,18 @@ export class AudioManager {
     source.buffer = this.noise;
     const filter = ctx.createBiquadFilter();
     const env = ctx.createGain();
-    const now = ctx.currentTime;
-    const length = critical ? .27 : .11;
-    filter.frequency.setValueAtTime(critical ? 5200 : 3500, now);
-    filter.frequency.exponentialRampToValueAtTime(230, now + length);
-    env.gain.setValueAtTime(critical ? .45 : .16, now);
-    env.gain.exponentialRampToValueAtTime(.001, now + length);
+    const now = ctx.currentTime + (spec.delay ?? 0);
+    filter.frequency.setValueAtTime(spec.frequency, now);
+    filter.frequency.exponentialRampToValueAtTime(spec.end, now + spec.duration);
+    env.gain.setValueAtTime(spec.volume, now);
+    env.gain.exponentialRampToValueAtTime(.001, now + spec.duration);
     source.connect(filter).connect(env).connect(bus);
-    source.start(now, 0, length);
+    source.start(now, 0, spec.duration);
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      env.disconnect();
+    };
   }
 
   private updateBuses(): void {

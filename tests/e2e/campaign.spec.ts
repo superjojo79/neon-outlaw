@@ -1,3 +1,4 @@
+import { roads } from '../../src/render/road';
 import { expect, test, type Page } from '@playwright/test';
 
 async function start(page: Page): Promise<void> {
@@ -125,8 +126,9 @@ test('Duel slows the round and resolves marked enemies only once', async ({ page
   });
   const before = await metrics();
   const box = (await page.locator('canvas').boundingBox())!;
-  const pointX = box.x + point.x / 400 * box.width;
-  const pointY = box.y + point.y / 700 * box.height;
+  const screen = roads[0].project(point);
+  const pointX = box.x + screen.x / 400 * box.width;
+  const pointY = box.y + screen.y / 700 * box.height;
   if (isMobile) {
     await page.touchscreen.tap(pointX, pointY);
     await page.touchscreen.tap(pointX, pointY);

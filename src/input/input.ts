@@ -23,6 +23,7 @@ export class InputManager {
     private readonly width: number,
     private readonly height: number,
     private readonly markIfDueling: (point: Point) => boolean,
+    private readonly constrain?: (point: Point, radius: number) => Point,
   ) {
     window.addEventListener('keydown', (event) => {
       if (!MOVEMENT[event.code] || event.altKey || event.ctrlKey || event.metaKey || !heroPosition()) return;
@@ -87,6 +88,7 @@ export class InputManager {
     const y = drag.target.y + point.y - drag.last.y;
     drag.target.x = Math.max(hero.radius, Math.min(this.width - hero.radius, x));
     drag.target.y = Math.max(hero.radius, Math.min(this.height - hero.radius, y));
+    if (this.constrain) drag.target = this.constrain(drag.target, hero.radius);
     drag.last = point;
   }
 

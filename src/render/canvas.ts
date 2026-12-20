@@ -1,3 +1,4 @@
+import { roads } from './road';
 import outlaw from './outlaw.webp';
 import syndicate from './syndicate.webp';
 import sight from './sight.png';
@@ -414,30 +415,74 @@ const enemyFrames: Record<string, number> = {
 
 function pose(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, index: number,
   width: number, x: number, y: number): void {
+  // The far end of the road uses only a fraction of a tile. Filter downscaled
+  // ink lines to keep them from flickering between adjacent screen pixels.
+  ctx.imageSmoothingQuality = 'medium';
   const extent = width * TILE / (TILE - 2 * INSET);
   ctx.drawImage(image, index % 4 * TILE, Math.floor(index / 4) * TILE, TILE, TILE,
     x - extent / 2, y - extent / 2, extent, extent);
 }
 
+// Lowest opaque row of each atlas tile relative to its center. Align the
+// contacts across frames without changing the proportions of the sprites.
+const heroFeet = [
+  .443, .455, .446, .443, .442, .452, .446, .439,
+  .442, .452, .446, .442, .439, .443, .439, .439,
+];
+const enemyFeet = [
+  .462, .465, .207, .462, .465, .455, .334, .465,
+  .471, .471, .094, .468, .478, .478, .478, .478,
+];
+
+const gunMotion = {
+  revolver: { recovery: .106, kick: .95, flash: .086 },
+  dual: { recovery: .084, kick: .73, flash: .076 },
+  shotgun: { recovery: .184, kick: 1.65, flash: .142 },
+  carbine: { recovery: .123, kick: 1.15, flash: .102 },
+};
+
+function impulse(age: number, duration: number): number {
+  return age >= 0 && age < duration ? (1 - age / duration) ** 2 : 0;
+}
+
+const shadowLayers = [
+  { spread: 1.16, grounded: '#1009152b', airborne: '#10091517' },
+  { spread: .9, grounded: '#10091540', airborne: '#10091521' },
+  { spread: .64, grounded: '#1009154f', airborne: '#10091529' },
+];
+
+function groundShadow(ctx: CanvasRenderingContext2D, ground: number, width: number, airborne: boolean): void {
+  for (const layer of shadowLayers) {
+    ctx.beginPath();
+    ctx.ellipse(0, ground, width * layer.spread, (airborne ? 4.3 : 3.8) * layer.spread, 0, 0, TAU);
+    ctx.fillStyle = airborne ? layer.airborne : layer.grounded;
+    ctx.fill();
+  }
+}
+
 function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion: ActorMotion,
-  time: number, warning: number): boolean {
+  time: number, warning: number, ground: number, fireAge: number): boolean {
   if (entity.kind === 'hero') {
     if (!vesper.width) return false;
     const weapon = motion.weapon ?? 'revolver';
     const row = weapons[weapon];
     const stride = motion.stride ?? 0;
     const age = motion.muzzleAge ?? Infinity;
-    const frame = age < .085 ? 3 : stride > .32 ? 1 : stride < -.32 ? 2 : 0;
+    const recoil = motion.recoil ?? 0;
+    const frame = age < gunMotion[weapon].flash * .63 ? 3 : stride > .26 ? 1 : stride < -.26 ? 2 : 0;
+    const index = row * 4 + frame;
     const heavy = row >= 2;
-    const x = frame === 3 ? 1 : 0;
-    const y = (motion.recoil ?? 0) * 1.4 - (motion.dueling ? 1.2 : 0);
+    const x = frame === 3 ? recoil * .7 : 0;
+    const y = -heroFeet[index] * 49 - Math.abs(stride) * 1.15;
     ctx.save();
-    ctx.rotate((motion.lean ?? 0) * .075);
-    pose(ctx, vesper, row * 4 + frame, 49, x, y);
-    if (age < .15) {
-      ctx.scale(.56, .56);
-      muzzle(ctx, { x: heavy ? 23 : 15, y: (y - 21) / .56 }, age, heavy, false);
-      if (weapon === 'dual') muzzle(ctx, { x: -13, y: (y - 21) / .56 }, age, false, false);
+    ctx.translate(0, ground);
+    ctx.rotate((motion.lean ?? 0) * .065 + recoil * (weapon === 'dual' ? .014 : .041));
+    pose(ctx, vesper, index, 49, x, y);
+    if (age < gunMotion[weapon].flash) {
+      ctx.translate(x, y - 20);
+      ctx.scale(.58, .58);
+      muzzle(ctx, { x: heavy ? 21 : 15, y: recoil * 1.5 }, age, heavy, false);
+      if (weapon === 'dual') muzzle(ctx, { x: -14, y: recoil }, age, false, false);
     }
     ctx.restore();
     return true;
@@ -448,16 +493,21 @@ function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion
   const airborne = type === 'drone' || type === 'explosive';
   const frame = boss ? 12 + Number(entity.data.phase ?? 1) : enemyFrames[type];
   if (!Number.isInteger(frame) || frame < 0 || frame > 15) return false;
-  const beat = time ? Math.sin(time * (airborne ? 6 : 8) + entity.id) : 0;
-  const action = frame < 4 && (warning > 0 || (time && beat > .25));
+  const age = Number(entity.data.age ?? 0);
+  const windup = warning > 0;
+  const moving = airborne || (type !== 'sniper' && type !== 'marshal' && !boss);
+  const beat = time ? Math.sin(age * (airborne ? 6 : 8) + entity.id) : 0;
+  const action = frame < 4 && (windup || (fireAge >= 0 && fireAge < .11) || (moving && beat > .28));
+  const index = frame + (action ? 8 : 0);
   const size = boss ? 46 : type === 'marshal' ? 42 : airborne ? 40 : type === 'enforcer' ? 35 : 40;
-  const lift = airborne ? -3 + beat * 2.2 : -Math.abs(beat) * .85;
-  pose(ctx, foes, frame + (action ? 8 : 0), size, 0, lift);
+  const lift = airborne ? 13 + beat * 1.65 : moving && !windup ? Math.abs(beat) * .9 : 0;
+  const center = ground - lift - enemyFeet[index] * size;
+  pose(ctx, foes, index, size, 0, center);
   if (warning > 0) {
     const radius = 2.7 + Math.sin(time * 31);
-    disk(ctx, 0, lift + 6, radius + 1, '#531123');
-    disk(ctx, 0, lift + 6, radius, type === 'explosive' ? GOLD : '#ff415b');
-    disk(ctx, 0, lift + 6, radius * .5, '#fff3b8');
+    disk(ctx, 0, center + 6, radius + 1, '#531123');
+    disk(ctx, 0, center + 6, radius, type === 'explosive' ? GOLD : '#ff415b');
+    disk(ctx, 0, center + 6, radius * .5, '#fff3b8');
   }
   return true;
 }
@@ -475,11 +525,17 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   const animationTime = motion.reduced ? 0 : time;
   const aim = Number(entity.data.aimAngle ?? 0);
   const type = hero ? '' : entity.enemyType;
+  const airborne = type === 'drone' || type === 'explosive';
+  const fireAge = animationTime && !hero ? time - Number(entity.data.firedAt ?? -Infinity) : Infinity;
+  const hurtAge = animationTime && !hero ? time - Number(entity.data.hurtAt ?? -Infinity) : Infinity;
+  const fireKick = impulse(fireAge, boss || marshal ? .19 : .115);
+  const hurtKick = impulse(hurtAge, .15);
   if (type === 'sniper' && warning > 0) {
     ctx.save();
     ctx.setLineDash([6, 8]);
     ctx.globalAlpha = .45 + .22 * Math.sin(animationTime * 40);
-    line(ctx, '#f8a6ff', [x, y, x + Math.sin(aim) * 800, y + Math.cos(aim) * 800], 1.4);
+    const path = entity.data.path as number[] | undefined;
+    line(ctx, '#f8a6ff', path ?? [x, y, x + Math.sin(aim) * 800, y + Math.cos(aim) * 800], 1.4);
     ctx.restore();
   }
   if (type === 'charger' && warning > 0) {
@@ -491,12 +547,18 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  ctx.fillStyle = '#100a18b0';
-  ctx.beginPath();
-  ctx.ellipse(1, hero ? 21 : boss ? 22 : 17, boss || marshal ? 20 : 14, 4, -.11, 0, TAU);
-  ctx.fill();
+  const ground = (boss ? 16 : 12) * 1.6;
+  groundShadow(ctx, ground, boss || marshal ? 19 : type === 'enforcer' ? 16 : 12, airborne);
+  if (!hero && (fireKick || hurtKick)) {
+    const side = entity.id % 2 ? 1 : -1;
+    ctx.translate(0, ground);
+    ctx.rotate(side * (fireKick * .035 + hurtKick * .07));
+    ctx.translate(0, -ground - (airborne ? fireKick * 1.7 + hurtKick * 2.3 : 0));
+  }
   // The vector cast remains playable while textures decode or if loading fails.
-  if (!illustrated(ctx, entity, motion, animationTime, warning)) {
+  if (!illustrated(ctx, entity, motion, animationTime, warning, ground, fireAge)) {
+    ctx.save();
+    ctx.translate(0, ground - (hero ? 23 : boss || marshal ? 18 : airborne ? 25 : 16));
     if (type === 'enforcer') {
       shape(ctx, '#342640', [-9,-13,-19,-7,-22,1,-15,6,-12,15,-5,9,5,9,13,16,15,6,22,1,19,-7,9,-13], color);
       line(ctx, color, [-20,0,-14,-4,-10,-3], 1);
@@ -507,11 +569,7 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
         motion.recoil ?? 0, motion.dueling ?? false, motion.muzzleAge ?? Infinity);
     } else if (boss || marshal) {
       const step = animationTime ? Math.sin(Number(entity.data.age ?? 0) * (marshal ? 8 : 4)) : 0;
-      const fireIn = Number(entity.data.fireIn);
-      const interval = boss ? 2.35 - .29 * phase : 2.15;
-      const recoil = animationTime && Number(entity.data.age) > .5 && fireIn > interval - .16
-        ? Math.min(1, 1 - (interval - fireIn) / .16) : 0;
-      bossArmor(ctx, marshal, phase, color, step, warning > 0 && motion.reduced ? .85 : charge, recoil);
+      bossArmor(ctx, marshal, phase, color, step, warning > 0 && motion.reduced ? .85 : charge, fireKick);
     } else if (type === 'sniper') {
       sniper(ctx, aim);
     } else if (type === 'charger') {
@@ -528,11 +586,20 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
     } else {
       gunslinger(ctx, color);
     }
+    ctx.restore();
+  }
+  if (fireAge >= 0 && fireAge < .075) {
+    ctx.save();
+    ctx.translate(type === 'sniper' ? Math.sin(aim) * 13 : 0, ground - (airborne ? 18 : 13));
+    ctx.rotate(Math.PI - aim);
+    ctx.scale(.34, .34);
+    muzzle(ctx, { x: 0, y: 0 }, fireAge * 1.8, boss || marshal, true);
+    ctx.restore();
   }
   ctx.restore();
 
   if (boss || marshal) {
-    const barY = y + (boss ? 61 : 54);
+    const barY = y + entity.radius * 1.65 + 4;
     ctx.fillStyle = '#201728';
     ctx.fillRect(x - 43, barY, 86, 5);
     ctx.fillStyle = color;
@@ -782,14 +849,23 @@ function criticalShot(ctx: CanvasRenderingContext2D, shot: CriticalShot, age: nu
 }
 
 export class Scene {
+  shakeEnabled = true;
+  private kickAt = -Infinity;
+  private kick = 0;
+  private shake(time: number, strength: number): void {
+    if (this.shakeEnabled && (time - this.kickAt > .105 || strength >= this.kick)) {
+      this.kickAt = time;
+      this.kick = strength;
+    }
+  }
   private spectacle = new Spectacle();
   private effects: Effect[] = [];
   private marks = new Map<number, { elapsed: number; image?: Enemy }>();
   private salvo: Salvo | null = null;
   private mostRecentBullet = 0;
   private muzzleAt = -Infinity;
-  private muzzleHeavy = false;
   private lastHeroPosition: Vec2 | null = null;
+  private lastHeroTime: number | null = null;
   private heroStride = 0;
   private heroPace = 0;
   private heroLean = 0;
@@ -799,6 +875,7 @@ export class Scene {
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   reset(): void {
+    this.kickAt = -Infinity;
     this.spectacle.reset();
     this.effects = [];
     this.marks.clear();
@@ -806,6 +883,7 @@ export class Scene {
     this.mostRecentBullet = 0;
     this.muzzleAt = -Infinity;
     this.lastHeroPosition = null;
+    this.lastHeroTime = null;
     this.heroStride = 0;
     this.heroPace = 0;
     this.heroLean = 0;
@@ -815,13 +893,18 @@ export class Scene {
 
   ingest(state: GameState): void {
     this.spectacle.ingest(state);
+    for (const event of state.events) {
+      if (event.type === 'heroHit' || event.type === 'explosion') this.shake(state.time, 3);
+      if (event.type === 'critical') this.shake(state.time, 2.4);
+      if (event.type === 'kill' && ['boss', 'marshal'].includes(String(event.data?.enemyType))) this.shake(state.time, 5);
+    }
     const hero = state.entities.find(({ kind }) => kind === 'hero');
     if (hero) {
       for (const entity of state.entities) {
         if (entity.kind !== 'bullet' || entity.id <= this.mostRecentBullet) continue;
         this.mostRecentBullet = entity.id;
         this.muzzleAt = state.time;
-        this.muzzleHeavy = entity.data.weapon === 'shotgun' || entity.data.weapon === 'carbine';
+        this.shake(state.time, { revolver: .85, dual: .52, shotgun: 2.6, carbine: 1.65 }[state.weapon]);
       }
     }
     const hits = state.events.filter(({ type, pos }) => type === 'critical' && pos);
@@ -845,7 +928,7 @@ export class Scene {
           this.duelEndedAt = state.time;
           this.duelBonus = Number(event.data?.scoreBonus ?? 0);
         }
-      } else if (event.type !== 'critical' && (event.pos || event.type === 'heroHit')) {
+      } else if (event.type !== 'critical' && event.type !== 'hit' && (event.pos || event.type === 'heroHit')) {
         this.effects.push({ event, at: state.time });
       }
     }
@@ -862,9 +945,18 @@ export class Scene {
 
   render(ctx: CanvasRenderingContext2D, state: GameState, level: number): void {
     const reduced = this.reducedMotion.matches;
-    drawLandscape(ctx, reduced ? 0 : state.time, level);
+
     if (state.phase !== 'playing') this.terminalStartedAt ??= performance.now();
     const terminalAge = this.terminalStartedAt === null ? 0 : (performance.now() - this.terminalStartedAt) / 1000;
+    ctx.save();
+    const age = state.time + terminalAge - this.kickAt;
+    if (this.shakeEnabled && !reduced && state.duelRemaining <= 0 && age >= 0 && age < .16) {
+      const force = this.kick * (1 - age / .16) ** 2;
+      ctx.translate(Math.sin(age * 119) * force * .55, Math.cos(age * 87) * force);
+      ctx.fillStyle = '#140e1b';
+      ctx.fillRect(-6, -6, 412, 712);
+    }
+    drawLandscape(ctx, reduced ? 0 : state.time, level);
     const dueling = state.duelRemaining > 0;
     const elapsed = Math.max(0, state.duelDuration - state.duelRemaining);
     const salvoAge = this.salvo ? state.time - this.salvo.at + terminalAge : Infinity;
@@ -877,29 +969,37 @@ export class Scene {
       ctx.fillRect(0, 0, 400, 700);
       ctx.globalAlpha = 1;
     }
-    for (const entity of state.entities) {
-      if (entity.kind === 'cover') cover(ctx, entity);
-    }
-    const muzzleAge = state.time - this.muzzleAt + terminalAge;
+    const muzzleAge = reduced ? Infinity : state.time - this.muzzleAt;
     for (const entity of state.entities) {
       switch (entity.kind) {
+        case 'cover': cover(ctx, entity); break;
         case 'hero': {
-          const dx = entity.pos.x - (this.lastHeroPosition?.x ?? entity.pos.x);
-          const dy = entity.pos.y - (this.lastHeroPosition?.y ?? entity.pos.y);
-          const distance = Math.min(14, Math.hypot(dx, dy));
-          this.lastHeroPosition = { ...entity.pos };
-          this.heroStride = (this.heroStride + distance * .19) % TAU;
-          this.heroPace += (Math.min(1, distance / 2) - this.heroPace) * .26;
-          this.heroLean += (Math.max(-1, Math.min(1, dx / 3)) - this.heroLean) * .23;
-          const recoil = !reduced && muzzleAge >= 0 && muzzleAge < .115 ? (1 - muzzleAge / .115) ** 2 : 0;
+          const dt = state.time - (this.lastHeroTime ?? state.time);
+          if (dt > 0 && this.lastHeroPosition) {
+            const dx = entity.pos.x - this.lastHeroPosition.x;
+            const dy = entity.pos.y - this.lastHeroPosition.y;
+            const distance = Math.hypot(dx, dy);
+            const diameter = entity.radius * 2;
+            const pace = Math.min(1, distance / (dt * diameter * 5));
+            const lean = Math.max(-1, Math.min(1, dx / (dt * diameter * 5)));
+            const blend = 1 - Math.exp(-dt * 19);
+            this.heroPace += (pace - this.heroPace) * blend;
+            this.heroLean += (lean - this.heroLean) * blend;
+            this.heroStride = (this.heroStride + TAU * distance / (diameter * 2)) % TAU;
+          }
+          if (dt > 0 || !this.lastHeroPosition) {
+            this.lastHeroPosition = { ...entity.pos };
+            this.lastHeroTime = state.time;
+          }
+          const { recovery, kick } = gunMotion[state.weapon];
           actor(ctx, entity as Hero, state.time, {
             reduced,
             weapon: state.weapon,
             stride: reduced ? 0 : Math.sin(this.heroStride) * this.heroPace,
             lean: reduced ? 0 : this.heroLean,
-            recoil: recoil * (this.muzzleHeavy ? 1.35 : .8),
+            recoil: impulse(muzzleAge, recovery) * kick,
             dueling,
-            muzzleAge: reduced ? Infinity : muzzleAge,
+            muzzleAge,
           });
           if (state.shield > 0) {
             ctx.save();
@@ -990,7 +1090,19 @@ export class Scene {
       ctx.strokeStyle = color;
       ctx.lineWidth = special ? 3.5 * (1 - t) : 1;
       ctx.beginPath();
-      ctx.arc(x, y, radius, 0, TAU);
+      if ((special || blast) && event.data?.center) {
+        const center = event.data.center as Vec2;
+        const range = Number(event.data.range) * Math.max(.02, t ** .62);
+        for (let i = 0; i <= 56; i++) {
+          const angle = TAU * i / 56;
+          const point = roads[level].project({
+            x: center.x + range * Math.cos(angle), y: center.y + range * Math.sin(angle),
+          });
+          ctx.lineTo(point.x, point.y);
+        }
+      } else {
+        ctx.arc(x, y, radius, 0, TAU);
+      }
       ctx.stroke();
       if (debris && !reduced) {
         for (let i = 1; i <= 8; i++) {
@@ -1013,5 +1125,6 @@ export class Scene {
       }
       ctx.globalAlpha = 1;
     }
+    ctx.restore();
   }
 }

@@ -4,8 +4,8 @@ Jeu de tir pour Android en portrait. À Red Mesa, Vesper remonte la piste des ba
 
 <p align="center">
   <img src="docs/menu.png" width="220" alt="Vesper devant Red Mesa au coucher du soleil">
-  <img src="docs/jeu.png" width="220" alt="Combat dans la rue du saloon">
-  <img src="docs/duel.png" width="220" alt="Trois cibles marquées pendant le Duel">
+  <img src="docs/jeu.png" width="220" alt="Combat sur la voie ferrée">
+  <img src="docs/duel.png" width="220" alt="Deux cibles marquées pendant le Duel">
 </p>
 
 ## Jouer
@@ -28,9 +28,15 @@ Surveille le faisceau du tireur de précision et les charges ennemies. Les deux 
 
 Entre les niveaux, dépense les crédits à l’atelier. L’expérience augmente le rang de Vesper indépendamment des achats. Le score mesure la performance. L’application mémorise localement les niveaux terminés, les achats et le passage au niveau suivant. Un combat interrompu reprend au début du niveau après fermeture du processus. La désinstallation efface les données.
 
+## Perspective et sensations de tir
+
+Chaque mission dispose de son propre point de fuite et de sa propre largeur de route. La simulation reste en coordonnées 400 × 700. Le rendu projette les personnages, les obstacles, les projectiles et les impacts sur la route. Le déplacement tactile utilise la projection inverse et le Duel choisit les cibles selon leur distance au doigt à l’écran.
+
+Chaque arme a son propre recul, ses effets de tir et sa signature sonore. L’option **Secousses** se règle dans le menu et en pause. Le réglage système de réduction des animations a priorité sur cette option.
+
 ## Illustration et animation
 
-La version 0.10.0 utilise cinq planches originales générées avec OpenAI ImageGen puis encodées en WebP. Le portrait de Vesper, les six vignettes de chapitre et les six paysages sont embarqués dans le jeu. Les planches se trouvent dans `src/render`. Les chapitres se lisent sur deux colonnes et trois lignes, les paysages sur trois colonnes et deux lignes.
+La version 0.11.0 utilise cinq planches originales générées avec OpenAI ImageGen puis encodées en WebP. Le portrait de Vesper, les six vignettes de chapitre et les six paysages sont embarqués dans le jeu. Les planches se trouvent dans `src/render`. Les chapitres se lisent sur deux colonnes et trois lignes, les paysages sur trois colonnes et deux lignes.
 
 Les deux planches transparentes de personnages contiennent chacune 16 cases. Dans `outlaw.webp`, chaque ligne correspond à une arme et comporte quatre poses de Vesper. Dans `syndicate.webp`, les deux premières lignes présentent les adversaires ordinaires, la troisième des poses d’attaque et la dernière le Marshal et les trois phases du Baron. Le moteur prépare les contours une fois au chargement et utilise un dessin vectoriel de secours si la planche est indisponible. Le viseur du Duel est dessiné dans `sight.svg` et exporté avec Inkscape en PNG.
 

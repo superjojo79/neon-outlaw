@@ -240,7 +240,7 @@ export class World {
     this.events.push({ type: 'special', pos: area.pos, data: { radius: area.radius } });
     this.enemyBullets = this.enemyBullets.filter(b => !circleCollision(area, b));
     for (const enemy of this.enemies) {
-      if (enemy.hp > 0 && circleCollision(area, enemy)) {
+      if (enemy.hp > 0 && enemy.pos.y >= 0 && circleCollision(area, enemy)) {
         this.damageEnemy(enemy, 3 * this.hero.damage + 22 + this.cyber * 12);
       }
     }
@@ -318,7 +318,7 @@ export class World {
     for (const enemy of this.enemies) {
       const dy = y - enemy.pos.y;
       const dx = enemy.pos.x - pos.x;
-      if (enemy.hp <= 0 || dy < 45 || Math.abs(dx) > 40 || dy >= closest) continue;
+      if (enemy.hp <= 0 || enemy.pos.y < 0 || dy < 45 || Math.abs(dx) > 40 || dy >= closest) continue;
       closest = dy;
       target = enemy;
     }
@@ -338,6 +338,7 @@ export class World {
   }
 
   private fireEnemy(enemy: Enemy): void {
+    enemy.data.firedAt = this.state.time;
     const phase = Number(enemy.data.phase ?? 1);
     const boss = enemy.kind === 'boss';
     const sniper = enemy.enemyType === 'sniper';
@@ -415,7 +416,7 @@ export class World {
   private updateExplosive(enemy: Enemy, dt: number): void {
     const dx = this.hero.pos.x - enemy.pos.x;
     const dy = this.hero.pos.y - enemy.pos.y;
-    if (enemy.data.telegraph || (dy > 0 && Math.hypot(dx, dy) < 112)) {
+    if (enemy.pos.y >= 0 && (enemy.data.telegraph || (dy > 0 && Math.hypot(dx, dy) < 112))) {
       const remaining = Number(enemy.data.telegraph || 0.62) - dt;
       enemy.data.telegraph = Math.max(remaining, 0);
       if (remaining <= EPSILON) {
@@ -495,7 +496,8 @@ export class World {
     enemy.hp = Math.max(0, enemy.hp - damage);
     const pos = { ...enemy.pos };
     if (enemy.hp > 0) {
-      this.events.push({ type: 'hit', pos, data: { enemyType: enemy.enemyType } });
+      enemy.data.hurtAt = this.state.time;
+      this.events.push({ type: 'hit', pos, data: { enemyType: enemy.enemyType, damage, radius: enemy.radius } });
       if (enemy.kind === 'boss') {
         const ratio = enemy.hp / enemy.maxHp;
         const phase = ratio <= 1 / 3 ? 3 : ratio <= 2 / 3 ? 2 : 1;
@@ -553,7 +555,7 @@ export class World {
       let best: Enemy | undefined;
       let bestTime = Infinity;
       for (const enemy of this.enemies) {
-        if (enemy.hp <= 0 || enemy.id === bullet.data.piercedId) continue;
+        if (enemy.hp <= 0 || enemy.pos.y < 0 || enemy.id === bullet.data.piercedId) continue;
         const time = impactTime(start, bullet, enemy);
         if (time < bestTime) {
           best = enemy;
@@ -663,7 +665,7 @@ export class World {
     this.updateProjectiles(dt, dueling);
     if (dueling && this.state.duelRemaining === 0 && this.hero.hp > 0) this.resolveDuel();
     for (const enemy of this.enemies) {
-      if (enemy.hp <= 0 || this.hero.hp <= 0 || !circleCollision(enemy, this.hero)) continue;
+      if (enemy.hp <= 0 || enemy.pos.y < 0 || this.hero.hp <= 0 || !circleCollision(enemy, this.hero)) continue;
       if (enemy.enemyType === 'explosive') {
         enemy.hp = 0;
         this.explodeEnemy(enemy);

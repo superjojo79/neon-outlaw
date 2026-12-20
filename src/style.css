@@ -298,3 +298,11 @@ dd:last-child { margin-bottom: 0; }
   #story-overlay button { min-height: 46px; }
   #story-text { font-size: .84rem; }
 }
+
+.option-row button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-height: 640px) {
+  #menu { padding-top: var(--top); }
+  #menu .menu-actions { gap: 5px; }
+  #menu .option-row { gap: 3px; }
+  #menu .option-row button { min-height: 42px; }
+}
