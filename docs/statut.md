@@ -1,3 +1,11 @@
+# Validation de la version 0.12.0
+
+228 tests Vitest et 18 scénarios Playwright passent. Le prototype fonctionne hors ligne. Les six planches WebP correspondent aux sources dans le HTML, l’APK debug et l’AAB non signé. La mise à jour sur émulateur API 36 a permis de reprendre sur la voie ferrée. Voir aussi la [planche de chute](illustration-0.12.md).
+
+Sur les six chapitres, avec dix graines par chapitre et le tir du héros désactivé pour former des groupes, les fortes superpositions passent de 34,8 % en 0.11.0 à 6,5 %. Cette mesure de proximité des centres projetés ne mesure pas les pixels masqués ni la fluidité sur téléphone.
+
+La revue indépendante a permis de corriger le compteur du Duel quand un chargeur marqué percute une barrière. Aucun ajout de permission Android ni de dépendance. npm audit ne signale aucune vulnérabilité. Le confort de jeu et les performances sur téléphone restent à contrôler (#2).
+
 # Validation de la version 0.11.0
 
 214 tests Vitest et 18 scénarios Playwright passent. Les contrôles couvrent les six perspectives, la visée du Duel et les ennemis hors champ. Le prototype autonome a été testé hors ligne. La mise à jour Android sur émulateur API 36 conserve la sauvegarde à 600 points et la reprise sur la voie ferrée.

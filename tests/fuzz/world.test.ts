@@ -36,7 +36,7 @@ describe('World — propriétés sous entrées générées', () => {
         expect(grouped.heroHp).toBe(individual.heroHp);
         expect(eventsGrouped).toEqual(eventsIndividually);
       },
-    ), { numRuns: 45 });
+    ), { numRuns: 45, examples: [[-2147483506, [39, 18, 19, 17, 42, 41, 4, 39, 22, 44, 16, 4]]] });
   });
 
   it('respecte les limites, la vitesse, les récompenses et les états finaux', () => {

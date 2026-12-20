@@ -36,7 +36,7 @@ Chaque arme a son propre recul, ses effets de tir et sa signature sonore. L’op
 
 ## Illustration et animation
 
-La version 0.11.0 utilise cinq planches originales générées avec OpenAI ImageGen puis encodées en WebP. Le portrait de Vesper, les six vignettes de chapitre et les six paysages sont embarqués dans le jeu. Les planches se trouvent dans `src/render`. Les chapitres se lisent sur deux colonnes et trois lignes, les paysages sur trois colonnes et deux lignes.
+La version 0.12.0 utilise six planches originales générées avec OpenAI ImageGen puis encodées en WebP. Le portrait de Vesper, les six vignettes de chapitre et les six paysages sont embarqués dans le jeu. Les planches se trouvent dans `src/render`. Les chapitres se lisent sur deux colonnes et trois lignes, les paysages sur trois colonnes et deux lignes.
 
 Les deux planches transparentes de personnages contiennent chacune 16 cases. Dans `outlaw.webp`, chaque ligne correspond à une arme et comporte quatre poses de Vesper. Dans `syndicate.webp`, les deux premières lignes présentent les adversaires ordinaires, la troisième des poses d’attaque et la dernière le Marshal et les trois phases du Baron. Le moteur prépare les contours une fois au chargement et utilise un dessin vectoriel de secours si la planche est indisponible. Le viseur du Duel est dessiné dans `sight.svg` et exporté avec Inkscape en PNG.
 

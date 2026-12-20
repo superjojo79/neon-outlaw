@@ -125,6 +125,7 @@ export interface GameEvent {
 }
 
 export interface WorldConfig {
+  roadIndex?: number;
   /** Largeur du monde en px */
   width: number;
   /** Hauteur du monde en px */

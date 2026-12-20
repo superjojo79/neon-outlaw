@@ -15,6 +15,7 @@ export interface LevelConfig extends WorldConfig {
 
 export const LEVELS: LevelConfig[] = [
   {
+    roadIndex: 0,
     title: 'Le Dernier Saloon',
     act: 1,
     description: 'Red Mesa est assiégée. Le Syndicat Dust s\'en empare.',
@@ -31,6 +32,7 @@ export const LEVELS: LevelConfig[] = [
     boss: false,
   },
   {
+    roadIndex: 1,
     title: 'La Ligne des néons',
     act: 1,
     description: 'Le Syndicat progresse vers la ville.',
@@ -48,6 +50,7 @@ export const LEVELS: LevelConfig[] = [
     boss: false,
   },
   {
+    roadIndex: 2,
     title: 'Le Canyon de verre',
     act: 2,
     description: 'Les robots du Syndicat chassent.',
@@ -65,6 +68,7 @@ export const LEVELS: LevelConfig[] = [
     boss: false,
   },
   {
+    roadIndex: 3,
     title: 'La Citadelle',
     act: 2,
     description: 'Le Syndicat s\'installe dans la citadelle.',
@@ -83,6 +87,7 @@ export const LEVELS: LevelConfig[] = [
     boss: false,
   },
   {
+    roadIndex: 4,
     title: 'Le Dernier Relais',
     act: 3,
     description: 'Le Baron Neon se dresse.',
@@ -100,6 +105,7 @@ export const LEVELS: LevelConfig[] = [
     boss: false,
   },
   {
+    roadIndex: 5,
     title: 'Le Baron Neon',
     act: 3,
     description: 'Le boss final. Le Baron Neon.',

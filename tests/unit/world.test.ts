@@ -571,7 +571,7 @@ describe('World — collision balle du héros → ennemi', () => {
     expect(world.state.events[0]).toEqual({
       type: 'kill',
       pos: { x: 200, y: 560 },
-      data: { enemyType: 'bandit' },
+      data: { enemyType: 'bandit', id: 1000, radius: 16, phase: 1 },
     });
   });
 
@@ -1384,4 +1384,22 @@ it('keeps hidden enemies harmless until they reach the road', () => {
   drone.pos.y = 1;
   world.update(.05);
   expect(Number(drone.data.telegraph)).toBeGreaterThan(0);
+});
+
+describe('charger against cover', () => {
+  for (const coverType of ['crate', 'barrier'] as const) {
+    it('resolves a collision with a ' + coverType, () => {
+      const world = new World(idleConfig({ cover: [{ x: 200, y: 450, coverType }] }));
+      world.heroEntity.fireRate = 0;
+      world.enemiesList.push(makeEnemy({ enemyType: 'charger', pos: { x: 200, y: 425 },
+        data: { dashLeft: .5, dashX: 0 } }));
+      world.state.markedIds = [world.enemiesList[0]!.id];
+      world.update(1 / 60);
+      const barrier = coverType === 'barrier';
+      expect(world.state.markedIds.length).toBe(barrier ? 0 : 1);
+      expect(world.enemiesList.length).toBe(barrier ? 0 : 1);
+      expect(world.state.entities.some(e => e.kind === 'cover')).toBe(barrier);
+      expect(world.state.events.some(e => e.type === 'coverBreak')).toBe(!barrier);
+    });
+  }
 });

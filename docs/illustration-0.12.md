@@ -1,0 +1,7 @@
+# Animation de chute
+
+La planche [falls.webp](../src/render/falls.webp) a été générée avec l’outil intégré OpenAI ImageGen, fond transparent, puis encodée en WebP avec FFmpeg. Référence visuelle issue de [syndicate.webp](../src/render/syndicate.webp). Chaque ligne présente les quatre poses d’un adversaire.
+
+## Consigne de génération
+
+Original mobile game animation atlas, transparent background. Match these reference designs and the inked western comic cel-shaded art. EXACT 4 columns by 4 rows on a SQUARE canvas. Exactly 16 separate full body sprites. Center each in its own equal square cell with 10% blank padding, no gridlines, no overlap, no scenery or text. Each ROW is one character in four successive poses FALLING DOWN onto the ground. Row 1 brown outlaw cowboy red scarf from reference top left. Row 2 purple poncho cowboy sniper from reference row two column one. Row 3 bulky purple armored soldier with riot shield from top right. Row 4 brass gold armored marshal cowboy from bottom left. All adult characters, no blood. In EACH row column 1 facing us recoiling, arms flung out and knees bending, column 2 dropping to knees, column 3 falling sideways bracing on one elbow, column 4 completely lying down horizontal on the ground boots on left head on right. Dramatic change in pose and body height across the four columns. Keep same anatomical scale, centered within each cell. No shadows. No UI.

@@ -1,3 +1,4 @@
+import { Fallen } from './fallen';
 import { roads } from './road';
 import outlaw from './outlaw.webp';
 import syndicate from './syndicate.webp';
@@ -241,24 +242,53 @@ function cover(ctx: CanvasRenderingContext2D, entity: Entity): void {
   const crate = entity.data.coverType === 'crate';
   const w = r * (crate ? .79 : 1.15);
   const h = r * (crate ? .72 : .49);
-  ctx.lineWidth = 1;
-  shape(ctx, '#120f20b0', [-w-4,-h,w+6,-h,w+7,h+8,-w-2,h+8]);
-  shape(ctx, crate ? '#604251' : '#343347', [-w,-h,w,-h,w,h,-w,h], '#9f7680');
+  const bevel = Math.max(2, r * .09);
+  ctx.lineWidth = Math.max(.8, r * .035);
+  // Grounding shadow and a narrow cast shadow give the cover a raised silhouette.
+  shape(ctx, '#100f1ca8', [-w-4,-h+2,w+5,-h+2,w+8,h+7,-w-3,h+7]);
   if (crate) {
-    for (let i = -1; i <= 1; i++) line(ctx, '#ad786d', [-w + 2, i * h * .45, w - 2, i * h * .45]);
-    line(ctx, '#b78c7d', [-w + 2,h - 2,w - 2,-h + 2], 2.8);
-    line(ctx, '#352840', [-w + 3,-h + 3,-w + 3,h - 3], 2.1);
-    line(ctx, '#352840', [w - 3,-h + 3,w - 3,h - 3], 2.1);
+    const lip = Math.max(3, h * .2);
+    // Deep side, plank body, and inset top edge.
+    shape(ctx, '#302737', [-w,-h+lip,w,-h+lip,w,h,-w,h], '#241f30');
+    shape(ctx, '#765044', [-w,-h+lip,w,-h+lip,w,h,-w,h], '#c08a68');
+    shape(ctx, '#a66f54', [-w+bevel,-h+lip+bevel,w-bevel,-h+lip+bevel,w-bevel,h-bevel,-w+bevel,h-bevel], '#d3a078');
+    // Three broad boards with grain cuts and dark seams.
+    for (let i = -1; i <= 1; i++) {
+      const py = -h + lip + (i + 1) * (h - lip) / 3;
+      line(ctx, '#593b3b', [-w+bevel,py,w-bevel,py], Math.max(1, r*.025));
+      line(ctx, i === 0 ? '#d2a078' : '#bc8667', [-w*.7,py+2,w*.12,py+1,w*.72,py+3], Math.max(.7,r*.018));
+    }
+    // Corner caps and nail heads in warm brass.
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const px = sx * (w - bevel * .72), py = sy > 0 ? h - bevel : -h + lip + bevel;
+      shape(ctx, '#bd9258', [px-2,py-2,px+2,py-2,px+2,py+2,px-2,py+2], '#f0ce8b');
+    }
+    line(ctx, '#352737', [-w+bevel,-h+lip+2,-w+bevel,h-bevel], Math.max(1.3,r*.055));
+    line(ctx, '#352737', [w-bevel,-h+lip+2,w-bevel,h-bevel], Math.max(1.3,r*.055));
   } else {
-    shape(ctx, '#605570', [-w,-h,-w + 5,-h-4,w-5,-h-4,w,-h,w,h,-w,h], '#ab8893');
-    line(ctx, '#443b52', [-w+4,0,w-4,0], h * .95);
+    const ridge = Math.max(3, h * .25);
+    // Riveted barricade with a visible upper rail and angled end plates.
+    shape(ctx, '#252437', [-w,-h+ridge,w,-h+ridge,w,h,-w,h], '#171a28');
+    shape(ctx, '#46515a', [-w,-h+ridge,w,-h+ridge,w-bevel,h-bevel,-w+bevel,h-bevel], '#a67a60');
+    shape(ctx, '#66747a', [-w+bevel,-h+ridge+bevel,w-bevel,-h+ridge+bevel,w-bevel,h-bevel,-w+bevel,h-bevel], '#c19a70');
+    shape(ctx, '#8e6e5e', [-w,-h+ridge,-w+bevel,-h+ridge+bevel,-w+bevel,h-bevel,-w,h], '#d1a878');
+    shape(ctx, '#3a3b4a', [w-bevel,-h+ridge+bevel,w,-h+ridge,w,h,w-bevel,h-bevel], '#a77c63');
+    line(ctx, '#292b39', [-w+bevel,0,w-bevel,0], Math.max(1.5,r*.045));
+    line(ctx, '#d1a878', [-w+2,-h+ridge,w-2,-h+ridge], Math.max(2,r*.07));
     for (let i = -2; i <= 2; i++) {
       const px = i * w / 3;
-      line(ctx, '#d6a86e', [px - h * .26, h * .36, px + h * .26, -h * .36], 2);
+      line(ctx, '#bd925c', [px-h*.22,h*.46,px+h*.22,-h*.12], Math.max(1.5,r*.045));
+      line(ctx, '#f1d08b', [px-h*.22,h*.46,px+h*.22,-h*.12], Math.max(.7,r*.018));
+      shape(ctx, '#efd093', [px-1.6,-h*.24,px+1.6,-h*.24,px+1.6,-h*.18,px-1.6,-h*.18]);
     }
   }
-  if (damage > .15) line(ctx, '#241a2c', [-w,-h * .3,-w * .27,-h*.23,-w*.06,h*.42,w*.32,h], 1.5);
-  if (damage > .55) line(ctx, '#251827', [w*.2,-h,w*.4,-h*.38,w*.22,h*.13,w*.7,h*.46], 1.8);
+  // Health damage reveals dark splits first, then brighter splinters and metal scars.
+  if (damage > .15) line(ctx, '#271d2d', [-w*.72,-h*.12,-w*.32,-h*.08,-w*.12,h*.18,w*.18,h*.26], Math.max(1.4,r*.045));
+  if (damage > .4) line(ctx, '#e0a16c', [-w*.3,-h*.05,-w*.12,h*.16,w*.04,h*.1], Math.max(.8,r*.022));
+  if (damage > .68) {
+    line(ctx, '#201a2a', [w*.22,-h*.42,w*.12,-h*.05,w*.38,h*.12,w*.29,h*.47], Math.max(1.6,r*.05));
+    line(ctx, '#e8b176', [w*.22,-h*.42,w*.12,-h*.05], Math.max(.8,r*.022));
+  }
   ctx.restore();
 }
 
@@ -495,7 +525,7 @@ function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion
   if (!Number.isInteger(frame) || frame < 0 || frame > 15) return false;
   const age = Number(entity.data.age ?? 0);
   const windup = warning > 0;
-  const moving = airborne || (type !== 'sniper' && type !== 'marshal' && !boss);
+  const moving = airborne || (type !== 'marshal' && !boss && Math.hypot(entity.vel.x, entity.vel.y) > 4 && !entity.data.sheltered);
   const beat = time ? Math.sin(age * (airborne ? 6 : 8) + entity.id) : 0;
   const action = frame < 4 && (windup || (fireAge >= 0 && fireAge < .11) || (moving && beat > .28));
   const index = frame + (action ? 8 : 0);
@@ -549,6 +579,24 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   ctx.scale(s, s);
   const ground = (boss ? 16 : 12) * 1.6;
   groundShadow(ctx, ground, boss || marshal ? 19 : type === 'enforcer' ? 16 : 12, airborne);
+  if (!hero && !airborne && !boss && !marshal && animationTime && !entity.data.sheltered) {
+    // Drop a short dust trail from alternating foot contacts, not the sprite centre.
+    const speed = Math.hypot(entity.vel.x, entity.vel.y);
+    const stride = Number(entity.data.age ?? 0) * (type === 'rider' ? 4.5 : 2.6) + entity.id;
+    if (speed > 24) {
+      const t = stride % 1;
+      const foot = Math.floor(stride) % 2 ? 1 : -1;
+      ctx.save();
+      ctx.globalAlpha *= .47 * (1 - t);
+      disk(ctx, foot * (5 + 6 * t), ground - 4 * t, 1 + 2.8 * t, '#dba578');
+      disk(ctx, foot * (4 + 11 * t), ground - 5 * t, .6 + 1.6 * t, '#efc29b');
+      ctx.restore();
+    }
+    const lean = Math.max(-1, Math.min(1, (entity.vel.x + Number(entity.data.yieldSpeed ?? 0)) / 110));
+    ctx.translate(0, ground);
+    ctx.rotate(.075 * lean);
+    ctx.translate(0, -ground);
+  }
   if (!hero && (fireKick || hurtKick)) {
     const side = entity.id % 2 ? 1 : -1;
     ctx.translate(0, ground);
@@ -859,6 +907,7 @@ export class Scene {
     }
   }
   private spectacle = new Spectacle();
+  private fallen = new Fallen();
   private effects: Effect[] = [];
   private marks = new Map<number, { elapsed: number; image?: Enemy }>();
   private salvo: Salvo | null = null;
@@ -877,6 +926,7 @@ export class Scene {
   reset(): void {
     this.kickAt = -Infinity;
     this.spectacle.reset();
+    this.fallen.reset();
     this.effects = [];
     this.marks.clear();
     this.salvo = null;
@@ -893,6 +943,7 @@ export class Scene {
 
   ingest(state: GameState): void {
     this.spectacle.ingest(state);
+    this.fallen.ingest(state);
     for (const event of state.events) {
       if (event.type === 'heroHit' || event.type === 'explosion') this.shake(state.time, 3);
       if (event.type === 'critical') this.shake(state.time, 2.4);
@@ -957,6 +1008,7 @@ export class Scene {
       ctx.fillRect(-6, -6, 412, 712);
     }
     drawLandscape(ctx, reduced ? 0 : state.time, level);
+    this.fallen.render(ctx, state, reduced, terminalAge);
     const dueling = state.duelRemaining > 0;
     const elapsed = Math.max(0, state.duelDuration - state.duelRemaining);
     const salvoAge = this.salvo ? state.time - this.salvo.at + terminalAge : Infinity;

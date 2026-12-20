@@ -1,3 +1,6 @@
+import { Perspective } from './perspective';
+import { approachLane, separateGroup } from './spacing';
+import { moveGround } from './tactics';
 import type { Bullet, Enemy, Hero, Pickup, GameState, WorldConfig, Vec2, GameEvent, Entity, WeaponId } from './types';
 import { Rng } from './rng';
 import { circleCollision, clamp } from './collision';
@@ -35,6 +38,7 @@ export class World {
   state: GameState;
   private rng: Rng;
   private config: WorldConfig;
+  private road?: Perspective;
   private spawnTimer = 0;
   private hero: Hero;
   private bullets: Bullet[] = [];
@@ -57,6 +61,7 @@ export class World {
 
   constructor(config: WorldConfig, seed = 1) {
     this.config = config;
+    if (config.roadIndex !== undefined) this.road = new Perspective(config.roadIndex);
     this.rng = new Rng(seed);
     this.hero = {
       id: this.nextId++, kind: 'hero',
@@ -258,7 +263,9 @@ export class World {
     const randomX = isBoss || isMarshal
       ? this.config.width / 2
       : this.rng.float(stats.radius + 12, this.config.width - stats.radius - 12);
-    const x = isBoss || isMarshal ? randomX : this.formationX(randomX, stats.radius);
+    const lane = this.formationX(randomX, stats.radius);
+    const x = isBoss || isMarshal ? randomX : this.road
+      ? approachLane(lane, stats.radius, this.enemies, this.config.width) : lane;
     this.enemies.push({
       id: this.nextId++, kind: isBoss ? 'boss' : 'enemy', enemyType: type,
       pos: { x, y: -stats.radius }, vel: { x: 0, y: speed },
@@ -444,6 +451,16 @@ export class World {
     const sniper = enemy.enemyType === 'sniper';
     if (enemy.enemyType === 'charger') {
       this.updateCharger(enemy, dt);
+      for (const obstacle of this.cover) {
+        if (obstacle.hp <= 0 || !circleCollision(enemy, obstacle)) continue;
+        if (obstacle.data.coverType === 'crate') {
+          this.damageCover(obstacle, obstacle.hp);
+        } else {
+          this.damageCover(obstacle, 40);
+          this.damageEnemy(enemy, enemy.hp);
+        }
+        break;
+      }
       return;
     }
     if (enemy.enemyType === 'explosive') {
@@ -463,17 +480,17 @@ export class World {
           enemy.radius, this.config.width - enemy.radius,
         );
       }
+    } else if (enemy.enemyType === 'drone') {
+      enemy.pos.y += enemy.vel.y * dt;
+      const originX = Number(enemy.data.originX ?? enemy.pos.x);
+      const desired = originX + Math.sin(age * 3.2) * 42;
+      enemy.pos.x = clamp(enemy.pos.x + (desired - enemy.pos.x) * Math.min(1, dt * 5),
+        enemy.radius, this.config.width - enemy.radius);
     } else {
-      if (!sniper || !enemy.data.telegraph) enemy.pos.y += enemy.vel.y * dt;
-      if (enemy.enemyType === 'drone') {
-        const originX = Number(enemy.data.originX ?? enemy.pos.x);
-        enemy.pos.x = clamp(originX + Math.sin(age * 3.2) * 42, enemy.radius, this.config.width - enemy.radius);
-      } else if (enemy.enemyType === 'rider') {
-        const originX = Number(enemy.data.originX ?? this.config.width / 2);
-        enemy.pos.x = clamp(originX + Math.sin(age * 2.45) * 95, enemy.radius, this.config.width - enemy.radius);
-      } else if (enemy.enemyType === 'enforcer') {
-        enemy.pos.x = clamp(enemy.pos.x + Math.sign(this.hero.pos.x - enemy.pos.x) * 14 * dt,
-          enemy.radius, this.config.width - enemy.radius);
+      moveGround(enemy, this.enemies, this.cover, this.hero, this.config.width, dt);
+      if (enemy.data.sheltered) {
+        enemy.data.telegraph = 0;
+        return;
       }
     }
 
@@ -520,7 +537,9 @@ export class World {
     this.state.combo++;
     this.state.maxCombo = Math.max(this.state.maxCombo, this.state.combo);
     this.state.comboTimer = 2;
-    this.events.push({ type: 'kill', pos, data: { enemyType: enemy.enemyType } });
+    this.events.push({ type: 'kill', pos, data: {
+      enemyType: enemy.enemyType, id: enemy.id, radius: enemy.radius, phase: enemy.data.phase ?? 1,
+    } });
     if (enemy.kind === 'boss') return;
     if (enemy.enemyType === 'explosive') this.explodeEnemy(enemy);
     const drop = this.rng.float(0, 1);
@@ -599,10 +618,14 @@ export class World {
       target = cover;
     }
     if (!target) return false;
-    target.hp = Math.max(0, target.hp - bullet.damage);
+    this.damageCover(target, bullet.damage);
     bullet.ttl = 0;
-    if (target.hp === 0) this.events.push({ type: 'coverBreak', pos: { ...target.pos }, data: { coverType: target.data.coverType } });
     return true;
+  }
+
+  private damageCover(target: Entity, damage: number): void {
+    target.hp = Math.max(0, target.hp - damage);
+    if (target.hp === 0) this.events.push({ type: 'coverBreak', pos: { ...target.pos }, data: { coverType: target.data.coverType } });
   }
 
   private advanceBullet(bullet: Bullet, dt: number): Vec2 {
@@ -662,6 +685,7 @@ export class World {
     for (const enemy of this.enemies) {
       if (enemy.hp > 0) this.updateEnemy(enemy, dt);
     }
+    if (this.road) separateGroup(this.enemies, this.cover, this.road, this.config.width, dt);
     this.updateProjectiles(dt, dueling);
     if (dueling && this.state.duelRemaining === 0 && this.hero.hp > 0) this.resolveDuel();
     for (const enemy of this.enemies) {
@@ -680,6 +704,9 @@ export class World {
       this.damageHero(this.config.enemyDamage);
     }
     this.enemies = this.enemies.filter(e => e.hp > 0 && (e.kind === 'boss' || e.pos.y < this.config.height + e.radius));
+    if (this.state.markedIds.length) {
+      this.state.markedIds = this.state.markedIds.filter(id => this.enemies.some(e => e.id === id));
+    }
     this.updatePickups(dt);
 
     if (this.hero.hp <= 0) {
@@ -712,7 +739,8 @@ export class World {
     this.duelEvents = [];
     let remaining = dt;
     do {
-      const step = Math.min(remaining, STEP, this.state.duelRemaining || Infinity);
+      const slice = Math.abs(remaining - STEP) < EPSILON ? STEP : remaining;
+      const step = Math.min(slice, STEP, this.state.duelRemaining || Infinity);
       this.step(step);
       remaining -= step;
     } while (remaining > EPSILON && this.state.phase === 'playing');
