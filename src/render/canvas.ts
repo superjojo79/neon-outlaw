@@ -1,5 +1,5 @@
 import { Fallen } from './fallen';
-import { roads } from './road';
+import { barrelTip, muzzlePoint, roads } from './road';
 import outlaw from './outlaw.webp';
 import syndicate from './syndicate.webp';
 import sight from './sight.png';
@@ -509,10 +509,14 @@ function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion
     ctx.rotate((motion.lean ?? 0) * .065 + recoil * (weapon === 'dual' ? .014 : .041));
     pose(ctx, vesper, index, 49, x, y);
     if (age < gunMotion[weapon].flash) {
-      ctx.translate(x, y - 20);
+      ctx.translate(0, -ground);
+      const flash = (name: string) => {
+        const tip = barrelTip(name);
+        muzzle(ctx, { x: tip.x / .58, y: tip.y / .58 }, age, heavy, false);
+      };
       ctx.scale(.58, .58);
-      muzzle(ctx, { x: heavy ? 21 : 15, y: recoil * 1.5 }, age, heavy, false);
-      if (weapon === 'dual') muzzle(ctx, { x: -14, y: recoil }, age, false, false);
+      flash(weapon);
+      if (weapon === 'dual') flash('left');
     }
     ctx.restore();
     return true;
@@ -638,7 +642,8 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   }
   if (fireAge >= 0 && fireAge < .075) {
     ctx.save();
-    ctx.translate(type === 'sniper' ? Math.sin(aim) * 13 : 0, ground - (airborne ? 18 : 13));
+    const tip = barrelTip(boss ? 'boss' : type);
+    ctx.translate(tip.x, tip.y);
     ctx.rotate(Math.PI - aim);
     ctx.scale(.34, .34);
     muzzle(ctx, { x: 0, y: 0 }, fireAge * 1.8, boss || marshal, true);
@@ -773,7 +778,7 @@ function shot(ctx: CanvasRenderingContext2D, entity: Entity): void {
   const rifle = friendly && entity.data.weapon === 'carbine';
   const shotgun = friendly && entity.data.weapon === 'shotgun';
   const twins = friendly && entity.data.weapon === 'dual';
-  const trail = rifle ? 30 : shotgun ? 9 : powered ? 23 : friendly ? 14 : 9;
+  const trail = Math.min(Number(entity.data.travel ?? Infinity), rifle ? 30 : shotgun ? 9 : powered ? 23 : friendly ? 14 : 9);
   const dx = (entity.vel.x / length) * trail;
   const dy = (entity.vel.y / length) * trail;
   const color = rifle ? '#bde7ff' : shotgun ? '#eeb283' : twins ? '#71ffbf' : powered ? GOLD : friendly ? TEAL : '#ff996f';
@@ -961,7 +966,7 @@ export class Scene {
     const hits = state.events.filter(({ type, pos }) => type === 'critical' && pos);
     if (hero && hits.length) {
       const step = Math.min(.058, .2 / Math.max(1, hits.length - 1));
-      const origin = { x: hero.pos.x, y: hero.pos.y - hero.radius * 1.15 };
+      const origin = muzzlePoint(hero.pos, hero.radius, state.weapon);
       this.salvo = {
         at: state.time,
         shots: hits.map((event, index) => ({

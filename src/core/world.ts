@@ -339,7 +339,7 @@ export class World {
         id: this.nextId++, kind: 'bullet',
         pos: { x, y }, vel: { x: launchX, y: -speed },
         radius: weapon === 'shotgun' ? 4 : powerShot ? 7 : 5, hp: 1, maxHp: 1, damage, ttl,
-        data: { powerShot, volley, weapon, critical, pierce: weapon === 'carbine' ? 1 : 0 },
+        data: { launch: { ...pos, radius, x0: x, y0: y, barrel: weapon === 'dual' && pellet < 0 ? 'left' : weapon }, powerShot, volley, weapon, critical, pierce: weapon === 'carbine' ? 1 : 0 },
       });
     }
   }
@@ -383,15 +383,16 @@ export class World {
     }
     for (const offset of angles) {
       const angle = boss && heroDy < 0 ? offset + Math.atan2(heroDx, heroDy) : offset;
+      const x = enemy.pos.x + (sniper ? Math.sin(angle) * enemy.radius : 0);
+      const y = enemy.pos.y + (sniper ? Math.cos(angle) : 1) * enemy.radius;
       this.enemyBullets.push({
         id: this.nextId++, kind: 'enemyBullet',
-        pos: sniper
-          ? { x: enemy.pos.x + Math.sin(angle) * enemy.radius, y: enemy.pos.y + Math.cos(angle) * enemy.radius }
-          : { x: enemy.pos.x, y: enemy.pos.y + enemy.radius },
+        pos: { x, y },
         vel: { x: Math.sin(angle) * speed, y: Math.cos(angle) * speed },
         radius: boss || sniper ? 7 : 6, hp: 1, maxHp: 1,
         damage: sniper ? Math.round(this.config.enemyDamage * 1.35) : this.config.enemyDamage,
-        ttl: 4, data: { sniper },
+        ttl: 4, data: { sniper, launch: { ...enemy.pos, radius: enemy.radius, x0: x, y0: y,
+          barrel: boss ? 'boss' : enemy.enemyType } },
       });
     }
   }

@@ -69,3 +69,26 @@ it('keeps actors legible without enlarging projectiles or collision radii', () =
   expect(close.radius).toBe(16);
   expect(roads[1].target(state.entities, a.pos)).toBe(distant);
 });
+
+it('starts tracers at the weapon then rejoins the physical path on every road', () => {
+  for (const road of roads) {
+    for (const [barrel, dx, dy] of [['dual', 9, -26], ['left', -7, -26], ['robot', -10, -9]] as const) {
+      const state = new World(getLevel(0)).state;
+      const enemy = barrel === 'robot';
+      const y = enemy ? 180 : 610;
+      const y0 = y + (enemy ? 12 : -12);
+      const bullet = foe(145, y0);
+      bullet.kind = enemy ? 'enemyBullet' : 'bullet';
+      bullet.vel.y = enemy ? 240 : -400;
+      bullet.data.launch = { x: 145, y, radius: 12, x0: 145, y0, barrel };
+      state.entities = [bullet];
+      const first = road.frame(state).entities[0]!;
+      const center = road.project({ x: 145, y });
+      expect(first.pos.x).toBeCloseTo(center.x + dx * road.scale(y));
+      expect(first.pos.y).toBeCloseTo(center.y + dy * road.scale(y));
+      expect(first.data.travel).toBe(0);
+      bullet.pos.y = 400;
+      expect(road.frame(state).entities[0]!.pos).toEqual(road.project(bullet.pos));
+    }
+  }
+});
