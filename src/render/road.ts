@@ -31,17 +31,22 @@ export class Road {
     return this.half + (200 - this.half) * t * (1 + this.bend) / (1 + this.bend * t);
   }
 
+  // Aim at chest height above the painted ground. Use the same offset for
+  // bullet paths, event positions and touch input so all three stay aligned.
+  private get farCenter(): number { return this.horizon - 14; }
+  private get nearCenter(): number { return 670; }
+
   project({ x, y }: Vec2): Vec2 {
     const d = Math.max(0, y / 700);
     const t = d * (.69 + .31 * d);
     return {
       x: this.cx + (200 - this.cx) * t + (x - 200) * this.width(t) / 200,
-      y: this.horizon + (700 - this.horizon) * t,
+      y: this.farCenter + (this.nearCenter - this.farCenter) * t,
     };
   }
 
   inverse({ x, y }: Vec2): Vec2 {
-    const t = Math.max(0, (y - this.horizon) / (700 - this.horizon));
+    const t = Math.max(0, (y - this.farCenter) / (this.nearCenter - this.farCenter));
     return {
       x: 200 + (x - this.cx - (200 - this.cx) * t) * 200 / this.width(t),
       y: 700 * (Math.sqrt(.69 ** 2 + 1.24 * t) - .69) / .62,
@@ -57,6 +62,11 @@ export class Road {
   }
 
   scale(y: number): number {
+    const depth = Math.max(0, Math.min(1, y / 700));
+    return .61 + .83 * depth;
+  }
+
+  private objectScale(y: number): number {
     return Math.min(1.05, .39 + .65 * Math.max(0, y / 700));
   }
 
@@ -80,7 +90,8 @@ export class Road {
   private entity(e: Entity): Entity {
     const pos = this.project(e.pos);
     const projectile = e.kind === 'bullet' || e.kind === 'enemyBullet';
-    const scale = this.scale(e.pos.y);
+    const actor = e.kind === 'hero' || e.kind === 'enemy' || e.kind === 'boss';
+    const scale = actor ? this.scale(e.pos.y) : this.objectScale(e.pos.y);
     const radius = e.radius * (projectile || e.kind === 'pickup' ? Math.max(.77, scale) : scale);
     let vel = e.vel;
     let data = e.data;
@@ -110,7 +121,7 @@ export class Road {
       data = { ...data, center: event.pos, range: data.radius };
     }
     if (typeof data?.radius === 'number') {
-      data = { ...data, radius: data.radius * this.scale(event.pos.y) };
+      data = { ...data, radius: data.radius * (event.type === 'hit' ? this.scale(event.pos.y) : this.objectScale(event.pos.y)) };
     }
     return { ...event, pos, data };
   }

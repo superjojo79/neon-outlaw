@@ -12,7 +12,7 @@ describe('road perspective', () => {
   for (const [level, road] of roads.entries()) {
     it('widens from the painted horizon and round trips touch input, level ' + (level + 1), () => {
       const horizon = road.project({ x: 200, y: 0 });
-      expect(horizon.y).toBe([266, 273, 265, 286, 268, 251][level]);
+      expect(horizon.y + 14).toBe([266, 273, 265, 286, 268, 251][level]);
       let width = 0;
       for (let y = 0; y <= 700; y += 10) {
         const span = road.project({ x: 400, y }).x - road.project({ x: 0, y }).x;
@@ -53,4 +53,19 @@ describe('road perspective', () => {
     expect(roads[1].target([first, second], point)).toBe(second);
     expect(roads[1].target([first, second], { x: point.x, y: 100 })).toBeUndefined();
   });
+});
+
+it('keeps actors legible without enlarging projectiles or collision radii', () => {
+  const state = new World(getLevel(1), 1).state;
+  const distant = foe(200, 0);
+  const close = foe(200, 620, 2);
+  const bullet: Entity = { ...close, id: 3, kind: 'bullet', radius: 4 };
+  state.entities = [distant, close, bullet];
+  const [a, b, shot] = roads[1].frame(state).entities;
+  expect(a.radius).toBeGreaterThan(9);
+  expect(b.radius).toBeGreaterThan(21);
+  expect(shot.radius).toBeLessThan(4.1);
+  expect(shot.pos).toEqual(b.pos);
+  expect(close.radius).toBe(16);
+  expect(roads[1].target(state.entities, a.pos)).toBe(distant);
 });
