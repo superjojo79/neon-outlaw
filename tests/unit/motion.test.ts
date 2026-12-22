@@ -55,7 +55,7 @@ describe('ground gait', () => {
     const drawImage = vi.fn();
     const ctx = { save, restore, translate, transform, drawImage } as unknown as CanvasRenderingContext2D;
     const atlas = {} as HTMLCanvasElement;
-    const moving = { lean: 0, feet: [{ x: -.04, y: 0, lift: .03 }, { x: .04, y: 0, lift: 0 }] } as const;
+    const moving = { lean: 0, stride: 0, feet: [{ x: -.04, y: 0, lift: .03 }, { x: .04, y: 0, lift: 0 }] } as const;
     drawGaitSprite(ctx, atlas, 11, 40, 0, 0, moving, true);
     expect(drawImage.mock.calls[0].slice(0, 5)).toEqual([atlas, 720, 480, 240, 174]);
     expect(drawImage.mock.invocationCallOrder[0]).toBeLessThan(transform.mock.invocationCallOrder[0]);

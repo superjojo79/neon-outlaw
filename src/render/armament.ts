@@ -88,9 +88,59 @@ const grips: Record<string, Vec2> = {
   left: { x: -7.3, y: -17 },
   shotgun: { x: 8.8, y: -15.7 },
   carbine: { x: 8.8, y: -15.8 },
-  sniper: { x: 4.4, y: -5.2 },
-  marshal: { x: 5.2, y: -5.6 },
+  bandit: { x: -5.9, y: -9.5 },
+  robot: { x: -9.7, y: -9.5 },
+  enforcer: { x: -5.5, y: -5.5 },
+  sniper: { x: 1.8, y: -5.2 },
+  marshal: { x: -2.6, y: -3.4 },
 };
+
+function gunPose(name: string, pos: Vec2, scale: number, at: number, discharge: Discharge | undefined,
+  reduced: boolean, rest: number, target?: Vec2, hostile = false) {
+  const tip = barrelTip(name);
+  const fire = discharge?.barrels.find(barrel => barrel.name === name);
+  const age = fire && discharge ? at - discharge.at : Infinity;
+  const cycle = gunCycle(name, age, reduced);
+  const origin = { x: pos.x + tip.x * scale, y: pos.y + tip.y * scale };
+  const direction = gunDirection(origin, target, rest, fire?.angle, cycle.returnToAim);
+  const angle = direction + cycle.recoil * (hostile ? -.026 : .041);
+  const { length, width } = profile(name);
+  const long = name === 'shotgun' || name === 'carbine' || name === 'marshal' || name === 'sniper';
+  return { tip, cycle, angle, length, width, long };
+}
+
+function movedGrip(name: string, angle: number, recoil: number): Vec2 | undefined {
+  const hand = grips[name];
+  if (!hand) return;
+  const travel = recoil * .72;
+  return { x: hand.x - Math.sin(angle) * travel, y: hand.y - Math.cos(angle) * travel };
+}
+
+function foreEnd(length: number, action: number): number {
+  return length * .49 + action + 1.65;
+}
+
+/** Actor-local hand anchors, with the same recoil and direction as the weapon art. */
+export function gunGrips(name: string, pos: Vec2, scale: number, at: number, discharge: Discharge | undefined,
+  reduced: boolean, rest: number, target?: Vec2, hostile = false): { grip?: Vec2; offGrip?: Vec2 } {
+  const { tip, cycle, angle, length, long } = gunPose(name, pos, scale, at, discharge, reduced, rest, target, hostile);
+  const grip = movedGrip(name, angle, cycle.recoil);
+  if (!grip || !long) return { grip };
+  // The supporting hand rides the fore-end as the pump moves along the barrel.
+  if (!hostile && (name === 'shotgun' || name === 'carbine')) {
+    const distance = cycle.recoil + foreEnd(length, name === 'shotgun' ? cycle.action : 0);
+    return { grip, offGrip: {
+      x: tip.x - Math.sin(angle) * distance, y: tip.y - Math.cos(angle) * distance,
+    } };
+  }
+  const reach = cycle.recoil + length * .82;
+  const end = { x: tip.x - Math.sin(angle) * reach, y: tip.y - Math.cos(angle) * reach };
+  const reachAlongStock = .88;
+  return { grip, offGrip: {
+    x: grip.x + (end.x - grip.x) * reachAlongStock,
+    y: grip.y + (end.y - grip.y) * reachAlongStock,
+  } };
+}
 
 function flame(ctx: CanvasRenderingContext2D, strength: number, size: number, hostile: boolean): void {
   const width = size * (.19 + .52 * strength);
@@ -120,18 +170,10 @@ export function drawGun(
   ctx: CanvasRenderingContext2D, name: string, pos: Vec2, scale: number, at: number,
   discharge: Discharge | undefined, reduced: boolean, rest: number, target?: Vec2, hostile = false,
 ): void {
-  const tip = barrelTip(name);
-  const fire = discharge?.barrels.find(barrel => barrel.name === name);
-  const age = fire && discharge ? at - discharge.at : Infinity;
-  const cycle = gunCycle(name, age, reduced);
-  const origin = { x: pos.x + tip.x * scale, y: pos.y + tip.y * scale };
-  const direction = gunDirection(origin, target, rest, fire?.angle, cycle.returnToAim);
-  const { length, width } = profile(name);
+  const { tip, cycle, angle, length, width, long } = gunPose(name, pos, scale, at, discharge, reduced, rest, target, hostile);
   const rim = hostile ? '#d6a68c' : '#ccb199';
   const metal = hostile ? '#66545b' : '#566167';
-  const long = name === 'shotgun' || name === 'carbine' || name === 'marshal' || name === 'sniper';
-  const angle = direction + cycle.recoil * (hostile ? -.026 : .041);
-  const grip = grips[name];
+  const grip = movedGrip(name, angle, cycle.recoil);
   if (grip) stock(ctx, tip, grip, angle, cycle.recoil + length * .82, width, hostile);
   ctx.save();
   ctx.translate(tip.x, tip.y);
@@ -177,6 +219,16 @@ export function drawGun(
     ctx.fill();
     box(ctx, rim, -half * .79 + cycle.action * .15, actionY + .66, width * .58, .48);
     box(ctx, '#302730', -half * .48 + cycle.action * .15, actionY + 1.44, width * .35, .59);
+  }
+  // Vesper's far sleeve is hidden by the torso in the rear-view illustration.
+  // Show the leather glove wrapping around the fore-end, in barrel coordinates.
+  if (!hostile && long) {
+    ctx.save();
+    ctx.translate(0, foreEnd(length, name === 'shotgun' ? cycle.action : 0));
+    contour(ctx, '#281825', [-half - .8,-1.2, -.3,-1.8, .7,-1, .5,1.3, -half,2, -half - 1,.8]);
+    contour(ctx, '#814638', [-half - .5,-1, -.4,-1.4, .3,-.9, .1,1, -half,1.6, -half - .6,.7]);
+    for (const finger of [-1, -.25, .5]) box(ctx, '#d99460', -half, finger, half * .85, .3);
+    ctx.restore();
   }
   if (cycle.flash > 0) flame(ctx, cycle.flash, width * 2.35 + length * .17, hostile);
   ctx.restore();

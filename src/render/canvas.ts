@@ -7,7 +7,10 @@ import syndicate from './syndicate.webp';
 import sight from './sight.png';
 import { Spectacle } from './spectacle';
 import { drawLandscape } from './landscape';
-import { drawGun, gunCycle, gunShake } from './armament';
+import { Postures, localGrip, type Posture } from './posture';
+import { prepareClothAtlas, drawClothBehind, drawClothFront } from './cloth';
+import { prepareLimbs, drawLimbs, type LimbPose } from './limbs';
+import { drawGun, gunCycle, gunShake, gunGrips } from './armament';
 import { drawGaitSprite, GroundGait, type GaitPose } from './motion';
 import type { Enemy, Entity, GameEvent, GameState, Hero, Pickup, Vec2 } from '../core/types';
 
@@ -355,6 +358,7 @@ interface ActorMotion {
   weapon?: GameState['weapon'];
   dueling?: boolean;
   gait?: GaitPose;
+  posture?: Posture;
 }
 
 // Bake outlines once at twice the largest expected display size. A separate
@@ -403,6 +407,15 @@ function lightSheet(url: string, rim: string, apertures: Record<number, number[]
     paint.globalAlpha = .85;
     for (const [x, y] of [[-4, 0], [4, 0], [0, -4], [0, 2]]) paint.drawImage(edge, x, y);
     edge.width = 0;
+    paint.globalCompositeOperation = 'source-over';
+    paint.globalAlpha = 1;
+    try {
+      prepareLimbs(atlas, url === outlaw);
+      prepareClothAtlas(atlas, url === outlaw ? 'vesper' : 'foes');
+    } catch {
+      // A WebView may deny canvas readback. Use the complete vector cast.
+      atlas.width = 0;
+    }
   };
   image.src = url;
   return atlas;
@@ -416,8 +429,8 @@ const vesper = lightSheet(outlaw, '#72ffe4', {
   12: [[111, 21, 158, 9, 163, 27, 128, 44, 120, 35]],
 });
 const foes = lightSheet(syndicate, '#ffab77', {
-  4: [[142, 76, 192, 97, 192, 124, 143, 98]],
-  12: [[149, 99, 192, 117, 192, 139, 148, 121]],
+  4: [[113, 42, 153, 55, 192, 94, 192, 124, 136, 93, 125, 74]],
+  12: [[147, 91, 192, 108, 192, 139, 140, 113]],
 });
 const reticle = new Image();
 reticle.src = sight;
@@ -453,12 +466,21 @@ function groundShadow(ctx: CanvasRenderingContext2D, ground: number, width: numb
   }
 }
 
+function layeredSprite(ctx: CanvasRenderingContext2D, atlas: HTMLCanvasElement, index: number,
+  width: number, center: number, motion: ActorMotion, limbs: LimbPose, shielded = false): void {
+  const cloth = motion.posture?.cloth;
+  drawClothBehind(ctx, atlas, index, width, 0, center, cloth);
+  drawGaitSprite(ctx, atlas, index, width, 0, center, motion.gait, shielded);
+  drawLimbs(ctx, atlas, index, width, 0, center, limbs);
+  drawClothFront(ctx, atlas, index, width, 0, center, cloth);
+}
+
 function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion: ActorMotion,
-  time: number, warning: number, ground: number, fireAge: number): boolean {
+  time: number, warning: number, ground: number, fireAge: number, limbs: LimbPose): boolean {
   if (entity.kind === 'hero') {
     if (!vesper.width) return false;
     const row = weapons[motion.weapon ?? 'revolver'];
-    drawGaitSprite(ctx, vesper, row * 4, 49, 0, ground - heroFeet[row] * 49, motion.gait);
+    layeredSprite(ctx, vesper, row * 4, 49, ground - heroFeet[row] * 49, motion, limbs);
     return true;
   }
   if (!foes.width) return false;
@@ -475,7 +497,7 @@ function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion
   const size = boss ? 46 : type === 'marshal' ? 42 : airborne ? 40 : type === 'enforcer' ? 35 : 40;
   const lift = airborne ? 13 + beat * 1.65 : 0;
   const center = ground - lift - enemyFeet[index] * size;
-  drawGaitSprite(ctx, foes, index, size, 0, center, motion.gait, type === 'enforcer');
+  layeredSprite(ctx, foes, index, size, center, motion, limbs, type === 'enforcer');
   if (warning > 0) {
     const radius = 2.7 + Math.sin(time * 31);
     disk(ctx, 0, center + 6, radius + 1, '#531123');
@@ -539,21 +561,34 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   ctx.save();
   const impactAge = time - Number(entity.data.impactAt ?? -Infinity);
   const side = impactAge < .16 ? Number(entity.data.impactSide ?? 0) : (entity.id % 2 ? 1 : -1);
-  if (hero && !motion.reduced) {
-    // Transfer the impulse to the shoulders while keeping the feet on the road.
-    const impact = impulse(impactAge, .16);
-    const lean = (motion.gait?.lean ?? 0) * .026 + side * impact * .052;
-    ctx.translate(0, ground);
-    ctx.transform(1, 0, -lean, 1 - fireKick * .013 - impact * .045, 0, 0);
-    ctx.translate(0, -ground);
-  } else if (!hero && (fireKick || hurtKick)) {
-    ctx.translate(0, ground);
-    ctx.rotate(side * (fireKick * .016 + hurtKick * .07));
-    if (!airborne) ctx.scale(1, 1 + hurtKick * .023);
-    ctx.translate(0, -ground - (airborne ? fireKick * .72 + hurtKick * 2.3 : 0));
-  }
+  const reduced = Boolean(motion.reduced);
+  const target = hero || (type === 'sniper' && warning > 0) ? entity.data.aimPoint as Vec2 | undefined : undefined;
+  const rest = hero ? Math.PI : type === 'sniper' ? (warning > 0 ? aim : 1.1) : marshal ? .94 : 0;
+  const grip = gunGrips(hero ? weapon : type, entity.pos, s, time, discharge, reduced, rest, target, !hero);
+  const offGrip = hero && weapon === 'dual'
+    ? gunGrips('left', entity.pos, s, time, discharge, reduced, rest, target).grip : grip.offGrip;
+  const lean = motion.gait?.lean ?? 0;
+  const stride = motion.gait?.stride ?? 0;
+  const organic = hero || ['sniper', 'rider', 'bandit', 'marshal'].includes(type);
+  const breathing = organic ? motion.posture?.breathing ?? 0 : 0;
+  const hurt = hero ? (reduced ? 0 : impulse(impactAge, .16)) : hurtKick;
+  // Pivot about the planted feet. Counter-transform the hand anchors before
+  // drawing the sleeves so shoulder movement cannot displace the muzzle.
+  const rotation = hero ? 0 : side * (fireKick * .016 + hurt * .07);
+  const shear = hero ? -lean * .026 - side * hurt * .052 : -lean * .018;
+  const stretch = 1 + breathing * .011 - stride ** 2 * .013
+    + (hero ? -fireKick * .013 - hurt * .045 : airborne ? 0 : hurt * .023);
+  ctx.translate(0, ground);
+  ctx.rotate(rotation);
+  ctx.transform(1, 0, shear, stretch, 0, 0);
+  ctx.translate(0, -ground - (airborne ? fireKick * .72 + hurt * 2.3 : 0));
+  const limbs: LimbPose = {
+    lean, stride, breathing, hurt, recoil: fireKick, aim: motion.posture?.aim ?? 0,
+    grip: localGrip(grip.grip, ground, rotation, shear, stretch),
+    offGrip: localGrip(offGrip, ground, rotation, shear, stretch),
+  };
   // The vector cast remains playable while textures decode or if loading fails.
-  if (!illustrated(ctx, entity, motion, animationTime, warning, ground, fireAge)) {
+  if (!illustrated(ctx, entity, motion, animationTime, warning, ground, fireAge, limbs)) {
     ctx.save();
     ctx.translate(0, ground - (hero ? 23 : boss || marshal ? 18 : airborne ? 25 : 16));
     if (type === 'enforcer') {
@@ -585,16 +620,12 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
     ctx.restore();
   }
   ctx.restore();
-  const reduced = Boolean(motion.reduced);
   if (hero) {
-    const target = entity.data.aimPoint as Vec2 | undefined;
     drawGun(ctx, weapon, entity.pos, s, time, discharge, reduced, Math.PI, target);
     if (weapon === 'dual') drawGun(ctx, 'left', entity.pos, s, time, discharge, reduced, Math.PI, target);
   } else if (type !== 'charger' && type !== 'explosive') {
     const mounted = boss || marshal || type === 'sniper' || type === 'drone' || type === 'rider';
     const barrels = boss && phase > 1 ? ['port', 'boss', 'starboard'] : [type];
-    const target = type === 'sniper' && warning > 0 ? entity.data.aimPoint as Vec2 | undefined : undefined;
-    const rest = type === 'sniper' ? (warning > 0 ? aim : 1.1) : marshal ? .94 : 0;
     const armed = mounted || warning > 0 || fireAge < .2;
     for (const barrel of barrels) {
       if (armed) drawGun(ctx, barrel, entity.pos, s, time, discharge, reduced, rest, target, true);
@@ -847,6 +878,7 @@ export class Scene {
   private fallen = new Fallen();
   private impacts = new Impacts();
   private gait = new GroundGait();
+  private postures = new Postures();
   private actors = new Set<number>();
   private effects: Effect[] = [];
   private marks = new Map<number, { elapsed: number; image?: Enemy }>();
@@ -863,6 +895,7 @@ export class Scene {
     this.fallen.reset();
     this.impacts.reset();
     this.gait.reset();
+    this.postures.reset();
     this.actors.clear();
     this.effects = [];
     this.marks.clear();
@@ -957,6 +990,8 @@ export class Scene {
         case 'hero': {
           this.actors.add(entity.id);
           actor(ctx, entity as Hero, state.time, {
+            posture: this.postures.sample(entity.id, state.time, entity.pos, entity.radius,
+              entity.data.aimPoint as Vec2 | undefined, reduced, false),
             gait: this.gait.sample(entity.id, state.time, entity.pos, entity.radius, 'vesper', reduced),
             reduced,
             weapon: state.weapon,
@@ -978,6 +1013,9 @@ export class Scene {
         case 'boss':
           this.actors.add(entity.id);
           actor(ctx, entity as Enemy, state.time, { reduced,
+            posture: this.postures.sample(entity.id, state.time, entity.pos, entity.radius,
+              entity.data.telegraph ? entity.data.aimPoint as Vec2 | undefined : undefined,
+              reduced, Boolean(entity.data.sheltered)),
             gait: this.gait.sample(entity.id, state.time, entity.pos, entity.radius,
               (entity as Enemy).enemyType, reduced || Boolean(entity.data.sheltered)),
           });
@@ -994,6 +1032,7 @@ export class Scene {
       if (entity.kind === 'bullet' || entity.kind === 'enemyBullet') shot(ctx, entity);
     }
     this.gait.retain(this.actors);
+    this.postures.retain(this.actors);
     ctx.save();
     this.impacts.render(ctx, state, reduced, terminalAge);
     ctx.restore();

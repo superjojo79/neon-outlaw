@@ -47,3 +47,26 @@ test('combat still renders when a sprite canvas cannot be allocated', async ({ p
   await expect.poll(() => page.evaluate(() => window.__NEON_OUTLAW__!.game.currentWorld?.state.time ?? 0)).toBeGreaterThan(.3);
   expect(errors).toEqual([]);
 });
+
+test('les personnages restent jouables quand la lecture des pixels est refusée', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (this: CanvasRenderingContext2D, ...args: Parameters<typeof read>) {
+      if (this.canvas.width === 960 && !this.canvas.id) {
+        document.documentElement.dataset.readDenied = 'true';
+        throw new DOMException('Pixel readback unavailable', 'SecurityError');
+      }
+      return Reflect.apply(read, this, args);
+    };
+  });
+  await page.goto('/');
+  await page.locator('#start-btn').click();
+  await page.locator('#story-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('data-read-denied', 'true');
+  await expect.poll(() => page.evaluate(() => window.__NEON_OUTLAW__!.game.currentWorld?.state.time ?? 0)).toBeGreaterThan(.3);
+  await page.locator('#pause-btn').click();
+  await expect(page.locator('#pause')).toBeVisible();
+  expect(errors).toEqual([]);
+});

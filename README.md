@@ -74,6 +74,8 @@ Ce contrôle exécute TypeScript, Oxlint, les règles de dépendances, Vitest av
 
 Pour inspecter les animations, exécuter `node scripts/combat.mjs` après installation du navigateur Playwright. La planche `reports/combat.png` montre les quatre armes de Vesper, les sept ennemis armés ordinaires et les trois phases du Baron, avec un cadrage fixe par ligne. Le script mesure la trajectoire à chaque pas de 1/60 s. Il isole les tirs sans collisions ni secousses pour faciliter la comparaison.
 
+La commande `node scripts/movement.mjs` produit une planche de contrôle dans `reports/movement.png` et un clip de six secondes dans `reports/movement.mp4`. Elle utilise Chromium et FFmpeg installé localement. Chaque cadrage suit un personnage pendant un départ, un demi-tour, un arrêt et un tir. La capture utilise un scénario contrôlé à 30 images par seconde. Elle ne mesure pas les performances sur Android.
+
 Voir le [bilan de validation](docs/statut.md) et le [suivi Android](https://github.com/superjojo79/neon-outlaw/issues/1).
 
 ## Licence

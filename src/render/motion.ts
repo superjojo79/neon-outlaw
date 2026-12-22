@@ -14,6 +14,7 @@ interface FootContact extends Vec2 {
 export interface GaitPose {
   // Distances are relative to the width of the atlas tile as drawn.
   lean: number;
+  stride: number;
   feet: readonly [FootPose, FootPose];
   contact?: FootContact;
 }
@@ -119,6 +120,7 @@ export class GroundGait {
     const age = contact ? time - contact.time : Infinity;
     return {
       lean: actor.direction.x * actor.strength,
+      stride: Math.sin(actor.phase * Math.PI * 2) * actor.strength,
       feet: [left, right],
       contact: contact && age < .17 ? { side: contact.side, x: contact.x, y: contact.y, age } : undefined,
     };

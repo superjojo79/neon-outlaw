@@ -31,7 +31,7 @@ try {
     g.fillRect(0, 0, sheet.width, sheet.height);
     g.font = 'bold 22px sans-serif';
     g.fillStyle = '#ffc287';
-    g.fillText('0.13.0', 18, 35);
+    g.fillText('0.14.0', 18, 35);
     frames.forEach((frame, i) => g.fillText(frame ? Math.round(frame * 1000 / 60) + ' ms' : 'Départ', 212 + i * cell, 35));
     const canvas = document.createElement('canvas');
     canvas.width = 800;

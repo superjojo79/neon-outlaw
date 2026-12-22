@@ -1,3 +1,11 @@
+# Validation de la version 0.14.0
+
+262 tests Vitest et 22 scénarios Playwright passent, dont la campagne complète et le rendu de secours en cas de refus de lecture des pixels. Le prototype autonome fonctionne hors ligne. L’APK installé en mise à jour sur l’émulateur API 36 conserve la sauvegarde à 600 points. Reprise, déplacement et tir vérifiés sur la voie ferrée.
+
+Le contrôle visuel des départs de tir couvre les quatre armes et les trois phases du Baron. Les 666 positions calculées restent à moins de 0,000001 pixel de la droite initiale. Un second scénario suit Vesper, le bandit, le sniper et le Marshal pendant six secondes à 30 images par seconde. Les tests de mouvement vérifient le retard du tissu lors des demi-tours à 30, 60 et 120 Hz, les prises en mouvement et la pause. La mesure de fluidité sur téléphone physique reste ouverte (#2).
+
+La revue indépendante a signalé un risque faible sur le délai d’encodage vidéo. Le script limite désormais FFmpeg à 90 secondes et conserve les diagnostics en cas d’échec. La main de soutien visible des armes longues de Vesper suit le garde-main. Le manifeste de production ne demande pas INTERNET. Aucun changement de dépendance et aucune vulnérabilité connue signalée par l’audit npm de production.
+
 # Validation de la version 0.13.0
 
 252 tests Vitest et 20 scénarios Playwright passent, dont la campagne complète et les contrôles de spatialisation. Le prototype HTML autonome a démarré hors ligne et permis de jouer puis de mettre en pause. L’APK debug installé en mise à jour sur émulateur API 36 a conservé la sauvegarde à 600 points. Reprise et déplacement vérifiés sur la voie ferrée.
