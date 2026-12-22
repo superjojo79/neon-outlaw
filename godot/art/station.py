@@ -1,6 +1,6 @@
 """Décor du niveau 2, « La Ligne des néons » : gare de nuit, encrée.
 
-    blender -b --factory-startup -P station.py -- [--scale 1.0] [--out rendus] [--etalonnage]
+    blender -b --factory-startup -P station.py -- [--scale 1.0] [--out rendus] [--etalonnage | --caisses]
 
 La caméra reprend src/core/perspective.ts, routes[1] = [205, 273, 15, 133].
 Le point de fuite est en (205, 273 - 14) sur la scène de 400 x 700. La plaque
@@ -22,6 +22,7 @@ args = argparse.ArgumentParser()
 args.add_argument('--scale', type=float, default=1.0)
 args.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rendus'))
 args.add_argument('--etalonnage', action='store_true', help='reprend brut.png sans refaire le rendu')
+args.add_argument('--caisses', action='store_true', help='rend seulement les trois états de la caisse')
 args = args.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 os.makedirs(args.out, exist_ok=True)
 start = time.time()
@@ -231,6 +232,10 @@ M = {
     'smoke': puffy('smoke', (.36, .60, .57), [(0, .16), (.10, .30), (.26, .52), (.5, .82), (.8, 1.1)], 1.5),
     'bed': ballast('bed', (.30, .125, .205), 7.5),
     'yard': ballast('yard', (.185, .085, .135), 5.2),
+    'crate': toon('crate', (.66, .36, .20), (7, (.22, 1, 1.6)), .45, fog=0),
+    'crateframe': toon('crateframe', (.42, .21, .13), (9, (.5, 1, .5)), .4, fog=0),
+    'brass': toon('brass', (.95, .66, .26), None, fog=0),
+    'hollow': toon('hollow', (.05, .03, .05), None, fog=0),
     'amber': glow('amber', (1.0, .52, .11), 1.25),
     'lamp': glow('lamp', (1.0, .66, .22), 2.3),
     'dusk': glow('dusk', (.022, .135, .14), 1),
@@ -792,6 +797,66 @@ def finish():
     save(os.path.join(args.out, 'station-scene.png'), rgb[top:top + round(700 * PX)])
 
 
+def crates():
+    """Caisse intacte, fendue, éventrée : trois cases côte à côte, fond transparent."""
+    b = Builder('caisses')
+    for state in range(3):
+        x = (state - 1) * 2.7
+        rnd = random.Random(state + 4)
+        b.box('hollow', x - .9, x + .9, -.8, .9, .1, 1.7)
+        for i in range(4):
+            z = .1 + i * .41
+            if state == 2 and i == 2:
+                b.box('crate', x - .95, x - .35, -.98, -.86, z, z + .37, .05)
+                b.box('crate', x + .52, x + .95, -.98, -.86, z + .03, z + .36, -.06)
+                continue
+            if state and i == 1:
+                b.box('crate', x - .95, x + .12, -.98, -.86, z, z + .38, .02)
+                b.box('crate', x + .2, x + .95, -.98, -.86, z - .02, z + .35, -.03)
+                continue
+            b.box('crate', x - .95, x + .95, -.98, -.86, z, z + .385)
+        for i in range(4):
+            y = -.95 + i * .48
+            if state == 2 and i == 1:
+                continue
+            b.box('crate', x - .98, x + .98, y, y + .45, 1.7, 1.79)
+        for side in (-1, 1):
+            b.box('crateframe', x + side * .87 - .13, x + side * .87 + .13, -1.08, -.96, 0, 1.82)
+            for z in (.13, 1.66):
+                b.box('brass', x + side * .87 - .17, x + side * .87 + .17, -1.12, -1.05, z - .14, z + .14)
+                b.tube('iron', (x + side * .87, -1.16, z), (x + side * .87, -1.1, z), .05, sides=8)
+        if state < 2:
+            b.box('crateframe', x - .76, x + .76, -1.06, -.97, 1.55, 1.79)
+        b.box('crateframe', x - .76, x + .76, -1.06, -.97, .02, .24)
+        for k in range(state * 5):
+            a, z = x + rnd.uniform(-.6, .6), rnd.uniform(.4, 1.5)
+            b.beam('hollow', (a, -1.01, z), (a + rnd.uniform(-.3, .3), -1.01, z + rnd.uniform(-.22, .22)), .035)
+    b.build()
+    sun('cle', (.45, .75, -.7), 3.2, (1, .96, .92), False)
+    sun('contre', (-.6, .3, -.5), .7, (.7, .9, 1), False)
+    cam = bpy.data.cameras.new('cam')
+    cam.type, cam.ortho_scale = 'ORTHO', 8.1
+    obj = bpy.data.objects.new('cam', cam)
+    obj.location, obj.rotation_euler = (0, -12 * math.cos(.3), 1.02 + 12 * math.sin(.3)), (math.pi / 2 - .3, 0, 0)
+    scene.collection.objects.link(obj)
+    scene.camera = obj
+    r = scene.render
+    r.engine, r.film_transparent = 'BLENDER_EEVEE', True
+    r.resolution_x, r.resolution_y = 768, 256
+    scene.view_settings.view_transform = 'Standard'
+    r.use_freestyle, r.line_thickness_mode = True, 'ABSOLUTE'
+    layer = scene.view_layers[0]
+    layer.use_freestyle = True
+    for old in list(layer.freestyle_settings.linesets):
+        layer.freestyle_settings.linesets.remove(old)
+    ink(layer, 'traits', 'encre', (.03, .015, .03), 2.6, 2.6, 90)
+    r.filepath = os.path.join(args.out, 'caisses.png')
+    bpy.ops.render.render(write_still=True)
+
+
+if args.caisses:
+    crates()
+    sys.exit()
 if not args.etalonnage:
     for part in (track, platforms, station, engine, tower, mesas, clouds, heavens):
         part()

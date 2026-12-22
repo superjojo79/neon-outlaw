@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxmquav3u5mbb"
-path="res://.godot/imported/vesper.webp-d2d5469aa5a421affb3de3d52860f9b9.ctex"
+uid="uid://uxf24531sesc"
+path="res://.godot/imported/caisses.webp-9302ef5064d505fefd54325a7e808881.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vesper.webp"
-dest_files=["res://.godot/imported/vesper.webp-d2d5469aa5a421affb3de3d52860f9b9.ctex"]
+source_file="res://assets/caisses.webp"
+dest_files=["res://.godot/imported/caisses.webp-9302ef5064d505fefd54325a7e808881.ctex"]
 
 [params]
 

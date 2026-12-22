@@ -1,0 +1,106 @@
+class_name Backdrop
+extends Node2D
+## Fond interchangeable. Pour en ajouter un, compléter PLATES : l'image, la
+## bande de la scène 400 x 700 qu'elle couvre et la place des lanternes peintes.
+## Une image limitée à la scène est prolongée en miroir sur les écrans allongés.
+
+const PLATES := [
+	{
+		name = "peint", image = "res://assets/gare-peinte.webp", top = 0.0, bottom = 700.0,
+		sky = Color("04161b"), soil = Color("0d070d"),
+		lamps = [[34, 223, 1.0], [379, 226, 1.0], [76, 237, .7], [345, 237, .7], [102, 245, .45], [322, 245, .45]],
+		window = Vector2(206, 214), engine = Vector2(206, 246),
+	},
+	{
+		name = "Blender", image = "res://assets/station.webp", top = -240.0, bottom = 780.0,
+		sky = Color("04161b"), soil = Color("0d070d"),
+		lamps = [[20.7, 230, 1.0], [389, 230, 1.0], [54, 235, .8], [356, 235, .8], [77, 239, .6], [333, 239, .6], [94, 241, .45], [316, 241, .45]],
+		window = Vector2(205, 221), engine = Vector2(205, 243),
+	},
+]
+const LIT_LAYER := 2
+
+var index := 0
+var _lamps: Array[Sprite2D] = []
+var _bounds := Vector2(0, 700)
+
+
+func _ready() -> void:
+	show_plate(0)
+
+
+func fit(top: float, bottom: float) -> void:
+	_bounds = Vector2(top, bottom)
+	show_plate(index)
+
+
+func show_plate(which: int) -> void:
+	index = which % PLATES.size()
+	for child in get_children():
+		child.queue_free()
+	_lamps.clear()
+	var plate: Dictionary = PLATES[index]
+	var texture: Texture2D = load(plate.image)
+	var height: float = plate.bottom - plate.top
+	var scaling := Vector2(400.0 / texture.get_width(), height / texture.get_height())
+	_plate(texture, plate.top, scaling, false)
+	if _bounds.x < plate.top:
+		_plate(texture, plate.top - height, scaling, true)
+		_veil(plate.top - 20.0, plate.top + 34.0, plate.sky, true)
+		_block(minf(_bounds.x, plate.top - 20.0) - 400.0, plate.top - 20.0, plate.sky)
+	if _bounds.y > plate.bottom:
+		_plate(texture, plate.bottom, scaling, true)
+		_veil(plate.bottom - 30.0, plate.bottom + 90.0, plate.soil, false)
+	for spot: Array in plate.lamps:
+		_lamps.append(_glow(Vector2(spot[0], spot[1]), 58.0 * spot[2], Color(1, .56, .18), .62))
+	_lamps.append(_glow(plate.window, 150.0, Color(1, .58, .2), .16))
+	_lamps.append(_glow(plate.engine, 34.0, Color(1, .8, .5), .6))
+
+
+func animate(clock: float) -> void:
+	for i in _lamps.size():
+		# Flamme vive, avec de rares baisses de tension.
+		var beat := .9 + .07 * sin(clock * (6.1 + i)) + .05 * sin(clock * 17.3 + i * 2.1)
+		if sin(clock * .7 + i * 4.7) > .985:
+			beat *= .55
+		_lamps[i].self_modulate.a = beat * float(_lamps[i].get_meta(&"power"))
+
+
+func _plate(texture: Texture2D, top: float, scaling: Vector2, mirrored: bool) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.flip_v = mirrored
+	sprite.position = Vector2(0, top)
+	sprite.scale = scaling
+	sprite.light_mask = LIT_LAYER
+	add_child(sprite)
+
+
+func _block(top: float, bottom: float, color: Color) -> void:
+	var fill := Polygon2D.new()
+	fill.polygon = [Vector2(0, top), Vector2(400, top), Vector2(400, bottom), Vector2(0, bottom)]
+	fill.color = color
+	fill.light_mask = 0
+	add_child(fill)
+
+
+func _veil(top: float, bottom: float, color: Color, up: bool) -> void:
+	var fill := Polygon2D.new()
+	var clear := Color(color, 0)
+	fill.polygon = [Vector2(0, top), Vector2(400, top), Vector2(400, bottom), Vector2(0, bottom)]
+	fill.vertex_colors = [color, color, clear, clear] if up else [clear, clear, color, color]
+	fill.light_mask = 0
+	add_child(fill)
+
+
+func _glow(at: Vector2, size: float, color: Color, power: float) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = Glow.spot(2.6)
+	sprite.material = Glow.additive()
+	sprite.position = at
+	sprite.scale = Vector2.ONE * size / 64.0
+	sprite.modulate = color
+	sprite.set_meta(&"power", power)
+	add_child(sprite)
+	return sprite

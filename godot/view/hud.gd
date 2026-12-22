@@ -1,0 +1,156 @@
+class_name Hud
+extends CanvasLayer
+## Vie, score, mesures de fluidité et panneaux de début, de pause et de fin.
+
+signal play
+signal toggled(name: StringName)
+
+const TEAL := Color("76ffd8")
+const PINK := Color("fa728d")
+
+var measuring := true
+var _root := Control.new()
+var _life := ProgressBar.new()
+var _status := Label.new()
+var _score := Label.new()
+var _stats := Label.new()
+var _panel := PanelContainer.new()
+var _title := Label.new()
+var _text := Label.new()
+var _action := Button.new()
+var _frames := PackedFloat64Array()
+var _refresh := 0.0
+
+
+func _ready() -> void:
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_life.show_percentage = false
+	_life.position = Vector2(14, 14)
+	_life.custom_minimum_size = Vector2(150, 10)
+	_life.add_theme_stylebox_override(&"background", _box(Color("10141fcc"), 5, Color("3a6b6b")))
+	_life.add_theme_stylebox_override(&"fill", _box(TEAL, 5))
+	_place(_life)
+	_label(_status, Vector2(14, 27), 12, Color("cfeee6"))
+	_label(_score, Vector2(236, 9), 20, Color.WHITE)
+	_score.size = Vector2(150, 26)
+	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label(_stats, Vector2(14, 46), 10, Color("ffd9a0"))
+	var x := 386.0
+	for item: Array in [["DÉCOR", &"backdrop"], ["LUM", &"light"], ["IPS", &"stats"]]:
+		var button := Button.new()
+		button.text = item[0]
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override(&"font_size", 10)
+		button.add_theme_stylebox_override(&"normal", _box(Color("10141f99"), 6, Color("3a6b6b")))
+		var width := 58.0 if item[0] == "DÉCOR" else 42.0
+		x -= width
+		button.position = Vector2(x, 40)
+		x -= 5.0
+		button.custom_minimum_size = Vector2(width, 32)
+		button.pressed.connect(func() -> void: toggled.emit(item[1]))
+		_place(button)
+	_build_panel()
+
+
+func _place(node: Control) -> void:
+	_root.add_child(node)
+
+
+func _box(color: Color, radius: int, border := Color.TRANSPARENT) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	if border.a > 0.0:
+		style.border_color = border
+		style.set_border_width_all(1)
+	return style
+
+
+func _label(label: Label, at: Vector2, size: int, color: Color) -> void:
+	label.position = at
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", color)
+	label.add_theme_color_override(&"font_outline_color", Color("0a0c14"))
+	label.add_theme_constant_override(&"outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(label)
+
+
+func _build_panel() -> void:
+	var style := _box(Color("0c111ce8"), 14, Color("4bb3a4"))
+	style.set_content_margin_all(24)
+	_panel.add_theme_stylebox_override(&"panel", style)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_panel.custom_minimum_size = Vector2(300, 0)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override(&"separation", 14)
+	_panel.add_child(stack)
+	for label: Label in [_title, _text]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stack.add_child(label)
+	_title.add_theme_font_size_override(&"font_size", 25)
+	_title.add_theme_color_override(&"font_color", TEAL)
+	_text.add_theme_font_size_override(&"font_size", 15)
+	_action.custom_minimum_size = Vector2(0, 54)
+	_action.focus_mode = Control.FOCUS_NONE
+	_action.add_theme_font_size_override(&"font_size", 18)
+	_action.add_theme_color_override(&"font_color", Color("07201c"))
+	_action.add_theme_stylebox_override(&"normal", _box(TEAL, 10))
+	_action.add_theme_stylebox_override(&"hover", _box(TEAL.lightened(.1), 10))
+	_action.add_theme_color_override(&"font_hover_color", Color("07201c"))
+	_action.add_theme_stylebox_override(&"pressed", _box(TEAL.darkened(.2), 10))
+	_action.pressed.connect(func() -> void: play.emit())
+	stack.add_child(_action)
+	_place(_panel)
+
+
+func ask(title: String, text: String, action: String) -> void:
+	_title.text = title
+	_text.text = text
+	_action.text = action
+	_panel.reset_size()
+	_panel.show()
+
+
+func dismiss() -> void:
+	_panel.hide()
+
+
+func inset(top: float) -> void:
+	_root.offset_top = top
+
+
+func update(world: World, delta: float, info: String) -> void:
+	_life.max_value = world.hero.max_hp
+	_life.value = world.hero.hp
+	_life.modulate = PINK if world.hero.hp <= 35.0 else Color.WHITE
+	_status.text = "%d PV   Vague %d/%d" % [int(world.hero.hp), world.wave, world.wave_count]
+	_score.text = str(world.score)
+	_frames.append(delta)
+	if _frames.size() > 240:
+		_frames.remove_at(0)
+	_refresh -= delta
+	if _refresh > 0.0:
+		return
+	_refresh = .4
+	_stats.visible = measuring
+	_stats.text = measure() + "\n" + info
+
+
+## Sur les 240 dernières images : cadence, temps moyen, 99e centile et maximum.
+func measure() -> String:
+	if _frames.is_empty():
+		return ""
+	var sorted := _frames.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for value in sorted:
+		total += value
+	var mean := total / sorted.size()
+	return "%.0f i/s  moy %.1f ms\n99 %% %.1f ms  max %.1f ms" % [1.0 / maxf(mean, 1e-6), mean * 1000.0,
+		sorted[int((sorted.size() - 1) * .99)] * 1000.0, sorted[-1] * 1000.0]
