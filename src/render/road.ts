@@ -25,7 +25,7 @@ export class Road extends Perspective {
     const pos = this.project(e.pos);
     const projectile = e.kind === 'bullet' || e.kind === 'enemyBullet';
     const actor = e.kind === 'hero' || e.kind === 'enemy' || e.kind === 'boss';
-    const scale = actor ? this.scale(e.pos.y) : this.objectScale(e.pos.y);
+    const scale = e.kind === 'hero' ? this.heroScale(e.pos.y) : actor ? this.scale(e.pos.y) : this.objectScale(e.pos.y);
     const radius = e.radius * (projectile || e.kind === 'pickup' ? Math.max(.77, scale) : scale);
     let vel = e.vel;
     let data = e.data;

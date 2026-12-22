@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AudioManager, type SoundEffect } from './audio/audio';
 import type { GameEvent } from './core/types';
+import { fitViewport, SCENE_HEIGHT, SCENE_VIEW, SCENE_WIDTH } from './core/viewport';
 import { Game, type GamePhase, type GameSnapshot } from './game/game';
 import { Haptics } from './game/haptics';
 import { getSkillCost, SKILLS, UPGRADES, WEAPONS } from './game/progression';
@@ -19,8 +20,6 @@ declare global {
   }
 }
 
-const WIDTH = 400;
-const HEIGHT = 700;
 const STEP = 1 / 60;
 
 const numbers = new Intl.NumberFormat('fr');
@@ -49,16 +48,17 @@ function text(node: HTMLElement, value: string): void {
 
 const canvas = element<HTMLCanvasElement>('game');
 const ctx = canvas.getContext('2d', { alpha: false })!;
+let view = SCENE_VIEW;
 const input = new InputManager(canvas, () => {
   const hero = game.currentWorld?.heroEntity;
   return game.currentPhase === 'playing' && hero ? { ...roads[game.currentLevel].project(hero.pos), radius: hero.radius } : null;
-}, WIDTH, HEIGHT, ({ x, y }) => {
+}, SCENE_WIDTH, SCENE_HEIGHT, ({ x, y }) => {
   const world = game.currentWorld;
   if (game.currentPhase !== 'playing' || !world || world.state.duelRemaining <= 0) return false;
   const enemy = roads[game.currentLevel].target(world.enemiesList, { x, y });
   if (enemy) world.markTarget(enemy.pos.x, enemy.pos.y);
   return true;
-}, (point, radius) => roads[game.currentLevel].constrain(point, radius));
+}, (point, radius) => roads[game.currentLevel].constrain(point, radius), () => view.top);
 const help = element<HTMLDialogElement>('help');
 const special = element<HTMLButtonElement>('special-btn');
 const duel = element<HTMLButtonElement>('duel-btn');
@@ -437,7 +437,9 @@ function resize(): void {
   const scale = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(canvas.clientWidth * scale);
   canvas.height = Math.round(canvas.clientHeight * scale);
-  ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+  view = fitViewport(canvas.width, canvas.height);
+  const zoom = canvas.width / SCENE_WIDTH;
+  ctx.setTransform(zoom, 0, 0, zoom, 0, -view.top * zoom);
 }
 
 new ResizeObserver(resize).observe(canvas);
@@ -506,7 +508,7 @@ function frame(now: number): void {
   sync();
   const world = game.currentWorld;
   if (world && game.currentPhase !== 'story' && game.currentPhase !== 'menu') {
-    scene.render(ctx, projected ?? roads[game.currentLevel].frame(world.state), game.currentLevel);
+    scene.render(ctx, projected ?? roads[game.currentLevel].frame(world.state), game.currentLevel, view);
   }
   if (foreground) {
     const active = phase === 'playing' && world;

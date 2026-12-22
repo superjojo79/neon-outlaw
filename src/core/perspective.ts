@@ -11,6 +11,10 @@ export const routes = [
   [199, 251, 43, 176], // Rooftop
 ];
 
+// Vesper is drawn larger than her collision circle. Muzzles follow the drawing,
+// contacts keep the original size so the difficulty does not change.
+export const HERO_SCALE = 1.3;
+
 export class Perspective {
   private readonly cx: number;
   private readonly horizon: number;
@@ -70,4 +74,7 @@ export class Perspective {
     return .61 + .83 * depth;
   }
 
+  heroScale(y: number): number {
+    return this.scale(y) * HERO_SCALE;
+  }
 }

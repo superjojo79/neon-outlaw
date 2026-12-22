@@ -1,5 +1,6 @@
 import { bearing, flight, muzzlePoint, type Discharge, type Flight } from './ballistics';
 import { Perspective } from './perspective';
+import { MAX_FOREGROUND } from './viewport';
 import { approachLane, separateGroup } from './spacing';
 import { moveGround } from './tactics';
 import type { Bullet, Enemy, Hero, Pickup, GameState, WorldConfig, Vec2, GameEvent, Entity, WeaponId } from './types';
@@ -347,14 +348,14 @@ export class World {
       const barrel = weapon === 'dual' && pellet < 0 ? 'left' : weapon;
       let ray: Flight | undefined;
       if (this.road) {
-        const tip = muzzlePoint(this.road.project(pos), radius * this.road.scale(pos.y), barrel);
+        const tip = muzzlePoint(this.road.project(pos), radius * this.road.heroScale(pos.y), barrel);
         const point = target && this.road.project(target.pos);
         const aimAngle = point ? clamp(Math.atan2(point.x - tip.x, Math.max(1, tip.y - point.y)), -.45, .45) : 0;
         const spread = weapon === 'shotgun' ? .16 : weapon === 'revolver' ? .08 : 0;
         if (!discharge.barrels.some(b => b.name === barrel)) {
           discharge.barrels.push({ name: barrel, angle: Math.PI - aimAngle });
         }
-        ray = flight(this.road, pos, radius, barrel, Math.PI - aimAngle - pellet * spread, speed);
+        ray = flight(tip, Math.PI - aimAngle - pellet * spread, speed);
       }
       this.bullets.push({
         id: this.nextId++, kind: 'bullet',
@@ -420,7 +421,7 @@ export class World {
         if (!previous) discharge.barrels.push({ name: barrel, angle: direction });
         else previous.angle += (direction - previous.angle) / ((counts.get(barrel) ?? 0) + 1);
         counts.set(barrel, (counts.get(barrel) ?? 0) + 1);
-        ray = flight(this.road, enemy.pos, enemy.radius, barrel, direction, speed);
+        ray = flight(tip, direction, speed);
       }
       this.enemyBullets.push({
         id: this.nextId++, kind: 'enemyBullet',
@@ -725,7 +726,7 @@ export class World {
     const ray = bullet.data.flight as Flight | undefined;
     if (ray && this.road) {
       return bullet.ttl > 0 && ray.point.x > -20 && ray.point.x < 420
-        && ray.point.y > this.road.project({ x: 200, y: 0 }).y - 30 && ray.point.y < 720;
+        && ray.point.y > this.road.project({ x: 200, y: 0 }).y - 30 && ray.point.y < 700 + MAX_FOREGROUND + 20;
     }
     return bullet.ttl > 0 && bullet.pos.x > -20 && bullet.pos.x < this.config.width + 20
       && bullet.pos.y > -20 && bullet.pos.y < this.config.height + 20;
