@@ -122,7 +122,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor = Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"rim", Color(Actor.EMBER, .55))
 			actor.paint.set_shader_parameter(&"gain", 1.35)
-		actor.paint.set_shader_parameter(&"ambient", AMBIENT)
+		actor.paint.set_shader_parameter(&"ambient", Vector3(.62, .47, .44) if body.kind == &"cover" else AMBIENT)
 		actor.to = at
 		_actors.add_child(actor)
 		_shown[body.id] = actor
@@ -223,7 +223,7 @@ func _draw_hero(world: World, alpha: float, now: float) -> void:
 	actor.pose(0, 49.0 * s, .443)
 	actor.squash(1.0 + .012 * absf(beat) - .012 * kick + .005 * sin(now * 2.4), -actor.lean * .035)
 	actor.paint.set_shader_parameter(&"stride", beat * .05)
-	actor.paint.set_shader_parameter(&"flash", .55 * maxf(0.0, 1.0 - (now - world.hero.impact_at) / .16))
+	actor.paint.set_shader_parameter(&"flash", .3 * maxf(0.0, 1.0 - (now - world.hero.impact_at) / .16))
 	actor.ground(17.0 * s)
 
 
@@ -239,7 +239,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	actor.pose(frame[0] + (8 if firing else 0), 40.0 * s, frame[2] if firing else frame[1])
 	actor.squash(1.0 + .02 * absf(beat) - .26 * crouch + .02 * hurt, -actor.lean * .07 + foe.impact_side * hurt * .10 - foe.cover_side * crouch * .06)
 	actor.paint.set_shader_parameter(&"stride", beat * .055 * (1.0 - crouch))
-	actor.paint.set_shader_parameter(&"flash", .6 * hurt)
+	actor.paint.set_shader_parameter(&"flash", .32 * hurt)
 	actor.ground(15.0 * s)
 
 

@@ -15,6 +15,7 @@ var _drag := -1
 var _last: Vec
 var _target: Vec
 var _presses := {}
+var _paused_at := 0
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _pause() -> void:
 	if not playing:
 		return
 	playing = false
+	_paused_at = Time.get_ticks_msec()
 	_release()
 	hud.ask("Pause", "", "Reprendre")
 
@@ -72,7 +74,8 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if playing:
 				_pause()
-			else:
+			elif Time.get_ticks_msec() - _paused_at > 600:
+				# Android signale parfois deux fois le même appui.
 				get_tree().quit()
 
 

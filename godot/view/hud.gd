@@ -82,15 +82,14 @@ func _build_panel() -> void:
 	var style := _box(Color("0c111ce8"), 14, Color("4bb3a4"))
 	style.set_content_margin_all(24)
 	_panel.add_theme_stylebox_override(&"panel", style)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_panel.custom_minimum_size = Vector2(300, 0)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override(&"separation", 14)
 	_panel.add_child(stack)
 	for label: Label in [_title, _text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# Sans largeur minimale, un texte à la ligne réclame une hauteur démesurée.
+		label.custom_minimum_size.x = 252.0
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(label)
 	_title.add_theme_font_size_override(&"font_size", 25)
@@ -106,14 +105,18 @@ func _build_panel() -> void:
 	_action.add_theme_stylebox_override(&"pressed", _box(TEAL.darkened(.2), 10))
 	_action.pressed.connect(func() -> void: play.emit())
 	stack.add_child(_action)
-	_place(_panel)
+	var middle := CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(_panel)
+	_place(middle)
 
 
 func ask(title: String, text: String, action: String) -> void:
 	_title.text = title
 	_text.text = text
+	_text.visible = not text.is_empty()
 	_action.text = action
-	_panel.reset_size()
 	_panel.show()
 
 
