@@ -110,6 +110,8 @@ export interface GameState {
   weapon: WeaponId;
   duelCooldown: number;
   markedIds: number[];
+  /** Ennemi choisi par le joueur, absent en visée automatique */
+  targetId?: number;
   /** État de la partie */
   phase: 'playing' | 'levelComplete' | 'gameOver' | 'victory';
   /** Dernier événement (pour les effets visuels) */

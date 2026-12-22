@@ -11,6 +11,7 @@ import { getSkillCost, SKILLS, UPGRADES, WEAPONS } from './game/progression';
 import { LocalStorageSaveStore } from './game/save';
 import { getAct } from './game/story';
 import { InputManager } from './input/input';
+import { AimStick } from './input/stick';
 import { roads } from './render/road';
 import { Scene } from './render/canvas';
 
@@ -33,6 +34,11 @@ try {
   if (savedShake !== null) shakeEnabled = savedShake === 'true';
 } catch { /* The preference remains available for this session. */ }
 scene.shakeEnabled = shakeEnabled;
+const aimStorageKey = 'neon-outlaw-aim';
+let aimMode: 'touch' | 'stick' = 'touch';
+try {
+  if (localStorage.getItem(aimStorageKey) === 'stick') aimMode = 'stick';
+} catch { /* Touch aiming remains the default. */ }
 const audio = new AudioManager();
 const haptics = new Haptics();
 
@@ -58,7 +64,14 @@ const input = new InputManager(canvas, () => {
   const enemy = roads[game.currentLevel].target(world.enemiesList, { x, y });
   if (enemy) world.markTarget(enemy.pos.x, enemy.pos.y);
   return true;
-}, (point, radius) => roads[game.currentLevel].constrain(point, radius), () => view.top);
+}, (point, radius) => roads[game.currentLevel].constrain(point, radius), () => view.top, (point) => {
+  const world = game.currentWorld;
+  if (aimMode !== 'touch' || !world || world.state.duelRemaining > 0) return;
+  const enemy = roads[game.currentLevel].target(world.enemiesList, point);
+  if (enemy) world.selectTarget(enemy.id === world.state.targetId ? null : enemy.id);
+});
+const stickBase = element('aim-stick');
+const stick = new AimStick(stickBase, element('aim-knob'));
 const help = element<HTMLDialogElement>('help');
 const special = element<HTMLButtonElement>('special-btn');
 const duel = element<HTMLButtonElement>('duel-btn');
@@ -304,6 +317,7 @@ function sync(): void {
     canvas.focus({ preventScroll: true });
   } else {
     input.clear();
+    stick.clear();
     accumulator = 0;
     if (lastPhase !== null) active.querySelector<HTMLElement>('button:not([hidden]):not(:disabled)')?.focus({ preventScroll: true });
   }
@@ -345,6 +359,25 @@ function startDuel(): void {
   }
 }
 
+function syncAim(): void {
+  const touch = aimMode === 'touch';
+  stickBase.hidden = touch;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="aim"]')) {
+    text(button, 'Visée : ' + (touch ? 'toucher' : 'joystick'));
+  }
+  text(element('story-guide'), 'Glissez pour déplacer Vesper. Le tir est automatique. '
+    + (touch ? 'Touchez un ennemi pour le prendre pour cible.' : 'Le joystick de droite choisit la cible.'));
+}
+
+function toggleAim(): void {
+  aimMode = aimMode === 'touch' ? 'stick' : 'touch';
+  try { localStorage.setItem(aimStorageKey, aimMode); } catch { /* Session-only preference. */ }
+  stick.clear();
+  game.currentWorld?.aimToward(null);
+  game.currentWorld?.selectTarget(null);
+  syncAim();
+}
+
 reducedMotion.addEventListener('change', syncAudio);
 function syncAudio(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="effects"], [data-action="music"]')) {
@@ -377,6 +410,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) =
         scene.shakeEnabled = !scene.shakeEnabled;
         try { localStorage.setItem(shakeStorageKey, String(scene.shakeEnabled)); } catch { /* Session-only preference. */ }
         break;
+      case 'aim': toggleAim(); break;
       case 'help': help.showModal(); break;
     }
     syncAudio();
@@ -445,6 +479,7 @@ function resize(): void {
 new ResizeObserver(resize).observe(canvas);
 resize();
 syncAudio();
+syncAim();
 sync();
 
 if (import.meta.env.DEV) window.__NEON_OUTLAW__ = { game, input, audio };
@@ -462,6 +497,7 @@ function simulate(): void {
       if (dx || dy) game.moveHero(dx * world.heroSpeed * STEP, dy * world.heroSpeed * STEP);
     }
   }
+  if (aimMode === 'stick') world.aimToward(stick.direction);
   game.update(STEP);
   projected = roads[game.currentLevel].frame(world.state);
   scene.ingest(projected);

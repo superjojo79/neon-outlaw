@@ -238,6 +238,28 @@ dd:last-child { margin-bottom: 0; }
   border-color: #f0bf80;
   background: #5c302e;
 }
+#aim-stick {
+  position: absolute;
+  right: max(env(safe-area-inset-right), 12px);
+  bottom: calc(var(--bottom) + 63px);
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 1px solid #72f9d28c;
+  border-radius: 50%;
+  background: radial-gradient(circle, #15252b70 30%, #15252ba8);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+#aim-knob {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--teal);
+  border-radius: 50%;
+  background: #24424bdb;
+}
 #duel-status {
   position: absolute;
   display: grid;

@@ -15,6 +15,13 @@ export const DUEL_DURATION = 3;
 export const DUEL_COOLDOWN = 15;
 const DUEL_TIME_SCALE = 0.2;
 const MARK_REACH = 34;
+/** Automatic aim only corrects slightly. A chosen target may be well to the side. */
+const AUTO_ARC = .45;
+const CHOSEN_ARC = 2;
+const FREE_ARC = 1.35;
+/** Bearing tolerance of the aiming stick, and the edge kept by the current target. */
+const STICK_CONE = .35;
+const STICK_HOLD = .06;
 const WEAPONS = {
   revolver: { damage: 1, rate: 1, pellets: 1, speed: 700, ttl: 1.5 },
   dual: { damage: 0.78, rate: 1.08, pellets: 2, speed: 700, ttl: 1.4 },
@@ -34,6 +41,12 @@ const ENEMIES = {
   marshal:  { radius: 30, hp: 3.65, speed: 0.55, score: 520, xp: 220, credits: 62, interval: 2.15 },
   boss:     { radius: 40, hp: 8.00, speed: 0.50, score: 1000, xp: 500, credits: 150, interval: 2.0 },
 } as const;
+
+interface Aim {
+  /** Aimed point in projectile space, projected when the world has a road. */
+  point: Vec2;
+  arc: number;
+}
 
 export class World {
   private nextId = 1;
@@ -58,6 +71,7 @@ export class World {
   private duelKills = 0;
   private duelHits = new Set<number>();
   private specialPending = false;
+  private freeAim: number | null = null;
   private events: GameEvent[] = [];
   private duelEvents: GameEvent[] = [];
 
@@ -312,6 +326,71 @@ export class World {
     }
   }
 
+  /** Focus fire on one enemy, or return to automatic aim. */
+  selectTarget(id: number | null): boolean {
+    const enemy = id === null ? undefined : this.enemies.find(e => e.id === id && this.selectable(e));
+    this.state.targetId = enemy?.id;
+    return enemy !== undefined;
+  }
+
+  /**
+   * Aim along a screen direction. The closest enemy in bearing is selected,
+   * otherwise Vesper fires that way. Releasing with null keeps the target.
+   */
+  aimToward(direction: Vec2 | null): void {
+    this.freeAim = null;
+    if (!direction || !Number.isFinite(direction.x) || !Number.isFinite(direction.y)
+      || (direction.x === 0 && direction.y === 0)) return;
+    const angle = Math.atan2(direction.x, -direction.y);
+    const { pos } = this.hero;
+    let best: Enemy | undefined;
+    let score = STICK_CONE;
+    for (const enemy of this.enemies) {
+      if (!this.selectable(enemy) || !this.inArc(this.toScreen(enemy.pos))) continue;
+      // Ground bearings keep distant enemies apart where the road narrows.
+      const offset = Math.abs(Math.atan2(enemy.pos.x - pos.x, pos.y - enemy.pos.y) - angle)
+        - (enemy.id === this.state.targetId ? STICK_HOLD : 0);
+      if (offset >= score) continue;
+      best = enemy;
+      score = offset;
+    }
+    this.state.targetId = best?.id;
+    if (!best) this.freeAim = clamp(angle, -FREE_ARC, FREE_ARC);
+  }
+
+  private selectable(enemy: Enemy): boolean {
+    return enemy.hp > 0 && enemy.pos.y >= 0 && enemy.pos.y <= this.config.height;
+  }
+
+  private toScreen(pos: Vec2): Vec2 { return this.road ? this.road.project(pos) : pos; }
+
+  private muzzle(barrel: string): Vec2 {
+    const { pos, radius } = this.hero;
+    return this.road ? muzzlePoint(this.road.project(pos), radius * this.road.heroScale(pos.y), barrel)
+      : { x: pos.x, y: pos.y - radius };
+  }
+
+  private inArc(point: Vec2): boolean {
+    const tip = this.muzzle(this.state.weapon);
+    return Math.abs(Math.atan2(point.x - tip.x, tip.y - point.y)) <= CHOSEN_ARC;
+  }
+
+  private currentAim(): Aim | undefined {
+    if (this.freeAim !== null) {
+      const tip = this.muzzle(this.state.weapon);
+      return { arc: FREE_ARC,
+        point: { x: tip.x + Math.sin(this.freeAim) * 400, y: tip.y - Math.cos(this.freeAim) * 400 } };
+    }
+    const chosen = this.enemies.find(e => e.id === this.state.targetId && this.selectable(e));
+    if (chosen) {
+      const point = this.toScreen(chosen.pos);
+      if (this.inArc(point)) return { point, arc: CHOSEN_ARC };
+    }
+    // Keep covering the lane while the chosen enemy is out of the firing arc.
+    const target = this.aimTarget();
+    return target && { point: this.toScreen(target.pos), arc: AUTO_ARC };
+  }
+
   private aimTarget(): Enemy | undefined {
     const { pos, radius } = this.hero;
     let target: Enemy | undefined;
@@ -335,22 +414,21 @@ export class World {
     const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
     const powerShot = critical || damage >= 17;
     const y = pos.y - radius;
-    const target = this.aimTarget();
-    const closest = target ? y - target.pos.y : Infinity;
+    const target = this.currentAim();
+    const lateral = !target || target.arc === AUTO_ARC ? 135 : Math.tan(FREE_ARC) * speed;
 
     const discharge: Discharge = { at: this.state.time, barrels: [] };
     this.hero.data.discharge = discharge;
     for (let i = 0; i < volley; i++) {
       const pellet = i - (volley - 1) / 2;
       const x = pos.x + pellet * (weapon === 'shotgun' ? 3 : 21);
-      const aim = target ? clamp((target.pos.x - x) / closest * speed, -135, 135) : (pos.x - x) * speed / 310;
+      const aim = target ? clamp((target.point.x - x) / Math.max(1, y - target.point.y) * speed, -lateral, lateral) : (pos.x - x) * speed / 310;
       const launchX = weapon === 'shotgun' ? aim + pellet * 105 : aim;
       const barrel = weapon === 'dual' && pellet < 0 ? 'left' : weapon;
       let ray: Flight | undefined;
       if (this.road) {
-        const tip = muzzlePoint(this.road.project(pos), radius * this.road.heroScale(pos.y), barrel);
-        const point = target && this.road.project(target.pos);
-        const aimAngle = point ? clamp(Math.atan2(point.x - tip.x, Math.max(1, tip.y - point.y)), -.45, .45) : 0;
+        const tip = this.muzzle(barrel);
+        const aimAngle = target ? clamp(Math.atan2(target.point.x - tip.x, tip.y - target.point.y), -target.arc, target.arc) : 0;
         const spread = weapon === 'shotgun' ? .16 : weapon === 'revolver' ? .08 : 0;
         if (!discharge.barrels.some(b => b.name === barrel)) {
           discharge.barrels.push({ name: barrel, angle: Math.PI - aimAngle });
@@ -798,6 +876,7 @@ export class World {
     if (this.state.markedIds.length) {
       this.state.markedIds = this.state.markedIds.filter(id => this.enemies.some(e => e.id === id));
     }
+    if (this.state.targetId !== undefined && !this.enemies.some(e => e.id === this.state.targetId)) this.state.targetId = undefined;
     this.updatePickups(dt);
 
     if (this.hero.hp <= 0) {
@@ -836,8 +915,7 @@ export class World {
       remaining -= step;
     } while (remaining > EPSILON && this.state.phase === 'playing');
 
-    const aim = this.road && this.aimTarget();
-    this.hero.data.aimPoint = aim && this.road?.project(aim.pos);
+    this.hero.data.aimPoint = this.road && this.currentAim()?.point;
     this.state.events = this.events;
     this.cover = this.cover.filter(cover => cover.hp > 0);
     this.state.entities = [this.hero, ...this.cover, ...this.enemies, ...this.bullets, ...this.enemyBullets, ...this.pickups];
