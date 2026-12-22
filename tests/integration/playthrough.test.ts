@@ -1,3 +1,4 @@
+import { roads } from '../../src/render/road';
 import { expect, it } from 'vitest';
 import type { Enemy } from '../../src/core/types';
 import type { World } from '../../src/core/world';
@@ -6,7 +7,9 @@ import { Game } from '../../src/game/game';
 const STEP = 1 / 60;
 const PILOT_Y = 645;
 
-function chooseLane(world: World): number {
+function chooseLane(world: World, level: number): number {
+  const road = roads[level];
+  const shots = road.frame(world.state).entities.filter(e => e.kind === 'enemyBullet');
   const hero = world.heroEntity;
   let target: Enemy | undefined;
   let targetCost = Infinity;
@@ -24,10 +27,11 @@ function chooseLane(world: World): number {
   let best = Infinity;
   for (let x = 20; x <= 380; x += 8) {
     let cost = Math.abs(x - aim) * 0.65 + Math.abs(x - hero.pos.x) * 0.25;
-    for (const bullet of world.enemyBulletsList) {
-      const time = (PILOT_Y - bullet.pos.y) / bullet.vel.y;
+    const lanePoint = road.project({ x, y: PILOT_Y });
+    for (const bullet of shots) {
+      const time = (lanePoint.y - bullet.pos.y) / bullet.vel.y;
       if (time < -0.07 || time > 0.62) continue;
-      const distance = Math.abs(x - bullet.pos.x - bullet.vel.x * time);
+      const distance = Math.abs(lanePoint.x - bullet.pos.x - bullet.vel.x * time);
       cost += Math.max(0, 32 - distance) * 14;
     }
     for (const enemy of world.enemiesList) {
@@ -74,7 +78,7 @@ it('termine les six niveaux avec déplacement, esquive, duel, impulsion et achat
         game.resume();
       }
 
-      game.followTarget(chooseLane(world), PILOT_Y, STEP);
+      game.followTarget(chooseLane(world, level), PILOT_Y, STEP);
       const hero = world.heroEntity.pos;
       const nearbyEnemies = world.enemiesList.filter(e => Math.hypot(e.pos.x - hero.x, e.pos.y - hero.y) < 253);
       const nearbyBullet = world.enemyBulletsList.some(b => Math.hypot(b.pos.x - hero.x, b.pos.y - hero.y) < 70);

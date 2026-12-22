@@ -1,5 +1,6 @@
 import { Fallen } from './fallen';
-import { barrelTip, muzzlePoint, roads } from './road';
+import { roads } from './road';
+import { barrelTip, muzzlePoint } from '../core/ballistics';
 import outlaw from './outlaw.webp';
 import syndicate from './syndicate.webp';
 import sight from './sight.png';
@@ -499,14 +500,16 @@ function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion
     const stride = motion.stride ?? 0;
     const age = motion.muzzleAge ?? Infinity;
     const recoil = motion.recoil ?? 0;
-    const frame = age < gunMotion[weapon].flash * .63 ? 3 : stride > .26 ? 1 : stride < -.26 ? 2 : 0;
+    const frame = age < gunMotion[weapon].flash ? 3 : stride > .26 ? 1 : stride < -.26 ? 2 : 0;
     const index = row * 4 + frame;
     const heavy = row >= 2;
-    const x = frame === 3 ? recoil * .7 : 0;
-    const y = -heroFeet[index] * 49 - Math.abs(stride) * 1.15;
+    // Start the kick after ignition so the firing pose meets the fixed ray.
+    const follow = Math.min(1, age / gunMotion[weapon].flash);
+    const x = frame === 3 ? recoil * .7 * follow : 0;
+    const y = -heroFeet[index] * 49 - Math.abs(stride) * 1.15 * follow;
     ctx.save();
     ctx.translate(0, ground);
-    ctx.rotate((motion.lean ?? 0) * .065 + recoil * (weapon === 'dual' ? .014 : .041));
+    ctx.rotate(follow * ((motion.lean ?? 0) * .065 + recoil * (weapon === 'dual' ? .014 : .041)));
     pose(ctx, vesper, index, 49, x, y);
     if (age < gunMotion[weapon].flash) {
       ctx.translate(0, -ground);
@@ -562,7 +565,8 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   const airborne = type === 'drone' || type === 'explosive';
   const fireAge = animationTime && !hero ? time - Number(entity.data.firedAt ?? -Infinity) : Infinity;
   const hurtAge = animationTime && !hero ? time - Number(entity.data.hurtAt ?? -Infinity) : Infinity;
-  const fireKick = impulse(fireAge, boss || marshal ? .19 : .115);
+  const follow = Math.min(1, fireAge / .075);
+  const fireKick = follow * impulse(fireAge, boss || marshal ? .19 : .115);
   const hurtKick = impulse(hurtAge, .15);
   if (type === 'sniper' && warning > 0) {
     ctx.save();
@@ -598,7 +602,7 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
     }
     const lean = Math.max(-1, Math.min(1, (entity.vel.x + Number(entity.data.yieldSpeed ?? 0)) / 110));
     ctx.translate(0, ground);
-    ctx.rotate(.075 * lean);
+    ctx.rotate(.075 * lean * follow);
     ctx.translate(0, -ground);
   }
   if (!hero && (fireKick || hurtKick)) {
@@ -642,11 +646,16 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   }
   if (fireAge >= 0 && fireAge < .075) {
     ctx.save();
-    const tip = barrelTip(boss ? 'boss' : type);
-    ctx.translate(tip.x, tip.y);
-    ctx.rotate(Math.PI - aim);
-    ctx.scale(.34, .34);
-    muzzle(ctx, { x: 0, y: 0 }, fireAge * 1.8, boss || marshal, true);
+    const barrels = boss && phase > 1 ? ['port', 'boss', 'starboard'] : [boss ? 'boss' : type];
+    for (const barrel of barrels) {
+      const tip = barrelTip(barrel);
+      ctx.save();
+      ctx.translate(tip.x, tip.y);
+      ctx.rotate(Math.PI - aim);
+      ctx.scale(.34, .34);
+      muzzle(ctx, { x: 0, y: 0 }, fireAge * 1.8, boss || marshal, true);
+      ctx.restore();
+    }
     ctx.restore();
   }
   ctx.restore();
@@ -1074,14 +1083,16 @@ export class Scene {
         case 'boss':
           actor(ctx, entity as Enemy, state.time, { reduced });
           break;
-        case 'bullet':
-        case 'enemyBullet':
-          shot(ctx, entity);
-          break;
+
         case 'pickup':
           pickup(ctx, entity as Pickup, state.time);
           break;
       }
+    }
+    // The projected muzzle can be above the actor's centre. Draw shots after
+    // the sprites so depth sorting cannot hide the first frames of flight.
+    for (const entity of state.entities) {
+      if (entity.kind === 'bullet' || entity.kind === 'enemyBullet') shot(ctx, entity);
     }
     if (strength > 0) duelGrade(ctx, strength);
     if (dueling) {

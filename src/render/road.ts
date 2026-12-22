@@ -1,32 +1,9 @@
 import { Perspective, routes } from '../core/perspective';
 import type { Entity, GameEvent, GameState, Vec2 } from '../core/types';
 
-// Barrel tips in actor-local coordinates, measured on the firing poses.
-const tips: Record<string, Vec2> = {
-  revolver: { x: 10, y: -26 }, dual: { x: 9, y: -26 }, left: { x: -7, y: -26 },
-  shotgun: { x: 14, y: -26 }, carbine: { x: 17, y: -26 },
-  bandit: { x: -8, y: -11 }, robot: { x: -10, y: -9 }, drone: { x: 0, y: -8 },
-  enforcer: { x: -5, y: -8 }, sniper: { x: 18, y: 3 }, rider: { x: 0, y: -6 },
-  marshal: { x: 19, y: 5 }, boss: { x: 0, y: -4 },
-};
-
-export function barrelTip(name: string): Vec2 {
-  return tips[name] ?? { x: 0, y: 0 };
-}
-
-export function muzzlePoint(pos: Vec2, radius: number, name: string): Vec2 {
-  const tip = barrelTip(name);
-  const scale = radius / (name === 'boss' ? 16 : 12);
-  return { x: pos.x + tip.x * scale, y: pos.y + tip.y * scale };
-}
-
-interface Launch extends Vec2 { radius: number; x0: number; y0: number; barrel: string }
+import { muzzlePoint, type Flight } from '../core/ballistics';
 
 export class Road extends Perspective {
-  private objectScale(y: number): number {
-    return Math.min(1.05, .39 + .65 * Math.max(0, y / 700));
-  }
-
   // Pick by screen distance. An inverse-projected touch alone would require
   // pixel-perfect taps on the far end of the road.
   target(entities: readonly Entity[], point: Vec2): Entity | undefined {
@@ -53,33 +30,17 @@ export class Road extends Perspective {
     let vel = e.vel;
     let data = e.data;
     if (projectile) {
-      const next = this.project({ x: e.pos.x + e.vel.x / 60, y: e.pos.y + e.vel.y / 60 });
-      // Blend the visual launch into the simulated path without moving hitboxes.
-      const launch = e.data.launch as Launch | undefined;
-      if (launch) {
-        const start = this.project({ x: launch.x0, y: launch.y0 });
-        const tip = muzzlePoint(this.project(launch), launch.radius * this.scale(launch.y), launch.barrel);
-        const travel = Math.hypot(pos.x - start.x, pos.y - start.y);
-        const adjust = (p: Vec2) => {
-          const weight = Math.max(0, 1 - Math.hypot(p.x - start.x, p.y - start.y) / 110) ** 2;
-          p.x += (tip.x - start.x) * weight;
-          p.y += (tip.y - start.y) * weight;
-        };
-        adjust(pos);
-        adjust(next);
-        data = { ...data, travel: Math.min(travel, Math.hypot(pos.x - tip.x, pos.y - tip.y)) };
+      const ray = e.data.flight as Flight | undefined;
+      if (ray) {
+        Object.assign(pos, ray.point);
+        vel = ray.velocity;
+        data = { ...data, travel: Math.hypot(pos.x - ray.origin.x, pos.y - ray.origin.y) };
       }
-      vel = { x: (next.x - pos.x) * 60, y: (next.y - pos.y) * 60 };
     } else if (e.data.telegraph && typeof e.data.aimAngle === 'number') {
-      const path: number[] = [];
-      for (let i = 0; i <= 800; i += 25) {
-        const x = e.pos.x + Math.sin(e.data.aimAngle) * i;
-        const y = e.pos.y + Math.cos(e.data.aimAngle) * i;
-        if (y < 0 || x < -25 || x > 425) break;
-        const p = this.project({ x, y });
-        path.push(p.x, p.y);
-      }
-      data = { ...data, path };
+      const tip = muzzlePoint(pos, radius, 'sniper');
+      const target = e.data.aimPoint as Vec2 | undefined;
+      const angle = target ? Math.atan2(target.x - tip.x, target.y - tip.y) : e.data.aimAngle;
+      data = { ...data, path: [tip.x, tip.y, tip.x + 800 * Math.sin(angle), tip.y + 800 * Math.cos(angle)] };
     }
     return { ...e, pos, radius, vel, data };
   }

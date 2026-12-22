@@ -70,25 +70,26 @@ it('keeps actors legible without enlarging projectiles or collision radii', () =
   expect(roads[1].target(state.entities, a.pos)).toBe(distant);
 });
 
-it('starts tracers at the weapon then rejoins the physical path on every road', () => {
-  for (const road of roads) {
-    for (const [barrel, dx, dy] of [['dual', 9, -26], ['left', -7, -26], ['robot', -10, -9]] as const) {
-      const state = new World(getLevel(0)).state;
-      const enemy = barrel === 'robot';
-      const y = enemy ? 180 : 610;
-      const y0 = y + (enemy ? 12 : -12);
-      const bullet = foe(145, y0);
-      bullet.kind = enemy ? 'enemyBullet' : 'bullet';
-      bullet.vel.y = enemy ? 240 : -400;
-      bullet.data.launch = { x: 145, y, radius: 12, x0: 145, y0, barrel };
-      state.entities = [bullet];
-      const first = road.frame(state).entities[0]!;
-      const center = road.project({ x: 145, y });
-      expect(first.pos.x).toBeCloseTo(center.x + dx * road.scale(y));
-      expect(first.pos.y).toBeCloseTo(center.y + dy * road.scale(y));
-      expect(first.data.travel).toBe(0);
-      bullet.pos.y = 400;
-      expect(road.frame(state).entities[0]!.pos).toEqual(road.project(bullet.pos));
+it('keeps every pellet on its launch line while Vesper moves on all six roads', () => {
+  for (const [level, road] of roads.entries()) {
+    for (const weapon of ['dual', 'revolver', 'carbine', 'shotgun'] as const) {
+      const world = new World({ ...getLevel(level), cover: [] }, 42);
+      world.equip(weapon, {});
+      world.moveHeroTo(105, 610);
+      world.update(1 / world.heroFireRate);
+      const shots = road.frame(world.state).entities.filter(e => e.kind === 'bullet');
+      expect(shots).toHaveLength(world.heroVolley);
+      if (weapon === 'dual') expect(shots[0].pos.x).toBeLessThan(shots[1].pos.x);
+      for (let frame = 1; frame <= 12; frame++) {
+        world.moveHeroTo(105 + frame * 4, 610);
+        world.update(1 / 60);
+        const view = road.frame(world.state);
+        for (const shot of shots) {
+          const point = view.entities.find(e => e.id === shot.id)!.pos;
+          expect(point.x).toBeCloseTo(shot.pos.x + shot.vel.x * frame / 60, 6);
+          expect(point.y).toBeCloseTo(shot.pos.y + shot.vel.y * frame / 60, 6);
+        }
+      }
     }
   }
 });

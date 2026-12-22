@@ -61,6 +61,10 @@ export class Perspective {
     });
   }
 
+  objectScale(y: number): number {
+    return Math.min(1.05, .39 + .65 * Math.max(0, y / 700));
+  }
+
   scale(y: number): number {
     const depth = Math.max(0, Math.min(1, y / 700));
     return .61 + .83 * depth;

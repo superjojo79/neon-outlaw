@@ -1,3 +1,4 @@
+import { roads } from '../../src/render/road';
 import { describe, it, expect } from 'vitest';
 import { DUEL_COOLDOWN, DUEL_DURATION, SPECIAL_COOLDOWN, World } from '../../src/core/world';
 import type { WorldConfig, Enemy, Bullet, Pickup } from '../../src/core/types';
@@ -1224,6 +1225,33 @@ describe('World — duel et nouveaux archétypes', () => {
     expect(world.state.markedIds).toEqual([]);
     expect(world.state.events.filter(e => e.type === 'critical').map(e => e.data?.id)).toEqual([1001, 1002]);
   });
+
+  it.each(['bandit', 'robot', 'drone', 'enforcer', 'rider', 'marshal', 'sniper', 'boss1', 'boss2', 'boss3'])(
+    'les projectiles du %s conservent leur cap après le tir', pattern => {
+      const enemyType = pattern.startsWith('boss') ? 'boss' : pattern;
+      const phase = enemyType === 'boss' ? Number(pattern.slice(-1)) : 1;
+      const world = new World(idleConfig({ roadIndex: 2 }), 4);
+      world.heroEntity.fireRate = 0;
+      const shooter = makeEnemy({ enemyType, kind: enemyType === 'boss' ? 'boss' : 'enemy',
+        pos: { x: 110, y: 180 }, data: { fireIn: .05, phase } });
+      world.enemiesList.push(shooter);
+      world.update(.05);
+      const view = () => roads[2].frame(world.state).entities.filter(e => e.kind === 'enemyBullet');
+      const shots = view();
+      expect(shots.length).toBeGreaterThan(0);
+      for (let frame = 1; frame <= 18; frame++) {
+        shooter.pos.x += frame <= 9 ? 3 : -3;
+        world.moveHeroTo(200 + frame * 5, 620);
+        world.update(1 / 60);
+        const current = view();
+        for (const shot of shots) {
+          const pos = current.find(b => b.id === shot.id)!.pos;
+          expect(pos.x).toBeCloseTo(shot.pos.x + shot.vel.x * frame / 60, 6);
+          expect(pos.y).toBeCloseTo(shot.pos.y + shot.vel.y * frame / 60, 6);
+        }
+      }
+    },
+  );
 
   it('le tireur d’élite verrouille sa direction avant de tirer', () => {
     const world = new World(idleConfig(), 1);

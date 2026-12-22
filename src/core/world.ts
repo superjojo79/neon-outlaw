@@ -1,3 +1,4 @@
+import { bearing, flight, muzzlePoint, type Flight } from './ballistics';
 import { Perspective } from './perspective';
 import { approachLane, separateGroup } from './spacing';
 import { moveGround } from './tactics';
@@ -335,11 +336,20 @@ export class World {
       const x = pos.x + pellet * (weapon === 'shotgun' ? 3 : 21);
       const aim = target ? clamp((target.pos.x - x) / closest * speed, -135, 135) : (pos.x - x) * speed / 310;
       const launchX = weapon === 'shotgun' ? aim + pellet * 105 : aim;
+      const barrel = weapon === 'dual' && pellet < 0 ? 'left' : weapon;
+      let ray: Flight | undefined;
+      if (this.road) {
+        const tip = muzzlePoint(this.road.project(pos), radius * this.road.scale(pos.y), barrel);
+        const point = target && this.road.project(target.pos);
+        const aimAngle = point ? clamp(Math.atan2(point.x - tip.x, Math.max(1, tip.y - point.y)), -.45, .45) : 0;
+        const spread = weapon === 'shotgun' ? .16 : weapon === 'revolver' ? .08 : 0;
+        ray = flight(this.road, pos, radius, barrel, Math.PI - aimAngle - pellet * spread, speed);
+      }
       this.bullets.push({
         id: this.nextId++, kind: 'bullet',
-        pos: { x, y }, vel: { x: launchX, y: -speed },
+        pos: ray ? this.road!.inverse(ray.origin) : { x, y }, vel: { x: launchX, y: -speed },
         radius: weapon === 'shotgun' ? 4 : powerShot ? 7 : 5, hp: 1, maxHp: 1, damage, ttl,
-        data: { launch: { ...pos, radius, x0: x, y0: y, barrel: weapon === 'dual' && pellet < 0 ? 'left' : weapon }, powerShot, volley, weapon, critical, pierce: weapon === 'carbine' ? 1 : 0 },
+        data: { flight: ray, powerShot, volley, weapon, critical, pierce: weapon === 'carbine' ? 1 : 0 },
       });
     }
   }
@@ -385,14 +395,22 @@ export class World {
       const angle = boss && heroDy < 0 ? offset + Math.atan2(heroDx, heroDy) : offset;
       const x = enemy.pos.x + (sniper ? Math.sin(angle) * enemy.radius : 0);
       const y = enemy.pos.y + (sniper ? Math.cos(angle) : 1) * enemy.radius;
+      let ray: Flight | undefined;
+      if (this.road) {
+        const barrel = boss && phase > 1 && offset !== angles[Math.floor(angles.length / 2)]
+          ? (offset < angles[Math.floor(angles.length / 2)] ? 'port' : 'starboard') : enemy.enemyType;
+        const tip = muzzlePoint(this.road.project(enemy.pos), enemy.radius * this.road.scale(enemy.pos.y), barrel);
+        const lock = enemy.data.aimPoint as Vec2 | undefined;
+        const direction = sniper && lock ? bearing(tip, lock) : angle;
+        ray = flight(this.road, enemy.pos, enemy.radius, barrel, direction, speed);
+      }
       this.enemyBullets.push({
         id: this.nextId++, kind: 'enemyBullet',
-        pos: { x, y },
+        pos: ray ? this.road!.inverse(ray.origin) : { x, y },
         vel: { x: Math.sin(angle) * speed, y: Math.cos(angle) * speed },
         radius: boss || sniper ? 7 : 6, hp: 1, maxHp: 1,
         damage: sniper ? Math.round(this.config.enemyDamage * 1.35) : this.config.enemyDamage,
-        ttl: 4, data: { sniper, launch: { ...enemy.pos, radius: enemy.radius, x0: x, y0: y,
-          barrel: boss ? 'boss' : enemy.enemyType } },
+        ttl: 4, data: { sniper, flight: ray },
       });
     }
   }
@@ -499,6 +517,7 @@ export class World {
     const fireIn = Number(enemy.data.fireIn ?? 1.8) - dt;
     const chargeTime = boss || enemy.enemyType === 'marshal' ? 0.45 : sniper ? 0.9 : 0.20;
     if (sniper && fireIn <= chargeTime && !enemy.data.telegraph) {
+      enemy.data.aimPoint = this.road?.project(this.hero.pos);
       enemy.data.aimAngle = Math.atan2(this.hero.pos.x - enemy.pos.x, this.hero.pos.y - enemy.pos.y);
     }
     enemy.data.fireIn = fireIn;
@@ -576,7 +595,7 @@ export class World {
       let bestTime = Infinity;
       for (const enemy of this.enemies) {
         if (enemy.hp <= 0 || enemy.pos.y < 0 || enemy.id === bullet.data.piercedId) continue;
-        const time = impactTime(start, bullet, enemy);
+        const time = this.contactTime(start, bullet, enemy);
         if (time < bestTime) {
           best = enemy;
           bestTime = time;
@@ -597,7 +616,7 @@ export class World {
     for (const bullet of this.enemyBullets) {
       const start = this.advanceBullet(bullet, dt);
       if (bullet.ttl <= 0) continue;
-      const heroTime = this.hero.hp > 0 ? impactTime(start, bullet, this.hero) : Infinity;
+      const heroTime = this.hero.hp > 0 ? this.contactTime(start, bullet, this.hero) : Infinity;
       if (!this.hitCover(start, bullet, heroTime) && heroTime !== Infinity) {
         this.damageHero(bullet.damage);
         bullet.ttl = 0;
@@ -613,7 +632,7 @@ export class World {
     let nearest = before;
     for (const cover of this.cover) {
       if (cover.hp <= 0) continue;
-      const time = impactTime(start, bullet, cover);
+      const time = this.contactTime(start, bullet, cover);
       if (time >= nearest) continue;
       nearest = time;
       target = cover;
@@ -629,7 +648,32 @@ export class World {
     if (target.hp === 0) this.events.push({ type: 'coverBreak', pos: { ...target.pos }, data: { coverType: target.data.coverType } });
   }
 
+  private contactTime(start: Vec2, bullet: Bullet, target: Entity): number {
+    const ray = bullet.data.flight as Flight | undefined;
+    if (!ray || !this.road) return impactTime(start, bullet, target);
+    const scale = target.kind === 'cover' ? this.road.objectScale(target.pos.y) : this.road.scale(target.pos.y);
+    // The projected hat and coat are wider than Vesper’s torso.
+    const hitRadius = target.radius * scale * (target.kind === 'hero' ? .65 : 1);
+    return impactTime(start, {
+      pos: ray.point, radius: bullet.radius * Math.max(.77, this.road.objectScale(bullet.pos.y)),
+    }, { pos: this.road.project(target.pos), radius: hitRadius });
+  }
+
   private advanceBullet(bullet: Bullet, dt: number): Vec2 {
+    const ray = bullet.data.flight as Flight | undefined;
+    if (ray && this.road) {
+      const start = { ...ray.point };
+      ray.point.x += ray.velocity.x * dt;
+      ray.point.y += ray.velocity.y * dt;
+      const next = this.road.inverse(ray.point);
+      if (dt > 0) {
+        bullet.vel.x = (next.x - bullet.pos.x) / dt;
+        bullet.vel.y = (next.y - bullet.pos.y) / dt;
+      }
+      bullet.pos = next;
+      bullet.ttl -= dt;
+      return start;
+    }
     const start = { ...bullet.pos };
     bullet.pos.x += bullet.vel.x * dt;
     bullet.pos.y += bullet.vel.y * dt;
@@ -638,6 +682,11 @@ export class World {
   }
 
   private bulletInBounds(bullet: Bullet): boolean {
+    const ray = bullet.data.flight as Flight | undefined;
+    if (ray && this.road) {
+      return bullet.ttl > 0 && ray.point.x > -20 && ray.point.x < 420
+        && ray.point.y > this.road.project({ x: 200, y: 0 }).y - 30 && ray.point.y < 720;
+    }
     return bullet.ttl > 0 && bullet.pos.x > -20 && bullet.pos.x < this.config.width + 20
       && bullet.pos.y > -20 && bullet.pos.y < this.config.height + 20;
   }
@@ -757,7 +806,7 @@ function skillRank(value: number | undefined): number {
 }
 
 /** Premier contact sur le trajet du projectile, en fraction du pas courant. */
-function impactTime(start: Vec2, bullet: Bullet, target: { pos: Vec2; radius: number }): number {
+function impactTime(start: Vec2, bullet: { pos: Vec2; radius: number }, target: { pos: Vec2; radius: number }): number {
   const x = start.x - target.pos.x;
   const y = start.y - target.pos.y;
   const radius = bullet.radius + target.radius;
