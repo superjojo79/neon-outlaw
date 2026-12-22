@@ -24,6 +24,7 @@ export class InputManager {
     private readonly height: number,
     private readonly markIfDueling: (point: Point) => boolean,
     private readonly constrain?: (point: Point, radius: number) => Point,
+    private readonly top: () => number = () => 0,
   ) {
     window.addEventListener('keydown', (event) => {
       if (!MOVEMENT[event.code] || event.altKey || event.ctrlKey || event.metaKey || !heroPosition()) return;
@@ -98,9 +99,10 @@ export class InputManager {
 
   private point(event: PointerEvent): Point {
     const rect = this.canvas.getBoundingClientRect();
+    const scale = this.width / rect.width;
     return {
-      x: (event.clientX - rect.left) * this.width / rect.width,
-      y: (event.clientY - rect.top) * this.height / rect.height,
+      x: (event.clientX - rect.left) * scale,
+      y: (event.clientY - rect.top) * scale + this.top(),
     };
   }
 }

@@ -1,3 +1,4 @@
+import { fitViewport } from '../../src/core/viewport';
 import { roads } from '../../src/render/road';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -128,7 +129,7 @@ test('Duel slows the round and resolves marked enemies only once', async ({ page
   const box = (await page.locator('canvas').boundingBox())!;
   const screen = roads[0].project(point);
   const pointX = box.x + screen.x / 400 * box.width;
-  const pointY = box.y + screen.y / 700 * box.height;
+  const pointY = box.y + (screen.y - fitViewport(box.width, box.height).top) / 400 * box.width;
   if (isMobile) {
     await page.touchscreen.tap(pointX, pointY);
     await page.touchscreen.tap(pointX, pointY);

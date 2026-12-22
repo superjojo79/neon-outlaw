@@ -1,4 +1,5 @@
 import panorama from './mesa.webp';
+import { SCENE_VIEW, type Viewport } from '../core/viewport';
 
 const WIDTH = 400;
 const HEIGHT = 700;
@@ -424,21 +425,69 @@ function palace(ctx: Context, p: Palette): void {
 }
 
 const scenes = [mainStreet, railway, canyon, citadel, relay, palace] as const;
-let cached: { level: number; image: HTMLCanvasElement } | undefined;
+let cached: { level: number; view: Viewport; image: HTMLCanvasElement } | undefined;
 
 // Each tile is a static plate. Moving lights and dust use the simulation clock.
 const atlas = new Image();
 atlas.onload = () => { cached = undefined; };
 atlas.src = panorama;
 
-function backdrop(ctx: Context, level: number): HTMLCanvasElement {
-  if (cached?.level === level) return cached.image;
+// Continue the plate past its edges: a reflected sky that fades to night, and the
+// featureless last part of the ground stretched towards the viewer.
+const NEAR_GROUND = 560;
+const REFLECTION = 13;
+function extend(paint: Context, p: Palette, level: number, view: Viewport): void {
+  const plate = paint.canvas;
+  const row = (y: number): number => (y - view.top) * 1.5;
+  if (view.bottom > HEIGHT) {
+    const copy = plate.ownerDocument.createElement('canvas');
+    copy.width = plate.width;
+    copy.height = (HEIGHT - NEAR_GROUND) * 1.5;
+    const near = copy.getContext('2d');
+    near?.drawImage(plate, 0, row(NEAR_GROUND), plate.width, copy.height, 0, 0, copy.width, copy.height);
+    if (near) paint.drawImage(copy, 0, NEAR_GROUND, WIDTH, view.bottom - NEAR_GROUND);
+    copy.width = 0;
+  }
+  if (view.top < 0) {
+    // A short reflection leaves no edge in the clouds before the night takes over.
+    const edge = 3;
+    const reach = Math.min(REFLECTION, -view.top);
+    const copy = plate.ownerDocument.createElement('canvas');
+    copy.width = plate.width;
+    copy.height = Math.ceil(reach * 1.5);
+    const high = copy.getContext('2d');
+    box(paint, p.sky, 0, view.top, WIDTH, edge - view.top);
+    if (high) {
+      high.drawImage(plate, 0, row(edge), plate.width, copy.height, 0, 0, copy.width, copy.height);
+      paint.save();
+      paint.scale(1, -1);
+      paint.drawImage(copy, 0, -edge, WIDTH, reach);
+      paint.restore();
+    }
+    copy.width = 0;
+    const night = paint.createLinearGradient(0, -REFLECTION, 0, 64);
+    night.addColorStop(0, p.sky);
+    night.addColorStop(.17, p.sky + 'b8');
+    night.addColorStop(1, p.sky + '00');
+    box(paint, night, 0, view.top, WIDTH, 64 - view.top);
+    for (let i = 0; i < 14; i++) {
+      const x = sample(i * 8 + level) * 510 - 50;
+      const y = view.top * (.05 + sample(i * 5 + level) * .9);
+      const width = 30 + sample(i * 17) * 100;
+      poly(paint, i % 2 ? p.horizon + '30' : p.shadow + '58', x, y, x + width * .38, y - 2.4, x + width, y + 1, x + width * .4, y + 4);
+    }
+  }
+}
+
+function backdrop(ctx: Context, level: number, view: Viewport): HTMLCanvasElement {
+  if (cached?.level === level && cached.view.top === view.top && cached.view.bottom === view.bottom) return cached.image;
   const image = ctx.canvas.ownerDocument.createElement('canvas');
   image.width = WIDTH * 1.5;
-  image.height = HEIGHT * 1.5;
+  image.height = Math.round((view.bottom - view.top) * 1.5);
   const paint = image.getContext('2d')!;
   const p = palettes[level];
   paint.scale(1.5, 1.5);
+  paint.translate(0, -view.top);
   if (atlas.complete && atlas.naturalWidth) {
     const w = atlas.naturalWidth / 3;
     const h = atlas.naturalHeight / 2;
@@ -451,17 +500,18 @@ function backdrop(ctx: Context, level: number): HTMLCanvasElement {
     ground(paint, p, level);
     scenes[level](paint, p);
   }
+  extend(paint, p, level, view);
   const vignette = paint.createRadialGradient(199, 258, 133, 199, 280, 488);
   vignette.addColorStop(0, '#0f102000');
   vignette.addColorStop(1, '#0e1020b7');
-  box(paint, vignette, 0, 0, WIDTH, HEIGHT);
-  cached = { level, image };
+  box(paint, vignette, 0, view.top, WIDTH, view.bottom - view.top);
+  cached = { level, view, image };
   return image;
 }
 
-export function drawLandscape(ctx: Context, time: number, level: number): void {
+export function drawLandscape(ctx: Context, time: number, level: number, view: Viewport = SCENE_VIEW): void {
   if (!Number.isInteger(level) || level < 0 || level >= scenes.length) return;
-  ctx.drawImage(backdrop(ctx, level), 0, 0, WIDTH, HEIGHT);
+  ctx.drawImage(backdrop(ctx, level, view), 0, view.top, WIDTH, view.bottom - view.top);
   if (!time) return;
 
   const p = palettes[level];

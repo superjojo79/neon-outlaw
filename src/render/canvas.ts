@@ -3,6 +3,7 @@ import { readCoverPose, type CoverPose } from './coverPose';
 import { Impacts } from './impacts';
 import { Fallen } from './fallen';
 import { roads } from './road';
+import { SCENE_HEIGHT, SCENE_VIEW, type Viewport } from '../core/viewport';
 import { muzzlePoint, type Discharge } from '../core/ballistics';
 import outlaw from './outlaw.webp';
 import syndicate from './syndicate.webp';
@@ -724,7 +725,7 @@ function targetMark(
   ctx.restore();
 }
 
-function duelGrade(ctx: CanvasRenderingContext2D, strength: number): void {
+function duelGrade(ctx: CanvasRenderingContext2D, strength: number, view: Viewport): void {
   ctx.save();
   ctx.globalAlpha = strength;
   const vignette = ctx.createRadialGradient(200, 320, 153, 200, 320, 416);
@@ -732,11 +733,11 @@ function duelGrade(ctx: CanvasRenderingContext2D, strength: number): void {
   vignette.addColorStop(.7, '#2211276a');
   vignette.addColorStop(1, '#120b1bea');
   ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, 400, 700);
+  ctx.fillRect(0, view.top, 400, view.bottom - view.top);
   const letterbox = Math.round(14 * strength);
   ctx.fillStyle = '#170e1b';
-  ctx.fillRect(0, 0, 400, letterbox);
-  ctx.fillRect(0, 700 - letterbox, 400, letterbox);
+  ctx.fillRect(0, view.top, 400, letterbox);
+  ctx.fillRect(0, view.bottom - letterbox, 400, letterbox);
   const trim = '#eab07fb2';
   const inset = (1 - strength) * 29;
   line(ctx, trim, [0, 105, 28, 105, 43, 90, 142 - inset, 90]);
@@ -800,6 +801,13 @@ function pickup(ctx: CanvasRenderingContext2D, item: Pickup, time: number): void
   } else {
     disk(ctx, x, y, s * .26, color);
   }
+}
+
+// The simulation removes what passes Vesper near the bottom of the scene. Fade
+// it out first when the extra foreground would show it vanish.
+function departure(y: number, view: Viewport): number {
+  if (view.bottom <= SCENE_HEIGHT) return 1;
+  return Math.max(0, Math.min(1, (682 - y) / 26));
 }
 
 interface Effect {
@@ -973,7 +981,7 @@ export class Scene {
     if (this.effects.length > 96) this.effects.splice(0, this.effects.length - 96);
   }
 
-  render(ctx: CanvasRenderingContext2D, state: GameState, level: number): void {
+  render(ctx: CanvasRenderingContext2D, state: GameState, level: number, view: Viewport = SCENE_VIEW): void {
     const reduced = this.reducedMotion.matches;
 
     if (state.phase !== 'playing') this.terminalStartedAt ??= performance.now();
@@ -984,9 +992,9 @@ export class Scene {
       const force = this.kick * (1 - age / .16) ** 2;
       ctx.translate(Math.sin(age * 119) * force * .55, Math.cos(age * 87) * force);
       ctx.fillStyle = '#140e1b';
-      ctx.fillRect(-6, -6, 412, 712);
+      ctx.fillRect(-6, view.top - 6, 412, view.bottom - view.top + 12);
     }
-    drawLandscape(ctx, reduced ? 0 : state.time, level);
+    drawLandscape(ctx, reduced ? 0 : state.time, level, view);
     this.fallen.render(ctx, state, reduced, terminalAge);
     const dueling = state.duelRemaining > 0;
     const elapsed = Math.max(0, state.duelDuration - state.duelRemaining);
@@ -997,7 +1005,7 @@ export class Scene {
     if (strength > 0) {
       ctx.globalAlpha = strength;
       ctx.fillStyle = '#67382965';
-      ctx.fillRect(0, 0, 400, 700);
+      ctx.fillRect(0, view.top, 400, view.bottom - view.top);
       ctx.globalAlpha = 1;
     }
     this.actors.clear();
@@ -1031,6 +1039,8 @@ export class Scene {
           const enemy = entity as Enemy;
           const pose = readCoverPose(enemy);
           this.actors.add(entity.id);
+          ctx.save();
+          ctx.globalAlpha = departure(enemy.pos.y, view);
           actor(ctx, enemy, state.time, { reduced, cover: reduced ? undefined : pose,
             posture: this.postures.sample(entity.id, state.time, entity.pos, entity.radius,
               entity.data.telegraph ? entity.data.aimPoint as Vec2 | undefined : undefined,
@@ -1038,11 +1048,15 @@ export class Scene {
             gait: this.gait.sample(entity.id, state.time, entity.pos, entity.radius,
               enemy.enemyType, reduced, enemy.radius * enemyWidth(enemy.enemyType) / (enemy.kind === 'boss' ? 16 : 12)),
           });
+          ctx.restore();
           break;
         }
 
         case 'pickup':
+          ctx.save();
+          ctx.globalAlpha = departure(entity.pos.y, view);
           pickup(ctx, entity as Pickup, state.time);
+          ctx.restore();
           break;
       }
     }
@@ -1056,7 +1070,7 @@ export class Scene {
     ctx.save();
     this.impacts.render(ctx, state, reduced, terminalAge);
     ctx.restore();
-    if (strength > 0) duelGrade(ctx, strength);
+    if (strength > 0) duelGrade(ctx, strength, view);
     if (dueling) {
       if (!reduced && elapsed < .44) {
         const hero = state.entities.find(({ kind }) => kind === 'hero');
@@ -1095,7 +1109,7 @@ export class Scene {
         ctx.globalAlpha = (1 - t) * .7;
         ctx.strokeStyle = '#fd5871';
         ctx.lineWidth = 12 * (1 - t);
-        ctx.strokeRect(0, 0, 400, 700);
+        ctx.strokeRect(0, view.top, 400, view.bottom - view.top);
         ctx.globalAlpha = 1;
       }
       if (!pos) continue;

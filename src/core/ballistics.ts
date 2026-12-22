@@ -1,5 +1,4 @@
 import type { Vec2 } from './types';
-import type { Perspective } from './perspective';
 
 // Barrel tips in actor-local coordinates, measured on the firing poses.
 const tips: Record<string, Vec2> = {
@@ -35,9 +34,7 @@ export interface Flight {
 
 // Freeze the bearing at discharge. Projecting each point of a world-space
 // line independently would bend it on the painted road.
-export function flight(road: Perspective, shooter: Vec2, radius: number, barrel: string,
-  angle: number, speed: number): Flight {
-  const origin = muzzlePoint(road.project(shooter), radius * road.scale(shooter.y), barrel);
+export function flight(origin: Vec2, angle: number, speed: number): Flight {
   return { origin, point: { ...origin },
     velocity: { x: Math.sin(angle) * speed * .62, y: Math.cos(angle) * speed * .62 } };
 }
