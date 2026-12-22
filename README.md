@@ -24,7 +24,7 @@ L’onglet **Compétences** propose trois branches de trois rangs chacune.
 
 Les caisses et les barricades interceptent les tirs des deux camps jusqu’à leur destruction. Méfie-toi des cavaliers mécaniques, des drones explosifs et du Marshal.
 
-Surveille le faisceau du tireur de précision et les charges ennemies. Les deux thèmes de Red Mesa alternent selon le niveau. Lorsque les tirs se rapprochent, que Vesper est en difficulté ou qu’un boss entre en scène, *Red Mesa — La Poursuite* prend le relais par un fondu progressif. Les trois pistes sont disponibles hors ligne dans le jeu et dans le prototype HTML.
+Surveille le faisceau du tireur de précision et les charges ennemies. Chaque niveau a son morceau, et l’atelier une valse country lente. Lorsque les tirs se rapprochent, que Vesper est en difficulté ou qu’un boss entre en scène, un coup de fouet et une cloche tombent sur le temps, puis percussions et cordes s’ajoutent au thème. Au palier suivant arrivent trompettes et chœur. Au premier niveau, *Red Mesa — La Poursuite* prend le relais par un fondu. Toutes les pistes sont disponibles hors ligne dans le jeu et dans le prototype HTML. Voir [docs/musique.md](docs/musique.md).
 
 Entre les niveaux, dépense les crédits à l’atelier. L’expérience augmente le rang de Vesper indépendamment des achats. Le score mesure la performance. L’application mémorise localement les niveaux terminés, les achats et le passage au niveau suivant. Un combat interrompu reprend au début du niveau après fermeture du processus. La désinstallation efface les données.
 

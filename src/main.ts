@@ -563,7 +563,9 @@ function frame(now: number): void {
       }
       if (visibleEnemies >= 6) pressure += 2;
     }
-    audio.tick(!!active, (world?.state.duelRemaining ?? 0) > 0, game.currentLevel, pressure);
+    const shopping = phase === 'levelComplete' || fieldWorkshop.open;
+    const scene = shopping ? 'shop' : phase === 'menu' || phase === 'victory' ? 'menu' : 'level';
+    audio.tick(!!active, (world?.state.duelRemaining ?? 0) > 0, game.currentLevel, pressure, scene);
   }
   requestAnimationFrame(frame);
 }

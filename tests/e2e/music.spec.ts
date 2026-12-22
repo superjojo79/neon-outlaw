@@ -59,3 +59,37 @@ test('les effets suivent le côté du tir et respectent le réglage sonore', asy
   expect(result.pan[0]).toBeLessThan(0);
   expect(result.pan[1]).toBeGreaterThan(0);
 });
+
+test('chaque niveau et la boutique jouent leur morceau en couches synchronisées', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#start-btn').click();
+  await page.evaluate(() => {
+    const { audio } = window.__NEON_OUTLAW__!;
+    const tick = audio.tick.bind(audio);
+    // La boucle du jeu est neutralisée : le test choisit la scène et la pression.
+    audio.tick = () => undefined;
+    Object.assign(window, { musicTick: tick });
+  });
+  const state = (level: number, pressure: number, scene: 'level' | 'shop') => page.evaluate(([l, p, s]) => {
+    const { audio } = window.__NEON_OUTLAW__!;
+    (window as unknown as { musicTick: typeof audio.tick }).musicTick(s === 'level', false, l, p, s);
+    const { playing } = (audio as unknown as { layers: { playing: { id: string; gains: GainNode[]; sources: AudioBufferSourceNode[] } | null } }).layers;
+    return playing && {
+      id: playing.id,
+      gains: playing.gains.map(gain => Math.round(gain.gain.value * 10) / 10),
+      overrun: playing.sources.map(source => source.buffer!.duration - source.loopEnd),
+    };
+  }, [level, pressure, scene] as const);
+  for (const [level, id] of ['rails', 'canyon', 'citadel', 'relay', 'baron'].entries()) {
+    await expect.poll(async () => (await state(level + 1, 0, 'level'))?.id).toBe(id);
+    const song = (await state(level + 1, 0, 'level'))!;
+    expect(song.overrun).toHaveLength(3);
+    for (const extra of song.overrun) {
+      expect(extra).toBeGreaterThan(-.001);
+      expect(extra).toBeLessThan(.03);
+    }
+  }
+  await expect.poll(async () => (await state(5, 3, 'level'))?.gains).toEqual([.9, 1, 0]);
+  await expect.poll(async () => (await state(5, 5, 'level'))?.gains[2]).toBe(1);
+  await expect.poll(async () => (await state(5, 0, 'shop'))?.id).toBe('shop');
+});
