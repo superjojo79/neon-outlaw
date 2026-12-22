@@ -19,6 +19,20 @@ describe('optional haptics', () => {
     expect(vibrate).toHaveBeenCalledWith([35, 25, 55]);
   });
 
+  it('limits pellet vibrations and gives damage priority over weapon feedback', () => {
+    const vibrate = vi.fn();
+    vi.stubGlobal('localStorage', { getItem: () => 'on' });
+    vi.stubGlobal('navigator', { vibrate });
+    vi.stubGlobal('performance', { now: () => 2000 });
+    const haptics = new Haptics();
+    haptics.shot('shotgun', false);
+    haptics.shot('shotgun', true);
+    haptics.shot('shotgun', true);
+    haptics.pulse('damage', true);
+    haptics.shot('carbine', true);
+    expect(vibrate.mock.calls).toEqual([[24], [70]]);
+  });
+
   it('ignores background events and rate limits pulses', () => {
     const vibrate = vi.fn();
     const values = new Map([['neon-outlaw-haptics', 'on']]);

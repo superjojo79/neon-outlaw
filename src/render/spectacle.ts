@@ -1,3 +1,4 @@
+import { barrelTip } from '../core/ballistics';
 import type { Enemy, GameState, Vec2, WeaponId } from '../core/types';
 
 const TAU = Math.PI * 2;
@@ -172,7 +173,9 @@ function drawMuzzle(ctx: CanvasRenderingContext2D, cue: Muzzle, age: number): vo
   if (age < 0 || age > .7) return;
   for (let barrel = 0; barrel < (weapon === 'dual' ? 2 : 1); barrel++) {
     const side = weapon === 'dual' && barrel === 0 ? -1 : 1;
-    const x = pos.x + side * (weapon === 'shotgun' || weapon === 'carbine' ? 12 : 9) * scale;
+    const tip = barrelTip(side < 0 ? 'left' : weapon);
+    const x = pos.x + tip.x * scale;
+    const muzzleY = pos.y + tip.y * scale;
     const t = age / life;
     if (t < 1) {
       ctx.fillStyle = weapon === 'shotgun' ? '#e5c7a6' : '#cbbfc0';
@@ -180,7 +183,7 @@ function drawMuzzle(ctx: CanvasRenderingContext2D, cue: Muzzle, age: number): vo
         const drift = unit(seed + barrel * 7 + puff * 17) - .5;
         const plume = t * smoke * (1 + puff * .4);
         ctx.globalAlpha = .23 * (1 - t) ** 2 * Math.min(1, age / .045);
-        ellipse(ctx, x + drift * plume * 2, pos.y - plume * 1.65,
+        ellipse(ctx, x + drift * plume * 2, muzzleY - plume * 1.65,
           2 + smoke * t * .85, 2 + smoke * t * .59);
         ctx.fill();
       }
@@ -192,7 +195,7 @@ function drawMuzzle(ctx: CanvasRenderingContext2D, cue: Muzzle, age: number): vo
     const air = Math.min(flight, .33);
     const bounce = flight - air;
     const landingX = x + side * (4 * scale + speed * air);
-    const fallingY = pos.y + (15 - 60 * air + 427 * air ** 2) * scale;
+    const fallingY = muzzleY + (15 - 60 * air + 427 * air ** 2) * scale;
     const shellX = landingX + side * speed * bounce * .24;
     const shellY = fallingY + (-28 * bounce + 165 * bounce ** 2) * scale;
     const spin = side * (flight * 23 + seed % 5);
@@ -423,7 +426,7 @@ export class Spectacle {
       this.lastBulletId = newestBullet;
       const scale = hero.radius / 12;
       this.muzzles.push({
-        at: time, pos: { x: hero.pos.x, y: hero.pos.y - 22 * scale },
+        at: time, pos: { ...hero.pos },
         weapon: state.weapon, seed: newestBullet, scale,
       });
       if (this.muzzles.length > MAX_MUZZLES) this.muzzles.shift();
@@ -460,7 +463,7 @@ export class Spectacle {
         const machine = MACHINES.has(enemyType);
         const heavy = enemyType === 'boss' || enemyType === 'marshal';
         this.bursts.push({ at: arrival, pos, machine, heavy, fragments: fragments(++this.seed, machine, heavy) });
-      } else if (type === 'hit') {
+      } else if (type === 'hit' && !data?.projectile) {
         const power = .45 + limit(Number(data?.damage ?? 8) / 22);
         const previous = this.impacts.find(hit => hit.at === arrival && hit.pos.x === pos.x && hit.pos.y === pos.y);
         if (previous) {

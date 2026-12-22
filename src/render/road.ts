@@ -47,14 +47,14 @@ export class Road extends Perspective {
 
   private event(event: GameEvent): GameEvent {
     if (!event.pos) return event;
-    const pos = this.project(event.pos);
+    const pos = event.type === 'impact' && event.data?.point ? event.data.point as Vec2 : this.project(event.pos);
     let data = event.data;
     if (data?.to) data = { ...data, to: this.project(data.to as Vec2) };
     if ((event.type === 'special' || event.type === 'explosion') && data?.radius) {
       data = { ...data, center: event.pos, range: data.radius };
     }
     if (typeof data?.radius === 'number') {
-      data = { ...data, radius: data.radius * (event.type === 'hit' || event.type === 'kill' ? this.scale(event.pos.y) : this.objectScale(event.pos.y)) };
+      data = { ...data, radius: data.radius * (event.type === 'hit' || event.type === 'kill' || (event.type === 'impact' && !data.coverType) ? this.scale(event.pos.y) : this.objectScale(event.pos.y)) };
     }
     return { ...event, pos, data };
   }

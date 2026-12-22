@@ -1,3 +1,11 @@
+# Validation de la version 0.13.0
+
+252 tests Vitest et 20 scénarios Playwright passent, dont la campagne complète et les contrôles de spatialisation. Le prototype HTML autonome a démarré hors ligne et permis de jouer puis de mettre en pause. L’APK debug installé en mise à jour sur émulateur API 36 a conservé la sauvegarde à 600 points. Reprise et déplacement vérifiés sur la voie ferrée.
+
+La planche de contrôle couvre les quatre armes, les sept adversaires armés hors boss et les trois phases du Baron. Sur 666 positions calculées, l’écart maximal à la droite de départ est inférieur à 0,000001 pixel. La planche permet de contrôler visuellement les jonctions entre armes et personnages. La mesure numérique porte uniquement sur les trajectoires.
+
+La revue indépendante du code n’a relevé aucun défaut de sécurité bloquant. La fermeture du serveur de contrôle est garantie même si celle de Chromium échoue. Le manifeste fusionné de production 0.13.0 ne demande pas INTERNET. Aucun changement de dépendance. L’audit npm des dépendances de production ne signale aucune vulnérabilité connue. Fluidité, vibrations et mixage restent à évaluer sur téléphone physique (#2).
+
 # Validation de la version 0.12.0
 
 228 tests Vitest et 18 scénarios Playwright passent. Le prototype fonctionne hors ligne. Les six planches WebP correspondent aux sources dans le HTML, l’APK debug et l’AAB non signé. La mise à jour sur émulateur API 36 a permis de reprendre sur la voie ferrée. Voir aussi la [planche de chute](illustration-0.12.md).

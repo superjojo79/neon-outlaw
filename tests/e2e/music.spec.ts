@@ -36,3 +36,26 @@ test('la bande-son embarquée démarre hors ligne et respecte le réglage musiqu
   await page.locator('#pause [data-action="music"]').click();
   await expect(track).toHaveJSProperty('paused', false);
 });
+
+test('les effets suivent le côté du tir et respectent le réglage sonore', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#start-btn').click();
+  await expect.poll(() => page.evaluate(() => {
+    const audio = window.__NEON_OUTLAW__!.audio as unknown as { context: AudioContext };
+    return audio.context?.state;
+  })).toBe('running');
+  const result = await page.evaluate(() => {
+    const audio = window.__NEON_OUTLAW__!.audio;
+    const mixer = audio as unknown as { lanes: Map<number, StereoPannerNode> };
+    audio.toggleEffects();
+    audio.combat('metal', 10);
+    const muted = mixer.lanes.size;
+    audio.toggleEffects();
+    audio.combat('wood', 10);
+    audio.combat('enemy', 390);
+    return { muted, pan: [...mixer.lanes.values()].map(lane => lane.pan.value) };
+  });
+  expect(result.muted).toBe(0);
+  expect(result.pan[0]).toBeLessThan(0);
+  expect(result.pan[1]).toBeGreaterThan(0);
+});

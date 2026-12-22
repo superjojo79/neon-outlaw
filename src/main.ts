@@ -102,6 +102,7 @@ type WorkshopTab = 'upgrades' | 'arsenal' | 'skills';
 let workshopKey = '';
 let workshopTab: WorkshopTab = 'upgrades';
 let lastBullet = 0;
+let lastEnemyBullet = 0;
 let projected: ReturnType<typeof roads[number]['frame']> | undefined;
 const rival = element('rival');
 const rivalHp = element<HTMLProgressElement>('rival-hp');
@@ -298,6 +299,7 @@ function sync(): void {
       projected = undefined;
       scene.reset();
       lastBullet = 0;
+      lastEnemyBullet = 0;
     }
     canvas.focus({ preventScroll: true });
   } else {
@@ -461,17 +463,28 @@ function simulate(): void {
   game.update(STEP);
   projected = roads[game.currentLevel].frame(world.state);
   scene.ingest(projected);
-  for (const event of world.state.events) {
+  for (const event of projected.events) {
+    if (event.type === 'impact' && event.pos) {
+      const data = event.data;
+      const metallic = data?.coverType === 'barrier' || data?.hero ||
+        ['robot', 'drone', 'rider', 'marshal', 'boss', 'explosive'].includes(String(data?.enemyType));
+      audio.combat(data?.coverType === 'crate' ? 'wood' : metallic ? 'metal' : 'body', event.pos.x);
+    }
     const heavyKill = event.type === 'kill' && ['boss', 'marshal'].includes(String(event.data?.enemyType));
     const sound = heavyKill ? 'blast' : soundByEvent[event.type];
     if (sound) audio.play(sound);
     if (event.type === 'duelStart') haptics.pulse('duel', game.currentPhase === 'playing');
     else if (event.type === 'heroHit') haptics.pulse('damage', game.currentPhase === 'playing');
   }
-  for (const entity of world.state.entities) {
+  for (const entity of projected.entities) {
+    if (entity.kind === 'enemyBullet' && entity.id > lastEnemyBullet) {
+      lastEnemyBullet = entity.id;
+      audio.combat('enemy', entity.pos.x);
+    }
     if (entity.kind === 'bullet' && entity.id > lastBullet) {
       lastBullet = entity.id;
-      audio.play('shoot', world.state.weapon);
+      audio.play('shoot', world.state.weapon, entity.pos.x);
+      haptics.shot(world.state.weapon, game.currentPhase === 'playing');
     }
   }
 }

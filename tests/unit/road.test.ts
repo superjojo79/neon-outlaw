@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { muzzlePoint, type Discharge } from '../../src/core/ballistics';
 import type { Entity } from '../../src/core/types';
 import { World } from '../../src/core/world';
 import { getLevel } from '../../src/game/levels';
@@ -79,6 +80,15 @@ it('keeps every pellet on its launch line while Vesper moves on all six roads', 
       world.update(1 / world.heroFireRate);
       const shots = road.frame(world.state).entities.filter(e => e.kind === 'bullet');
       expect(shots).toHaveLength(world.heroVolley);
+      const discharge = world.heroEntity.data.discharge as Discharge;
+      const hero = road.frame(world.state).entities.find(e => e.kind === 'hero')!;
+      expect(discharge.barrels.length).toBe(weapon === 'dual' ? 2 : 1);
+      for (const [index, shot] of shots.entries()) {
+        const name = weapon === 'dual' && index === 0 ? 'left' : weapon;
+        const tip = muzzlePoint(hero.pos, hero.radius, name);
+        expect(shot.pos.x).toBeCloseTo(tip.x, 6);
+        expect(shot.pos.y).toBeCloseTo(tip.y, 6);
+      }
       if (weapon === 'dual') expect(shots[0].pos.x).toBeLessThan(shots[1].pos.x);
       for (let frame = 1; frame <= 12; frame++) {
         world.moveHeroTo(105 + frame * 4, 610);
@@ -92,4 +102,26 @@ it('keeps every pellet on its launch line while Vesper moves on all six roads', 
       }
     }
   }
+});
+
+it('locates the entry point even when a projectile crosses an entire crate in one tick', () => {
+  const road = roads[0];
+  const crate = { x: 200, y: 430, coverType: 'crate' as const };
+  const world = new World({ ...getLevel(0), cover: [crate] });
+  const center = road.project(crate);
+  const start = { x: center.x, y: center.y + 55 };
+  const velocity = { x: 0, y: -6600 };
+  world.bulletsList.push({
+    id: 998, kind: 'bullet', radius: 4, hp: 1, maxHp: 1, damage: 60, ttl: 1,
+    pos: road.inverse(start), vel: velocity,
+    data: { flight: { origin: start, point: { ...start }, velocity: { ...velocity } } },
+  });
+  world.update(1 / 60);
+  const view = road.frame(world.state);
+  const impact = view.events.find(event => event.type === 'impact');
+  expect(impact?.data).toMatchObject({ coverBreak: true, coverType: 'crate', direction: { x: 0, y: -6600 } });
+  expect(impact?.pos?.x).toBeCloseTo(center.x);
+  expect(impact?.pos?.y).toBeGreaterThan(center.y);
+  expect(impact?.pos?.y).toBeLessThan(start.y);
+  expect(view.entities.some(e => e.id === 998 || e.kind === 'cover')).toBe(false);
 });

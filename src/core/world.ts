@@ -1,4 +1,4 @@
-import { bearing, flight, muzzlePoint, type Flight } from './ballistics';
+import { bearing, flight, muzzlePoint, type Discharge, type Flight } from './ballistics';
 import { Perspective } from './perspective';
 import { approachLane, separateGroup } from './spacing';
 import { moveGround } from './tactics';
@@ -311,6 +311,19 @@ export class World {
     }
   }
 
+  private aimTarget(): Enemy | undefined {
+    const { pos, radius } = this.hero;
+    let target: Enemy | undefined;
+    let closest = Infinity;
+    for (const enemy of this.enemies) {
+      const dy = pos.y - radius - enemy.pos.y;
+      if (enemy.hp <= 0 || enemy.pos.y < 0 || dy < 45 || Math.abs(enemy.pos.x - pos.x) > 40 || dy >= closest) continue;
+      closest = dy;
+      target = enemy;
+    }
+    return target;
+  }
+
   private fireHero(): void {
     const { pos, radius } = this.hero;
     const weapon = this.state.weapon;
@@ -321,16 +334,11 @@ export class World {
     const damage = critical ? Math.round(baseDamage * 1.65) : baseDamage;
     const powerShot = critical || damage >= 17;
     const y = pos.y - radius;
-    let target: Enemy | undefined;
-    let closest = Infinity;
-    for (const enemy of this.enemies) {
-      const dy = y - enemy.pos.y;
-      const dx = enemy.pos.x - pos.x;
-      if (enemy.hp <= 0 || enemy.pos.y < 0 || dy < 45 || Math.abs(dx) > 40 || dy >= closest) continue;
-      closest = dy;
-      target = enemy;
-    }
+    const target = this.aimTarget();
+    const closest = target ? y - target.pos.y : Infinity;
 
+    const discharge: Discharge = { at: this.state.time, barrels: [] };
+    this.hero.data.discharge = discharge;
     for (let i = 0; i < volley; i++) {
       const pellet = i - (volley - 1) / 2;
       const x = pos.x + pellet * (weapon === 'shotgun' ? 3 : 21);
@@ -343,6 +351,9 @@ export class World {
         const point = target && this.road.project(target.pos);
         const aimAngle = point ? clamp(Math.atan2(point.x - tip.x, Math.max(1, tip.y - point.y)), -.45, .45) : 0;
         const spread = weapon === 'shotgun' ? .16 : weapon === 'revolver' ? .08 : 0;
+        if (!discharge.barrels.some(b => b.name === barrel)) {
+          discharge.barrels.push({ name: barrel, angle: Math.PI - aimAngle });
+        }
         ray = flight(this.road, pos, radius, barrel, Math.PI - aimAngle - pellet * spread, speed);
       }
       this.bullets.push({
@@ -391,6 +402,9 @@ export class World {
       default:
         angles = [0];
     }
+    const discharge: Discharge = { at: this.state.time, barrels: [] };
+    enemy.data.discharge = discharge;
+    const counts = new Map<string, number>();
     for (const offset of angles) {
       const angle = boss && heroDy < 0 ? offset + Math.atan2(heroDx, heroDy) : offset;
       const x = enemy.pos.x + (sniper ? Math.sin(angle) * enemy.radius : 0);
@@ -402,6 +416,10 @@ export class World {
         const tip = muzzlePoint(this.road.project(enemy.pos), enemy.radius * this.road.scale(enemy.pos.y), barrel);
         const lock = enemy.data.aimPoint as Vec2 | undefined;
         const direction = sniper && lock ? bearing(tip, lock) : angle;
+        const previous = discharge.barrels.find(b => b.name === barrel);
+        if (!previous) discharge.barrels.push({ name: barrel, angle: direction });
+        else previous.angle += (direction - previous.angle) / ((counts.get(barrel) ?? 0) + 1);
+        counts.set(barrel, (counts.get(barrel) ?? 0) + 1);
         ray = flight(this.road, enemy.pos, enemy.radius, barrel, direction, speed);
       }
       this.enemyBullets.push({
@@ -529,12 +547,12 @@ export class World {
     }
   }
 
-  private damageEnemy(enemy: Enemy, damage: number): void {
+  private damageEnemy(enemy: Enemy, damage: number, projectile = false): void {
     enemy.hp = Math.max(0, enemy.hp - damage);
     const pos = { ...enemy.pos };
     if (enemy.hp > 0) {
       enemy.data.hurtAt = this.state.time;
-      this.events.push({ type: 'hit', pos, data: { enemyType: enemy.enemyType, damage, radius: enemy.radius } });
+      this.events.push({ type: 'hit', pos, data: { enemyType: enemy.enemyType, damage, radius: enemy.radius, projectile } });
       if (enemy.kind === 'boss') {
         const ratio = enemy.hp / enemy.maxHp;
         const phase = ratio <= 1 / 3 ? 3 : ratio <= 2 / 3 ? 2 : 1;
@@ -603,7 +621,8 @@ export class World {
       }
       if (this.hitCover(start, bullet, bestTime)) continue;
       if (best) {
-        this.damageEnemy(best, bullet.damage);
+        this.impact(start, bullet, best, bestTime);
+        this.damageEnemy(best, bullet.damage, true);
         if (Number(bullet.data.pierce ?? 0) > 0) {
           bullet.data.pierce = 0;
           bullet.data.piercedId = best.id;
@@ -618,6 +637,7 @@ export class World {
       if (bullet.ttl <= 0) continue;
       const heroTime = this.hero.hp > 0 ? this.contactTime(start, bullet, this.hero) : Infinity;
       if (!this.hitCover(start, bullet, heroTime) && heroTime !== Infinity) {
+        this.impact(start, bullet, this.hero, heroTime);
         this.damageHero(bullet.damage);
         bullet.ttl = 0;
       }
@@ -638,6 +658,7 @@ export class World {
       target = cover;
     }
     if (!target) return false;
+    this.impact(start, bullet, target, nearest);
     this.damageCover(target, bullet.damage);
     bullet.ttl = 0;
     return true;
@@ -646,6 +667,25 @@ export class World {
   private damageCover(target: Entity, damage: number): void {
     target.hp = Math.max(0, target.hp - damage);
     if (target.hp === 0) this.events.push({ type: 'coverBreak', pos: { ...target.pos }, data: { coverType: target.data.coverType } });
+  }
+
+  // Preserve the entry point even when the projectile or target is removed this tick.
+  private impact(start: Vec2, bullet: Bullet, target: Entity, fraction: number): void {
+    const ray = bullet.data.flight as Flight | undefined;
+    if (!ray || !this.road) return;
+    const point = {
+      x: start.x + (ray.point.x - start.x) * fraction,
+      y: start.y + (ray.point.y - start.y) * fraction,
+    };
+    if (target.kind !== 'cover') {
+      target.data.impactAt = this.state.time;
+      target.data.impactSide = Math.max(-1, Math.min(1, (this.road.project(target.pos).x - point.x) / target.radius));
+    }
+    this.events.push({ type: 'impact', pos: this.road.inverse(point), data: {
+      point, direction: { ...ray.velocity }, damage: bullet.damage, radius: target.radius,
+      coverBreak: target.kind === 'cover' && bullet.damage >= target.hp,
+      coverType: target.data.coverType, enemyType: (target as Enemy).enemyType, hero: target.kind === 'hero',
+    } });
   }
 
   private contactTime(start: Vec2, bullet: Bullet, target: Entity): number {
@@ -795,6 +835,8 @@ export class World {
       remaining -= step;
     } while (remaining > EPSILON && this.state.phase === 'playing');
 
+    const aim = this.road && this.aimTarget();
+    this.hero.data.aimPoint = aim && this.road?.project(aim.pos);
     this.state.events = this.events;
     this.cover = this.cover.filter(cover => cover.hp > 0);
     this.state.entities = [this.hero, ...this.cover, ...this.enemies, ...this.bullets, ...this.enemyBullets, ...this.pickups];

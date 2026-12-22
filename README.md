@@ -72,6 +72,8 @@ npm run test:all
 
 Ce contrôle exécute TypeScript, Oxlint, les règles de dépendances, Vitest avec couverture, les scénarios d’intégration, les propriétés fast-check et Playwright. Le test de parcours pilote Vesper à travers les six niveaux sans modifier la simulation. Les tests de mutation sont séparés (npm run test:mutation ou déclenchement manuel du workflow Android).
 
+Pour inspecter les animations, exécuter `node scripts/combat.mjs` après installation du navigateur Playwright. La planche `reports/combat.png` montre les quatre armes de Vesper, les sept ennemis armés ordinaires et les trois phases du Baron, avec un cadrage fixe par ligne. Le script mesure la trajectoire à chaque pas de 1/60 s. Il isole les tirs sans collisions ni secousses pour faciliter la comparaison.
+
 Voir le [bilan de validation](docs/statut.md) et le [suivi Android](https://github.com/superjojo79/neon-outlaw/issues/1).
 
 ## Licence

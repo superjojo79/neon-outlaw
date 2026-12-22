@@ -117,7 +117,7 @@ export interface GameState {
 }
 
 export interface GameEvent {
-  type: 'kill' | 'hit' | 'levelComplete' | 'gameOver' | 'victory' | 'levelStart' | 'pickup' | 'heroHit' | 'special' | 'bossPhase' | 'wave' | 'duelStart' | 'mark' | 'critical' | 'duelEnd' | 'ricochet' | 'explosion' | 'coverBreak';
+  type: 'kill' | 'hit' | 'levelComplete' | 'gameOver' | 'victory' | 'levelStart' | 'pickup' | 'heroHit' | 'special' | 'bossPhase' | 'wave' | 'duelStart' | 'mark' | 'critical' | 'duelEnd' | 'ricochet' | 'explosion' | 'coverBreak' | 'impact';
   /** Position de l'événement */
   pos?: Vec2;
   /** Données additionnelles */

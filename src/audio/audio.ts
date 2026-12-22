@@ -53,6 +53,13 @@ const GUN_NOISE: Record<WeaponId, Noise[]> = {
   carbine: [{ frequency: 6500, end: 460, duration: .145, volume: .31 }],
 };
 
+const CONTACT = {
+  wood: { frequency: 3050, end: 240, duration: .111, volume: .17 },
+  metal: { frequency: 7400, end: 1800, duration: .068, volume: .105 },
+  body: { frequency: 1350, end: 130, duration: .082, volume: .12 },
+  enemy: { frequency: 2800, end: 345, duration: .135, volume: .14 },
+};
+
 const IMPACT_NOISE = {
   hit: { frequency: 2250, end: 580, duration: .082, volume: .14 },
   critical: { frequency: 5200, end: 230, duration: .27, volume: .42 },
@@ -140,6 +147,9 @@ export class AudioManager {
   private lastCritical = -1;
   private lastShot = -1;
   private lastHit = -1;
+  private lastImpact = -1;
+  private lastEnemyShot = -1;
+  private readonly lanes = new Map<number, StereoPannerNode>();
   private foreground = true;
   effectsEnabled = option('muted');
   musicEnabled = option('music-muted');
@@ -190,7 +200,39 @@ export class AudioManager {
     void action?.catch(() => undefined);
   }
 
-  play(effect: SoundEffect, weapon: WeaponId = 'revolver'): void {
+  // Share a small bank of fixed stereo positions instead of allocating a panner per pellet.
+  private lane(x: number): AudioNode {
+    const ctx = this.context!;
+    const index = Math.round(Math.max(-3, Math.min(3, (x - 200) / 65)));
+    if (!index || !ctx.createStereoPanner) return this.effectsBus!;
+    let node = this.lanes.get(index);
+    if (!node) {
+      node = ctx.createStereoPanner();
+      node.pan.value = index * .19;
+      node.connect(this.effectsBus!);
+      this.lanes.set(index, node);
+    }
+    return node;
+  }
+
+  combat(kind: 'wood' | 'metal' | 'body' | 'enemy', x: number): void {
+    const ctx = this.context;
+    if (!ctx || !this.effectsBus || !this.foreground || !this.effectsEnabled || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (kind === 'enemy') {
+      if (now - this.lastEnemyShot < .11) return;
+      this.lastEnemyShot = now;
+    } else {
+      if (now - this.lastImpact < .06) return;
+      this.lastImpact = now;
+    }
+    const bus = this.lane(x);
+    this.percussion(ctx, bus, CONTACT[kind]);
+    if (kind === 'metal') this.tone({ wave: 'sine', frequency: 2480, end: 1830, duration: .115, volume: .033 }, now, bus);
+    if (kind === 'wood') this.tone({ wave: 'triangle', frequency: 315, end: 96, duration: .085, volume: .066 }, now, bus);
+  }
+
+  play(effect: SoundEffect, weapon: WeaponId = 'revolver', x = 200): void {
     const context = this.context;
     if (!context || context.state !== 'running' || !this.effectsEnabled || !this.effectsBus) return;
     const time = context.currentTime;
@@ -206,14 +248,15 @@ export class AudioManager {
       if (time - this.lastHit < .05) return;
       this.lastHit = time;
     }
+    const bus = this.lane(x);
     if (effect === 'shoot') {
-      for (const spec of GUN_NOISE[weapon]) this.percussion(context, this.effectsBus, spec);
+      for (const spec of GUN_NOISE[weapon]) this.percussion(context, bus, spec);
     } else if (effect === 'critical' || effect === 'hit' || effect === 'blast') {
       this.percussion(context, this.effectsBus, IMPACT_NOISE[effect]);
     }
     if (effect === 'wind') this.wind(context, this.effectsBus);
     const tones = effect === 'shoot' ? GUNS[weapon] : EFFECTS[effect];
-    for (const spec of tones) this.tone(spec, time + (spec.delay ?? 0), this.effectsBus);
+    for (const spec of tones) this.tone(spec, time + (spec.delay ?? 0), bus);
   }
 
   tick(active: boolean, dueling = false, level = 0, pressure = 0): void {
@@ -271,7 +314,7 @@ export class AudioManager {
     gust.start(now);
   }
 
-  private percussion(ctx: AudioContext, bus: GainNode, spec: Noise): void {
+  private percussion(ctx: AudioContext, bus: AudioNode, spec: Noise): void {
     if (!this.noise) {
       this.noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .5), ctx.sampleRate);
       const samples = this.noise.getChannelData(0);
@@ -303,7 +346,7 @@ export class AudioManager {
     this.musicBus.gain.setTargetAtTime(this.musicEnabled ? .36 : 0, time, .035);
   }
 
-  private tone(spec: Tone, start: number, destination: GainNode): void {
+  private tone(spec: Tone, start: number, destination: AudioNode): void {
     const context = this.context;
     if (!context) return;
     const end = start + spec.duration;
