@@ -13,9 +13,13 @@ interface Drag {
   target: Point;
 }
 
+const TAP_TIME = 350;
+const TAP_SLOP = 12;
+
 export class InputManager {
   private keys = new Set<string>();
   private drag: Drag | null = null;
+  private presses = new Map<number, { at: number; from: Point }>();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -25,6 +29,7 @@ export class InputManager {
     private readonly markIfDueling: (point: Point) => boolean,
     private readonly constrain?: (point: Point, radius: number) => Point,
     private readonly top: () => number = () => 0,
+    private readonly tap?: (point: Point) => void,
   ) {
     window.addEventListener('keydown', (event) => {
       if (!MOVEMENT[event.code] || event.altKey || event.ctrlKey || event.metaKey || !heroPosition()) return;
@@ -35,8 +40,14 @@ export class InputManager {
     window.addEventListener('blur', () => this.clear());
     canvas.addEventListener('pointerdown', (event) => this.begin(event));
     window.addEventListener('pointermove', (event) => this.move(event));
-    window.addEventListener('pointerup', (event) => this.end(event));
-    window.addEventListener('pointercancel', (event) => this.end(event));
+    window.addEventListener('pointerup', (event) => {
+      this.release(event);
+      this.end(event);
+    });
+    window.addEventListener('pointercancel', (event) => {
+      this.presses.delete(event.pointerId);
+      this.end(event);
+    });
     canvas.addEventListener('lostpointercapture', (event) => this.end(event));
   }
 
@@ -57,6 +68,7 @@ export class InputManager {
 
   clear(): void {
     this.keys.clear();
+    this.presses.clear();
     this.clearPointer();
   }
 
@@ -71,13 +83,24 @@ export class InputManager {
     const point = this.point(event);
     if (this.markIfDueling(point)) return;
     const hero = this.heroPosition();
-    if (!hero || this.drag) return;
+    if (!hero) return;
+    // A second finger can tap an enemy while the first one moves Vesper.
+    this.presses.set(event.pointerId, { at: event.timeStamp, from: point });
+    if (this.drag) return;
     this.drag = { id: event.pointerId, last: point, target: { x: hero.x, y: hero.y } };
     try {
       this.canvas.setPointerCapture(event.pointerId);
     } catch {
       // Window listeners also handle gestures without pointer capture.
     }
+  }
+
+  private release(event: PointerEvent): void {
+    const press = this.presses.get(event.pointerId);
+    this.presses.delete(event.pointerId);
+    if (!press || !this.heroPosition() || event.timeStamp - press.at > TAP_TIME) return;
+    const point = this.point(event);
+    if (Math.hypot(point.x - press.from.x, point.y - press.from.y) <= TAP_SLOP) this.tap?.(point);
   }
 
   private move(event: PointerEvent): void {

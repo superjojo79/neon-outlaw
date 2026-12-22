@@ -34,6 +34,7 @@
         <span class="special-mark" aria-hidden="true">⊙</span>
         <span>Duel<small id="duel-state">Prêt</small></span>
       </button>
+      <div id="aim-stick" aria-hidden="true" hidden><div id="aim-knob"></div></div>
       <div id="duel-status" hidden>
         <span id="duel-label">Marquez vos cibles</span>
         <span id="duel-time">3,0 s</span>
@@ -52,6 +53,7 @@
         <p id="menu-save" class="fine"></p>
         <div class="option-row">
           <button type="button" data-action="help">Commandes</button>
+          <button type="button" data-action="aim">Visée : toucher</button>
           <button type="button" data-action="effects" aria-pressed="true">Effets</button>
           <button type="button" data-action="music" aria-pressed="true">Musique</button>
           <button type="button" data-action="haptics" aria-pressed="false">Vibrations ×</button>
@@ -108,6 +110,7 @@
         <button id="resume-btn" class="primary">Reprendre</button>
         <div class="option-row">
           <button type="button" data-action="help">Commandes</button>
+          <button type="button" data-action="aim">Visée : toucher</button>
           <button type="button" data-action="effects" aria-pressed="true">Effets</button>
           <button type="button" data-action="music" aria-pressed="true">Musique</button>
           <button type="button" data-action="haptics" aria-pressed="false">Vibrations ×</button>
@@ -144,7 +147,9 @@
           <dt>Déplacement</dt>
           <dd>Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches.</dd>
           <dt>Tir automatique</dt>
-          <dd>Vesper tire en continu. Alignez-vous avec les ennemis et esquivez les projectiles orange.</dd>
+          <dd>Vesper tire en continu. Sans cible choisie, elle vise l’ennemi aligné devant elle. Esquivez les projectiles orange.</dd>
+          <dt>Choix de la cible</dt>
+          <dd>Le réglage Visée propose deux modes. Toucher : touchez un ennemi pour concentrer le tir sur lui, touchez-le encore pour revenir au tir automatique. Joystick : orientez le joystick de droite vers un ennemi, qui reste ciblé quand vous relâchez.</dd>
           <dt>Impulsion</dt>
           <dd>Appuyez sur Impulsion ou sur Espace pour repousser la menace et effacer les projectiles proches.</dd>
           <dt>Duel</dt>

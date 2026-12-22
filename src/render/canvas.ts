@@ -684,6 +684,23 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   }
 }
 
+/** Open brackets, distinct from the numbered Duel marks. */
+function focusMark(ctx: CanvasRenderingContext2D, entity: Entity, time: number, reduced: boolean): void {
+  const { x, y } = entity.pos;
+  const r = Math.max(15, entity.radius * 1.5) + (reduced ? 0 : Math.sin(time * 7) * 1.3);
+  const arm = r * .42;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (const [width, color] of [[4.5, '#10202a'], [2, TEAL]] as const) {
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        line(ctx, color, [x + sx * (r - arm), y + sy * r, x + sx * r, y + sy * r, x + sx * r, y + sy * (r - arm)], width);
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function targetMark(
   ctx: CanvasRenderingContext2D,
   entity: Entity,
@@ -1070,6 +1087,8 @@ export class Scene {
     ctx.save();
     this.impacts.render(ctx, state, reduced, terminalAge);
     ctx.restore();
+    const focus = dueling || state.targetId === undefined ? undefined : state.entities.find(({ id }) => id === state.targetId);
+    if (focus) focusMark(ctx, focus, state.time, reduced);
     if (strength > 0) duelGrade(ctx, strength, view);
     if (dueling) {
       if (!reduced && elapsed < .44) {
