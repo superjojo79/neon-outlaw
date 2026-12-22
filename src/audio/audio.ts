@@ -2,8 +2,14 @@ import western from './red-mesa.mp3';
 import original from './red-mesa-original.mp3';
 import pursuit from './red-mesa-pursuit.mp3';
 import type { WeaponId } from '../core/types';
+import { LayeredPlayer } from './layers';
+import { LEVEL_SONGS } from './songs';
+import { Tension } from './tension';
 
-const SONGS = [western, original, pursuit] as const;
+const TRACKS = [western, original, pursuit] as const;
+
+/** Lieu musical : menu, niveau (récit et pause compris) ou boutique. */
+export type MusicScene = 'menu' | 'level' | 'shop';
 
 export type SoundEffect = 'shoot' | 'hit' | 'pickup' | 'levelComplete' | 'gameOver' | 'special' | 'boss' | 'duel' | 'critical' | 'ricochet' | 'blast' | 'marshal' | 'baron' | 'phase' | 'victory' | 'wind';
 
@@ -141,8 +147,10 @@ export class AudioManager {
   private filter: BiquadFilterNode | null = null;
   private tracks: { audio: HTMLAudioElement; gain: GainNode }[] = [];
   private currentSong = 0;
-  private tense = false;
-  private calmSince: number | null = null;
+  private readonly tension = new Tension();
+  private layers: LayeredPlayer | null = null;
+  private layeredSince: number | null = null;
+  private tracksIdle = false;
   private noise: AudioBuffer | null = null;
   private lastCritical = -1;
   private lastShot = -1;
@@ -164,7 +172,7 @@ export class AudioManager {
         this.filter = this.context.createBiquadFilter();
         this.filter.frequency.value = 18000;
         this.musicBus.connect(this.filter).connect(this.context.destination);
-        this.tracks = SONGS.map((url, index) => {
+        this.tracks = TRACKS.map((url, index) => {
           const audio = new Audio(url);
           audio.loop = true;
           const gain = this.context!.createGain();
@@ -172,6 +180,7 @@ export class AudioManager {
           this.context!.createMediaElementSource(audio).connect(gain).connect(this.musicBus!);
           return { audio, gain };
         });
+        this.layers = new LayeredPlayer(this.context, this.musicBus);
         this.updateBuses();
       }
       this.syncTrack();
@@ -259,24 +268,19 @@ export class AudioManager {
     for (const spec of tones) this.tone(spec, time + (spec.delay ?? 0), bus);
   }
 
-  tick(active: boolean, dueling = false, level = 0, pressure = 0): void {
+  tick(active: boolean, dueling = false, level = 0, pressure = 0, scene: MusicScene = 'level'): void {
     const context = this.context;
     const bus = this.musicBus;
     if (!context || !bus || context.state !== 'running') return;
     const now = context.currentTime;
-    // Un seuil différent pour redescendre évite les allers-retours entre deux tirs.
-    if (!active) {
-      this.tense = false;
-      this.calmSince = null;
-    } else if (!dueling) {
-      if (pressure >= 3) this.tense = true;
-      if (pressure > 1) this.calmSince = null;
-      else {
-        this.calmSince ??= now;
-        if (now - this.calmSince >= 4) this.tense = false;
-      }
-    }
-    const song = this.tense ? 2 : active && level % 2 !== 0 ? 1 : 0;
+    if (!active) this.tension.reset();
+    else if (!dueling) this.tension.update(pressure, now);
+    const wanted = scene === 'shop' ? 'shop' : scene === 'level' ? LEVEL_SONGS[level] ?? null : null;
+    const layered = this.layers?.play(this.musicEnabled ? wanted : null) ?? false;
+    this.layers?.setIntensity(this.tension.level);
+    this.restTracks(layered, now);
+    // Red Mesa couvre le menu, le premier niveau et le chargement des autres morceaux.
+    const song = layered ? -1 : this.tension.level > 0 ? 2 : active ? 1 : 0;
     if (song !== this.currentSong) {
       this.currentSong = song;
       this.tracks.forEach(({ gain }, index) => {
@@ -284,12 +288,23 @@ export class AudioManager {
       });
     }
     this.filter?.frequency.setTargetAtTime(dueling ? 650 : 18000, now, .08);
-    bus.gain.setTargetAtTime(this.musicEnabled ? (dueling ? .23 : active ? .56 : .17) : 0, now, .05);
+    const volume = dueling ? .23 : active ? .56 : scene === 'shop' ? .4 : .17;
+    bus.gain.setTargetAtTime(this.musicEnabled ? volume : 0, now, .05);
+  }
+
+  /** Suspend les MP3 devenus muets, une fois leur fondu terminé. */
+  private restTracks(layered: boolean, now: number): void {
+    if (layered) this.layeredSince ??= now;
+    else this.layeredSince = null;
+    const idle = this.layeredSince !== null && now - this.layeredSince > 3;
+    if (idle === this.tracksIdle) return;
+    this.tracksIdle = idle;
+    this.syncTrack();
   }
 
   private syncTrack(): void {
     for (const { audio } of this.tracks) {
-      if (!this.foreground || !this.musicEnabled) audio.pause();
+      if (!this.foreground || !this.musicEnabled || this.tracksIdle) audio.pause();
       else if (audio.paused) void audio.play().catch(() => undefined);
     }
   }

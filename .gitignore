@@ -17,3 +17,4 @@ keystore.properties
 *.apk
 android/.kotlin/
 dist-preview/
+__pycache__/
