@@ -70,3 +70,32 @@ test('les personnages restent jouables quand la lecture des pixels est refusée'
   await expect(page.locator('#pause')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('la perte du contexte des têtes restaure le rendu de secours', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let lost: HTMLCanvasElement | undefined;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: Parameters<typeof draw>) {
+      const [source] = args;
+      if (this.canvas.id === 'game' && source instanceof HTMLCanvasElement &&
+          (source === lost || (!lost && source.width > 2000 && source.height < 80))) {
+        const state = this.canvas.dataset;
+        state.headFrames = String(Number(state.headFrames ?? '0') + 1);
+        if (!lost) {
+          lost = source;
+          source.dispatchEvent(new Event('contextlost'));
+        }
+      }
+      Reflect.apply(draw, this, args);
+    } as typeof draw;
+  });
+  await page.goto('/');
+  await page.locator('#start-btn').click();
+  await page.locator('#story-btn').click();
+  await expect(page.locator('#game')).toHaveAttribute('data-head-frames', '1');
+  await expect.poll(() => page.evaluate(() => window.__NEON_OUTLAW__!.game.currentWorld?.state.time ?? 0)).toBeGreaterThan(.3);
+  await expect(page.locator('#game')).toHaveAttribute('data-head-frames', '1');
+  expect(errors).toEqual([]);
+});

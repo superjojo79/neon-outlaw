@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { distance } from '../../src/core/collision';
 import { moveGround } from '../../src/core/tactics';
 import type { Enemy, Entity, Hero } from '../../src/core/types';
+import { readCoverPose } from '../../src/render/coverPose';
 
 const dt = 1 / 60;
 const width = 400;
@@ -28,6 +29,34 @@ function crate(): Entity {
 }
 
 describe('ground tactics', () => {
+  it('lowers while approaching, moves low on both sides, and stands before the shot', () => {
+    for (const [heroX, side] of [[180, 1], [220, -1]] as const) {
+      const bandit = enemy();
+      const obstacle = crate();
+      const target = { ...hero, pos: { ...hero.pos, x: heroX } };
+      const samples = [];
+      for (let frame = 0; frame < 250; frame++) {
+        moveGround(bandit, [bandit], [obstacle], target, width, dt);
+        const pose = readCoverPose(bandit);
+        samples.push({ ...pose, x: bandit.pos.x });
+        if (pose.phase === 'fire') break;
+      }
+      const approach = samples.filter(sample => sample.phase === 'approach');
+      const shelter = samples.filter(sample => sample.phase === 'shelter');
+      const peek = samples.filter(sample => sample.phase === 'peek');
+      expect(approach[0]?.crouch).toBe(0);
+      expect(approach.at(-1)?.crouch).toBeGreaterThan(0.5);
+      expect(shelter.at(-1)?.crouch).toBe(1);
+      expect(peek[0]?.side).toBe(side);
+      expect(peek.some(sample => sample.crouch > 0.9 && (sample.x - obstacle.pos.x) * side > 15)).toBe(true);
+      expect(peek.at(-1)?.crouch).toBe(0);
+      expect(samples.at(-1)).toMatchObject({ phase: 'fire', crouch: 0, side });
+      for (let i = 1; i < samples.length; i++) {
+        expect(Math.abs(samples[i]!.crouch - samples[i - 1]!.crouch)).toBeLessThan(0.16);
+      }
+    }
+  });
+
   it('steers a rider around an obstacle with continuous, acceleration-limited movement', () => {
     const rider = enemy({ enemyType: 'rider' });
     const obstacle = crate();

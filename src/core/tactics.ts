@@ -8,11 +8,15 @@ const COVER_COOLDOWN = 2;
 const SIDE_ACCELERATION = 360;
 const ARRIVAL = 5;
 
+export type CoverPhase = 'approach' | 'shelter' | 'peek' | 'fire';
+export type CoverSide = -1 | 0 | 1;
+
 interface CoverPlan {
   id: number;
   hide: Vec2;
   peek: Vec2;
-  phase: 'approach' | 'shelter' | 'peek' | 'fire';
+  phase: CoverPhase;
+  side: CoverSide;
   remaining: number;
 }
 
@@ -73,10 +77,38 @@ function findCover(enemy: Enemy, enemies: readonly Enemy[], cover: readonly Enti
     if (Math.abs(peek.x - obstacle.pos.x) < obstacle.radius + enemy.radius) continue;
     if ((peek.x - obstacle.pos.x) * (hide.x - obstacle.pos.x) < 0 &&
         obstacle.pos.y - hide.y < obstacle.radius + enemy.radius + 3) continue;
-    plan = { id: obstacle.id, hide, peek, phase: 'approach', remaining: APPROACH_TIME };
+    plan = {
+      id: obstacle.id, hide, peek, phase: 'approach',
+      side: peek.x < obstacle.pos.x ? -1 : 1,
+      remaining: APPROACH_TIME,
+    };
     best = reach;
   }
   return plan;
+}
+
+function updateCoverPose(enemy: Enemy, plan: CoverPlan | undefined, dt: number): void {
+  const previous = Number(enemy.data.coverCrouch ?? 0);
+  let target = 0;
+  if (plan?.phase === 'approach') {
+    target = 0.65 * clamp((45 - distance(enemy.pos, plan.hide)) / (45 - ARRIVAL), 0, 1);
+  } else if (plan?.phase === 'shelter') {
+    target = 1;
+  } else if (plan?.phase === 'peek') {
+    // Stand during the last part of the lateral exit, even if the fire timer is already due.
+    target = clamp((distance(enemy.pos, plan.peek) - ARRIVAL) / 18, 0, 1);
+  }
+  const blended = previous + clamp(target - previous, -dt * 6, dt * 5);
+  const crouch = plan?.phase === 'peek' ? Math.min(target, blended) : blended;
+  enemy.data.coverCrouch = crouch;
+  if (plan) {
+    enemy.data.coverPhase = plan.phase;
+    enemy.data.coverSide = plan.side;
+  } else if (crouch === 0) {
+    delete enemy.data.coverCrouch;
+    delete enemy.data.coverSide;
+  }
+  if (!plan) delete enemy.data.coverPhase;
 }
 
 function updateCover(enemy: Enemy, enemies: readonly Enemy[], cover: readonly Entity[], hero: Hero, width: number, dt: number, movement: Movement): Vec2 | undefined {
@@ -179,4 +211,5 @@ export function moveGround(enemy: Enemy, enemies: readonly Enemy[], cover: reado
   enemy.vel.y = vy;
   enemy.pos.x = laneX(enemy, width, clearMovement(enemy, cover, 'x', enemy.vel.x * dt));
   enemy.pos.y = clearMovement(enemy, cover, 'y', vy * dt);
+  updateCoverPose(enemy, movement.plan, dt);
 }

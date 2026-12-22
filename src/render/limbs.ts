@@ -11,6 +11,8 @@ export interface ArmJoints {
 
 export interface LimbPose {
   lean?: number;
+  turn?: number;
+  crouch?: number;
   stride?: number;
   breathing?: number;
   recoil?: number;
@@ -250,20 +252,22 @@ export function armJointPose(joints: ArmJoints, side: Side, stiffness: number,
   const { shoulder, elbow, hand } = joints;
   const { lean = 0, stride = 0, breathing = 0, recoil = 0, hurt = 0, aim = 0 } = pose;
   const swing = stiffness * side * stride;
+  const turn = (pose.turn ?? 0) * stiffness;
+  const brace = (pose.crouch ?? 0) * stiffness;
   // A gauntlet slides along the fore-end while its upper arm stays braced.
   const follow = anchor ? .36 * stiffness : .52;
   const nextHand = anchor ?? {
-    x: hand.x + swing * 6 + stiffness * (lean * 3 + side * hurt * 5 + aim * 2),
-    y: hand.y + swing * 4 + stiffness * (breathing * 2 + recoil * 1.65 - hurt * 5),
+    x: hand.x + swing * 6 + turn * 3 - side * brace * 4 + stiffness * (lean * 3 + side * hurt * 5 + aim * 2),
+    y: hand.y + swing * 4 - brace * 8 + stiffness * (breathing * 2 + recoil * 1.65 - hurt * 5),
   };
   return {
     shoulder: {
-      x: shoulder.x + stiffness * (lean * 1.6 + aim * 1.2 + side * hurt),
-      y: shoulder.y + stiffness * (side * stride * 1.75 - breathing * 1.2 + recoil * .75),
+      x: shoulder.x + turn * 2 + stiffness * (lean * 1.6 + aim * 1.2 + side * hurt),
+      y: shoulder.y - side * turn * 2 - brace * 1.8 + stiffness * (side * stride * 1.75 - breathing * 1.2 + recoil * .75),
     },
     elbow: {
       x: elbow.x + (nextHand.x - hand.x) * follow + stiffness * (side * breathing * 2 + aim * 4 + lean * 2),
-      y: elbow.y + (nextHand.y - hand.y) * follow + swing * 2.3 + stiffness * (recoil * 1.75 - hurt * 3),
+      y: elbow.y - side * turn * 2.8 - brace * 2 + (nextHand.y - hand.y) * follow + swing * 2.3 + stiffness * (recoil * 1.75 - hurt * 3),
     },
     hand: nextHand,
   };

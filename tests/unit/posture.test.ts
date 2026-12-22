@@ -34,11 +34,26 @@ describe('upper body and fabric', () => {
     expect(sample(1.11, 265)!.cloth.x).toBe(0);
   });
 
+  it('turns the head before the torso and unwinds after stopping', () => {
+    const poses = new Postures();
+    const frame = (i: number, x: number) => poses.sample(4, i / 60, { x, y: 460 }, 18, undefined, false, false)!;
+    frame(0, 0);
+    const step = frame(1, 3);
+    expect(step.yaw).toBeGreaterThan(step.torso);
+    for (let i = 2; i <= 24; i++) frame(i, 3 * i);
+    const reverse = frame(25, 69);
+    expect(reverse.yaw).toBeLessThan(reverse.torso);
+    for (let i = 26; i <= 45; i++) frame(i, 144 - 3 * i);
+    expect(frame(45, 9).torso).toBeLessThan(-.8);
+    for (let i = 46; i <= 120; i++) frame(i, 9);
+    expect(frame(120, 9).torso).toBeCloseTo(0, 3);
+  });
+
   it('keeps hands locked on both grips through rotation, lean and recoil', () => {
     for (const grip of [{ x: 10, y: -16 }, { x: -7, y: -17 }]) {
       for (const angle of [-.08, 0, .08]) {
-        const p = localGrip(grip, 19, angle, .045, .92)!;
-        const x = p.x + (p.y - 19) * .045;
+        const p = localGrip(grip, 19, angle, .045, .92, .91)!;
+        const x = p.x * .91 + (p.y - 19) * .045;
         const y = (p.y - 19) * .92;
         expect(x * Math.cos(angle) - y * Math.sin(angle)).toBeCloseTo(grip.x, 8);
         expect(x * Math.sin(angle) + y * Math.cos(angle) + 19).toBeCloseTo(grip.y, 8);

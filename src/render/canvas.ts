@@ -1,3 +1,5 @@
+import { drawFacing, prepareFacing } from './facing';
+import { readCoverPose, type CoverPose } from './coverPose';
 import { Impacts } from './impacts';
 import { Fallen } from './fallen';
 import { roads } from './road';
@@ -359,6 +361,7 @@ interface ActorMotion {
   dueling?: boolean;
   gait?: GaitPose;
   posture?: Posture;
+  cover?: CoverPose;
 }
 
 // Bake outlines once at twice the largest expected display size. A separate
@@ -410,6 +413,7 @@ function lightSheet(url: string, rim: string, apertures: Record<number, number[]
     paint.globalCompositeOperation = 'source-over';
     paint.globalAlpha = 1;
     try {
+      prepareFacing(atlas, url === outlaw);
       prepareLimbs(atlas, url === outlaw);
       prepareClothAtlas(atlas, url === outlaw ? 'vesper' : 'foes');
     } catch {
@@ -470,9 +474,14 @@ function layeredSprite(ctx: CanvasRenderingContext2D, atlas: HTMLCanvasElement, 
   width: number, center: number, motion: ActorMotion, limbs: LimbPose, shielded = false): void {
   const cloth = motion.posture?.cloth;
   drawClothBehind(ctx, atlas, index, width, 0, center, cloth);
-  drawGaitSprite(ctx, atlas, index, width, 0, center, motion.gait, shielded);
+  drawGaitSprite(ctx, atlas, index, width, 0, center, motion.gait, shielded, limbs.crouch);
+  drawFacing(ctx, atlas, index, width, 0, center, motion.posture?.yaw ?? 0);
   drawLimbs(ctx, atlas, index, width, 0, center, limbs);
   drawClothFront(ctx, atlas, index, width, 0, center, cloth);
+}
+
+function enemyWidth(type: string): number {
+  return type === 'boss' ? 46 : type === 'marshal' ? 42 : type === 'enforcer' ? 35 : 40;
 }
 
 function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion: ActorMotion,
@@ -494,7 +503,7 @@ function illustrated(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, motion
   const beat = time ? Math.sin(age * (airborne ? 6 : 8) + entity.id) : 0;
   const action = frame < 4 && (windup || (fireAge >= 0 && fireAge < .2));
   const index = frame + (action ? 8 : 0);
-  const size = boss ? 46 : type === 'marshal' ? 42 : airborne ? 40 : type === 'enforcer' ? 35 : 40;
+  const size = enemyWidth(type);
   const lift = airborne ? 13 + beat * 1.65 : 0;
   const center = ground - lift - enemyFeet[index] * size;
   layeredSprite(ctx, foes, index, size, center, motion, limbs, type === 'enforcer');
@@ -568,24 +577,32 @@ function actor(ctx: CanvasRenderingContext2D, entity: Hero | Enemy, time: number
   const offGrip = hero && weapon === 'dual'
     ? gunGrips('left', entity.pos, s, time, discharge, reduced, rest, target).grip : grip.offGrip;
   const lean = motion.gait?.lean ?? 0;
-  const stride = motion.gait?.stride ?? 0;
+  const crouch = motion.cover?.crouch ?? 0;
+  const run = (motion.gait?.run ?? 0) * (1 - crouch);
+  const stride = (motion.gait?.stride ?? 0) * (1 + .32 * run) * (1 - .55 * crouch);
+  const turn = motion.posture?.torso ?? 0;
+  const forward = motion.gait?.forward ?? 0;
   const organic = hero || ['sniper', 'rider', 'bandit', 'marshal'].includes(type);
   const breathing = organic ? motion.posture?.breathing ?? 0 : 0;
   const hurt = hero ? (reduced ? 0 : impulse(impactAge, .16)) : hurtKick;
   // Pivot about the planted feet. Counter-transform the hand anchors before
   // drawing the sleeves so shoulder movement cannot displace the muzzle.
   const rotation = hero ? 0 : side * (fireKick * .016 + hurt * .07);
-  const shear = hero ? -lean * .026 - side * hurt * .052 : -lean * .018;
-  const stretch = 1 + breathing * .011 - stride ** 2 * .013
+  const brace = (motion.cover?.side ?? 0) * crouch;
+  const shear = -(lean * (.023 + .041 * run) + turn * .024 + brace * .049) - (hero ? side * hurt * .052 : 0);
+  const breadth = 1 - turn ** 2 * (organic ? .095 : .045) + crouch * .035;
+  const pitch = forward * (hero ? -1 : 1);
+  const stretch = 1 + breathing * .011 - (motion.gait?.bob ?? 0) - .15 * crouch
+    - run * (.036 + .024 * pitch) - .013 * Math.abs(forward)
     + (hero ? -fireKick * .013 - hurt * .045 : airborne ? 0 : hurt * .023);
   ctx.translate(0, ground);
   ctx.rotate(rotation);
-  ctx.transform(1, 0, shear, stretch, 0, 0);
+  ctx.transform(breadth, 0, shear, stretch, 0, 0);
   ctx.translate(0, -ground - (airborne ? fireKick * .72 + hurt * 2.3 : 0));
   const limbs: LimbPose = {
-    lean, stride, breathing, hurt, recoil: fireKick, aim: motion.posture?.aim ?? 0,
-    grip: localGrip(grip.grip, ground, rotation, shear, stretch),
-    offGrip: localGrip(offGrip, ground, rotation, shear, stretch),
+    lean, stride, turn, crouch, breathing, hurt, recoil: fireKick, aim: motion.posture?.aim ?? 0,
+    grip: localGrip(grip.grip, ground, rotation, shear, stretch, breadth),
+    offGrip: localGrip(offGrip, ground, rotation, shear, stretch, breadth),
   };
   // The vector cast remains playable while textures decode or if loading fails.
   if (!illustrated(ctx, entity, motion, animationTime, warning, ground, fireAge, limbs)) {
@@ -992,7 +1009,7 @@ export class Scene {
           actor(ctx, entity as Hero, state.time, {
             posture: this.postures.sample(entity.id, state.time, entity.pos, entity.radius,
               entity.data.aimPoint as Vec2 | undefined, reduced, false),
-            gait: this.gait.sample(entity.id, state.time, entity.pos, entity.radius, 'vesper', reduced),
+            gait: this.gait.sample(entity.id, state.time, entity.pos, entity.radius, 'vesper', reduced, entity.radius * 49 / 12),
             reduced,
             weapon: state.weapon,
             dueling,
@@ -1010,16 +1027,19 @@ export class Scene {
           break;
         }
         case 'enemy':
-        case 'boss':
+        case 'boss': {
+          const enemy = entity as Enemy;
+          const pose = readCoverPose(enemy);
           this.actors.add(entity.id);
-          actor(ctx, entity as Enemy, state.time, { reduced,
+          actor(ctx, enemy, state.time, { reduced, cover: reduced ? undefined : pose,
             posture: this.postures.sample(entity.id, state.time, entity.pos, entity.radius,
               entity.data.telegraph ? entity.data.aimPoint as Vec2 | undefined : undefined,
-              reduced, Boolean(entity.data.sheltered)),
+              reduced, pose.phase === 'shelter', pose.side * pose.crouch),
             gait: this.gait.sample(entity.id, state.time, entity.pos, entity.radius,
-              (entity as Enemy).enemyType, reduced || Boolean(entity.data.sheltered)),
+              enemy.enemyType, reduced, enemy.radius * enemyWidth(enemy.enemyType) / (enemy.kind === 'boss' ? 16 : 12)),
           });
           break;
+        }
 
         case 'pickup':
           pickup(ctx, entity as Pickup, state.time);

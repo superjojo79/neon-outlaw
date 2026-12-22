@@ -1,3 +1,13 @@
+# Validation de la version 0.15.0
+
+268 tests Vitest et 24 scénarios Playwright passent, dont la campagne complète, le Duel, la pause, les mouvements réduits et le repli après perte du contexte Canvas de la tête. TypeScript, Oxlint et les règles de dépendances passent. Le prototype HTML autonome a permis de démarrer une partie, de se déplacer, de faire une pause et de reprendre depuis `file://` dans Chromium hors ligne.
+
+La vidéo de 10 secondes à 30 i/s montre la marche, la course, les diagonales, le demi-tour et l’arrêt de Vesper. Le bandit, le robot et l’enforcer se mettent à couvert et en sortent par chacun des deux côtés avant de tirer. Les planches vérifient les poses et les raccords, dont le bord du chapeau, le cou et les prises. Le contrôle des quatre armes de Vesper et de tous les adversaires armés, dont les trois phases du Baron, mesure un écart maximal à la droite initiale de 5,2 × 10⁻¹³ pixel sur 666 positions.
+
+L’APK debug a été installé en mise à jour sur l’émulateur `NeonOutlaw_API_36`. La sauvegarde du niveau 2 à 600 points a été comparée à l’identique et la reprise sur « La Ligne des néons » a permis un glissement tactile, une pause et un retour en jeu. L’AAB est non signé. Le manifeste de production ne demande ni Internet ni accès au stockage. La fluidité sur téléphone physique reste à mesurer ([#2](https://github.com/superjojo79/neon-outlaw/issues/2)).
+
+La revue de sécurité indépendante en contexte vierge a relevé un défaut de repli lors de la perte d’un canevas secondaire. Le repli vectoriel a été étendu et le correctif revérifié. Aucun constat bloquant dans la revue finale. Aucun changement de dépendance et aucune vulnérabilité connue signalée par `npm audit --omit=dev`.
+
 # Validation de la version 0.14.0
 
 262 tests Vitest et 22 scénarios Playwright passent, dont la campagne complète et le rendu de secours en cas de refus de lecture des pixels. Le prototype autonome fonctionne hors ligne. L’APK installé en mise à jour sur l’émulateur API 36 conserve la sauvegarde à 600 points. Reprise, déplacement et tir vérifiés sur la voie ferrée.
