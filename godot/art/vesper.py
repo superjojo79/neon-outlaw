@@ -1,0 +1,162 @@
+"""Découpe Vesper au revolver en pièces pour la scène Vesper.tscn.
+
+    python art/vesper.py assets/outlaw.webp assets/outlaw_n.webp personnages/vesper
+
+Les contours sont en 1252 unités par case (quatre par pixel de la planche). Au
+repos, les pièces superposées redonnent le dessin d'origine. Sous les pièces de
+devant, chaque pièce est prolongée par sa couleur la plus proche. Les cuisses,
+absentes de la planche, reprennent le tissu du haut des bottes.
+Écrit pieces.webp, pieces_n.webp et pieces.json.
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
+
+U = 1252          # unités par case
+S = 2             # pixels de travail par pixel de la planche
+N = 313 * S
+TEAL = np.array([0x72, 0xff, 0xe4], np.float32)
+
+# De l'avant vers l'arrière : un pixel revient à la première pièce qui le contient.
+# contour visible, puis zone à compléter sous les pièces de devant.
+PIECES = [
+    ('gun', [(835, 55), (905, 55), (950, 240), (945, 300), (915, 312), (850, 312), (835, 290)], []),
+    ('fore_r', [(850, 308), (920, 308), (935, 400), (930, 440), (915, 462), (895, 455), (880, 410), (850, 365)], [(858, 270), (912, 270), (914, 330), (856, 330)]),
+    ('scarf', [(205, 255), (300, 238), (430, 240), (515, 280), (535, 262), (560, 268), (575, 285), (650, 262), (700, 258), (745, 268), (770, 296),
+               (735, 318), (690, 345), (640, 368), (590, 388), (540, 398), (500, 384), (478, 384), (420, 398), (408, 415), (345, 440), (325, 485),
+               (312, 440), (230, 465), (262, 400), (330, 360), (395, 325), (290, 328), (225, 292)], []),
+    ('head', [(490, 80), (815, 80), (815, 235), (765, 262), (762, 292), (560, 292), (545, 262), (490, 235)], [(560, 230), (755, 230), (745, 330), (575, 330)]),
+    ('fore_l', [(380, 520), (412, 528), (440, 560), (505, 562), (498, 610), (472, 680), (466, 750), (375, 750)], []),
+    ('arm_l', [(470, 385), (512, 385), (512, 470), (506, 575), (440, 570), (395, 535), (425, 440)], [(470, 330), (560, 330), (570, 470), (506, 590), (430, 585), (425, 470)]),
+    ('torso', [(470, 380), (520, 300), (600, 290), (770, 285), (800, 325), (775, 400), (792, 500), (780, 530), (835, 560), (835, 682), (700, 675),
+               (695, 598), (650, 592), (590, 612), (512, 636), (505, 560), (512, 470), (512, 385)],
+     [(510, 310), (775, 295), (760, 400), (520, 420)]),
+    ('arm_r', [(765, 300), (850, 330), (890, 400), (930, 450), (900, 500), (790, 505), (770, 400)], [(730, 320), (800, 315), (925, 430), (915, 480), (880, 495), (740, 480)]),
+    ('coat_l', [(520, 590), (660, 590), (652, 660), (640, 760), (622, 870), (615, 985), (540, 940), (470, 870), (335, 980), (335, 900), (470, 700)],
+     [(530, 560), (664, 560), (650, 680), (560, 700)]),
+    ('coat_r', [(660, 590), (835, 590), (870, 740), (925, 900), (915, 925), (880, 970), (840, 925), (800, 880), (745, 885), (665, 970), (668, 900), (682, 800), (672, 680)],
+     [(656, 560), (810, 560), (835, 690), (690, 700)]),
+    ('lining', [(590, 600), (720, 600), (720, 940), (590, 940)], [(560, 600), (760, 600), (740, 860), (700, 900), (600, 900), (570, 860)]),
+    ('foot_l', [(360, 1085), (560, 1085), (560, 1200), (360, 1200)], []),
+    ('foot_r', [(720, 1085), (930, 1085), (930, 1200), (720, 1200)], []),
+    ('shin_l', [(430, 860), (580, 860), (560, 1100), (430, 1100)], [(455, 850), (565, 850), (550, 960), (520, 1110), (450, 1110), (455, 960)]),
+    ('shin_r', [(700, 860), (860, 860), (850, 1100), (730, 1100)], [(712, 850), (832, 850), (832, 960), (840, 1110), (765, 1110), (735, 960)]),
+]
+THIGHS = {'thigh_l': [(510, 600), (640, 600), (625, 760), (570, 940), (455, 940), (470, 760)], 'thigh_r': [(665, 600), (800, 600), (838, 760), (835, 940), (715, 940), (690, 760)]}
+
+
+def mask(points, soft=1.0):
+    im = Image.new('L', (N, N))
+    if points:
+        ImageDraw.Draw(im).polygon([(x * N / U, y * N / U) for x, y in points], fill=255)
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(soft)) if soft else im).astype(np.float32) / 255
+
+
+def spread(image, known):
+    """Prolonge l'image hors de `known` par la couleur connue la plus proche."""
+    near = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
+    full = image[near[0], near[1]]
+    smooth = np.stack([ndimage.gaussian_filter(full[..., i], 2.5) for i in range(3)], -1)
+    return np.where(known[..., None], image, smooth)
+
+
+def load(path, mode):
+    sheet = Image.open(path).convert(mode)
+    return np.asarray(sheet.crop((0, 0, 313, 313)).resize((N, N), Image.LANCZOS)).astype(np.float32)
+
+
+def main():
+    ink, relief = load(sys.argv[1], 'RGBA'), load(sys.argv[2], 'RGB')
+    out = Path(sys.argv[3])
+    out.mkdir(parents=True, exist_ok=True)
+    alpha = np.clip(ink[..., 3] / 255, 0, 1)
+    rgb = ink[..., :3]
+    # Liseré turquoise du jeu, posé une fois autour de la silhouette entière.
+    r = .014 * N
+    edge = np.maximum.reduce([ndimage.shift(alpha, s, order=1) for s in ((0, r), (0, -r), (r / 2, 0), (-r, 0))]) * .8
+    whole = alpha + edge * (1 - alpha)
+    colour = np.where(whole[..., None] > .003, (rgb * alpha[..., None] + TEAL / 1.5 * (edge * (1 - alpha))[..., None]) / np.maximum(whole, .003)[..., None], rgb)
+
+    left = np.ones((N, N), np.float32)
+    owner = {}
+    for name, shape, _ in PIECES:
+        owner[name] = mask(shape) * left
+        left = left * (1 - mask(shape))
+    # Les pixels oubliés, dont le liseré, reviennent à la pièce la plus proche.
+    names = [p[0] for p in PIECES]
+    stack = np.stack([owner[n] for n in names])
+    solid = stack.max(0) > .5
+    near = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    best = stack.argmax(0)[near[0], near[1]]
+    for i, n in enumerate(names):
+        owner[n] = np.maximum(owner[n], (best == i) * left)
+
+    done = {}
+    for name, _, under in PIECES:
+        own = owner[name] * whole
+        known = (owner[name] > .9) & (alpha > .97)
+        fill = mask(under) if under else np.zeros((N, N), np.float32)
+        full = np.maximum(own, fill * (alpha > .5 if name in ('head', 'coat_l', 'coat_r') else 1.0))
+        paint = spread(rgb, known)
+        light = spread(relief, known)
+        seen = owner[name][..., None] > .02
+        done[name] = (np.where(seen, colour, paint), full, np.where(seen & (alpha[..., None] > .5), relief, light))
+    for name, shape in THIGHS.items():
+        side = name[-1]
+        base = done['shin_' + side]
+        k = N / U
+        paint, light = base[0].copy(), base[2].copy()
+        top, low = int(885 * k), int(935 * k)
+        for y in range(int(590 * k), top + 1):
+            turn = (top - y) % (2 * (low - top))
+            row = top + (turn if turn < low - top else 2 * (low - top) - 1 - turn)
+            shade = .55 + .3 * (y / k - 590) / 300
+            paint[y] = base[0][row] * shade
+            light[y] = base[2][row]
+        done[name] = (paint, mask(shape), light)
+
+    # Contrôle : au repos, empilées, les pièces redonnent la planche.
+    order = ['thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'foot_l', 'foot_r', 'lining', 'arm_r', 'arm_l', 'coat_l', 'coat_r', 'torso', 'fore_l', 'head', 'scarf', 'fore_r', 'gun']
+    back = np.full((N, N, 3), 110, np.float32)
+    seen = back.copy()
+    for name in order:
+        c, a, _ = done[name]
+        seen = seen * (1 - a[..., None]) + c * a[..., None]
+    wanted = back * (1 - whole[..., None]) + colour * whole[..., None]
+    gap = np.abs(seen - wanted).max(-1)
+    print('écart au repos : moyenne %.2f, plus de 24 : %.2f %% du corps' % (gap[whole > .1].mean(), 100 * (gap[whole > .1] > 24).mean()))
+    Image.fromarray(np.concatenate([wanted, seen, np.repeat(gap[..., None], 3, -1) * 2], 1).clip(0, 255).astype('uint8')).save(out / 'controle.png')
+
+    # Planche des pièces, marge de 4 pixels.
+    boxes = {}
+    for name in order:
+        ys, xs = np.where(done[name][1] > .01)
+        boxes[name] = [max(0, xs.min() - 4), max(0, ys.min() - 4), min(N, xs.max() + 5), min(N, ys.max() + 5)]
+    wide, x, y, tall, place = 1024, 0, 0, 0, {}
+    for name in sorted(order, key=lambda n: boxes[n][1] - boxes[n][3]):
+        w, h = boxes[name][2] - boxes[name][0], boxes[name][3] - boxes[name][1]
+        if x + w > wide:
+            x, y, tall = 0, y + tall, 0
+        place[name] = (x, y)
+        x, tall = x + w, max(tall, h)
+    sheet, normal = np.zeros((y + tall, wide, 4), np.float32), np.zeros((y + tall, wide, 3), np.float32)
+    normal[:] = (128, 128, 255)
+    data = {}
+    for name in order:
+        x0, y0, x1, y1 = boxes[name]
+        px, py = place[name]
+        c, a, n = done[name]
+        sheet[py:py + y1 - y0, px:px + x1 - x0] = np.dstack([c, a * 255])[y0:y1, x0:x1]
+        normal[py:py + y1 - y0, px:px + x1 - x0] = n[y0:y1, x0:x1]
+        data[name] = {'region': [int(v) for v in (px, py, x1 - x0, y1 - y0)], 'corner': [round(x0 * U / N, 1), round(y0 * U / N, 1)]}
+    Image.fromarray(sheet.clip(0, 255).astype('uint8')).save(out / 'pieces.webp', lossless=True, exact=True)
+    Image.fromarray(normal.clip(0, 255).astype('uint8')).save(out / 'pieces_n.webp', lossless=True)
+    (out / 'pieces.json').write_text(json.dumps({'unites': U / N, 'pieces': data}, indent=1), 'utf8')
+    print(sheet.shape)
+
+
+main()
