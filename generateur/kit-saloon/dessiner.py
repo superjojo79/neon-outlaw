@@ -130,5 +130,5 @@ g.CIEL.update({'crepuscule-rouge':dict(haut='#3a0f2c',bas='#ff8436',astre='#ffd6
 if __name__=='__main__':
     d=Path(sys.argv[1]); d.mkdir(exist_ok=True)
     for n in 'pignon saloon magasin sherif galerie eglise eolienne abreuvoir terre enseigne_saloon'.split(): globals()[n](d/f'{n}.svg')
-    for n in('lampadaire','caisse','baril'): getattr(g,n)(d/f'{n}.svg'); chaud(d/f'{n}.svg')
+    for n in('lampadaire','caisse','baril','caisse_abimee','baril_abime','caisse_debris','baril_debris'): getattr(g,n)(d/f'{n}.svg'); chaud(d/f'{n}.svg')
     for n in('crepuscule-rouge','nuit-violette'): g.ciel(d/f'ciel-{n}.svg',n)

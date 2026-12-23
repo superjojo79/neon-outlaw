@@ -254,6 +254,32 @@ def baril(p):
     a.poly([(180,10),(230,10),(250,170),(230,330),(180,330),(200,170)],'#0b0608',.5); a.ink(62,30,48,170,6,'#b08458'); a.ink(48,170,62,310,6,'#b08458')
     for y in(60,250): a.box(16,y,228,24,'#24545a'); a.frame(16,y,228,24,6); a.ink(20,y+5,150,y+5,3,'#5fb0ad')
     a.box(22,148,216,20,'#1fc9c0',.9); a.frame(22,148,216,20,5); a.ink(30,10,230,10,8); a.ink(30,330,230,330,8); a.ink(30,10,10,170,8); a.ink(10,170,30,330,8); a.ink(230,10,250,170,8); a.ink(250,170,230,330,8); a.save(p)
+def trou(a,x,y,R,seed):
+    "éclat de bois : bord clair, fond noir, fentes"
+    import random; r=random.Random(seed); n=11; q=[(x+cos(k*2*pi/n)*R*r.uniform(.55,1.15),y+sin(k*2*pi/n)*R*r.uniform(.45,1)) for k in range(n)]
+    a.poly([(x+(u-x)*1.18,y+(v-y)*1.18) for u,v in q],'#c79a68'); a.poly(q,'#0a0608')
+    for k in range(0,n,2): u,v=q[k]; a.ink(u,v,x+(u-x)*r.uniform(1.6,2.3),y+(v-y)*r.uniform(1.6,2.3),6)
+def caisse_abimee(p):
+    caisse(p); a=Art(360,360,62); a.o=[re_corps(p)]
+    trou(a,120,120,50,1); trou(a,250,215,40,2); trou(a,95,262,26,3)
+    a.poly([(228,-4),(364,-4),(364,64),(318,46),(300,70),(262,40)],'#0a0608'); a.ink(228,2,262,40,7,'#c79a68'); a.ink(262,40,300,70,7,'#c79a68'); a.ink(318,46,362,64,7,'#c79a68')
+    a.ink(150,330,210,180,7); a.ink(60,60,40,190,6); a.save(p)
+def baril_abime(p):
+    baril(p); a=Art(260,340,72); a.o=[re_corps(p)]
+    trou(a,95,120,34,4); trou(a,170,215,40,5); a.poly([(60,250),(120,252),(112,274),(64,274)],'#0a0608'); a.ink(58,250,34,290,9,'#24545a'); a.ink(130,20,116,140,7); a.ink(200,250,190,326,7); a.save(p)
+def re_corps(p):
+    t=Path(p).read_text(); return t[t.index('<g filter="url(#main)">')+23:t.rindex('</g></svg>')]
+def debris(p,seed,ton,cercles):
+    "1,6 m x 0,55 m, planches au sol"
+    a=Art(480,165,seed); r=a.r
+    for k in range(13):
+        x=240+(k-6)*27+r.uniform(-14,14); y=r.uniform(92,142); L=r.uniform(46,96); t=r.uniform(-.55,.55); h=r.uniform(9,14); c,d=cos(t)*L/2,sin(t)*L/2
+        x=max(52,min(428,x)); q=[(x-c,y-d-h),(x+c,y+d-h),(x+c+r.uniform(-9,9),y+d+h*.4),(x-c+r.uniform(-9,9),y-d+h*.4)]
+        a.poly([(u,v+7) for u,v in q],'#07040a',.7); a.poly(q,r.choice(ton)); [a.ink(*q[i],*q[(i+1)%4],5) for i in range(4)]; a.ink(q[0][0]+4,q[0][1]+4,q[1][0]-4,q[1][1]+4,3,'#c79a68')
+    for x,y in cercles: a.add(f'<path d="M{x-46},{y} a46,17 0 1 1 70,13" fill="none" stroke="{INK}" stroke-width="15"/><path d="M{x-46},{y} a46,17 0 1 1 70,13" fill="none" stroke="#24545a" stroke-width="7"/>')
+    a.save(p)
+def caisse_debris(p): debris(p,63,['#4a3328','#543a2c','#5c4130','#6a4a34'],[])
+def baril_debris(p): debris(p,73,['#4a3328','#402c24','#543a2c'],[(170,96),(330,104)])
 CIEL={'nuit-turquoise':dict(haut='#020b11',bas='#1c8a88',astre='#6ff0e6',astre2='#34b8b4',halo='#38d8d0',n=[('#020f14','#06262c','#0c4247'),('#05222a','#0c484c','#1c7a78'),('#0a3a40','#17706f','#3bb3ab')],mesa=['#0b3a40','#07272d'],etoiles=230,ax=760,ay=560,ar=78),
  'aube-orange':dict(haut='#23102c',bas='#ff9a4a',astre='#ffe9a8',astre2='#ffc864',halo='#ffb050',n=[('#2a1232','#4a1f42','#7a3350'),('#5a2444','#94404e','#d8694c'),('#8e3f4c','#d9704c','#ffb468')],mesa=['#8a3f50','#5a2a48'],etoiles=60,ax=330,ay=1070,ar=130)}
 def ciel(p,nom):
@@ -281,5 +307,5 @@ def ciel(p,nom):
     t=Path(p).read_text().replace('<g filter="url(#main)">','<g>',1).replace('</defs>',f'<linearGradient id="deg" x2="0" y2="1"><stop offset="0" stop-color="{c["haut"]}"/><stop offset=".45" stop-color="{c["n"][1][0]}"/><stop offset="1" stop-color="{c["bas"]}"/></linearGradient><linearGradient id="brume" x2="0" y2="1"><stop offset="0" stop-color="{c["bas"]}" stop-opacity="0"/><stop offset="1" stop-color="{c["bas"]}" stop-opacity=".75"/></linearGradient><filter id="flou" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="45"/></filter><filter id="volute" x="-15%" y="-60%" width="130%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="3" seed="{c.get('graine',9 if nuit else 23)}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'); Path(p).write_text(t)
 if __name__=='__main__':
     d=Path(sys.argv[1]); d.mkdir(exist_ok=True)
-    for n in 'atelier wagon ballast voie quai chateau halle lampadaire caisse baril'.split(): globals()[n](d/f'{n}.svg')
+    for n in 'atelier wagon ballast voie quai chateau halle lampadaire caisse baril caisse_abimee baril_abime caisse_debris baril_debris'.split(): globals()[n](d/f'{n}.svg')
     for n in CIEL: ciel(d/f'ciel-{n}.svg',n)

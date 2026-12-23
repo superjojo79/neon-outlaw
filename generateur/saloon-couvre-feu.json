@@ -33,10 +33,10 @@
   {"piece": "baril", "x": 2.2, "z": 18.5, "contact": "caisse"},
   {"piece": "baril", "x": 1.5, "z": 18.8, "contact": "caisse"}
  ],
- "ennemis": {"pv": 40, "degats": 12, "vitesse": 3.9, "dernier": "marshal"},
+ "ennemis": {"pv": 40, "degats": 12, "vitesse": 3.9, "dernier": "marshal", "max_presents": 3},
  "vagues": [
-  {"composition": {"bandit": 6}, "formation": "line", "cadence": 2},
-  {"composition": {"bandit": 4, "sniper": 2}, "formation": "flanks", "cadence": 2},
-  {"composition": {"bandit": 4, "charger": 3, "robot": 1}, "formation": "wedge", "cadence": 2.5}
+  {"composition": {"bandit": 6}, "formation": "line", "cadence": 0.8},
+  {"composition": {"bandit": 4, "sniper": 2}, "formation": "flanks", "cadence": 0.8},
+  {"composition": {"bandit": 4, "charger": 3, "robot": 1}, "formation": "wedge", "cadence": 0.8}
  ]
 }

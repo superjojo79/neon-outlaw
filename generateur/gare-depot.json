@@ -29,6 +29,6 @@
   { "piece": "caisse", "x": 2, "z": 22, "contact": "caisse" },
   { "piece": "caisse", "x": -0.2, "z": 17, "contact": "caisse" }
  ],
- "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9, "dernier": "marshal" },
- "tirage": { "types": ["bandit", "bandit", "robot", "sniper"], "ouverture": ["bandit"], "total": 24, "taille_vague": 8, "formation": "flanks", "cadence": 2.5 }
+ "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9, "dernier": "marshal", "max_presents": 3 },
+ "tirage": { "types": ["bandit", "bandit", "robot", "sniper"], "ouverture": ["bandit"], "total": 24, "taille_vague": 8, "formation": "flanks", "cadence": 0.8 }
 }

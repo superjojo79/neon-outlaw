@@ -25,17 +25,17 @@
   { "piece": "caisse", "x": 1.7, "z": 17.5, "contact": "caisse" },
   { "piece": "baril", "x": -2.5, "z": 20.2, "contact": "caisse" }
  ],
- "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9, "dernier": null },
+ "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9, "dernier": null, "max_presents": 3 },
  "vagues": [
   {
    "composition": { "bandit": 6, "robot": 2 },
    "formation": "line",
-   "cadence": 2
+   "cadence": 0.8
   },
   {
    "composition": { "bandit": 5, "robot": 3 },
    "formation": "flanks",
-   "cadence": 2
+   "cadence": 0.8
   }
  ]
 }

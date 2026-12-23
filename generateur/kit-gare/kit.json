@@ -162,14 +162,30 @@
    "hauteur": 1.2,
    "bout": "caisse.png",
    "dessus": "caisse.png",
-   "couvert": "caisse"
+   "couvert": "caisse",
+   "etats": {
+    "abime": "caisse_abimee.png",
+    "debris": {
+     "image": "caisse_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
   },
   "baril": {
    "type": "dresse",
    "image": "baril.png",
    "largeur": 0.75,
    "hauteur": 1.0,
-   "couvert": "caisse"
+   "couvert": "caisse",
+   "etats": {
+    "abime": "baril_abime.png",
+    "debris": {
+     "image": "baril_debris.png",
+     "largeur": 1.2,
+     "hauteur": 0.41
+    }
+   }
   }
  }
 }
