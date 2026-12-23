@@ -257,7 +257,7 @@ def baril(p):
 CIEL={'nuit-turquoise':dict(haut='#020b11',bas='#1c8a88',astre='#6ff0e6',astre2='#34b8b4',halo='#38d8d0',n=[('#020f14','#06262c','#0c4247'),('#05222a','#0c484c','#1c7a78'),('#0a3a40','#17706f','#3bb3ab')],mesa=['#0b3a40','#07272d'],etoiles=230,ax=760,ay=560,ar=78),
  'aube-orange':dict(haut='#23102c',bas='#ff9a4a',astre='#ffe9a8',astre2='#ffc864',halo='#ffb050',n=[('#2a1232','#4a1f42','#7a3350'),('#5a2444','#94404e','#d8694c'),('#8e3f4c','#d9704c','#ffb468')],mesa=['#8a3f50','#5a2a48'],etoiles=60,ax=330,ay=1070,ar=130)}
 def ciel(p,nom):
-    c=CIEL[nom]; W,H=1080,1225; nuit=nom.startswith('nuit'); a=Art(W,H,81 if nuit else 97); r=a.r; M=(lambda u:u) if nuit else (lambda u:W-u+60); V=0 if nuit else 45
+    c=CIEL[nom]; W,H=1080,1225; nuit=nom.startswith('nuit'); a=Art(W,H,c.get('graine',81 if nuit else 97)); r=a.r; M=(lambda u:u) if nuit else (lambda u:W-u+60); V=0 if nuit else 45
     a.add(f'<rect width="{W}" height="{H}" fill="url(#deg)"/>')
     for _ in range(c['etoiles']): a.add(f'<circle cx="{r.uniform(0,W):.0f}" cy="{r.uniform(0,900):.0f}" r="{r.choice([1,1.3,1.3,2,3])}" fill="{c["astre"]}" opacity="{r.uniform(.4,1):.2f}"/>')
     x,y,R=c['ax'],c['ay'],c['ar']; a.add(f'<circle cx="{x}" cy="{y}" r="{R*1.9}" fill="{c["halo"]}" opacity=".35" filter="url(#flou)"/><circle cx="{x}" cy="{y}" r="{R}" fill="{c["astre"]}"/>')
@@ -272,13 +272,13 @@ def ciel(p,nom):
     for i in range(6): nuage(r.uniform(0,W),60+i*62+r.uniform(-20,20),r.uniform(500,900),r.uniform(60,110),c['n'][0])
     for cx,cy,L,h in((90,430,620,120),(1010,330,560,100),(180,640,560,90),(960,740,620,110),(420,300,420,60)): nuage(M(cx),cy+V,L*(1 if nuit else 1.25),h*(1 if nuit else .7),c['n'][1])
     for cx,cy,L,h in((60,840,620,100),(900,900,640,90),(480,790,380,34),(250,960,520,50),(760,1010,560,44)): nuage(M(cx),cy-V,L,h*(1 if nuit else .75),c['n'][2])
-    for k,(cx,w,h) in enumerate(((70,250,190),(270,120,130),(400,80,90),(880,210,170),(1040,150,220),(700,90,80)) if nuit else ((40,170,120),(170,90,210),(560,140,70),(760,300,150),(960,110,240),(1060,160,130))):
+    for k,(cx,w,h) in enumerate(((70,250,190),(270,120,130),(400,80,90),(880,210,170),(1040,150,220),(700,90,80)) if nuit else ((40,170,120),(170,90,210),(560,140,70),(760,300,150),(960,110,240),(1060,160,130))) if 'mesas' not in c else enumerate(c['mesas']):
         y=H; q=[(cx-w*.95,y),(cx-w*.6,y-h*.45),(cx-w*.5,y-h*.96),(cx-w*.2,y-h),(cx+w*.1,y-h*.94),(cx+w*.42,y-h),(cx+w*.52,y-h*.5),(cx+w*.95,y)]
         a.poly(q,c['mesa'][0]); a.poly([(cx+w*.08,y-h*.94),(cx+w*.42,y-h),(cx+w*.52,y-h*.5),(cx+w*.95,y),(cx+w*.1,y)],c['mesa'][1])
         for i in range(7): u=cx-w*.45+i*w*.14; a.ink(u,y-h*.92,u+r.uniform(-6,6),y-h*r.uniform(.4,.6),4,c['mesa'][1])
         a.ink(*q[2],*q[3],4,c['n'][2][2]); a.ink(*q[4],*q[5],4,c['n'][2][2])
     a.add(f'<rect y="{H-190}" width="{W}" height="190" fill="url(#brume)"/>'); a.save(p)
-    t=Path(p).read_text().replace('<g filter="url(#main)">','<g>',1).replace('</defs>',f'<linearGradient id="deg" x2="0" y2="1"><stop offset="0" stop-color="{c["haut"]}"/><stop offset=".45" stop-color="{c["n"][1][0]}"/><stop offset="1" stop-color="{c["bas"]}"/></linearGradient><linearGradient id="brume" x2="0" y2="1"><stop offset="0" stop-color="{c["bas"]}" stop-opacity="0"/><stop offset="1" stop-color="{c["bas"]}" stop-opacity=".75"/></linearGradient><filter id="flou" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="45"/></filter><filter id="volute" x="-15%" y="-60%" width="130%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="3" seed="{9 if nuit else 23}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'); Path(p).write_text(t)
+    t=Path(p).read_text().replace('<g filter="url(#main)">','<g>',1).replace('</defs>',f'<linearGradient id="deg" x2="0" y2="1"><stop offset="0" stop-color="{c["haut"]}"/><stop offset=".45" stop-color="{c["n"][1][0]}"/><stop offset="1" stop-color="{c["bas"]}"/></linearGradient><linearGradient id="brume" x2="0" y2="1"><stop offset="0" stop-color="{c["bas"]}" stop-opacity="0"/><stop offset="1" stop-color="{c["bas"]}" stop-opacity=".75"/></linearGradient><filter id="flou" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="45"/></filter><filter id="volute" x="-15%" y="-60%" width="130%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="3" seed="{c.get('graine',9 if nuit else 23)}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'); Path(p).write_text(t)
 if __name__=='__main__':
     d=Path(sys.argv[1]); d.mkdir(exist_ok=True)
     for n in 'atelier wagon ballast voie quai chateau halle lampadaire caisse baril'.split(): globals()[n](d/f'{n}.svg')

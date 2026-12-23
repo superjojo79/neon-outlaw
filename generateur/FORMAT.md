@@ -13,14 +13,16 @@ Contrôle et aperçu : `python assembler.py gare-triage.json apercu.png [dossier
 | `sol` | `matiere`, et `voies` : liste des `x` des voies |
 | `decor` | `piece`, `x`, `z`. Pour un volume, `z` vaut `[début, fin]`, multiple de la longueur du module. `x` est la face côté voie si l'ancre est `face`, sinon le centre |
 | `couverts` | Comme `decor`, plus `contact` : `caisse` ou `barriere` |
-| `ennemis` | `pv`, `degats`, `vitesse` (m/s), `dernier` : `null`, `marshal` ou `boss` |
+| `ennemis` | `pv`, `degats`, `vitesse` (m/s), `dernier` : `null`, `marshal` ou `boss`. Facultatif : `max_presents`, nombre d'ennemis présents en même temps |
 | `vagues` | Compositions fixes : `composition`, `formation`, `cadence` (ennemis par seconde) |
 | `tirage` | Au lieu de `vagues` : `types` (un type répété sort plus souvent), `ouverture` (première vague), `total`, `taille_vague`, `formation`, `cadence` |
 
-Formations : `line`, `flanks`, `wedge`. Il faut `vagues` ou `tirage`, jamais les deux.
+Formations : `libre` (position tirée au hasard, comme au niveau 1), `line`, `flanks`, `wedge`. Il faut `vagues` ou `tirage`, jamais les deux.
 
 Prévu mais absent : phases à couvert, boutique, états abîmés. Un nouveau champ de ce type passera par un nouveau numéro de format.
 
 ## Kit
+
+Champs facultatifs d'une pièce : `base` (hauteur du bas, pour une enseigne suspendue), `hauteur_bout`, `toit`, `plancher`, `dessus`, `lampes`, `lueur`. Une ambiance avec `cible: tout` teinte toutes les couleurs sombres ; sinon, seulement les tons froids. À profondeur égale, dessiner d'abord la pièce la plus éloignée de l'axe.
 
 `kit.json` donne la caméra, les ambiances, les sols et les pièces. Une pièce est un `volume` (côté répété en perspective, bout, dessus, plancher) ou un objet `dresse` (image de face). `kit-gare/dessiner.py` produit les SVG, `rendre.js` les PNG. Les SVG se modifient dans Inkscape ; relancer `dessiner.py` écrase ces retouches.
