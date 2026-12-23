@@ -1,0 +1,175 @@
+{
+ "id": "gare",
+ "nom": "La gare",
+ "camera": {
+  "hauteur": 5.85,
+  "focale": 730,
+  "horizon": 262
+ },
+ "ambiances": {
+  "nuit-turquoise": {
+   "ciel": "ciel-nuit-turquoise.png",
+   "brume": [
+    28,
+    132,
+    130
+   ],
+   "teinte": [
+    1,
+    1,
+    1
+   ],
+   "force": 0,
+   "lampes": 1.0
+  },
+  "aube-orange": {
+   "ciel": "ciel-aube-orange.png",
+   "brume": [
+    232,
+    132,
+    72
+   ],
+   "teinte": [
+    1.5,
+    0.78,
+    0.74
+   ],
+   "force": 0.85,
+   "lampes": 0.6
+  }
+ },
+ "sols": {
+  "ballast": {
+   "image": "ballast.png",
+   "metres": 4
+  },
+  "voie": {
+   "image": "voie.png",
+   "largeur": 2.6,
+   "longueur": 2.6
+  }
+ },
+ "pieces": {
+  "atelier": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "atelier.png",
+   "module": 10.5,
+   "largeur": 6,
+   "hauteur": 7,
+   "bout": [
+    "atelier.png",
+    0,
+    0,
+    0.26,
+    1
+   ],
+   "lueur": [
+    64,
+    38,
+    14
+   ]
+  },
+  "wagon": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": [
+    "wagon.png",
+    0.0227,
+    0.0212,
+    0.9773,
+    0.4746
+   ],
+   "module": 12,
+   "largeur": 2.9,
+   "hauteur": 3.8,
+   "bout": [
+    "wagon.png",
+    0.3847,
+    0.5297,
+    0.6153,
+    0.9788
+   ],
+   "toit": [
+    18,
+    48,
+    54
+   ]
+  },
+  "quai-couvert": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "quai.png",
+   "module": 5,
+   "largeur": 4,
+   "hauteur": 4.5,
+   "toit": [
+    20,
+    52,
+    58
+   ],
+   "plancher": [
+    0.9,
+    46,
+    40,
+    44
+   ],
+   "lampes": [
+    [
+     1.38,
+     3.47
+    ],
+    [
+     3.88,
+     3.47
+    ]
+   ]
+  },
+  "chateau-eau": {
+   "type": "dresse",
+   "image": "chateau.png",
+   "largeur": 5.78,
+   "hauteur": 12
+  },
+  "halle": {
+   "type": "dresse",
+   "image": "halle.png",
+   "largeur": 34,
+   "hauteur": 14
+  },
+  "lampadaire": {
+   "type": "dresse",
+   "image": "lampadaire.png",
+   "largeur": 1.4,
+   "hauteur": 4,
+   "lampes": [
+    [
+     -0.35,
+     3.24
+    ],
+    [
+     0.35,
+     3.24
+    ]
+   ]
+  },
+  "caisse": {
+   "type": "volume",
+   "ancre": "centre",
+   "cote": "caisse.png",
+   "module": 1.2,
+   "largeur": 1.2,
+   "hauteur": 1.2,
+   "bout": "caisse.png",
+   "dessus": "caisse.png",
+   "couvert": "caisse"
+  },
+  "baril": {
+   "type": "dresse",
+   "image": "baril.png",
+   "largeur": 0.75,
+   "hauteur": 1.0,
+   "couvert": "caisse"
+  }
+ }
+}

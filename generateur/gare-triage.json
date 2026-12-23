@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "gare-triage",
+ "titre": "Le Triage",
+ "acte": 1,
+ "description": "Le Syndicat vide les wagons de Red Mesa.",
+ "graine": 2,
+ "musique": "rails",
+ "kit": "gare",
+ "ambiance": "nuit-turquoise",
+ "zone": { "avant": 10.5, "apparition": 37.8 },
+ "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3] },
+ "decor": [
+  { "piece": "halle", "x": 0, "z": 125 },
+  { "piece": "quai-couvert", "x": -9, "z": [22, 82] },
+  { "piece": "chateau-eau", "x": 21, "z": 72 },
+  { "piece": "wagon", "x": 7, "z": [24, 36] },
+  { "piece": "wagon", "x": 7, "z": [37, 49] },
+  { "piece": "wagon", "x": 7, "z": [56, 68] },
+  { "piece": "lampadaire", "x": 5.6, "z": 30 },
+  { "piece": "lampadaire", "x": -6.6, "z": 46 }
+ ],
+ "couverts": [
+  { "piece": "caisse", "x": -1.6, "z": 20.6, "contact": "caisse" },
+  { "piece": "caisse", "x": 1.7, "z": 17.5, "contact": "caisse" },
+  { "piece": "baril", "x": -2.5, "z": 20.2, "contact": "caisse" }
+ ],
+ "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9, "dernier": null },
+ "vagues": [
+  {
+   "composition": { "bandit": 6, "robot": 2 },
+   "formation": "line",
+   "cadence": 2
+  },
+  {
+   "composition": { "bandit": 5, "robot": 3 },
+   "formation": "flanks",
+   "cadence": 2
+  }
+ ]
+}
