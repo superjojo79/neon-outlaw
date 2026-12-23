@@ -54,12 +54,12 @@ class Scene:
     def __init__(s,n,kit,dossier):
         s.n,s.kit,s.d=n,kit,dossier; c=kit['camera']; s.H,s.F,s.HZ=c['hauteur'],c['focale'],c['horizon']; s.am=kit['ambiances'][n['ambiance']]; s.cache={}
         yy,xx=np.mgrid[0:HT,0:W].astype(np.float32); s.X,s.Y=xx/S-CX,yy/S+TOP-s.HZ; s.brume=np.array(s.am['brume'],np.float32)
-    def tex(s,ref):
+    def tex(s,ref,teinte=True):
         k=str(ref)
         if k in s.cache: return s.cache[k]
         f,*r=ref if isinstance(ref,list) else [ref]; im=Image.open(s.d/f).convert('RGBA')
         if r: im=im.crop((int(r[0]*im.width),int(r[1]*im.height),int(r[2]*im.width),int(r[3]*im.height)))
-        a=s.teinter(np.asarray(im,np.float32)); m=a[...,3:]/255; a=np.concatenate([a[...,:3]*m,a[...,3:]],2); out=[a]   # alpha prémultiplié
+        a=np.asarray(im,np.float32); a=s.teinter(a) if teinte else a; m=a[...,3:]/255; a=np.concatenate([a[...,:3]*m,a[...,3:]],2); out=[a]   # alpha prémultiplié
         while min(out[-1].shape[:2])>4:
             q=out[-1]; h,w=q.shape[0]//2*2,q.shape[1]//2*2; q=q[:h,:w]; out.append((q[::2,::2]+q[1::2,::2]+q[::2,1::2]+q[1::2,1::2])/4)
         s.cache[k]=out; return out
@@ -109,8 +109,9 @@ class Scene:
         k=np.maximum(s.Y,.5)/s.H; s.xs,s.zs=s.X/k,s.F/k; q=s.Y>0; M=s.kit['sols'][n['sol']['matiere']]; t=s.tex(M['image']); f=np.clip((s.zs-16)/150,0,1)[...,None]**.8*.8
         c=s.lire(t,(s.xs/M['metres'])%1,(s.zs/M['metres'])%1,t[0].shape[0]/M['metres']*np.sqrt(s.zs/s.H)/(k*S),True)[...,:3]; loin=s.brume*(.5+.45*np.exp(-np.maximum(s.Y,0)/9))[...,None]; f=np.maximum(f,.95*np.exp(-np.maximum(s.Y,0)/7)[...,None]); s.o[q]=(c*(1-f)+loin*f)[q]
         V=s.kit['sols'].get('voie'); t=s.tex(V['image']) if V else None
-        for v in n['sol']['voies']:
-            q=(s.Y>5)&(np.abs(s.xs-v)<V['largeur']/2); c=s.lire(t,(s.xs[q]-v)/V['largeur']+.5,(s.zs[q]/V['longueur'])%1,t[0].shape[0]/V['longueur']*np.sqrt(s.zs[q]/s.H)/(k[q]*S)); al=c[:,3:]/255; g=f[q]; s.o[q]=s.o[q]*(1-al*(1-g*.7))+c[:,:3]*(1-g)
+        R=V.get('reflet') if V else None; couches=[(t,V['longueur'])]+([(s.tex(R['image'],False),R['longueur'])] if R else []) if V else []
+        for v,(t,lg) in[(v,c) for v in n['sol']['voies'] for c in couches]:
+            q=(s.Y>5)&(np.abs(s.xs-v)<V['largeur']/2); c=s.lire(t,(s.xs[q]-v)/V['largeur']+.5,(s.zs[q]/lg)%1,t[0].shape[0]/lg*np.sqrt(s.zs[q]/s.H)/(k[q]*S)); al=c[:,3:]/255; g=f[q]; s.o[q]=s.o[q]*(1-al*(1-g*.7))+c[:,:3]*(1-g)
         L=[]
         for d in n['decor']+n['couverts']:
             p=P[d['piece']]; z=d['z']; w=p['largeur']
