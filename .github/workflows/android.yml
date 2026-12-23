@@ -74,6 +74,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           FIN
+          mkdir -p godot/build
           "$GODOT" --headless --path godot --export-debug android-arm64 build/neon-outlaw-arm64.apk
           apk=godot/build/neon-outlaw-arm64.apk
           "$outils/apksigner" verify "$apk"

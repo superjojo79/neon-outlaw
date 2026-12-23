@@ -32,6 +32,7 @@ Sur ordinateur : flèches pour se déplacer, Espace pour l’Onde, D pour le Due
 Il faut [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/) et ses modèles d’export, un JDK et les outils de compilation du SDK Android. Leurs chemins se règlent dans l’éditeur, sous Export > Android.
 
 ~~~sh
+mkdir -p godot/build
 godot --headless --path godot --import
 godot --headless --path godot --export-debug android-arm64 build/neon-outlaw-arm64.apk
 ~~~
