@@ -29,11 +29,13 @@ lance niveau --headless
 lance campagne --headless
 lance son --headless
 lance marche --headless
+for cadence in 30 60 120; do lance voile "--headless --fixed-fps $cadence" -- $cadence; done
 if [ "${1:-}" = ecran ]; then
   lance niveau '--resolution 480x1000'
   lance niveaux '--resolution 480x1000'
   lance essai '--resolution 480x1000'
   lance joystick '--resolution 480x1000'
+  lance reflet '--resolution 720x1260'
   lance pages '--resolution 432x936' -- encoche
 fi
 exit $echec

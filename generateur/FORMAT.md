@@ -28,3 +28,7 @@ Champs facultatifs d'une pièce : `base` (hauteur du bas, pour une enseigne susp
 `kit.json` donne la caméra, les ambiances, les sols et les pièces. Une pièce est un `volume` (côté répété en perspective, bout, dessus, plancher) ou un objet `dresse` (image de face). `kit-gare/dessiner.py` produit les SVG, `rendre.js` les PNG. Les SVG se modifient dans Inkscape ; relancer `dessiner.py` écrase ces retouches.
 
 `etats` d'une pièce destructible : `abime` remplace l'image (côté, bout et dessus pour un volume) sous la moitié de la résistance ; `debris` est un objet dressé, posé au même endroit après la destruction, sans contact.
+
+`reflet` de la voie (facultatif) : second calque posé exactement comme la voie, avec sa propre `longueur`, jamais teinté par l'ambiance. Il porte la bande lumineuse iridescente. `glisse` (m/s) : vitesse conseillée pour le faire défiler dans le sens de la marche ; l'image est uniforme dans ce sens, donc seules les teintes bougent.
+
+Gare : la `motrice` se place sur l'axe, suivie d'une `rame` qui commence 0,5 m derrière elle. Un `wagon` au bord demande une voie sous lui, à 1,45 m de sa face (face à 7, voie à 8,45).

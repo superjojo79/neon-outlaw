@@ -46,7 +46,12 @@
   "voie": {
    "image": "voie.png",
    "largeur": 2.6,
-   "longueur": 2.6
+   "longueur": 2.6,
+   "reflet": {
+    "image": "voie_reflet.png",
+    "longueur": 7.8,
+    "glisse": 0.6
+   }
   }
  },
  "pieces": {
@@ -94,6 +99,11 @@
     18,
     48,
     54
+   ],
+   "lueur": [
+    8,
+    40,
+    46
    ]
   },
   "quai-couvert": {
@@ -186,6 +196,45 @@
      "hauteur": 0.41
     }
    }
+  },
+  "motrice": {
+   "type": "dresse",
+   "image": "motrice.png",
+   "largeur": 3.2,
+   "hauteur": 4.2
+  },
+  "avis-holo": {
+   "type": "dresse",
+   "image": "avis_holo.png",
+   "largeur": 4,
+   "hauteur": 6,
+   "base": 3.8
+  },
+  "rame": {
+   "type": "volume",
+   "ancre": "centre",
+   "cote": [
+    "wagon.png",
+    0.0227,
+    0.0212,
+    0.9773,
+    0.4746
+   ],
+   "module": 12,
+   "largeur": 2.9,
+   "hauteur": 3.8,
+   "bout": [
+    "wagon.png",
+    0.3847,
+    0.5297,
+    0.6153,
+    0.9788
+   ],
+   "toit": [
+    18,
+    48,
+    54
+   ]
   }
  }
 }

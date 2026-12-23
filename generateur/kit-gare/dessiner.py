@@ -92,11 +92,6 @@ def atelier(p):
     for (x0,w) in((44,318),(405,140),(1175,318)):
         a.poly([(x0,1024),(x0,985),(x0+w*.3,996),(x0+w*.6,980),(x0+w,992),(x0+w,1024)],'#1d1420',.7)
     a.save(p,'<rect width="100%" height="100%" fill="#0f2c33"/>')
-def wheel(a,x,y,R):
-    a.add(f'<circle cx="{x}" cy="{y}" r="{R}" fill="#0c1f24" stroke="{INK}" stroke-width="8"/><circle cx="{x}" cy="{y}" r="{R-9}" fill="#050d10" stroke="#3a8486" stroke-width="3"/>')
-    for k in range(8):
-        t=k*pi/4+.2; a.ink(x,y,x+cos(t)*(R-9),y+sin(t)*(R-9),8,'#1a3f45')
-    a.add(f'<circle cx="{x}" cy="{y}" r="{R*.24:.0f}" fill="#24545a" stroke="{INK}" stroke-width="4"/>')
 def wagon(p):
     a=Art(1760,1180,11); M=140; R=['#2c2530','#35292f','#261f2b','#3a2d31']; RH='#8c6a62'
     def body(x,w,side):
@@ -113,10 +108,8 @@ def wagon(p):
     for i in range(8): a.plank(X+i*W/8,96,W/8,290,True,['#1d3a3c','#24403f','#1a3437'],'#6fb0a6')
     for yy in(104,226,346): a.beam(X,yy,W,32,False)
     a.frame(X,96,W,290,8); a.box(X-60,86,W+120,12,'#24545a'); a.frame(X-60,86,W+120,12,4)
-    for c in (x+250,x+w-250):
-        a.box(c-190,440,380,40,'#0d2429'); a.frame(c-190,440,380,40,6)
-        for s in(-1,1): wheel(a,c+s*115,500,60)
-        a.box(c-60,470,120,34,'#17393e'); a.frame(c-60,470,120,34,5)
+    for k in(.185,.665): batteries(a,x+w*k+44,150,w*.145,180)
+    for c in (x+290,x+w-290): a.box(c-200,440,400,26,'#0d2429'); a.frame(c-200,440,400,26,6); patin(a,c-230,460,458,560)
     side=a.o; a.o=[]
     # bout
     x,w=677,406
@@ -128,8 +121,7 @@ def wagon(p):
     for yy in range(110,400,42): a.ink(x+70,yy,x+118,yy,7,'#3a8486')
     a.box(x+w-120,120,60,70,'#0b2024'); a.box(x+w-112,128,44,54,'#f2b24a'); a.frame(x+w-120,120,60,70,6)
     a.box(x+w/2-26,436,52,44,'#24545a'); a.frame(x+w/2-26,436,52,44,6)
-    for c in(x+66,x+w-66): a.box(c-20,440,40,120,'#0c1f24'); a.ink(c-12,446,c-12,556,4,'#3a8486'); a.frame(c-20,440,40,120,7)
-    a.box(x+66,488,w-132,20,'#081619'); a.frame(x+66,488,w-132,20,5)
+    for c in(x+102,x+w-102): patin(a,c-72,144,452,560)
     a.o=side+[f'<g transform="translate(0,595)">{"".join(a.o)}</g>']; a.save(p)
 def ballast(p):
     a=Art(1024,1024,3); r=a.r; N=1024
@@ -149,17 +141,88 @@ def ballast(p):
         wrap(f,x,y,20)
     s='<rect width="100%" height="100%" fill="#130c16"/>'; a.save(p,s); t=Path(p).read_text().replace('<g filter="url(#main)">','<g>'); Path(p).write_text(t)
 def voie(p):
-    "2,6 m de large sur 2,6 m de long, vue de dessus, fond transparent"
+    "2,6 m x 2,6 m, vue de dessus : deux poutres de guidage posées sur les anciennes traverses, bobines au centre"
     a=Art(780,780,5); r=a.r
     for i in range(4):
         y=20+i*195; q=[(24+r.uniform(-8,8),y),(756+r.uniform(-8,8),y+r.uniform(-4,4)),(756+r.uniform(-8,8),y+74),(24+r.uniform(-8,8),y+72)]
         a.poly([(u,v+12) for u,v in q],'#07040a',.85); a.poly(q,r.choice(['#33222f','#2c1d2a','#3a2632']))
         for _ in range(11): u=r.uniform(40,600); v=y+r.uniform(10,64); a.ink(u,v,u+r.uniform(40,170),v+r.uniform(-2,2),r.uniform(2,4),r.choice([INK,INK,'#6d4a58']),.8)
         for k in range(4): a.ink(q[k][0],q[k][1],q[(k+1)%4][0],q[(k+1)%4][1],6)
-        for x in(174,606): a.box(x-42,y+16,84,42,'#1b2f35'); a.frame(x-42,y+16,84,42,5); a.rivet(x-32,y+37,6); a.rivet(x+32,y+37,6)
+        # bobine de lévitation, entre deux traverses
+        Y=y+88; a.box(300,Y,180,92,'#07090d'); a.box(308,Y+6,164,80,'#1a2a30'); a.frame(304,Y+3,172,86,6)
+        for k in range(5): a.ink(330,Y+18+k*14,450,Y+18+k*14,5,'#8a5a3a')
+        a.box(376,Y+22,28,48,'#0a1216'); a.frame(376,Y+22,28,48,4)
+        for x in(174,606): a.box(x-66,y+10,132,54,'#1b2f35'); a.frame(x-66,y+10,132,54,5); a.rivet(x-56,y+37,7); a.rivet(x+56,y+37,7)
     for x in(174,606):
-        a.box(x-24,0,54,780,'#050709',.7); a.box(x-20,0,40,780,'#17383e'); a.box(x-12,0,20,780,'#3fa8a6'); a.box(x-8,0,7,780,'#b8f4ee'); a.box(x-22,0,5,780,INK); a.box(x+17,0,5,780,INK)
+        a.box(x-54,0,108,780,'#050709',.75); a.box(x-46,0,92,780,'#16323a'); a.box(x-46,0,12,780,'#2b5a60'); a.box(x+30,0,16,780,'#0a1a1f'); a.box(x-24,0,48,780,'#04080b')
+        for u in(-48,44): a.box(x+u,0,5,780,INK)
+        for y in range(97,780,195): a.box(x-46,y,22,6,INK); a.box(x+24,y,22,6,INK)
     a.save(p); t=Path(p).read_text().replace('<g filter="url(#main)">','<g>'); Path(p).write_text(t)
+IRIS=['#6a50cc','#3d78d8','#2b88b4','#5aa07a','#c0a052','#9a6f9c','#6a50cc']  # film mince : ni rose (balles ennemies) ni turquoise vif (balles de Vesper)
+def voie_reflet(p):
+    "calque de lumière seul, 2,6 m x 7,8 m, uniforme dans le sens de la marche : le faire glisser ne déplace que les teintes"
+    W,H=390,1170; n=len(IRIS)-1
+    def grad(i,dec,clair):
+        c=[]
+        for k in range(25):
+            t=((k/24+dec)%1)*n; j=int(t); f=t-j; u,v=([int(IRIS[m][q:q+2],16) for q in(1,3,5)] for m in(j,j+1)); c.append(f'<stop offset="{k/24:.4f}" stop-color="rgb({",".join(str(int((x+(y-x)*f)*(1-clair)+255*clair)) for x,y in zip(u,v))})"/>')
+        return f'<linearGradient id="{i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{H}">{"".join(c)}</linearGradient>'
+    o=''
+    for x in(87,303):
+        for w,op in((74,.07),(52,.09),(34,.13)): o+=f'<rect x="{x-w/2}" width="{w}" height="{H}" fill="url(#a)" opacity="{op}"/>'
+        o+=f'<rect x="{x-9}" width="18" height="{H}" fill="url(#a)"/><rect x="{x-7}" width="4" height="{H}" fill="url(#b)"/><rect x="{x+3}" width="5" height="{H}" fill="url(#c)"/>'
+    Path(p).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{grad("a",0,0)}{grad("b",.14,.42)}{grad("c",.4,.1)}</defs><g opacity=".74">{o}</g></svg>')
+LET={'R':[(0,1,0,0),(0,0,.8,0),(.8,0,1,.2),(1,.2,.8,.5),(.8,.5,0,.5),(.45,.5,1,1)],'E':[(1,0,0,0),(0,0,0,1),(0,1,1,1),(0,.5,.8,.5)],'C':[(1,.12,.75,0),(.75,0,.25,0),(.25,0,0,.25),(0,.25,0,.75),(0,.75,.25,1),(.25,1,.75,1),(.75,1,1,.88)],'H':[(0,0,0,1),(1,0,1,1),(0,.5,1,.5)],'D':[(0,0,0,1),(0,0,.65,0),(.65,0,1,.3),(1,.3,1,.7),(1,.7,.65,1),(.65,1,0,1)],'M':[(0,1,0,0),(0,0,.5,.6),(.5,.6,1,0),(1,0,1,1)],'S':[(1,.12,.75,0),(.75,0,.25,0),(.25,0,0,.15),(0,.15,0,.36),(0,.36,1,.62),(1,.62,1,.85),(1,.85,.75,1),(.75,1,.25,1),(.25,1,0,.88)],'A':[(0,1,.5,0),(.5,0,1,1),(.2,.62,.8,.62)],' ':[]}
+LET['É']=LET['E']+[(.4,-.16,.75,-.36)]
+def mot(a,t,cx,y,h,c,clair,pas=1.0,e=.16):
+    w=h*.62; x=cx-(len(t)*w*1.42*pas-w*.42)/2
+    for ch in t:
+        P=''.join(f'M{x+u*w:.1f},{y+v*h:.1f} L{x+m*w:.1f},{y+n*h:.1f} ' for u,v,m,n in LET[ch])
+        if P: a.add(f'<path d="{P}" stroke="{c}" stroke-width="{h*.3:.1f}" stroke-linecap="round" opacity=".6" filter="url(#halo2)"/><path d="{P}" stroke="{c}" stroke-width="{h*e:.1f}" stroke-linecap="round"/><path d="{P}" stroke="{clair}" stroke-width="{h*e*.4:.1f}" stroke-linecap="round"/>')
+        x+=w*1.42*pas
+def patin(a,x,w,y,bas):
+    "patin magnétique : carénage, bobines, lumière qui tombe vers la voie"
+    a.poly([(x+10,y+44),(x+w-10,y+44),(x+w+14,bas),(x-14,bas)],'#2fc8d8',.13); a.poly([(x+20,y+44),(x+w-20,y+44),(x+w-4,bas-26),(x+4,bas-26)],'#8ff0ff',.2)
+    a.poly([(x,y),(x+w,y),(x+w-16,y+46),(x+16,y+46)],'#17393e'); a.poly([(x,y+24),(x+w,y+24),(x+w-16,y+46),(x+16,y+46)],'#081619'); a.ink(x+6,y+5,x+w-6,y+5,3.5,'#4fa3a2')
+    for i in range(int((w-40)/44)): u=x+26+i*44; a.box(u,y+13,28,16,'#8a5a3a'); a.frame(u,y+13,28,16,3)
+    a.add(f'<rect x="{x+18}" y="{y+40}" width="{w-36}" height="12" fill="#22e0d4" opacity=".7" filter="url(#halo)"/>'); a.box(x+18,y+42,w-36,9,'#7ff2ee'); a.frame(x,y,w,46,5)
+def batteries(a,x,y,w,h):
+    "baie de batteries derrière une grille"
+    a.box(x,y,w,h,'#060d10'); n=int(w/44); e=w/n
+    for i in range(n):
+        X=x+i*e+8; c=('#58b07c','#c0a052','#58b07c','#3d9fa8')[i%4]; a.box(X,y+16,e-16,h-32,'#12262b'); a.add(f'<rect x="{X+7:.0f}" y="{y+30}" width="{e-30:.0f}" height="{h-60}" fill="{c}" opacity=".55" filter="url(#halo2)"/>'); k=a.r.uniform(.35,.95); a.box(X+7,y+h-30-(h-60)*k,e-30,(h-60)*k,c); a.box(X+9,y+h-30-(h-60)*k,4,(h-60)*k,'#e2ffe9',.8); a.frame(X,y+16,e-16,h-32,4)
+    for yy in(y+h*.36,y+h*.68): a.ink(x,yy,x+w,yy,7,'#0d2429')
+    a.frame(x,y,w,h,8)
+def motrice(p):
+    "3,2 m x 4,2 m, 200 px/m, vue de face ; flotte 0,4 m au-dessus de la voie"
+    a=Art(640,840,43); C=320
+    a.poly([(70,250),(120,110),(520,110),(570,250),(590,640),(50,640)],'#143036'); a.poly([(430,110),(520,110),(570,250),(590,640),(470,640)],'#081619',.7)
+    a.poly([(150,110),(180,54),(460,54),(490,110)],'#17393e'); a.ink(182,56,458,56,5,'#4fa3a2'); a.ink(150,110,180,54,7); a.ink(460,54,490,110,7)
+    for x in(240,400): a.box(x-15,14,30,44,'#24545a'); a.frame(x-15,14,30,44,5); a.box(x-10,8,20,8,'#c0a052')
+    a.beam(104,104,432,30,False)
+    for s in(-1,1):   # pare-brise en amande
+        q=[(C+s*24,160),(C+s*184,160),(C+s*206,250),(C+s*24,268)]; a.poly(q,'#e9a03c'); a.poly([(C+s*40,170),(C+s*100,170),(C+s*70,250),(C+s*40,254)],'#ffe2a0',.6); [a.ink(*q[i],*q[(i+1)%4],9) for i in range(4)]
+        q=[(C+s*236,280),(C+s*250,300),(C+s*258,600),(C+s*230,560)]; a.poly(q,'#1fc9c0'); a.ink(C+s*243,300,C+s*246,570,4,'#d8fffa'); a.add(f'<path d="M{C+s*243},300 L{C+s*246},580" stroke="#22e0d4" stroke-width="22" opacity=".4" filter="url(#halo2)"/>')
+        for i in range(5): a.ink(C+s*150,330+i*24,C+s*214,322+i*24,8,'#050d10'); a.ink(C+s*150,325+i*24,C+s*214,317+i*24,3,'#3a8486')
+    a.add(f'<circle cx="{C}" cy="400" r="112" fill="#0c1f24" stroke="{INK}" stroke-width="10"/><circle cx="{C}" cy="400" r="92" fill="#17393e" stroke="#3a8486" stroke-width="4"/><circle cx="{C}" cy="400" r="84" fill="#ffd27a" opacity=".5" filter="url(#halo2)"/><circle cx="{C}" cy="400" r="54" fill="#f7c566" stroke="{INK}" stroke-width="8"/><circle cx="{C}" cy="400" r="34" fill="#fff3cf"/>')
+    for k in range(12): t=k*pi/6; a.rivet(C+cos(t)*102,400+sin(t)*102,6)
+    a.poly([(70,640),(C,560),(570,640),(530,700),(110,700)],'#24545a')   # étrave, souvenir du chasse-buffle
+    for u in range(-220,221,44): a.ink(C+u*.9,696,C+u,560+abs(u)*.31,8,INK)
+    a.ink(74,638,C,560,8); a.ink(C,560,566,638,8); a.ink(80,646,C,570,4,'#5fb0ad')
+    for s in(-1,1): patin(a,int(C+s*144-84),168,696,836)
+    a.save(p)
+def avis_holo(p):
+    "4 m x 6 m, 120 px/m : avis de recherche projeté, translucide"
+    a=Art(480,720,83); V,L='#8a7bff','#d9d2ff'
+    a.poly([(16,16),(464,16),(464,640),(16,640)],'#2a2370',.42); a.poly([(190,716),(290,716),(464,640),(16,640)],V,.16)
+    mot(a,'RECHERCHÉ',240,84,38,V,L,1.02,.15)
+    g=f'<path d="M96,520 C110,430 170,410 200,396 L280,396 C310,410 370,430 384,520 Z"/><path d="M190,300 h100 v60 q-10,46 -50,50 q-40,-4 -50,-50 Z"/><path d="M92,288 Q240,336 388,288 Q356,272 306,268 L292,196 Q240,176 188,196 L174,268 Q124,272 92,288 Z"/>'
+    a.add(f'<g fill="{V}" opacity=".75" filter="url(#halo2)">{g}</g><g fill="{V}">{g}</g>'); a.add(f'<path d="M150,398 Q240,444 330,398 L344,424 Q240,476 136,424 Z" fill="#c0a052"/><path d="M184,250 Q240,268 296,250 L299,266 Q240,284 181,266 Z" fill="#2a2370"/>')
+    for x in(216,264): a.add(f'<ellipse cx="{x}" cy="330" rx="11" ry="5" fill="{L}"/>')
+    for i,w in enumerate((300,210,260)): a.box(240-w/2,546+i*28,w,11,V if i else '#c0a052',.9)
+    for y in range(20,640,9): a.box(16,y,448,3,'#0b0830',.38)
+    for x,y,s,t in((16,16,1,1),(464,16,-1,1),(16,640,1,-1),(464,640,-1,-1)): a.box(min(x,x+s*64),min(y,y+t*7),64,7,L); a.box(min(x,x+s*7),min(y,y+t*64),7,64,L)
+    a.save(p)
 def lampe_a(a,x,y,k=1):
     a.add(f'<circle cx="{x}" cy="{y}" r="{46*k}" fill="#ffb050" opacity=".35" filter="url(#halo2)"/>')
     a.poly([(x-15*k,y-20*k),(x+15*k,y-20*k),(x+20*k,y+18*k),(x-20*k,y+18*k)],'#f7c566'); a.poly([(x-7*k,y-14*k),(x+7*k,y-14*k),(x+9*k,y+14*k),(x-9*k,y+14*k)],'#fff0c0')
@@ -228,9 +291,14 @@ def halle(p):
     for s in(-1,1):
         for k in range(5): x=C+s*(262-k*42); a.box(x-5,480+k*14,10,220-k*32,'#081619'); a.add(f'<circle cx="{x-s*16}" cy="{520+k*10}" r="{9-k}" fill="#ffc860"/>')
     for x in(C-330,C+296): a.beam(x,300,34,400,True)
-    # locomotive
-    a.box(C-62,560,124,130,'#0b1a1e'); a.add(f'<circle cx="{C}" cy="600" r="62" fill="#17393e" stroke="{INK}" stroke-width="8"/><circle cx="{C}" cy="596" r="60" fill="#ffd27a" opacity=".45" filter="url(#halo2)"/><circle cx="{C}" cy="596" r="20" fill="#fff3cf" stroke="{INK}" stroke-width="4"/>'); a.box(C-14,505,28,44,'#17393e'); a.frame(C-14,505,28,44,5); a.poly([(C-76,700),(C-50,652),(C+50,652),(C+76,700)],'#24545a')
-    for u in range(-60,61,20): a.ink(C+u,700,C+u*.7,652,5)
+    # motrice en lévitation
+    a.add(f'<circle cx="{C}" cy="612" r="70" fill="#ffd27a" opacity=".45" filter="url(#halo2)"/>'); a.poly([(C-66,676),(C-74,590),(C-50,548),(C+50,548),(C+74,590),(C+66,676)],'#143036'); a.ink(C-50,549,C+50,549,5,'#4fa3a2')
+    for s in(-1,1): a.poly([(C+s*8,562),(C+s*46,562),(C+s*54,586),(C+s*8,590)],'#e9a03c'); a.ink(C+s*66,596,C+s*61,668,6,'#1fc9c0'); a.box(C+s*36-20,676,40,8,'#7ff2ee')
+    a.add(f'<circle cx="{C}" cy="626" r="24" fill="#fff3cf" stroke="{INK}" stroke-width="6"/><ellipse cx="{C}" cy="692" rx="80" ry="9" fill="#22e0d4" opacity=".6" filter="url(#halo2)"/>')
+    # néon de l'arche et enseigne
+    q=arc(R+12); P='M'+' L'.join(f'{x:.0f},{y:.0f}' for x,y in q)
+    a.add(f'<path d="{P}" fill="none" stroke="#7a5cff" stroke-width="26" opacity=".55" filter="url(#halo2)"/><path d="{P}" fill="none" stroke="#8a70ff" stroke-width="9"/><path d="{P}" fill="none" stroke="#e4dcff" stroke-width="3"/>')
+    a.box(C-240,372,480,76,'#070d12',.92); a.frame(C-240,372,480,76,6); mot(a,'RED MESA',C,388,44,'#8a70ff','#f0ebff')
     # lanterneau
     a.poly([(C-120,128),(C-96,76),(C+96,76),(C+120,128)],'#143036'); a.window(C-60,88,120,30,5,1); a.poly([(C-130,78),(C,18),(C+130,78)],'#17393e'); a.ink(C-130,78,C,18,8); a.ink(C,18,C+130,78,8); a.ink(C-130,78,C+130,78,8); a.save(p)
 def lampadaire(p):
@@ -287,17 +355,13 @@ def ciel(p,nom):
     a.add(f'<rect width="{W}" height="{H}" fill="url(#deg)"/>')
     for _ in range(c['etoiles']): a.add(f'<circle cx="{r.uniform(0,W):.0f}" cy="{r.uniform(0,900):.0f}" r="{r.choice([1,1.3,1.3,2,3])}" fill="{c["astre"]}" opacity="{r.uniform(.4,1):.2f}"/>')
     x,y,R=c['ax'],c['ay'],c['ar']; a.add(f'<circle cx="{x}" cy="{y}" r="{R*1.9}" fill="{c["halo"]}" opacity=".35" filter="url(#flou)"/><circle cx="{x}" cy="{y}" r="{R}" fill="{c["astre"]}"/>')
-    for _ in range(9 if nom.startswith('nuit') else 0): t,d=_*2.4,R*.72*((_+.5)/9)**.5; a.add(f'<ellipse cx="{x+cos(t)*d:.0f}" cy="{y+sin(t)*d:.0f}" rx="{r.uniform(6,20):.0f}" ry="{r.uniform(5,15):.0f}" fill="{c["astre2"]}" opacity=".55"/>')
-    def nuage(cx,cy,L,h,t):
-        "bande de volutes : liseré clair, corps, ventre sombre"
-        b=[(cx+(i/14-.5)*L+r.uniform(-12,12),cy-h*.6*(1-(i/7-1)**2)*r.uniform(.4,1),h*r.uniform(.3,.62)*(1-.7*abs(i/7-1)**2)) for i in range(15)]
-        g=''
-        for dx,dy,k,f in((0,0,1,t[2]),(5,9,.96,t[1]),(12,26,.86,t[0])): g+=''.join(f'<ellipse cx="{u+dx:.0f}" cy="{v+dy:.0f}" rx="{q*k*1.7:.0f}" ry="{q*k:.0f}" fill="{f}"/>' for u,v,q in b)
-        for u,v,q in b[2:-2:2]: g+=f'<path d="M{u-q*.9:.0f},{v+q*.25:.0f} q{q*.8:.0f},{-q*.75:.0f} {q*1.7:.0f},{-q*.1:.0f}" fill="none" stroke="{t[2]}" stroke-width="3" opacity=".8"/>'
-        a.add(f'<g filter="url(#volute)">{g}</g>')
-    for i in range(6): nuage(r.uniform(0,W),60+i*62+r.uniform(-20,20),r.uniform(500,900),r.uniform(60,110),c['n'][0])
-    for cx,cy,L,h in((90,430,620,120),(1010,330,560,100),(180,640,560,90),(960,740,620,110),(420,300,420,60)): nuage(M(cx),cy+V,L*(1 if nuit else 1.25),h*(1 if nuit else .7),c['n'][1])
-    for cx,cy,L,h in((60,840,620,100),(900,900,640,90),(480,790,380,34),(250,960,520,50),(760,1010,560,44)): nuage(M(cx),cy-V,L,h*(1 if nuit else .75),c['n'][2])
+    import numpy as np, nuages as N
+    rng=np.random.default_rng(c.get('graine',81 if nuit else 97)); C=N.rgb; F=c['n']; bas=C(c['bas'])
+    if nuit: im,q=N.lune(rng,R,C(c['astre']),C(c['astre2']),C(F[2][1])*.75,C(c['haut']),C('#ffd08a')); a.o[-1]=a.o[-1].split('<circle',2)[0]+'<circle'+a.o[-1].split('<circle',2)[1]; a.add(N.vers_svg(im,x-q,y-q,2*q,2*q))
+    a.add(N.vers_svg(N.filaments(rng,W,H,C(F[1][2]),.2),0,0,W,H))
+    def rampe(k): t=[C(F[0][0]),C(F[0][1]),C(F[1][0]),C(F[0][2]),C(F[1][1]),C(F[1][2]),C(F[2][1]),C(F[2][2]),C(F[2][2])*.55+C(c['astre'])*.45]; return [t[max(0,min(8,int(u)))]*(1-u%1)+t[max(0,min(8,int(u)+1))]*(u%1) for u in np.linspace(k,min(8,k+6.2),8)]
+    src=Path(__file__).parent/'nuages'
+    for k in range(3): a.add(N.vers_svg(N.nuage(c.get('src',src)/f"{c.get('nuages','nuit' if nuit else 'jour')}-{k}.png",rampe((1.8,1.0,0)[k]),(bas,(.55,.35,.2)[k]),W,H,c.get('miroir',False)),0,0,W,H))
     for k,(cx,w,h) in enumerate(((70,250,190),(270,120,130),(400,80,90),(880,210,170),(1040,150,220),(700,90,80)) if nuit else ((40,170,120),(170,90,210),(560,140,70),(760,300,150),(960,110,240),(1060,160,130))) if 'mesas' not in c else enumerate(c['mesas']):
         y=H; q=[(cx-w*.95,y),(cx-w*.6,y-h*.45),(cx-w*.5,y-h*.96),(cx-w*.2,y-h),(cx+w*.1,y-h*.94),(cx+w*.42,y-h),(cx+w*.52,y-h*.5),(cx+w*.95,y)]
         a.poly(q,c['mesa'][0]); a.poly([(cx+w*.08,y-h*.94),(cx+w*.42,y-h),(cx+w*.52,y-h*.5),(cx+w*.95,y),(cx+w*.1,y)],c['mesa'][1])
@@ -307,5 +371,5 @@ def ciel(p,nom):
     t=Path(p).read_text().replace('<g filter="url(#main)">','<g>',1).replace('</defs>',f'<linearGradient id="deg" x2="0" y2="1"><stop offset="0" stop-color="{c["haut"]}"/><stop offset=".45" stop-color="{c["n"][1][0]}"/><stop offset="1" stop-color="{c["bas"]}"/></linearGradient><linearGradient id="brume" x2="0" y2="1"><stop offset="0" stop-color="{c["bas"]}" stop-opacity="0"/><stop offset="1" stop-color="{c["bas"]}" stop-opacity=".75"/></linearGradient><filter id="flou" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="45"/></filter><filter id="volute" x="-15%" y="-60%" width="130%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="3" seed="{c.get('graine',9 if nuit else 23)}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'); Path(p).write_text(t)
 if __name__=='__main__':
     d=Path(sys.argv[1]); d.mkdir(exist_ok=True)
-    for n in 'atelier wagon ballast voie quai chateau halle lampadaire caisse baril caisse_abimee baril_abime caisse_debris baril_debris'.split(): globals()[n](d/f'{n}.svg')
+    for n in 'atelier wagon motrice avis_holo ballast voie voie_reflet quai chateau halle lampadaire caisse baril caisse_abimee baril_abime caisse_debris baril_debris'.split(): globals()[n](d/f'{n}.svg')
     for n in CIEL: ciel(d/f'ciel-{n}.svg',n)

@@ -9,6 +9,8 @@ const EYE := 5.85
 const FOCAL := 730.0
 const TOP := -188.0
 const BOTTOM := 772.0
+## Pièces dont l'opacité respire, et leur minimum.
+const PULSES := {"avis-holo": .85, "carte-holo": .85}
 
 static var _shaders := {}
 var axis := Vector2(205.0, Yard.DRIFT)
@@ -16,6 +18,7 @@ var grain := 2.7
 var _it: Blueprint
 var _mood: Dictionary
 var _canvas: Node2D
+var _veil := false      # calque transparent en cours
 
 
 func _init(blueprint: Blueprint, detail := 2.7) -> void:
@@ -27,7 +30,8 @@ func _init(blueprint: Blueprint, detail := 2.7) -> void:
 static func _shader(blend: StringName) -> Shader:
 	if not _shaders.has(blend):
 		var made := Shader.new()
-		made.code = SHADER.code.replace("blend_premul_alpha", blend)
+		# Un élément animé reçoit les éclairs des tirs, comme le fond qui l'entoure.
+		made.code = SHADER.code.replace(", unshaded", "") if blend == &"live" else SHADER.code.replace("blend_premul_alpha", blend)
 		_shaders[blend] = made
 	return _shaders[blend]
 
@@ -80,6 +84,9 @@ func _put(mode: int, box: Rect2, values: Dictionary, blend := &"blend_premul_alp
 	box = box.intersection(Rect2(-10.0, TOP - 10.0, 420.0, BOTTOM - TOP + 20.0))
 	quad.polygon = [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
 	var paint := ShaderMaterial.new()
+	if _veil:
+		blend = &"blend_premul_alpha"
+		paint.set_shader_parameter(&"veil", true)
 	paint.shader = _shader(blend)
 	var tone: Array = _mood.teinte
 	paint.set_shader_parameter(&"mode", mode)
@@ -108,9 +115,9 @@ func _image(ref: Variant) -> Dictionary:
 func scenery() -> SubViewport:
 	var view := _open(Rect2(0.0, TOP, 400.0, BOTTOM - TOP), false)
 	# Teinte du ciel au-dessus de l'image, pour les écrans très allongés.
-	view.set_meta(&"sky", Color("04161b") if _mood.force == 0 else Color("1e0f2b"))
 	var sky := Sprite2D.new()
 	sky.texture = _texture(_mood.ciel)
+	view.set_meta(&"sky", _top(sky.texture))
 	sky.centered = false
 	sky.scale = Vector2.ONE * 400.0 / sky.texture.get_width()
 	sky.position.y = Yard.HORIZON + 2.0 / 2.7 - sky.texture.get_height() * sky.scale.y
@@ -122,14 +129,94 @@ func scenery() -> SubViewport:
 		var rail: Dictionary = _it.kit.sols.voie
 		_put(TRACK, _around(x - rail.largeur / 2.0, x + rail.largeur / 2.0, 4.0, 900.0, 0.0, 0.0),
 			{image = _texture(rail.image), span = Vector4(x, 0, 0, 0), extra = Vector4(rail.largeur, rail.longueur, 0, 0)})
+	_dress(all)
+	return view
+
+
+static func _top(texture: Texture2D) -> Color:
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var row := image.get_region(Rect2i(0, 0, image.get_width(), 1))
+	row.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+	return Color(row.get_pixel(0, 0), 1.0)
+
+
+## Ombres et lumières au sol, puis pièces fixes de la plus lointaine à la plus proche.
+func _dress(all: Rect2) -> void:
+	for p in _it.pieces:      # dans l'ordre du niveau, comme assembler.py
+		if not p.cover:
+			_grounded(p, all)
+	for p in _decor():
+		if not PULSES.has(p.name):
+			_raise(p)
+
+
+func _decor() -> Array[Dictionary]:
 	var decor := _it.pieces.filter(func(p: Dictionary) -> bool: return not p.cover)
-	for p: Dictionary in decor:
-		_grounded(p, all)
 	decor.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a.z0 > b.z0 if a.z0 != b.z0 else minf(absf(a.x0), absf(a.x1)) > minf(absf(b.x0), absf(b.x1)))
-	for p: Dictionary in decor:
-		_raise(p)
-	return view
+	return decor
+
+
+# ------------------------------------------------------------ éléments animés
+
+## Reflet des voies et pièces qui respirent. `rails` et `pulses` se posent sur le
+## fond ; `views` contient ce qui les recouvre, à garder dans l'arbre.
+func moving() -> Dictionary:
+	var made := {rails = [] as Array[Polygon2D], pulses = [] as Array[Polygon2D], views = [] as Array[SubViewport]}
+	var screen := Rect2(0.0, TOP, 400.0, BOTTOM - TOP)
+	var shine: Dictionary = _it.kit.sols.get("voie", {}).get("reflet", {})
+	var tracks: Array = _it.plan.sol.get("voies", []) if shine else []
+	if tracks:
+		var half: float = _it.kit.sols.voie.largeur / 2.0
+		var box := Rect2()
+		for x: float in tracks:
+			var one := _around(x - half, x + half, 4.0, 900.0, 0.0, 0.0).intersection(screen)
+			box = one if box.size == Vector2.ZERO else box.merge(one)
+		var over := _open(box, true)
+		_veil = true
+		_dress(Rect2(-10.0, Yard.HORIZON - 1.0, 420.0, BOTTOM - Yard.HORIZON + 5.0))
+		_veil = false
+		_canvas = null
+		made.views.append(over)
+		for x: float in tracks:
+			var quad := _live(TRACK, box, over, {image = _texture(shine.image), span = Vector4(x, 0, 0, 0),
+				extra = Vector4(half * 2.0, shine.longueur, 0, 0), tint = Vector4(1, 1, 1, 0)})
+			var far := 5.0 / EYE
+			var near := (BOTTOM - Yard.HORIZON) / EYE
+			var left := x - half - axis.y
+			quad.polygon = [Vector2(axis.x + left * far - 1.0, Yard.HORIZON + 5.0), Vector2(axis.x + (left + half * 2.0) * far + 1.0, Yard.HORIZON + 5.0),
+				Vector2(axis.x + (left + half * 2.0) * near + 1.0, BOTTOM), Vector2(axis.x + left * near - 1.0, BOTTOM)]
+			quad.set_meta(&"speed", float(shine.get("glisse", 0.0)))
+			quad.set_meta(&"extra", Vector4(half * 2.0, shine.longueur, 0, 0))
+			made.rails.append(quad)
+	var decor := _decor()
+	for i in decor.size():
+		var p := decor[i]
+		if not PULSES.has(p.name):
+			continue
+		var low: float = p.look.get("base", 0.0)
+		var box := _around(p.x0, p.x1, p.z0, p.z0, low, low + p.look.hauteur).intersection(screen)
+		var over := _open(box, true)
+		_veil = true
+		for q in decor.slice(i + 1):
+			_raise(q)
+		_veil = false
+		_canvas = null
+		made.views.append(over)
+		var quad := _live(FRONT, box, over, _image(p.look.image).merged(
+			{span = Vector4(p.x0, p.x1, p.z0, 0), rise = Vector2(low, low + p.look.hauteur), extra = Vector4(1, 0, 0, 0)}))
+		quad.set_meta(&"least", PULSES[p.name])
+		made.pulses.append(quad)
+	return made
+
+
+func _live(mode: int, box: Rect2, over: SubViewport, values: Dictionary) -> Polygon2D:
+	var quad := _put(mode, box, values.merged({live = true, cover = over.get_texture(),
+		frame = Vector4(box.position.x, box.position.y, over.size.x / grain, over.size.y / grain)}), &"live")
+	quad.light_mask = Backdrop.LIT_LAYER
+	return quad
 
 
 ## Ombre et lumières au sol.

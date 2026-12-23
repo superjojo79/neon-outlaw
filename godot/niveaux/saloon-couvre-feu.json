@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "id": "saloon-couvre-feu",
+ "titre": "Couvre-feu",
+ "acte": 1,
+ "description": "La nuit tombe sur la grand-rue. Le Syndicat patrouille.",
+ "graine": 11,
+ "musique": "red-mesa",
+ "kit": "saloon",
+ "ambiance": "nuit-violette",
+ "zone": {"avant": 10.5, "apparition": 37.8},
+ "sol": {"matiere": "terre", "voies": []},
+ "decor": [
+  {"piece": "carte-holo", "x": 7.4, "z": 36},
+  {"piece": "avis-holo", "x": -8.6, "z": 50},
+  {"piece": "enseigne-magasin", "x": -4.8, "z": 28.8},
+  {"piece": "antenne", "x": -9.4, "z": 35},
+  {"piece": "sherif", "x": -6.8, "z": [19, 26.5]},
+  {"piece": "magasin", "x": -7.2, "z": [29, 36.5]},
+  {"piece": "galerie", "x": -4.8, "z": [29, 36.5]},
+  {"piece": "saloon", "x": -7.2, "z": [44, 54]},
+  {"piece": "saloon", "x": 7.2, "z": [26, 36]},
+  {"piece": "galerie", "x": 4.8, "z": [26, 36]},
+  {"piece": "enseigne-saloon", "x": 5.3, "z": 25.8},
+  {"piece": "sherif", "x": 7.2, "z": [40, 47.5]},
+  {"piece": "eolienne", "x": 9.5, "z": 58},
+  {"piece": "eglise", "x": -3.5, "z": 84},
+  {"piece": "lampadaire", "x": 4.2, "z": 23},
+  {"piece": "lampadaire", "x": -4.2, "z": 27.8},
+  {"piece": "lampadaire", "x": 4.2, "z": 39},
+  {"piece": "abreuvoir", "x": -4.6, "z": [21, 23.4]},
+  {"piece": "baril", "x": 4.4, "z": 37}
+ ],
+ "couverts": [
+  {"piece": "caisse", "x": -1.9, "z": 19.5, "contact": "caisse"},
+  {"piece": "caisse", "x": 0.2, "z": 24.5, "contact": "caisse"},
+  {"piece": "baril", "x": 2.2, "z": 18.5, "contact": "caisse"},
+  {"piece": "baril", "x": 1.5, "z": 18.5, "contact": "caisse"}
+ ],
+ "ennemis": {"pv": 40, "degats": 12, "vitesse": 3.9, "dernier": "marshal", "max_presents": 3},
+ "vagues": [
+  {"composition": {"bandit": 6}, "formation": "line", "cadence": 0.8},
+  {"composition": {"bandit": 4, "sniper": 2}, "formation": "flanks", "cadence": 0.8},
+  {"composition": {"bandit": 4, "charger": 3, "robot": 1}, "formation": "wedge", "cadence": 0.8}
+ ]
+}

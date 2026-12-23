@@ -217,6 +217,41 @@
      "hauteur": 0.41
     }
    }
+  },
+  "antenne": {
+   "type": "dresse",
+   "image": "antenne.png",
+   "largeur": 2,
+   "hauteur": 3,
+   "base": 6.4
+  },
+  "carte-holo": {
+   "type": "dresse",
+   "image": "carte_holo.png",
+   "largeur": 3.4,
+   "hauteur": 5,
+   "base": 8.6
+  },
+  "avis-holo": {
+   "type": "dresse",
+   "image": "avis_holo.png",
+   "largeur": 3.2,
+   "hauteur": 4.8,
+   "base": 8.6
+  },
+  "enseigne-bar": {
+   "type": "dresse",
+   "image": "enseigne_bar.png",
+   "largeur": 2.4,
+   "hauteur": 1.0,
+   "base": 3.9
+  },
+  "enseigne-magasin": {
+   "type": "dresse",
+   "image": "enseigne_magasin.png",
+   "largeur": 2.4,
+   "hauteur": 1.0,
+   "base": 3.9
   }
  }
 }

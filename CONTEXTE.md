@@ -16,6 +16,14 @@ Lire ce fichier en premier, puis [docs/statut.md](docs/statut.md). Vérifier `gi
 - Les règles d’origine (dégâts, cadences, vagues) sont comparées à des références figées, `godot/tests/reference.json` et `combat.json`.
 - Garder les mouvements réduits, l’option de secousses et le format des sauvegardes.
 
+## Godot natif d’abord
+
+Règle fixée par l’utilisateur le 23 décembre 2026 : « Je préfère que nous consacrions notre temps à rendre Vesper exceptionnel plutôt qu’à développer notre propre logiciel d’animation à l’intérieur de Godot. »
+
+- Examiner d’abord les fonctions natives de Godot.
+- Privilégier scènes réutilisables, ressources éditables et outils d’animation quand le bénéfice est concret. L’utilisateur ne retouche pas lui-même dans l’éditeur : le confort d’édition n’est pas un critère.
+- Justifier tout système maison par le gameplay, la direction artistique ou une mesure.
+
 ## Travailler
 
 - Kits et niveaux : modifier `generateur/`, puis lancer `python generateur/livrer.py`. Ne pas retoucher les copies de `godot/kits` et `godot/niveaux`.

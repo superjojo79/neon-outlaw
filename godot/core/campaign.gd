@@ -41,7 +41,12 @@ const SONGS := [&"red-mesa", &"rails", &"canyon", &"citadel", &"relay", &"baron"
 ## étaient réglées pour des ennemis dessinés plus petits et des tirs moins sûrs.
 const PACE := [[3, .8, 20, 5], [3, .8, 24, 8], [3, .8, 26, 9], [3, .8, 18, 6], [4, .8, 28, 9], [3, .8, 14, 5]]
 
+## Niveaux dont le décor est assemblé. Leur fichier donne le décor et les couverts ;
+## les règles restent celles d'ici, et `tests/campagne.gd` vérifie qu'il dit la même chose.
+const SCENES := {0: "res://niveaux/saloon-dernier.json", 1: "res://niveaux/gare-neons.json"}
+
 static var path := PATH
+static var _scenes := {}
 
 var phase := &"menu"     # menu, story, playing, paused, done, lost, won
 var level := 0
@@ -64,11 +69,19 @@ static func newcomer() -> Dictionary:
 		skills = {gunslinger = 0, cyber = 0, deadeye = 0}}
 
 
+static func scene(index: int) -> Blueprint:
+	if SCENES.has(index) and not _scenes.has(index):
+		_scenes[index] = Blueprint.open(SCENES[index])
+	return _scenes.get(index)
+
+
 static func plan(index: int) -> Dictionary:
 	var pace: Array = PACE[index]
 	var base: Dictionary = Level.ALL[index]
 	# Les barrières n'ont pas encore d'image : une caisse dessinée se comporte en caisse.
 	var cover: Array = base.cover.map(func(spot: Array) -> Array: return spot.slice(0, 2))
+	if scene(index):
+		cover = scene(index).level.cover
 	return base.merged({cap = pace[0], spawn_rate = pace[1], total = pace[2], wave_size = pace[3], cover = cover,
 		music = SONGS[index], plate = index}, true)
 

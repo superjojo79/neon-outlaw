@@ -16,6 +16,11 @@ uniform vec4 extra = vec4(0.0);
 uniform vec3 mist = vec3(0.0);
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform bool tint_all = false;
+uniform bool veil = false;               // calque transparent : ce qui recouvre, à part
+uniform bool live = false;               // élément animé, glissé sous `cover`
+uniform sampler2D cover : filter_linear;
+uniform vec4 frame = vec4(0.0, 0.0, 1.0, 1.0);   // place de `cover` dans la scène
+uniform float power = 1.0;
 varying vec2 scene;
 
 void vertex() {
@@ -63,7 +68,7 @@ void fragment() {
 			ink = vec4(mix(c, far, fog), step(0.0, p.y));
 			ink.rgb *= ink.a;
 		} else if (p.y > 5.0 && abs(x - span.x) < extra.x / 2.0) {
-			vec2 at = vec2((x - span.x) / extra.x + 0.5, z / extra.y);
+			vec2 at = vec2((x - span.x) / extra.x + 0.5, (z + extra.z) / extra.y);
 			vec4 c = read(at, size.y / extra.y * sqrt(z / HEIGHT) / (k * grain), true);
 			ink = vec4(c.rgb * (1.0 - fog), c.a * (1.0 - fog * 0.7));
 		}
@@ -112,6 +117,17 @@ void fragment() {
 	} else if (mode == SPILL) {
 		float g = exp(-max(0.0, (x - span.x) * sign(-span.x)) / 1.8) * clamp((z - span.z + 1.5) / 3.0, 0.0, 1.0) * clamp((span.w + 1.5 - z) / 3.0, 0.0, 1.0);
 		ink.rgb = p.y > 2.0 ? extra.rgb * g : vec3(0.0);
+	}
+	if (veil && mode == SHADE) {
+		ink = vec4(0.0, 0.0, 0.0, 1.0 - ink.r);
+	} else if (veil && mode >= POOL) {
+		ink.a = 0.0;
+	}
+	if (live) {
+		// Même résultat que si l'élément avait été peint avant ce qui le recouvre.
+		vec4 over = textureLod(cover, (scene - frame.xy) / frame.zw, 0.0);
+		ink *= power;
+		ink.rgb = ink.rgb * (1.0 - over.a) + over.rgb * ink.a;
 	}
 	COLOR = ink;
 }

@@ -6,8 +6,10 @@ python generateur/livrer.py --controle   échoue si une copie diffère, sans rie
 import sys
 from pathlib import Path
 
-KITS = ['gare']
-NIVEAUX = ['gare-triage', 'gare-depot']
+KITS = ['gare', 'saloon']
+NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot', 'saloon-dernier', 'saloon-couvre-feu']
+# Réglages d'import que le shader du jeu attend ; Godot complète le reste.
+REGLAGES = ['mipmaps/generate=true', 'process/premult_alpha=true']
 
 ici = Path(__file__).resolve().parent
 jeu = ici.parent / 'godot'
@@ -25,6 +27,15 @@ for kit in KITS:
     source = ici / f'kit-{kit}'
     paires += [(f, jeu / 'kits' / kit / f.name) for f in sorted([source / 'kit.json', *source.glob('*.png')])]
 
+images = [cible for _, cible in paires if cible.suffix == '.png']
+
+
+def import_faux(image: Path) -> bool:
+    fiche = image.with_name(image.name + '.import')
+    lignes = fiche.read_text('utf8').splitlines() if fiche.is_file() else []
+    return not all(r in lignes for r in REGLAGES)
+
+
 attendus = {cible for _, cible in paires}
 presents = {*jeu.glob('kits/*/*.png'), *jeu.glob('kits/*/*.json'), *jeu.glob('niveaux/*.json')}
 ecarts = [cible for source, cible in paires if contenu(source) is None or contenu(source) != contenu(cible)]
@@ -36,7 +47,12 @@ if '--controle' not in sys.argv:
             cible.parent.mkdir(parents=True, exist_ok=True)
             cible.write_bytes(contenu(source))
             print('copié', cible.relative_to(jeu.parent).as_posix())
+    for image in filter(import_faux, images):
+        fiche = image.with_name(image.name + '.import')
+        fiche.write_text('[remap]\n\nimporter="texture"\n\n[params]\n\n' + '\n'.join(REGLAGES) + '\n', 'utf8')
+        print('import réglé', fiche.relative_to(jeu.parent).as_posix())
     ecarts = []
+ecarts += [i.with_name(i.name + '.import') for i in images if import_faux(i)]
 for fichier in ecarts:
     print('différent', fichier.relative_to(jeu.parent).as_posix())
 for fichier in intrus:
