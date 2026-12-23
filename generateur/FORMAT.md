@@ -17,6 +17,8 @@ Contrôle et aperçu : `python assembler.py gare-triage.json apercu.png [dossier
 | `vagues` | Compositions fixes : `composition`, `formation`, `cadence` (ennemis par seconde) |
 | `tirage` | Au lieu de `vagues` : `types` (un type répété sort plus souvent), `ouverture` (première vague), `total`, `taille_vague`, `formation`, `cadence` |
 
+Deux couverts séparés de moins de 0,6 m doivent avoir le même `z`, sinon un ennemi peut rester coincé dans le recoin. Le contrôle le refuse.
+
 Formations : `libre` (position tirée au hasard, comme au niveau 1), `line`, `flanks`, `wedge`. Il faut `vagues` ou `tirage`, jamais les deux.
 
 Prévu mais absent : phases à couvert, boutique. Un nouveau champ de ce type passera par un nouveau numéro de format.
