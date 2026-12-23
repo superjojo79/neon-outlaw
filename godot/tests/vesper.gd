@@ -112,7 +112,28 @@ func _check() -> void:
 		stage.render(world, 1.0, 1000.0 + i / 60.0)
 	_ok(motion.lying > .99, "chute terminée : %.2f" % motion.lying)
 	stage.reset(_world())
+	stage.queue_free()
+	await _defeat()
 	print("VESPER %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
+
+
+## En jeu : la chute se voit avant le panneau, et l'essai ne passe pas en campagne.
+func _defeat() -> void:
+	Gunman.jointed = false
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	main.open_trials()
+	main._try(&"body")
+	main._play()
+	main.world.hero.hp = 0.0
+	main.world.phase = &"gameOver"
+	main._simulate()
+	var hero: Gunman = main.stage._shown[main.world.hero.id]
+	_ok(not main.hud._panel.visible, "panneau retardé")
+	await create_timer(1.6).timeout
+	_ok(main.hud._panel.visible and hero.motion.lying > .99, "panneau après la chute : %.2f" % hero.motion.lying)
+	main._menu()
+	_ok(not Gunman.jointed, "essai limité au terrain d'essai")
 
 
 func _pose(motion: ProceduralMotion) -> Array:
