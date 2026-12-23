@@ -11,6 +11,7 @@ var figure: Node2D
 var motion: ProceduralMotion
 var _now := NAN
 var _clock := 0.0
+var _down := 0.0             # temps d'horloge depuis la défaite
 
 
 func dress() -> Gunman:
@@ -38,10 +39,11 @@ func play(world: World, alpha: float, now: float, clock: float, target: Vector2)
 	# Après la défaite, la simulation s'arrête : la chute suit l'horloge.
 	var down := world.hero.hp <= 0.0
 	var elapsed := clock - _clock if down else now - _now
+	_down = _down + clampf(clock - _clock, 0.0, .1) if down and on else 0.0
 	if on:
 		_clock = clock
 		_now = now
-		_skin().set_shader_parameter(&"flash", .3 * maxf(0.0, 1.0 - (now - world.hero.impact_at) / .16))
+		_skin().set_shader_parameter(&"flash", .3 * maxf(0.0, 1.0 - (now + _down - world.hero.impact_at) / .16))
 		motion.present(self, alpha, now, clampf(elapsed, 0.0, .1) if is_finite(elapsed) else 0.0, world.hero, not world.foes.is_empty(), target)
 	else:
 		scale = Vector2.ONE

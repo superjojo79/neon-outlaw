@@ -126,12 +126,14 @@ func _defeat() -> void:
 	main._try(&"body")
 	main._play()
 	main.world.hero.hp = 0.0
+	main.world.hero.impact_at = main.world.time
 	main.world.phase = &"gameOver"
 	main._simulate()
 	var hero: Gunman = main.stage._shown[main.world.hero.id]
 	_ok(not main.hud._panel.visible, "panneau retardé")
 	await create_timer(1.6).timeout
 	_ok(main.hud._panel.visible and hero.motion.lying > .99, "panneau après la chute : %.2f" % hero.motion.lying)
+	_ok(hero._skin().get_shader_parameter(&"flash") == 0.0, "flash d'impact éteint à terre")
 	main._menu()
 	_ok(not Gunman.jointed, "essai limité au terrain d'essai")
 
