@@ -10,8 +10,8 @@ const LAYERS := [[1.0, 0.0, 0.0], [.9, 1.0, 0.0], [.85, 1.0, 1.0]]
 const SWAP := [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]]
 
 const ALL := {
-	&"menu": {files = ["red-mesa.mp3"], mix = [[1.0], [1.0], [1.0]]},
-	&"red-mesa": {files = ["red-mesa-original.mp3", "red-mesa-pursuit.mp3"], mix = SWAP},
+	&"menu": {files = ["red-mesa.ogg"], mix = [[1.0], [1.0], [1.0]]},
+	&"red-mesa": {files = ["red-mesa-original.ogg", "red-mesa-pursuit.ogg"], mix = SWAP},
 	&"rails": {tempo = 126.0, beats = 96, files = ["rails-base.ogg", "rails-tension.ogg", "rails-fury.ogg"], mix = LAYERS, sting = "rails-sting.ogg"},
 	&"canyon": {tempo = 104.0, beats = 72, files = ["canyon-base.ogg", "canyon-tension.ogg", "canyon-fury.ogg"], mix = LAYERS, sting = "canyon-sting.ogg"},
 	&"citadel": {tempo = 96.0, beats = 64, files = ["citadel-base.ogg", "citadel-tension.ogg", "citadel-fury.ogg"], mix = LAYERS, sting = "citadel-sting.ogg"},
