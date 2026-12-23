@@ -89,3 +89,13 @@ Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fi
     godot --headless --path . -s tests/campagne.gd -- bilan 15 100
     godot --path . --resolution 432x936 -s tests/pages.gd -- encoche
     godot --path . --resolution 480x1000 -s tests/joystick.gd
+
+## Gare cyberpunk
+
+![Le Triage et Le Dépôt pendant un combat](docs/gare-cyberpunk.webp)
+
+Le reflet des voies (`sols.voie.reflet` du kit) défile et l'avis holographique respire. `Kit.moving()` les sort de l'image fixe. Un calque à part contient ce qui les recouvre : le shader les place ainsi sous les ombres et le décor, sans redessiner le fond. Si le système demande moins d'animations (`core/calm.gd`), ils restent figés.
+
+`tests/reflet.gd` vérifie le défilement, la boucle de 13 s, l'arrêt, et un contraste d'au moins 3:1 entre le cœur d'une balle et le rail sous elle.
+
+    godot --path . --resolution 720x1260 -s tests/reflet.gd -- <dossier>

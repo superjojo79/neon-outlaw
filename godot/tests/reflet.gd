@@ -1,7 +1,7 @@
 extends SceneTree
 ## Reflet des voies et avis holographique : défilement, boucle, arrêt, et lisibilité
 ## des balles sur les rails. Demande un affichage.
-##   godot --path godot --resolution 1080x1890 -s tests/reflet.gd -- [dossier]
+##   godot --path godot --resolution 720x1260 -s tests/reflet.gd -- [dossier]
 
 const LOOP := 13.0          # 7,8 m à 0,6 m/s
 const SPOTS := [[-.7175, 12.0], [.7175, 13.5], [-.7175, 17.0], [.7175, 24.0], [-.7175, 33.0]]
@@ -42,6 +42,12 @@ func _run() -> void:
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
 	_main.open_trials()
+	await process_frame
+	var seen := root.get_texture().get_image().get_size()
+	if seen.y < seen.x * 1.7:
+		print("ÉCHEC fenêtre trop basse : %s" % seen)
+		quit(1)
+		return
 	for which in [1, 2]:
 		_main.choose(which)
 		for i in 10:
@@ -74,7 +80,7 @@ func _motion(title: String) -> void:
 ## Cœur de la balle contre le pixel le plus clair du rail à cet endroit, et traînée
 ## colorée contre le rail nu, sur une boucle entière.
 func _bullets(title: String) -> void:
-	var unit := root.get_texture().get_width() / 400.0
+	var unit := root.get_texture().get_image().get_width() / 400.0
 	var low := {teal = [INF, INF], pink = [INF, INF]}
 	for tick in 26:
 		var clock := tick * LOOP / 26.0

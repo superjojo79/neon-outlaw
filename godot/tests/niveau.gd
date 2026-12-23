@@ -29,6 +29,11 @@ func _run() -> void:
 	quit(1 if _failures else 0)
 
 
+## Le premier lampadaire, où que soient les autres pièces.
+func _lamp(plan: Dictionary) -> Dictionary:
+	return plan.decor.filter(func(d: Dictionary) -> bool: return d.piece == "lampadaire")[0]
+
+
 func _reader() -> void:
 	var good := Blueprint.open(PATH)
 	_ok(good.errors.is_empty(), "le Triage est valide : %s" % "; ".join(good.errors))
@@ -41,8 +46,8 @@ func _reader() -> void:
 		"voies doit être": func(p: Dictionary) -> void: p.sol.voies = "trois",
 		"pièce inconnue": func(p: Dictionary) -> void: p.decor[0].piece = "fusée",
 		"non multiple": func(p: Dictionary) -> void: p.decor[3].z = [24.0, 37.0],
-		"empiète": func(p: Dictionary) -> void: p.decor[6].x = 2.0,
-		"x doit être un nombre": func(p: Dictionary) -> void: p.decor[6].x = "gauche",
+		"empiète": func(p: Dictionary) -> void: _lamp(p).x = 2.0,
+		"x doit être un nombre": func(p: Dictionary) -> void: _lamp(p).x = "gauche",
 		"hors de la zone": func(p: Dictionary) -> void: p.couverts[0].z = 12.0,
 		"contact absent": func(p: Dictionary) -> void: p.couverts[0].erase("contact"),
 		"passage bloqué": func(p: Dictionary) -> void:

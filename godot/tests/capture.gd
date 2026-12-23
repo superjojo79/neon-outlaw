@@ -14,14 +14,15 @@ func _initialize() -> void:
 	_shots = Array(args[1].split(",")).map(func(s: String) -> int: return int(s))
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
-	_main.open_trials()
 	_run.call_deferred("blender" in args, "sans-lumiere" in args)
 
 
 func _run(blender: bool, dark: bool) -> void:
 	await process_frame
-	if "triage" in OS.get_cmdline_user_args():
-		_main.choose(1)
+	_main.open_trials()
+	for level: String in ["triage", "depot"]:
+		if level in OS.get_cmdline_user_args():
+			_main.choose(1 if level == "triage" else 2)
 	if blender:
 		_main._toggle(&"backdrop")
 	if dark:

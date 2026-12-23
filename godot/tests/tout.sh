@@ -34,6 +34,7 @@ if [ "${1:-}" = ecran ]; then
   lance niveaux '--resolution 480x1000'
   lance essai '--resolution 480x1000'
   lance joystick '--resolution 480x1000'
+  lance reflet '--resolution 720x1260'
   lance pages '--resolution 432x936' -- encoche
 fi
 exit $echec
