@@ -62,7 +62,8 @@ func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
 	_tone = AMBIENT
 	if blueprint:
 		var kit := Kit.new(blueprint, detail)
-		backdrop.build(kit.scenery())
+		var moving := kit.moving()
+		backdrop.build(kit.scenery(), moving)
 		for p in blueprint.pieces:
 			if p.cover:
 				var prop := kit.states(p)
@@ -74,6 +75,7 @@ func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
 		var mood: Dictionary = blueprint.kit.ambiances[blueprint.plan.ambiance]
 		_tone *= Vector3.ONE.lerp(Vector3(mood.teinte[0], mood.teinte[1], mood.teinte[2]), .4 * mood.force)
 		var views: Array[SubViewport] = [backdrop.built]
+		views.append_array(moving.views)
 		for prop in _props:
 			views.append_array(_views(prop))
 		_strip(views)

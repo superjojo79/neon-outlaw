@@ -9,7 +9,7 @@
  "kit": "gare",
  "ambiance": "nuit-turquoise",
  "zone": { "avant": 10.5, "apparition": 37.8 },
- "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3] },
+ "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3, 8.45] },
  "decor": [
   { "piece": "halle", "x": 0, "z": 125 },
   { "piece": "quai-couvert", "x": -9, "z": [22, 82] },
@@ -17,6 +17,7 @@
   { "piece": "wagon", "x": 7, "z": [24, 36] },
   { "piece": "wagon", "x": 7, "z": [37, 49] },
   { "piece": "wagon", "x": 7, "z": [56, 68] },
+  { "piece": "avis-holo", "x": 8.45, "z": 45 },
   { "piece": "lampadaire", "x": 5.6, "z": 30 },
   { "piece": "lampadaire", "x": -6.6, "z": 46 }
  ],

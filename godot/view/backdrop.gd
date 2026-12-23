@@ -42,10 +42,15 @@ const PLATES := [
 ## Planche de chaque niveau de la campagne.
 const CAMPAIGN := [2, 0, 3, 4, 5, 6]
 const LIT_LAYER := 2
+const PULSE := 4.0          # secondes par respiration
 
 var index := 0
 var _lamps: Array[Sprite2D] = []
 var _bounds := Vector2(0, 700)
+var still := false          # mouvements réduits : rien ne bouge
+var _moving: Node2D
+var _rails: Array[Polygon2D] = []
+var _pulses: Array[Polygon2D] = []
 var built: SubViewport      # décor assemblé depuis un fichier, sinon null
 
 
@@ -53,13 +58,29 @@ func _ready() -> void:
 	show_plate(0)
 
 
-## Montre le décor assemblé `view`, ou les planches de la gare si null.
-func build(view: SubViewport) -> void:
+## Montre le décor assemblé `view` et ses éléments animés (`Kit.moving`), ou les
+## planches de la gare si null.
+func build(view: SubViewport, moving := {}) -> void:
 	if built:
 		built.queue_free()
+	if _moving:
+		_moving.free()
+		_moving = null
+	_rails.clear()
+	_pulses.clear()
 	built = view
 	if view:
 		add_sibling(view)
+	if moving:
+		_moving = Node2D.new()
+		add_child(_moving)
+		_rails = moving.rails
+		_pulses = moving.pulses
+		for over: SubViewport in moving.views:
+			_moving.add_child(over)
+		for quad: Polygon2D in _rails + _pulses:
+			_moving.add_child(quad)
+		still = Calm.wanted()
 	show_plate(index)
 
 
@@ -71,7 +92,8 @@ func fit(top: float, bottom: float) -> void:
 func show_plate(which: int) -> void:
 	index = which % PLATES.size()
 	for child in get_children():
-		child.queue_free()
+		if child != _moving:
+			child.queue_free()
 	_lamps.clear()
 	var plate: Dictionary = PLATES[index]
 	if built:
@@ -85,12 +107,16 @@ func show_plate(which: int) -> void:
 		texture = cut
 	var scaling := Vector2(400.0 / texture.get_width(), height / texture.get_height())
 	_plate(texture, plate.top, scaling, false)
+	if _moving:
+		move_child(_moving, -1)
 	if _bounds.x < plate.top:
 		_plate(texture, plate.top - height, scaling, true)
 		_veil(plate.top - 20.0, plate.top + 34.0, plate.sky, true)
 		_block(minf(_bounds.x, plate.top - 20.0) - 400.0, plate.top - 20.0, plate.sky)
 	if _bounds.y > plate.bottom:
 		_plate(texture, plate.bottom, scaling, true)
+		if _rails:
+			_reflect(plate.bottom)
 		_veil(plate.bottom - 30.0, plate.bottom + 90.0, plate.soil, false)
 	for spot: Array in plate.lamps:
 		_lamps.append(_glow(Vector2(spot[0], spot[1]), 58.0 * spot[2], Color(1, .56, .18), .62))
@@ -100,7 +126,28 @@ func show_plate(which: int) -> void:
 	_lamps.append(_glow(plate.engine, 34.0, Color(1, .8, .5), .6))
 
 
+## Le reflet suit le bas de l'image, prolongé en miroir.
+func _reflect(edge: float) -> void:
+	var turned := Node2D.new()
+	turned.position.y = edge * 2.0
+	turned.scale.y = -1.0
+	add_child(turned)
+	for quad in _rails:
+		var copy := Polygon2D.new()
+		copy.polygon = quad.polygon
+		copy.material = quad.material
+		copy.light_mask = LIT_LAYER
+		turned.add_child(copy)
+
+
 func animate(clock: float) -> void:
+	if not still:
+		for quad in _rails:
+			var extra: Vector4 = quad.get_meta(&"extra")
+			extra.z = fposmod(clock * float(quad.get_meta(&"speed")), extra.y)
+			quad.material.set_shader_parameter(&"extra", extra)
+		for quad in _pulses:
+			quad.material.set_shader_parameter(&"power", lerpf(1.0, quad.get_meta(&"least"), .5 - .5 * cos(clock * TAU / PULSE)))
 	for i in _lamps.size():
 		# Flamme vive, avec de rares baisses de tension.
 		var beat := .9 + .07 * sin(clock * (6.1 + i)) + .05 * sin(clock * 17.3 + i * 2.1)
