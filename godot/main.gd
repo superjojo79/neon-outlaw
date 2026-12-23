@@ -28,7 +28,7 @@ func _ready() -> void:
 	_fit()
 	stage.reset(world)
 	Cadence.ask(_rate)
-	hud.ask(Level.NEON_LINE.title, "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser.", "Commencer")
+	hud.ask(Level.STATION.title, "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser.", "Commencer")
 
 
 ## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
@@ -44,7 +44,7 @@ func _fit() -> void:
 
 
 func _fresh() -> World:
-	var fresh := World.new()
+	var fresh := World.new(Level.STATION)
 	fresh.fitted = true
 	return fresh
 

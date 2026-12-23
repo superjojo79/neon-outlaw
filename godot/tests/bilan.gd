@@ -1,17 +1,23 @@
 extends SceneTree
-## Compare les contacts d'origine et ceux des silhouettes sur les mêmes parties.
-##   godot --headless --path godot -s tests/bilan.gd -- <première graine> <nombre>
+## Difficulté d'un réglage du niveau, sur trois façons de jouer par graine.
+##   godot --headless --path godot -s tests/bilan.gd -- <première graine> <nombre> [origine | clé=valeur ...]
+## « origine » reprend les contacts du jeu TypeScript et son niveau, sans plafond.
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	for fitted: bool in [false, true]:
-		var t := {wins = 0, games = 0, kills = 0, hurt = 0, time = 0.0, hits = 0, fired = 0, flight = [0.0, 0.0, 0.0], landed = [0, 0, 0]}
-		for source in range(int(args[0]), int(args[0]) + int(args[1])):
-			for style in 3:
-				_play(source, style, fitted, t)
-		for i in 3:
-			t.flight[i] = snappedf(t.flight[i] / maxf(1.0, t.landed[i]), .001)
-		print("BILAN ", JSON.stringify(t.merged({fitted = fitted})))
+	var origin := args.has("origine")
+	var level: Dictionary = (Level.NEON_LINE if origin else Level.STATION).duplicate()
+	for arg in args.slice(2):
+		if "=" in arg:
+			level[StringName(arg.get_slice("=", 0))] = str_to_var(arg.get_slice("=", 1))
+	var t := {wins = 0, games = 0, kills = 0, time = 0.0, won_time = 0.0, steps = 0, present = 0, most = 0, stopped = 0, styles = [0, 0, 0]}
+	for source in range(int(args[0]), int(args[0]) + int(args[1])):
+		for style in 3:
+			_play(level, source, style, not origin, t)
+	print("BILAN ", JSON.stringify({args = " ".join(args), parties = t.games, gagnees = t.wins, par_style = t.styles,
+		abattus = snappedf(float(t.kills) / t.games, .1), duree = snappedf(t.time / t.games, .1),
+		duree_gagnee = snappedf(t.won_time / maxf(1, t.wins), .1),
+		presents = snappedf(float(t.present) / t.steps, .1), maximum = t.most}))
 	quit()
 
 
@@ -33,36 +39,21 @@ func _aim(style: int, step: int, world: World) -> Vec:
 	return Vec.new(x, 620.0)
 
 
-func _play(source: int, style: int, fitted: bool, t: Dictionary) -> void:
-	var world := World.new(Level.NEON_LINE, source)
+func _play(level: Dictionary, source: int, style: int, fitted: bool, t: Dictionary) -> void:
+	var world := World.new(level, source)
 	world.fitted = fitted
 	var step := 0
-	var fired := {}
 	while step < 7200 and world.phase == &"playing":
 		world.follow_target(_aim(style, step, world))
 		world.step()
 		step += 1
-		for shot in world.shots:
-			if not fired.has(shot.id):
-				fired[shot.id] = world.time
-		# Temps de vol des balles qui touchent un ennemi, par profondeur.
-		for event in world.events:
-			if event.type == &"impact" and event.target is Body.Foe:
-				t.hits += 1
-				var bin := 0 if event.target.pos.y < 200.0 else 1 if event.target.pos.y < 400.0 else 2
-				var best := -1
-				for id: int in fired:
-					if fired[id] > 0.0 and not world.shots.any(func(s: Body.Shot) -> bool: return s.id == id):
-						best = id
-				if best >= 0:
-					t.flight[bin] += world.time - fired[best]
-					t.landed[bin] += 1
-		for id: int in fired:
-			if fired[id] > 0.0 and not world.shots.any(func(s: Body.Shot) -> bool: return s.id == id):
-				fired[id] = -1.0
+		t.present += world.foes.size()
+		t.most = maxi(t.most, world.foes.size())
+	t.steps += step
 	t.games += 1
-	t.wins += int(world.phase == &"levelComplete")
 	t.kills += world.kills
-	t.hurt += 100.0 - world.hero.hp
 	t.time += world.time
-	t.fired += fired.size()
+	if world.phase == &"levelComplete":
+		t.wins += 1
+		t.styles[style] += 1
+		t.won_time += world.time

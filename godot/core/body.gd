@@ -12,6 +12,7 @@ var max_hp := 1.0
 var impact_at := -INF
 var impact_side := 0.0
 var fired_at := -INF
+var sort := &""        # couvert : caisse ou barrière
 
 
 class Shot extends Body:
@@ -21,6 +22,13 @@ class Shot extends Body:
 	# Ligne au sol et sa vitesse, voir Yard.
 	var line := 0.0
 	var sink := 0.0
+	# Lignes au sol du tireur et du but : une caisse n'arrête la balle qu'entre les deux.
+	var origin_line := 0.0
+	var goal_line := 0.0
+	var pierce := 0
+	var pierced := -1
+	var critical := false
+	var weapon := &""
 
 
 class Loot extends Body:
@@ -46,3 +54,13 @@ class Foe extends Body:
 	var cover_side := 0
 	var crouch := 0.0
 	var move: Tactics.Movement
+	# Baron, tireur d'élite et chargeur.
+	var phase := 1
+	var aim_point: Vec
+	var aim_line := 0.0
+	var aim_angle := 0.0
+	var dash_left := 0.0
+	var dash_x := 0.0
+	var dash_done := false
+	var charging := false
+	var contact_ready := 0.0

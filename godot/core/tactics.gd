@@ -36,10 +36,17 @@ static func _apart(a: Vec, b: Vec) -> float:
 	return Vec.span(a.x - b.x, a.y - b.y)
 
 
-static func _free_velocity(foe: Body.Foe) -> float:
+static func _free_velocity(foe: Body.Foe, hero: Body) -> float:
 	var phase := foe.id * 2.39996
-	if foe.type == &"robot":
-		return (foe.move.origin_x + sin(foe.move.age * 1.25 + phase) * 14.0 - foe.pos.x) * 2.0
+	match foe.type:
+		&"rider":
+			return (foe.move.origin_x + sin(foe.move.age * 2.1 + phase) * 62.0 - foe.pos.x) * 2.3
+		&"enforcer":
+			return clampf((hero.pos.x - foe.pos.x) * .22, -28.0, 28.0)
+		&"robot":
+			return (foe.move.origin_x + sin(foe.move.age * 1.25 + phase) * 14.0 - foe.pos.x) * 2.0
+		&"sniper":
+			return (foe.move.origin_x + sin(foe.move.age * 1.5 + phase) * 19.0 - foe.pos.x) * 2.0
 	return (foe.move.origin_x + sin(foe.move.age * 1.85 + phase) * 26.0 - foe.pos.x) * 2.0
 
 
@@ -140,7 +147,7 @@ static func _update_cover(foe: Body.Foe, group: Array[Body.Foe], cover: Array[Bo
 			plan = null
 		if not plan:
 			move.cooldown = COVER_COOLDOWN
-	elif move.cooldown == 0.0:
+	elif move.cooldown == 0.0 and foe.type in [&"bandit", &"robot", &"enforcer"]:
 		plan = _find_cover(foe, group, cover, hero, width)
 	move.plan = plan
 	if not plan:
@@ -190,7 +197,7 @@ static func _clear(foe: Body.Foe, cover: Array[Body], sideways: bool, amount: fl
 
 
 static func move_ground(foe: Body.Foe, group: Array[Body.Foe], cover: Array[Body], hero: Body, width: float, dt: float) -> void:
-	if dt <= 0.0 or foe.speed <= 0.0:
+	if dt <= 0.0 or foe.speed <= 0.0 or (foe.type == &"sniper" and foe.telegraph > 0.0):
 		return
 	if not foe.move:
 		foe.move = Movement.new()
@@ -198,9 +205,9 @@ static func move_ground(foe: Body.Foe, group: Array[Body.Foe], cover: Array[Body
 	var move := foe.move
 	move.age += dt
 	var target := _update_cover(foe, group, cover, hero, width, dt)
-	var vx := _free_velocity(foe)
+	var vx := _free_velocity(foe, hero)
 	var vy := foe.speed
-	var limit := foe.speed * .85
+	var limit := foe.speed * (1.45 if foe.type == &"rider" else .85)
 	if move.plan and move.plan.phase == &"shelter":
 		vx = 0.0
 		vy = 0.0

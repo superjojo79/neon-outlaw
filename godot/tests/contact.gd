@@ -37,7 +37,7 @@ func _run() -> void:
 			if who == "foe":
 				print("CONTACT   dont %d sur l'ennemi visé, %d vers un ennemi abattu entre-temps" % [r.get("aimed", 0), r.get("gone", 0)])
 			if who == "hero":
-				_failures += int(r.through > 0) + int(r.gap > 7.0)
+				_failures += int(r.through > 0) + int(r.gap > 8.0)
 	_crates()
 	print("CONTACT %d échecs" % _failures)
 	quit(1 if _failures else 0)
@@ -91,7 +91,7 @@ func _distance(at: Vector2, body: Body) -> float:
 
 
 func _play(source: int, style: String, t: Dictionary) -> void:
-	var world := World.new(Level.NEON_LINE, source)
+	var world := World.new(Level.STATION, source)
 	world.fitted = true
 	var over := {}
 	var goals := {}

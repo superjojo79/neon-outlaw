@@ -4,6 +4,8 @@ extends RefCounted
 
 const HERO_SCALE := 1.3
 const RAILS := [205.0, 273.0, 15.0, 133.0]
+const ROUTES := [[204.0, 266.0, 24.0, 178.0], RAILS, [202.0, 265.0, 36.0, 173.0],
+	[211.0, 286.0, 21.0, 166.0], [198.0, 268.0, 28.0, 163.0], [199.0, 251.0, 43.0, 176.0]]
 
 var _cx: float
 var _half: float

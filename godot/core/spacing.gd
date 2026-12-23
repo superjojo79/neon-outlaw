@@ -53,12 +53,13 @@ static func separate(group: Array[Body.Foe], cover: Array[Body], road: Perspecti
 			pushes[j] -= impulse
 	for i in seen.size():
 		var foe := seen[i]
-		if foe.sheltered or foe.cover_id >= 0:
+		if foe.kind == &"boss" or foe.type == &"marshal" or foe.sheltered or foe.charging or foe.cover_id >= 0 \
+				or (foe.telegraph > 0.0 and foe.type in [&"sniper", &"explosive", &"charger"]):
 			foe.yield_speed = 0.0
 			continue
 		var speed := foe.yield_speed + (clampf(pushes[i], -110.0, 110.0) - foe.yield_speed) * minf(1.0, dt * 13.0)
 		var x := clampf(foe.pos.x + speed * dt, foe.radius, width - foe.radius)
-		if _blocked(foe, x, cover):
+		if foe.type != &"drone" and foe.type != &"explosive" and _blocked(foe, x, cover):
 			foe.yield_speed = 0.0
 			continue
 		foe.pos.x = x

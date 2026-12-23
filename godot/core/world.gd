@@ -7,16 +7,38 @@ const STEP := 1.0 / 60.0
 const EPSILON := 1e-9
 const AUTO_ARC := .45
 const CHOSEN_ARC := 2.0
-const BULLET_SPEED := 700.0
-const BULLET_TTL := 1.5
 const MAX_FOREGROUND := 72.0
+const SPECIAL_COOLDOWN := 9.0
+const SPECIAL_RADIUS := 270.0
+const DUEL_DURATION := 3.0
+const DUEL_COOLDOWN := 15.0
+const DUEL_TIME_SCALE := .2
+const MARK_REACH := 34.0
+## Visée libre au stick, tolérance de cap et avantage de la cible en cours.
+const FREE_ARC := 1.35
+const STICK_CONE := .35
+const STICK_HOLD := .06
+const WEAPONS := {
+	&"revolver": {damage = 1.0, rate = 1.0, pellets = 1, speed = 700.0, ttl = 1.5, spread = .08},
+	&"dual": {damage = .78, rate = 1.08, pellets = 2, speed = 700.0, ttl = 1.4, spread = 0.0},
+	&"shotgun": {damage = .62, rate = .68, pellets = 5, speed = 630.0, ttl = .52, spread = .16},
+	&"carbine": {damage = 1.48, rate = .78, pellets = 1, speed = 965.0, ttl = 1.25, spread = 0.0},
+}
 const FOES := {
 	&"bandit": {radius = 16.0, hp = 1.0, speed = 1.0, score = 100, xp = 50, credits = 10, interval = 2.8},
 	&"robot": {radius = 19.0, hp = 1.35, speed = .75, score = 150, xp = 65, credits = 14, interval = 3.2},
+	&"drone": {radius = 13.0, hp = .65, speed = 1.35, score = 130, xp = 55, credits = 12, interval = 2.2},
+	&"enforcer": {radius = 24.0, hp = 1.7, speed = .6, score = 220, xp = 85, credits = 18, interval = 2.6},
+	&"sniper": {radius = 15.0, hp = .92, speed = .68, score = 180, xp = 75, credits = 16, interval = 3.8},
+	&"charger": {radius = 19.0, hp = 1.15, speed = .88, score = 190, xp = 72, credits = 16, interval = 0.0},
+	&"explosive": {radius = 15.0, hp = .72, speed = 1.22, score = 170, xp = 68, credits = 15, interval = 0.0},
+	&"rider": {radius = 20.0, hp = 1.25, speed = .89, score = 210, xp = 82, credits = 17, interval = 3.2},
+	&"marshal": {radius = 30.0, hp = 3.65, speed = .55, score = 520, xp = 220, credits = 62, interval = 2.15},
+	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
 }
 
 var config: Dictionary
-var road := Perspective.new()
+var road: Perspective
 ## Tirs et contacts dans la géométrie dessinée, voir Yard. Faux : ceux du jeu
 ## d'origine, pour la comparaison avec le moteur TypeScript.
 var fitted := false
@@ -24,6 +46,9 @@ var hero: Body
 var hero_damage := 12.0
 var hero_rate := 4.0
 var hero_speed := 260.0
+var hero_volley := 1
+var hero_armor := 0.0
+var weapon := &"revolver"
 var foes: Array[Body.Foe] = []
 var shots: Array[Body.Shot] = []
 var foe_shots: Array[Body.Shot] = []
@@ -45,6 +70,14 @@ var to_spawn: int
 var wave := 1
 var wave_count: int
 var target_id := -1
+var special_cooldown := 0.0
+var duel_left := 0.0
+var duel_cooldown := 0.0
+var duel_duration := DUEL_DURATION
+var duel_cooldown_max := DUEL_COOLDOWN
+var marked: Array[int] = []
+var shield := 0.0
+var max_shield := 0.0
 
 var _rng: Rng
 var _next_id := 1
@@ -52,10 +85,23 @@ var _spawn_timer := 0.0
 var _volley: Array = []
 var _hero_feet: Vec      # pieds de Vesper au pas précédent, à l'écran
 var _fire_timer := 0.0
+var _dt := STEP          # durée du pas en cours, ralentie pendant le Duel
+var _gunslinger := 0
+var _cyber := 0
+var _deadeye := 0
+var _regen_at := 0.0
+var _shots_fired := 0
+var _duel_extension := 0.0
+var _duel_kills := 0
+var _duel_hits := {}
+var _special_pending := false
+var _free_aim := NAN
+var _early: Array[Dictionary] = []   # événements nés entre deux pas
 
 
 func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 	config = level
+	road = Perspective.new(Perspective.ROUTES[level.get("road", 1)])
 	_rng = Rng.new(source)
 	to_spawn = level.total
 	wave_count = maxi(1, ceili(float(level.total) / level.wave_size))
@@ -63,7 +109,9 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 	_enlist(hero, &"hero", Vec.new(level.width / 2.0, level.height - 80.0), 18.0, 100.0)
 	for spot: Array in level.cover:
 		var crate := Body.new()
-		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 23.0, 46.0)
+		var barrier: bool = spot.size() > 2 and spot[2] == &"barrier"
+		crate.sort = &"barrier" if barrier else &"crate"
+		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, 85.0 if barrier else 46.0)
 		cover.append(crate)
 
 
@@ -82,7 +130,7 @@ static func _round(value: float) -> float:
 
 
 func move_hero(dx: float, dy: float) -> void:
-	if phase != &"playing":
+	if phase != &"playing" or duel_left > 0.0:
 		return
 	hero.pos.x = clampf(hero.pos.x + dx, hero.radius, config.width - hero.radius)
 	hero.pos.y = clampf(hero.pos.y + dy, hero.radius, config.height - hero.radius)
@@ -127,33 +175,51 @@ func _selectable(foe: Body.Foe) -> bool:
 # ------------------------------------------------------------------- arrivées
 
 func _spawn() -> void:
-	var type: StringName = _rng.pick(config.types)
+	var boss: bool = config.get("boss", false) and to_spawn == 1
+	var marshal: bool = config.get("marshal", false) and to_spawn == 1
+	var pool: Array = config.opening if wave == 1 and config.has("opening") else config.types
+	var type: StringName = &"boss" if boss else &"marshal" if marshal else _rng.pick(pool)
 	var stats: Dictionary = FOES[type]
 	var foe := Body.Foe.new()
-	var speed: float = config.enemy_speed * stats.speed * _rng.between(.9, 1.1)
+	var speed: float = config.enemy_speed * stats.speed * (1.0 if boss else _rng.between(.9, 1.1))
 	var radius: float = stats.radius
 	var width: float = config.width
-	var random_x := _rng.between(radius + 12.0, width - radius - 12.0)
-	var index: int = (config.total - to_spawn) % int(config.wave_size)
-	var lane := clampf([.2, .4, .6, .8][index % 4] * width + (random_x / width - .5) * 55.0, radius, width - radius)
-	var x := Spacing.approach_lane(lane, radius, foes, width)
-	_enlist(foe, &"enemy", Vec.new(x, -radius), radius, ceilf(config.enemy_hp * stats.hp))
+	var x := width / 2.0
+	if not boss and not marshal:
+		x = Spacing.approach_lane(_formation(_rng.between(radius + 12.0, width - radius - 12.0), radius), radius, foes, width)
+	_enlist(foe, &"boss" if boss else &"enemy", Vec.new(x, -radius), radius, ceilf(config.enemy_hp * stats.hp))
 	foe.type = type
 	foe.speed = speed
 	foe.vel.y = speed
 	foe.score = stats.score
 	foe.xp = stats.xp
 	foe.origin_x = x
-	foe.fire_in = _rng.between(1.0, 3.0)
+	foe.fire_in = 1.6 if boss else _rng.between(1.0, 3.0)
 	foes.append(foe)
+
+
+func _formation(random_x: float, radius: float) -> float:
+	var index: int = (config.total - to_spawn) % int(config.wave_size)
+	var width: float = config.width
+	var lane := 0.0
+	match config.get("formation", &"line"):
+		&"line": lane = [.2, .4, .6, .8][index % 4]
+		&"flanks": lane = .24 if index % 2 == 0 else .76
+		&"wedge": lane = [.5, .32, .68, .16, .84][index % 5]
+		_: return random_x
+	return clampf(lane * width + (random_x / width - .5) * 55.0, radius, width - radius)
 
 
 func _update_spawn() -> void:
 	if to_spawn == 0:
 		return
-	_spawn_timer += STEP
+	_spawn_timer += _dt
 	var interval: float = 1.0 / config.spawn_rate
 	while _spawn_timer + EPSILON >= interval and to_spawn > 0:
+		if foes.size() >= int(config.get("cap", 999)):
+			# Assez d'ennemis à la fois : le suivant attend qu'une place se libère.
+			_spawn_timer = interval
+			return
 		_spawn_timer -= interval
 		var spawned: int = config.total - to_spawn
 		@warning_ignore("integer_division")
@@ -169,65 +235,140 @@ func _update_spawn() -> void:
 
 # ----------------------------------------------------------------------- tirs
 
-func hero_muzzle() -> Vec:
-	return Ballistics.muzzle(road.project(hero.pos), hero.radius * road.hero_scale(hero.pos.y), &"revolver")
+## Améliorations de l'atelier, comme applyUpgrade.
+func upgrade(gain: Dictionary) -> void:
+	hero_damage += gain.get("damage", 0.0)
+	hero_rate += gain.get("rate", 0.0)
+	hero_volley += gain.get("volley", 0)
+	hero_armor += gain.get("armor", 0.0)
+	hero_speed += gain.get("speed", 0.0)
+	if gain.get("max_hp", 0.0) > 0.0:
+		hero.max_hp += gain.max_hp
+		hero.hp = minf(hero.hp + gain.max_hp, hero.max_hp)
 
 
-func foe_muzzle(foe: Body.Foe) -> Vec:
-	return Ballistics.muzzle(road.project(foe.pos), foe.radius * road.scale(foe.pos.y), foe.type)
+## Arme et rangs des compétences, de 0 à 3.
+func equip(choice: StringName, skills := {}) -> void:
+	weapon = choice
+	_gunslinger = clampi(skills.get("gunslinger", 0), 0, 3)
+	_cyber = clampi(skills.get("cyber", 0), 0, 3)
+	_deadeye = clampi(skills.get("deadeye", 0), 0, 3)
+	var previous := max_shield
+	max_shield = [0.0, 15.0, 25.0, 38.0][_cyber]
+	shield = clampf(shield + maxf(0.0, max_shield - previous), 0.0, max_shield)
+	duel_duration = [DUEL_DURATION, 3.45, 3.85, 4.25][_deadeye]
+	duel_cooldown_max = DUEL_COOLDOWN - maxi(0, _deadeye - 1) * 2.0
+
+
+func shot_damage() -> float:
+	return _round((hero_damage + (3.0 if _gunslinger >= 1 else 0.0)) * WEAPONS[weapon].damage)
+
+
+func shot_rate() -> float:
+	return (hero_rate + (.7 if _gunslinger >= 2 else 0.0)) * WEAPONS[weapon].rate
+
+
+func shot_count() -> int:
+	return hero_volley if weapon == &"revolver" else int(WEAPONS[weapon].pellets)
+
+
+func hero_muzzle(barrel := &"") -> Vec:
+	return Ballistics.muzzle(road.project(hero.pos), hero.radius * road.hero_scale(hero.pos.y), barrel if barrel else weapon)
+
+
+func foe_muzzle(foe: Body.Foe, barrel := &"") -> Vec:
+	return Ballistics.muzzle(road.project(foe.pos), foe.radius * road.scale(foe.pos.y), barrel if barrel else foe.type)
+
+
+## Visée au stick, selon une direction à l'écran. NAN relâche et garde la cible.
+func aim_toward(x: float, y: float) -> void:
+	_free_aim = NAN
+	if not is_finite(x) or not is_finite(y) or (x == 0.0 and y == 0.0):
+		return
+	var angle := atan2(x, -y)
+	var best := -1
+	var nearest := STICK_CONE
+	for foe in foes:
+		if not _selectable(foe) or not _in_arc(foe):
+			continue
+		var offset := absf(atan2(foe.pos.x - hero.pos.x, hero.pos.y - foe.pos.y) - angle) - (STICK_HOLD if foe.id == target_id else 0.0)
+		if offset < nearest:
+			best = foe.id
+			nearest = offset
+	target_id = best
+	if best < 0:
+		_free_aim = clampf(angle, -FREE_ARC, FREE_ARC)
+
+
+func _in_arc(foe: Body.Foe) -> bool:
+	var tip := hero_muzzle()
+	var point := road.project(foe.pos)
+	return absf(atan2(point.x - tip.x, tip.y - point.y)) <= CHOSEN_ARC
+
+
+## Ennemi visé par le prochain tir : le choisi, sinon le plus proche en face.
+func aimed_foe() -> Body.Foe:
+	if not is_nan(_free_aim):
+		return null
+	for foe in foes:
+		if foe.id == target_id and _selectable(foe) and _in_arc(foe):
+			return foe
+	return _auto_target()
 
 
 func _fire_hero() -> void:
-	if fitted:
-		_aim_drawn()
-		return
-	var tip := hero_muzzle()
-	var angle := 0.0
-	var chosen := false
-	for foe in foes:
-		if foe.id != target_id or not _selectable(foe):
-			continue
-		var point := road.project(foe.pos)
-		var side := atan2(point.x - tip.x, tip.y - point.y)
-		if absf(side) <= CHOSEN_ARC:
-			angle = clampf(side, -CHOSEN_ARC, CHOSEN_ARC)
-			chosen = true
-	if not chosen:
-		var foe := _auto_target()
-		if foe:
-			var point := road.project(foe.pos)
-			angle = clampf(atan2(point.x - tip.x, tip.y - point.y), -AUTO_ARC, AUTO_ARC)
+	var stats: Dictionary = WEAPONS[weapon]
+	var count := shot_count()
+	var damage := shot_damage()
+	_shots_fired += 1
+	var critical := _shots_fired % 4 == 0 and _gunslinger >= 3
+	if critical:
+		damage = _round(damage * 1.65)
+	var size := 4.0 if weapon == &"shotgun" else 7.0 if critical or damage >= 17.0 else 5.0
+	var target := aimed_foe()
+	var arc := FREE_ARC if not is_nan(_free_aim) else CHOSEN_ARC if target and target.id == target_id else AUTO_ARC
+	var goal: Vec = null
+	if not is_nan(_free_aim):
+		var tip := hero_muzzle()
+		goal = Vec.new(tip.x + sin(_free_aim) * 400.0, tip.y - cos(_free_aim) * 400.0)
+	elif target:
+		goal = road.project(target.pos)
 	hero.fired_at = time
-	var damage := _round(hero_damage)
-	_shoot(shots, &"bullet", tip, PI - angle, BULLET_SPEED, 7.0 if damage >= 17.0 else 5.0, damage, BULLET_TTL)
+	for i in count:
+		var pellet := i - (count - 1) / 2.0
+		var barrel := &"left" if weapon == &"dual" and pellet < 0.0 else weapon
+		if fitted:
+			_aim_drawn(target, barrel, pellet * stats.spread, stats, size, damage)
+		else:
+			var tip := hero_muzzle(barrel)
+			var angle := clampf(atan2(goal.x - tip.x, tip.y - goal.y), -arc, arc) if goal else 0.0
+			_shoot(shots, &"bullet", tip, PI - angle - pellet * stats.spread, stats.speed, size, damage, stats.ttl)
+		var shot := shots[-1]
+		shot.weapon = weapon
+		shot.critical = critical
+		shot.pierce = int(weapon == &"carbine")
 
 
-func _aim_drawn() -> void:
-	var target: Body.Foe = null
-	for foe in foes:
-		if foe.id == target_id and _selectable(foe):
-			target = foe
-	if not target:
-		target = _auto_target()
-	hero.fired_at = time
-	var feet := Yard.project(hero.pos)
-	var tip := Vec.new(0, 0)
-	var at := Yard.muzzle(feet.to_vector(), &"hero")
-	tip.x = at.x
-	tip.y = at.y
-	# Sans cible, tir droit vers le fond.
+func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dictionary, size: float, damage: float) -> void:
+	var at := Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", barrel)
+	var tip := Vec.new(at.x, at.y)
+	var old_tip := hero_muzzle(barrel)
+	# Sans cible, tir vers le fond, droit ou dans la direction du stick.
 	var line := Yard.BACK
-	var goal := Vec.new(tip.x, line - Yard.height(line, Yard.CHEST))
+	var angle := 0.0 if is_nan(_free_aim) else _free_aim
+	var reach := (tip.y - line + Yard.height(line, Yard.CHEST)) / cos(angle)
 	var before := road.project(Vec.new(200.0, 0.0))
-	before.x = hero_muzzle().x
+	before.x = old_tip.x
 	if target:
 		var spot := Yard.project(target.pos)
 		line = spot.y
-		goal = Vec.new(spot.x, line - Yard.height(line, Yard.CHEST))
+		var chest := line - Yard.height(line, Yard.chest_of(target.type))
+		angle = atan2(spot.x - tip.x, tip.y - chest)
+		reach = Vec.span(spot.x - tip.x, tip.y - chest)
 		before = road.project(target.pos)
-	var damage := _round(hero_damage)
-	_shoot_drawn(shots, &"bullet", hero, tip, goal, line, hero_muzzle(), before, BULLET_SPEED,
-		7.0 if damage >= 17.0 else 5.0, damage, BULLET_TTL)
+	angle += spread
+	_shoot_drawn(shots, &"bullet", hero, tip, Vec.new(tip.x + sin(angle) * reach, tip.y - cos(angle) * reach), line,
+		old_tip, before, stats.speed, size, damage, stats.ttl)
 
 
 ## Tir droit de `tip` vers `goal`, posé sur la ligne `line`. La vitesse donne le
@@ -241,6 +382,8 @@ func _shoot_drawn(list: Array[Body.Shot], kind: StringName, owner: Body, tip: Ve
 	var shot := list[-1]
 	shot.line = Yard.project(owner.pos).y
 	shot.sink = (line - shot.line) * speed * .62 * pace / gap
+	shot.origin_line = shot.line
+	shot.goal_line = line
 	shot.pos = Yard.inverse(Vec.new(tip.x, shot.line))
 
 
@@ -266,57 +409,207 @@ func _shoot(list: Array[Body.Shot], kind: StringName, tip: Vec, angle: float, sp
 	list.append(shot)
 
 
+## Angles d'une salve. `aimed` est le cap vers Vesper.
+func _spread(foe: Body.Foe, aimed: float) -> Array:
+	match foe.type:
+		&"boss":
+			if foe.phase == 1:
+				return [-.29, 0.0, .29]
+			if foe.phase == 2:
+				return [-.4, -.2, 0.0, .2, .4].map(func(a: float) -> float: return a + aimed * .45)
+			return [-.55, -.36, -.18, 0.0, .18, .36, .55].map(func(a: float) -> float: return a + aimed * .65)
+		&"drone": return [aimed * .8]
+		&"rider": return [-.16 + aimed * .33, .16 + aimed * .33]
+		&"marshal": return [-.33 + aimed * .24, aimed * .24, .33 + aimed * .24]
+		&"enforcer": return [-.22, 0.0, .22]
+		&"robot": return [-.14, .14]
+		&"sniper": return [foe.aim_angle]
+	return [0.0]
+
+
+## Le Baron tire par ses deux flancs dès la deuxième phase.
+func _barrel(foe: Body.Foe, index: int, count: int) -> StringName:
+	@warning_ignore("integer_division")
+	var middle := count / 2
+	if foe.type == &"boss" and foe.phase > 1 and index != middle:
+		return &"port" if index < middle else &"starboard"
+	return foe.type
+
+
+func _shot_stats(foe: Body.Foe) -> Array:
+	var heavy := foe.type == &"boss" or foe.type == &"sniper"
+	return [215.0 + 22.0 * foe.phase if foe.type == &"boss" else 405.0 if foe.type == &"sniper" else 245.0, 7.0 if heavy else 6.0,
+		_round(config.enemy_damage * 1.35) if foe.type == &"sniper" else float(config.enemy_damage)]
+
+
 func _fire_foe(foe: Body.Foe) -> void:
 	foe.fired_at = time
-	var tip := foe_muzzle(foe)
+	events.append({type = &"foe_fire", foe = foe})
 	if fitted:
-		_volley.append([foe, tip])
-		events.append({type = &"foe_fire"})
+		_volley.append([foe, foe_muzzle(foe)])
 		return
-	for angle: float in ([-.14, .14] if foe.type == &"robot" else [0.0]):
-		_shoot(foe_shots, &"enemyBullet", tip, angle, 245.0, 6.0, config.enemy_damage, 4.0)
-	events.append({type = &"foe_fire"})
+	var dx := hero.pos.x - foe.pos.x
+	var dy := hero.pos.y - foe.pos.y
+	var angles := _spread(foe, atan2(dx, maxf(35.0, dy)))
+	var stats := _shot_stats(foe)
+	for i in angles.size():
+		var angle: float = angles[i]
+		if foe.type == &"boss" and dy < 0.0:
+			angle += atan2(dx, dy)
+		var tip := foe_muzzle(foe, _barrel(foe, i, angles.size()))
+		if foe.type == &"sniper" and foe.aim_point:
+			angle = atan2(foe.aim_point.x - tip.x, foe.aim_point.y - tip.y)
+		_shoot(foe_shots, &"enemyBullet", tip, angle, stats[0], stats[1], stats[2], 4.0)
 
 
-## Comme à l'origine, les ennemis tirent droit devant eux, sans viser Vesper.
+## Même salve, depuis le canon dessiné et vers la ligne au sol de Vesper.
 func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
-	var at := Yard.muzzle(Yard.project(foe.pos).to_vector(), foe.type)
-	var line := Yard.project(hero.pos).y
-	var drop := maxf(10.0, line - Yard.height(line, Yard.CHEST) - at.y)
-	var old_drop := road.project(hero.pos).y - old_tip.y
-	for angle: float in ([-.14, .14] if foe.type == &"robot" else [0.0]):
-		_shoot_drawn(foe_shots, &"enemyBullet", foe, Vec.new(at.x, at.y), Vec.new(at.x + tan(angle) * drop, at.y + drop), line,
-			old_tip, Vec.new(old_tip.x + tan(angle) * old_drop, old_tip.y + old_drop), 245.0, 6.0, config.enemy_damage, 4.0)
+	var feet := Yard.project(foe.pos).to_vector()
+	var at := Yard.muzzle(feet, foe.type)
+	var spot := Yard.project(hero.pos)
+	var line := spot.y
+	var chest := line - Yard.height(line, Yard.CHEST)
+	var behind := foe.type == &"boss" and hero.pos.y < foe.pos.y
+	var heading := atan2(spot.x - at.x, chest - at.y)
+	var angles := _spread(foe, atan2(spot.x - at.x, maxf(20.0, chest - at.y)))
+	var stats := _shot_stats(foe)
+	var old_goal := road.project(hero.pos)
+	for i in angles.size():
+		var angle: float = angles[i] + (heading if behind else 0.0)
+		var tip := Yard.muzzle(feet, foe.type, _barrel(foe, i, angles.size()))
+		var drop := maxf(10.0, absf(chest - tip.y))
+		var ground := line
+		if foe.type == &"sniper" and foe.aim_point:
+			# Le tireur d'élite vise l'endroit où était Vesper quand il a visé.
+			ground = foe.aim_line
+			angle = atan2(foe.aim_point.x - tip.x, foe.aim_point.y - tip.y)
+			drop = maxf(10.0, absf(foe.aim_point.y - tip.y))
+		var reach := drop / maxf(.2, absf(cos(angle)))
+		var old_reach := absf(old_goal.y - old_tip.y) / maxf(.2, absf(cos(angle)))
+		_shoot_drawn(foe_shots, &"enemyBullet", foe, Vec.new(tip.x, tip.y), Vec.new(tip.x + sin(angle) * reach, tip.y + cos(angle) * reach),
+			ground, old_tip, Vec.new(old_tip.x + sin(angle) * old_reach, old_tip.y + cos(angle) * old_reach), stats[0], stats[1], stats[2], 4.0)
+
+
+func _update_charger(foe: Body.Foe) -> void:
+	if foe.dash_left > 0.0:
+		foe.pos.x = clampf(foe.pos.x + foe.dash_x * _dt, foe.radius, config.width - foe.radius)
+		foe.pos.y += maxf(320.0, foe.speed * 2.45) * _dt
+		foe.charging = foe.dash_left > _dt
+		foe.dash_left = maxf(0.0, foe.dash_left - _dt)
+	elif foe.dash_done or foe.pos.y < config.height * .26:
+		foe.pos.y += foe.vel.y * _dt
+	else:
+		var left := (foe.telegraph if foe.telegraph > 0.0 else .65) - _dt
+		foe.telegraph = maxf(0.0, left)
+		if left <= EPSILON:
+			foe.dash_x = clampf((hero.pos.x - foe.pos.x) * 2.2, -185.0, 185.0)
+			foe.dash_left = .95
+			foe.dash_done = true
+			foe.charging = true
+	for obstacle in cover:
+		if obstacle.hp <= 0.0 or not Vec.overlap(foe.pos, foe.radius, obstacle.pos, obstacle.radius):
+			continue
+		if obstacle.sort == &"crate":
+			_damage_cover(obstacle, obstacle.hp)
+		else:
+			_damage_cover(obstacle, 40.0)
+			_damage_foe(foe, foe.hp)
+		break
+
+
+func _update_explosive(foe: Body.Foe) -> void:
+	var dx := hero.pos.x - foe.pos.x
+	var dy := hero.pos.y - foe.pos.y
+	if foe.pos.y >= 0.0 and (foe.telegraph > 0.0 or (dy > 0.0 and Vec.span(dx, dy) < 112.0)):
+		var left := (foe.telegraph if foe.telegraph > 0.0 else .62) - _dt
+		foe.telegraph = maxf(left, 0.0)
+		if left <= EPSILON:
+			foe.hp = 0.0
+			_explode(foe)
+		return
+	foe.pos.x = clampf(foe.pos.x + clampf(dx, -62.0, 62.0) * _dt, foe.radius, config.width - foe.radius)
+	foe.pos.y += foe.vel.y * _dt
+
+
+func _explode(foe: Body.Foe) -> void:
+	events.append({type = &"explosion", pos = foe.pos.copy(), radius = 72.0, foe = foe})
+	if hero.hp > 0.0 and Vec.overlap(foe.pos, 72.0, hero.pos, hero.radius):
+		_damage_hero(config.enemy_damage * 1.35)
 
 
 func _update_foe(foe: Body.Foe) -> void:
-	foe.age += STEP
-	Tactics.move_ground(foe, foes, cover, hero, config.width, STEP)
-	if foe.sheltered:
-		foe.telegraph = 0.0
+	foe.age += _dt
+	var width: float = config.width
+	var boss := foe.kind == &"boss"
+	match foe.type:
+		&"charger":
+			_update_charger(foe)
+			return
+		&"explosive":
+			_update_explosive(foe)
+			return
+		&"marshal":
+			foe.pos.y = minf(config.height * .37, foe.pos.y + foe.speed * _dt)
+			foe.pos.x = clampf(foe.pos.x + cos(foe.age * 1.55) * 68.0 * _dt, foe.radius, width - foe.radius)
+		&"boss":
+			var anchor: float = config.height * .23
+			foe.pos.y = minf(anchor, foe.pos.y + foe.speed * _dt)
+			if foe.pos.y >= anchor:
+				var sway := width * (.13 + foe.phase * .04)
+				foe.pos.x = clampf(foe.pos.x + cos(foe.age * (1.3 + foe.phase * .16)) * sway * _dt, foe.radius, width - foe.radius)
+		&"drone":
+			foe.pos.y += foe.vel.y * _dt
+			var wish := foe.origin_x + sin(foe.age * 3.2) * 42.0
+			foe.pos.x = clampf(foe.pos.x + (wish - foe.pos.x) * minf(1.0, _dt * 5.0), foe.radius, width - foe.radius)
+		_:
+			Tactics.move_ground(foe, foes, cover, hero, width, _dt)
+			if foe.sheltered:
+				foe.telegraph = 0.0
+				return
+	var sniper := foe.type == &"sniper"
+	if foe.pos.y < foe.radius or (not boss and not sniper and foe.pos.y > hero.pos.y - 35.0):
 		return
-	if foe.pos.y < foe.radius or foe.pos.y > hero.pos.y - 35.0:
-		return
-	var fire_in := foe.fire_in - STEP
+	var fire_in := foe.fire_in - _dt
+	var charge := .45 if boss or foe.type == &"marshal" else .9 if sniper else .2
+	if sniper and fire_in <= charge and foe.telegraph <= 0.0:
+		foe.aim_angle = atan2(hero.pos.x - foe.pos.x, hero.pos.y - foe.pos.y)
+		foe.aim_point = road.project(hero.pos)
+		if fitted:
+			var spot := Yard.project(hero.pos)
+			foe.aim_line = spot.y
+			foe.aim_point = Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.CHEST))
 	foe.fire_in = fire_in
-	foe.telegraph = fire_in if fire_in > 0.0 and fire_in <= .2 else 0.0
+	foe.telegraph = fire_in if fire_in > 0.0 and fire_in <= charge else 0.0
 	if fire_in <= EPSILON:
 		_fire_foe(foe)
-		foe.fire_in = fire_in + FOES[foe.type].interval
+		foe.fire_in = fire_in + (2.35 - .29 * foe.phase if boss else float(FOES[foe.type].interval))
 
 
 func _advance(shot: Body.Shot) -> Vec:
 	var ray := shot.flight
 	var start := ray.point.copy()
-	ray.point.x += ray.velocity.x * STEP
-	ray.point.y += ray.velocity.y * STEP
-	shot.ttl -= STEP
+	ray.point.x += ray.velocity.x * _dt
+	ray.point.y += ray.velocity.y * _dt
+	shot.ttl -= _dt
 	if fitted:
-		shot.line += shot.sink * STEP
+		shot.line += shot.sink * _dt
 		shot.pos = Yard.inverse(Vec.new(ray.point.x, shot.line))
 		return start
 	shot.pos = road.inverse(ray.point)
 	return start
+
+
+## Contact avec le dessin d'une caisse placée entre le tireur et son but. Le but des
+## balles ennemies est Vesper, là où il se trouve.
+func _contact_crate(start: Vec, shot: Body.Shot, crate: Body) -> float:
+	if not fitted:
+		return _contact(start, shot, crate)
+	var feet := Yard.project(crate.pos).to_vector()
+	var goal := Yard.project(hero.pos).y if shot.kind == &"enemyBullet" else shot.goal_line
+	if feet.y <= minf(shot.origin_line, goal) or feet.y >= maxf(shot.origin_line, goal):
+		return INF
+	return Yard.drawn_time(start.to_vector() - feet, shot.flight.point.to_vector() - feet, feet.y,
+		Yard.drawn_radius(shot.radius, shot.line), &"cover", Yard.CRATE)
 
 
 func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
@@ -324,10 +617,10 @@ func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
 		var type := (target as Body.Foe).type if target is Body.Foe else target.kind
 		var feet := Yard.project(target.pos)
 		var end := shot.flight.point
-		var when := Yard.impact_time(Vec.new(start.x, shot.line - shot.sink * STEP), Vec.new(end.x, shot.line), feet, type)
+		var when := Yard.impact_time(Vec.new(start.x, shot.line - shot.sink * _dt), Vec.new(end.x, shot.line), feet, type)
 		if when == INF:
 			return INF
-		# Une balle peut passer au-dessus d'une caisse ou d'un ennemi accroupi.
+		# Une balle peut passer au-dessus d'un ennemi accroupi.
 		var y := lerpf(start.y, end.y, when)
 		var tall := Yard.height(feet.y, Yard.TALL[type])
 		if target is Body.Foe:
@@ -348,8 +641,8 @@ func _contact_hero(start: Vec, shot: Body.Shot) -> float:
 		return _contact(start, shot, hero)
 	var feet := Yard.project(hero.pos)
 	var was := _hero_feet if _hero_feet else feet
-	var when := Yard.flesh_time(start.to_vector() - was.to_vector(), shot.flight.point.to_vector() - feet.to_vector(),
-		feet.y, Yard.drawn_radius(shot.radius, shot.line))
+	var when := Yard.drawn_time(start.to_vector() - was.to_vector(), shot.flight.point.to_vector() - feet.to_vector(),
+		feet.y, Yard.drawn_radius(shot.radius, shot.line), &"hero", Yard.FLESH)
 	return INF if when != INF and _shielded(shot, feet.y) else when
 
 
@@ -362,13 +655,16 @@ func _shielded(shot: Body.Shot, line: float) -> bool:
 	ghost.flight.point = shot.flight.point.copy()
 	ghost.sink = shot.sink
 	ghost.line = shot.line
+	ghost.kind = shot.kind
+	ghost.radius = shot.radius
+	ghost.origin_line = shot.origin_line
 	while ghost.line < line:
 		var start := ghost.flight.point.copy()
 		ghost.flight.point.x += shot.flight.velocity.x * STEP
 		ghost.flight.point.y += shot.flight.velocity.y * STEP
 		ghost.line += ghost.sink * STEP
 		for crate in cover:
-			if crate.hp > 0.0 and _contact(start, ghost, crate) != INF:
+			if crate.hp > 0.0 and _contact_crate(start, ghost, crate) != INF:
 				return true
 	return false
 
@@ -379,18 +675,22 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	for crate in cover:
 		if crate.hp <= 0.0:
 			continue
-		var when := _contact(start, shot, crate)
+		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
 			nearest = when
 			target = crate
 	if not target:
 		return false
 	_impact(start, shot, target, nearest)
-	target.hp = maxf(0.0, target.hp - shot.damage)
-	if target.hp == 0.0:
-		events.append({type = &"cover_break", pos = target.pos.copy(), radius = target.radius})
+	_damage_cover(target, shot.damage)
 	shot.ttl = 0.0
 	return true
+
+
+func _damage_cover(target: Body, damage: float) -> void:
+	target.hp = maxf(0.0, target.hp - damage)
+	if target.hp == 0.0:
+		events.append({type = &"cover_break", pos = target.pos.copy(), radius = target.radius, sort = target.sort})
 
 
 func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void:
@@ -405,18 +705,18 @@ func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void
 	var middle := Yard.project(target.pos).x if fitted else road.project(target.pos).x
 	target.impact_side = clampf((middle - point.x) / target.radius, -1.0, 1.0)
 	events.append({type = &"impact", shot = shot.id, point = point, kind = target.kind, target = target,
-		metal = target is Body.Foe and (target as Body.Foe).type == &"robot"})
+		metal = target is Body.Foe and (target as Body.Foe).type != &"bandit"})
 
 
-func _update_shots() -> void:
-	for shot in shots:
+func _update_shots(frozen := false) -> void:
+	for shot: Body.Shot in ([] if frozen else shots):
 		var start := _advance(shot)
 		if shot.ttl <= 0.0:
 			continue
 		var best: Body.Foe = null
 		var best_time := INF
 		for foe in foes:
-			if foe.hp <= 0.0 or foe.pos.y < 0.0:
+			if foe.hp <= 0.0 or foe.pos.y < 0.0 or foe.id == shot.pierced:
 				continue
 			var when := _contact(start, shot, foe)
 			if when < best_time:
@@ -427,7 +727,11 @@ func _update_shots() -> void:
 		if best:
 			_impact(start, shot, best, best_time)
 			_damage_foe(best, shot.damage)
-			shot.ttl = 0.0
+			if shot.pierce > 0:
+				shot.pierce = 0
+				shot.pierced = best.id
+			else:
+				shot.ttl = 0.0
 	for shot in foe_shots:
 		var start := _advance(shot)
 		if shot.ttl <= 0.0:
@@ -456,6 +760,14 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	foe.hp = maxf(0.0, foe.hp - damage)
 	if foe.hp > 0.0:
 		foe.hurt_at = time
+		if foe.kind == &"boss":
+			var ratio := foe.hp / foe.max_hp
+			var stage := 3 if ratio <= 1.0 / 3.0 else 2 if ratio <= 2.0 / 3.0 else 1
+			if stage > foe.phase:
+				foe.phase = stage
+				foe.fire_in = .75
+				foe.telegraph = 0.0
+				events.append({type = &"boss_phase", foe = foe, phase = stage})
 		return
 	kills += 1
 	var bonus := 0 if combo < 2 else int(_round(foe.score * minf(combo * .05, .4)))
@@ -466,6 +778,10 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	max_combo = maxi(max_combo, combo)
 	combo_timer = 2.0
 	events.append({type = &"kill", foe = foe})
+	if foe.kind == &"boss":
+		return
+	if foe.type == &"explosive":
+		_explode(foe)
 	var drop := _rng.next()
 	if drop < .24:
 		_drop(foe.pos, &"health", 20.0)
@@ -475,11 +791,16 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 		_drop(foe.pos, &"credits", 12.0)
 
 
-func _damage_hero(damage: float) -> void:
-	hero.hp = maxf(0.0, hero.hp - damage)
+func _damage_hero(raw: float) -> void:
+	var impact := maxf(0.0, raw - hero_armor)
+	var absorbed := minf(shield, impact)
+	shield -= absorbed
+	if impact > 0.0:
+		_regen_at = time + 3.0
+	hero.hp = maxf(0.0, hero.hp - (impact - absorbed))
 	combo = 0
 	combo_timer = 0.0
-	events.append({type = &"hero_hit"})
+	events.append({type = &"hero_hit", damage = impact - absorbed, absorbed = absorbed})
 
 
 func _drop(pos: Vec, kind: StringName, value: float) -> void:
@@ -492,18 +813,18 @@ func _drop(pos: Vec, kind: StringName, value: float) -> void:
 
 func _update_loot() -> void:
 	for item in loot:
-		item.ttl -= STEP
+		item.ttl -= _dt
 		if item.ttl <= 0.0:
 			continue
 		var dx := hero.pos.x - item.pos.x
 		var dy := hero.pos.y - item.pos.y
 		var gap := Vec.span(dx, dy)
 		if hero.hp > 0.0 and gap > 0.0 and gap < 96.0:
-			var travel := minf(gap, 230.0 * STEP)
+			var travel := minf(gap, 230.0 * _dt)
 			item.pos.x += dx / gap * travel
 			item.pos.y += dy / gap * travel
 		else:
-			item.pos.y += item.vel.y * STEP
+			item.pos.y += item.vel.y * _dt
 		if hero.hp <= 0.0 or item.pos.y >= config.height + 20.0 \
 				or not Vec.overlap(item.pos, item.radius, hero.pos, hero.radius):
 			continue
@@ -516,33 +837,180 @@ func _update_loot() -> void:
 	loot.assign(loot.filter(func(item: Body.Loot) -> bool: return item.ttl > 0.0 and item.pos.y < config.height + 20.0))
 
 
+# ------------------------------------------------------- Duel et pouvoir spécial
+
+func special() -> bool:
+	if phase != &"playing" or special_cooldown > 0.0:
+		return false
+	special_cooldown = SPECIAL_COOLDOWN - maxi(0, _cyber - 1)
+	_special_pending = true
+	return true
+
+
+func _apply_special() -> void:
+	_special_pending = false
+	var reach := SPECIAL_RADIUS + _cyber * 24.0
+	events.append({type = &"special", pos = hero.pos.copy(), radius = reach})
+	foe_shots.assign(foe_shots.filter(func(shot: Body.Shot) -> bool: return not Vec.overlap(hero.pos, reach, shot.pos, shot.radius)))
+	for foe in foes.duplicate():
+		if foe.hp > 0.0 and foe.pos.y >= 0.0 and Vec.overlap(hero.pos, reach, foe.pos, foe.radius):
+			_damage_foe(foe, 3.0 * hero_damage + 22.0 + _cyber * 12.0)
+
+
+func start_duel() -> bool:
+	if phase != &"playing" or duel_left > 0.0 or duel_cooldown > 0.0:
+		return false
+	duel_left = duel_duration
+	duel_cooldown = duel_cooldown_max
+	_duel_extension = 1.2 if _deadeye >= 2 else 0.0
+	_duel_kills = 0
+	_duel_hits.clear()
+	marked.clear()
+	_early.append({type = &"duel_start"})
+	return true
+
+
+func _markable(foe: Body.Foe) -> bool:
+	return _selectable(foe) and not _duel_hits.has(foe.id)
+
+
+## Marque l'ennemi le plus proche d'un point de la simulation.
+func mark_target(point: Vec) -> bool:
+	var target: Body.Foe = null
+	var nearest := INF
+	for foe in foes:
+		if not _markable(foe):
+			continue
+		var gap := Vec.span(foe.pos.x - point.x, foe.pos.y - point.y)
+		if gap <= foe.radius + MARK_REACH and gap < nearest:
+			target = foe
+			nearest = gap
+	return mark(target)
+
+
+func mark(target: Body.Foe) -> bool:
+	if phase != &"playing" or duel_left <= 0.0 or not target or not _markable(target) or target.id in marked:
+		return false
+	marked.append(target.id)
+	_early.append({type = &"mark", foe = target})
+	if _deadeye >= 3:
+		for foe in foes:
+			if foe != target and _markable(foe) and foe.id not in marked \
+					and Vec.span(target.pos.x - foe.pos.x, target.pos.y - foe.pos.y) <= 68.0:
+				marked.append(foe.id)
+				_early.append({type = &"mark", foe = foe})
+				break
+	return true
+
+
+func _resolve_duel() -> void:
+	var damage := _round(maxf(120.0, 8.0 * shot_damage()) * (1.0 + _deadeye * .08))
+	var before := kills
+	var queued := marked.duplicate()
+	for id in queued:
+		for foe in foes:
+			if foe.id != id or foe.hp <= 0.0:
+				continue
+			_duel_hits[id] = true
+			events.append({type = &"critical", foe = foe, damage = damage})
+			_damage_foe(foe, damage)
+			if foe.hp == 0.0 and _deadeye >= 1:
+				_ricochet(foe, queued, damage)
+			break
+	marked.clear()
+	var gained := kills - before
+	if gained > 0:
+		score += 50 * (gained - (1 if _duel_kills == 0 else 0))
+		_duel_kills += gained
+		if _deadeye > 0:
+			duel_cooldown = maxf(0.0, duel_cooldown - gained * .75)
+		if _duel_extension > 0.0 and foes.any(func(foe: Body.Foe) -> bool: return foe.hp > 0.0 and not _duel_hits.has(foe.id)):
+			duel_left = minf(_duel_extension, gained * .4)
+			_duel_extension = maxf(0.0, _duel_extension - duel_left)
+			return
+	events.append({type = &"duel_end", bonus = maxi(0, _duel_kills - 1) * 50})
+
+
+func _ricochet(origin: Body.Foe, queued: Array[int], damage: float) -> void:
+	var target: Body.Foe = null
+	var nearest := 125.0
+	for foe in foes:
+		if foe.hp <= 0.0 or foe.pos.y < 0.0 or foe.id in queued or _duel_hits.has(foe.id):
+			continue
+		var gap := Vec.span(foe.pos.x - origin.pos.x, foe.pos.y - origin.pos.y)
+		if gap < nearest:
+			nearest = gap
+			target = foe
+	if target:
+		_duel_hits[target.id] = true
+		events.append({type = &"ricochet", from = origin, foe = target})
+		_damage_foe(target, _round(damage * .48))
+
+
 # ------------------------------------------------------------------------ pas
 
+## Un pas de 1/60 s. La fin du Duel le coupe en deux, comme dans update().
 func step() -> void:
 	if phase != &"playing":
 		return
-	events = []
-	time += STEP
-	combo_timer = maxf(0.0, combo_timer - STEP)
+	events = _early
+	_early = []
+	var left := STEP
+	while true:
+		var part := minf(left, duel_left) if duel_left > 0.0 else left
+		_advance_all(part)
+		left -= part
+		if left <= EPSILON or phase != &"playing":
+			break
+	cover.assign(cover.filter(func(crate: Body) -> bool: return crate.hp > 0.0))
+
+
+static func _settle(value: float) -> float:
+	return 0.0 if value < EPSILON else value
+
+
+func _advance_all(real: float) -> void:
+	var dueling := duel_left > 0.0
+	_dt = real * DUEL_TIME_SCALE if dueling else real
+	duel_cooldown = _settle(duel_cooldown - real)
+	duel_left = _settle(duel_left - real)
+	time += _dt
+	if _cyber >= 3 and time >= _regen_at:
+		shield = minf(max_shield, shield + _dt * 7.0)
+	special_cooldown = _settle(special_cooldown - _dt)
+	combo_timer = maxf(0.0, combo_timer - _dt)
 	if combo_timer <= EPSILON:
 		combo = 0
+	if _special_pending:
+		_apply_special()
 	for foe in foes:
 		if foe.hp > 0.0:
 			_update_foe(foe)
-	Spacing.separate(foes, cover, road, config.width, STEP)
+	Spacing.separate(foes, cover, road, config.width, _dt)
 	# Les ennemis viennent de se décaler : le tir part du canon à sa vraie place.
 	for salvo: Array in _volley:
 		_fire_drawn(salvo[0], salvo[1])
 	_volley.clear()
-	_update_shots()
+	_update_shots(dueling)
+	if dueling and duel_left == 0.0 and hero.hp > 0.0:
+		_resolve_duel()
 	for foe in foes:
-		if foe.hp <= 0.0 or foe.pos.y < 0.0 or hero.hp <= 0.0 \
-				or not Vec.overlap(foe.pos, foe.radius, hero.pos, hero.radius):
+		if foe.hp <= 0.0 or foe.pos.y < 0.0 or hero.hp <= 0.0 or not Vec.overlap(foe.pos, foe.radius, hero.pos, hero.radius):
 			continue
-		foe.hp = 0.0
-		events.append({type = &"contact", foe = foe})
+		if foe.type == &"explosive":
+			foe.hp = 0.0
+			_explode(foe)
+			continue
+		if foe.kind == &"boss" or foe.type == &"marshal":
+			if foe.contact_ready > time:
+				continue
+			foe.contact_ready = time + .7
+		else:
+			foe.hp = 0.0
+			events.append({type = &"contact", foe = foe})
 		_damage_hero(config.enemy_damage)
-	foes.assign(foes.filter(func(foe: Body.Foe) -> bool: return foe.hp > 0.0 and foe.pos.y < config.height + foe.radius))
+	foes.assign(foes.filter(func(foe: Body.Foe) -> bool: return foe.hp > 0.0 and (foe.kind == &"boss" or foe.pos.y < config.height + foe.radius)))
+	marked.assign(marked.filter(func(id: int) -> bool: return foes.any(func(foe: Body.Foe) -> bool: return foe.id == id)))
 	if target_id >= 0 and not foes.any(func(foe: Body.Foe) -> bool: return foe.id == target_id):
 		target_id = -1
 	_update_loot()
@@ -552,9 +1020,12 @@ func step() -> void:
 		phase = &"levelComplete"
 	else:
 		_update_spawn()
-		_fire_timer += STEP
-		var interval := 1.0 / hero_rate
-		while _fire_timer + EPSILON >= interval:
-			_fire_timer -= interval
-			_fire_hero()
-	cover.assign(cover.filter(func(crate: Body) -> bool: return crate.hp > 0.0))
+		if not dueling:
+			_fire_timer += _dt
+			var interval := 1.0 / shot_rate()
+			while _fire_timer + EPSILON >= interval:
+				_fire_timer -= interval
+				_fire_hero()
+	if phase != &"playing":
+		duel_left = 0.0
+		marked.clear()

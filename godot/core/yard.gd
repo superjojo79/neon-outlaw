@@ -4,9 +4,9 @@ extends RefCounted
 ##
 ## Sert à dessiner, à lire le doigt et, avec World.fitted, aux tirs. Une balle
 ## avance tout droit à l'écran et porte sa ligne au sol, qui va régulièrement du
-## tireur à la profondeur visée. Elle touche une caisse ou un ennemi si, à la même
-## profondeur, son centre est sur la partie pleine du corps. Contre Vesper, vu de
-## près, le dessin seul compte : voir FLESH. `v` désigne la
+## tireur à la profondeur visée. Elle touche un ennemi si, à la même profondeur,
+## son centre est sur la partie pleine du corps. Contre Vesper, et contre une caisse
+## placée entre le tireur et son but, le dessin seul compte : voir FLESH et CRATE. `v` désigne la
 ## ligne des pieds, en unités de scène. Un mètre vaut METRE * (v - HORIZON).
 ## La distance à l'œil vaut SIGHT / (v - HORIZON) mètres et varie régulièrement
 ## avec la profondeur de la simulation : un marcheur garde sa vitesse au sol.
@@ -32,6 +32,8 @@ const FLESH: Array[Rect2] = [
 	Rect2(-.025, -.855, .10, .15), Rect2(-.11, -.713, .25, .25), Rect2(-.18, -.60, .08, .22), Rect2(.13, -.69, .08, .14),
 	Rect2(-.15, -.47, .31, .13), Rect2(-.16, -.34, .33, .06), Rect2(-.19, -.28, .39, .05), Rect2(-.14, -.23, .10, .22), Rect2(.07, -.23, .11, .22),
 ]
+## Bois plein de la caisse dans sa case, pieds à l'origine : couvercle, puis flancs.
+const CRATE: Array[Rect2] = [Rect2(-.37, -.86, .74, .08), Rect2(-.385, -.78, .77, .76)]
 const THICK := .45       # demi-épaisseur au sol, en mètres
 const CHEST := .95       # hauteur des balles, en mètres
 
@@ -90,8 +92,13 @@ static func depth(v: float) -> float:
 	return height(v, 1.0) / height(FRONT, 1.0)
 
 
-static func muzzle(feet: Vector2, type: StringName) -> Vector2:
-	return feet + TIPS[type] * width(feet.y, type)
+static func muzzle(feet: Vector2, type: StringName, barrel := &"") -> Vector2:
+	return feet + TIPS.get(barrel, TIPS[type]) * width(feet.y, type)
+
+
+## Hauteur visée. Plus tard, propre à chaque ennemi.
+static func chest_of(_type: StringName) -> float:
+	return CHEST
 
 
 static func chest(feet: Vector2) -> Vector2:
@@ -112,12 +119,12 @@ static func drawn_radius(radius: float, v: float) -> float:
 	return radius * maxf(.45, depth(v))
 
 
-## Première entrée de la balle dessinée dans le corps de Vesper, en fraction du
-## pas. `start` et `end` sont relatifs à ses pieds, à l'écran.
-static func flesh_time(start: Vector2, end: Vector2, v: float, radius: float) -> float:
-	var size := width(v, &"hero")
+## Première entrée de la balle dessinée dans `parts`, FLESH ou CRATE, en fraction du
+## pas. `start` et `end` sont relatifs aux pieds, à l'écran.
+static func drawn_time(start: Vector2, end: Vector2, v: float, radius: float, type: StringName, parts: Array[Rect2]) -> float:
+	var size := width(v, type)
 	var best := INF
-	for part in FLESH:
+	for part in parts:
 		var box := Rect2(part.position * size, part.size * size).grow(radius)
 		var enter := 0.0
 		var leave := 1.0

@@ -61,7 +61,7 @@ func _run() -> void:
 
 
 func _play(source: int, bins: Dictionary, taps: Array) -> void:
-	var world := World.new(Level.NEON_LINE, source)
+	var world := World.new(Level.STATION, source)
 	if &"fitted" in world:
 		world.set(&"fitted", true)
 	var stage := Stage.new()
@@ -72,6 +72,8 @@ func _play(source: int, bins: Dictionary, taps: Array) -> void:
 	var step := 0
 	while step < 3000 and world.phase == &"playing":
 		world.follow_target(Vec.new(200.0 + 150.0 * sin(step / 40.0), 560.0 + 60.0 * cos(step / 97.0)))
+		# Un ennemi peut tirer et tomber dans le même pas : le chercher parmi les présents.
+		var present := world.foes.duplicate()
 		world.step()
 		stage.capture(world)
 		for shot: Body.Shot in world.shots + world.foe_shots:
@@ -79,7 +81,7 @@ func _play(source: int, bins: Dictionary, taps: Array) -> void:
 			if not paths.has(shot.id):
 				paths[shot.id] = [mark[0]]
 				var owner: Body = world.hero
-				for foe in world.foes:
+				for foe: Body.Foe in present:
 					if shot.kind != &"bullet" and foe.fired_at == world.time and _tip(foe).distance_to(mark[0]) < _tip(owner).distance_to(mark[0]):
 						owner = foe
 				var off := _tip(owner).distance_to(mark[0])
@@ -143,8 +145,8 @@ func _struck(event: Dictionary, bins: Dictionary) -> void:
 	var gap := Vector2(maxf(0.0, absf(at.x - feet.x) - side), maxf(0.0, maxf(at.y - feet.y, feet.y - tall - at.y))).length()
 	var bin := 0 if feet.y < 400.0 else 1 if feet.y < 500.0 else 2
 	bins[bin] = bins.get(bin, []) + [gap]
-	# Contre Vesper, le bord de la balle suffit.
-	var reach := Yard.drawn_radius(6.0, feet.y) if type == &"hero" else .01
+	# Contre Vesper et les caisses, le bord de la balle suffit.
+	var reach := Yard.drawn_radius(6.0, feet.y) if type in [&"hero", &"cover"] else .01
 	_ok(gap < reach, "impact hors de la silhouette, %.1f unités" % gap)
 
 
