@@ -1,29 +1,30 @@
-# Neon Outlaw — reprise après la 0.15.0
+# Neon Outlaw — reprise
 
-Lire ce fichier en premier. Vérifier `git status -sb`, `git log -3 --oneline` et les exécutions Android avec `gh run list --branch main --limit 3`. Le dépôt local et la CI font foi.
+Lire ce fichier en premier, puis [docs/statut.md](docs/statut.md). Vérifier `git status -sb`, `git log -3 --oneline` et `gh run list --limit 3`. Le dépôt et la CI font foi.
 
 ## Projet
 
-- Jeu Android portrait, solo hors ligne, sauvegarde locale, sans publicité. Identifiant `io.github.superjojo79.neonoutlaw`. TypeScript, Canvas 2D, Vite et Capacitor. Le HTML autonome sert à valider rapidement le jeu.
-- Dépôt local `C:\Users\benoi\projects\neon-outlaw`, branche `main`. [Dépôt GitHub public](https://github.com/superjojo79/neon-outlaw), licence Apache 2.0. Utiliser `gh` pour le suivi, conserver l’historique Git et répondre en français.
-- Style western néon illustré. Garder les personnages lisibles, les pieds sur la route en perspective et les tirs rectilignes depuis les canons, même en mouvement. Préserver le Duel, les réglages de mouvements réduits et les sauvegardes.
+- Jeu Android en portrait, solo, hors ligne, sans publicité. Identifiant `io.github.superjojo79.neonoutlaw`, licence Apache 2.0, dépôt public. Répondre en français.
+- Depuis la 0.16.0, le jeu est la version Godot 4.8 du dossier `godot/`. L’ancien jeu TypeScript s’arrête au commit `a26bd60`. Dans les commentaires, `src/…` désigne ce commit.
+- Style western néon peint. Vesper est un homme : en parler au masculin.
+- Rester critique et factuel : mesurer, et signaler les défauts en premier.
 
-## État au passage de relais
+## Règles du jeu à préserver
 
-- Version 0.15.0, `versionCode 13`, [issue nº 16](https://github.com/superjojo79/neon-outlaw/issues/16). La validation locale est détaillée dans [docs/statut.md](docs/statut.md). Vérifier que le SHA du run Android correspond au commit de la 0.15.0.
-- `src/render/motion.ts` règle les appuis, la cadence et le retour à l’arrêt. `posture.ts` fait tourner la tête puis le buste. `facing.ts` prépare les orientations depuis les planches illustrées. `limbs.ts` et `canvas.ts` compensent les transformations pour maintenir les prises. La perte d’un canevas de tête active le repli vectoriel.
-- `src/core/tactics.ts` expose approche, abri, sortie et tir. `coverPose.ts` pilote l’abaissement et le redressement. Les pas restent actifs en sortie latérale. L’équilibrage et le moteur des tirs restent ceux de la version précédente.
-- Les aperçus viennent de `node scripts/movement.mjs` et `node scripts/combat.mjs`. La vidéo montre les transitions de Vesper à 30 i/s et six sorties de couvert effectivement suivies d’un tir. Les planches sont dans `reports/`.
-- Livrables 0.15.0 dans `C:\Users\benoi\Documents\Codex\2026-12-22\reprends-le-d-veloppement-de-neon\outputs`. Pour reconstruire, utiliser `npm.cmd run prototype`, `npm.cmd run android:debug`, puis `node scripts/gradle.mjs bundleRelease`. Sources des livrables dans `dist-preview/`, `android/app/build/outputs/` et `reports/`.
+- Les balles vont droit à l’écran, depuis le canon. Elles ne touchent que ce qui est à leur profondeur, et ce qui est dessiné compte.
+- Personnages et décor partagent la même échelle en mètres (`core/yard.gd`).
+- Les règles d’origine (dégâts, cadences, vagues) sont comparées à des références figées, `godot/tests/reference.json` et `combat.json`.
+- Garder les mouvements réduits, l’option de secousses et le format des sauvegardes.
 
-## Suite du travail
+## Travailler
 
-- Reprendre la prochaine évolution selon la demande et les issues. La fluidité, le confort tactile, les vibrations et le mixage sur téléphone physique restent à contrôler dans [l’issue nº 2](https://github.com/superjojo79/neon-outlaw/issues/2).
-- Déployer les APK de test en mise à jour (`adb install -r`) afin de vérifier la sauvegarde existante. Distinguer l’émulateur `NeonOutlaw_API_36` du téléphone physique. L’AAB reste non signé.
+- Kits et niveaux : modifier `generateur/`, puis lancer `python generateur/livrer.py`. Ne pas retoucher les copies de `godot/kits` et `godot/niveaux`.
+- Version : `config/version` dans `godot/project.godot`, `version/name` et `version/code` pour les deux préréglages de `godot/export_presets.cfg`.
+- Tests : `bash godot/tests/tout.sh`, avec `ecran` pour ceux qui dessinent. Détails dans [godot/README.md](godot/README.md).
+- Téléphone : mise à jour par `adb install -r`, sans désinstaller, pour garder la sauvegarde. Distinguer l’émulateur du téléphone.
 
 ## Économie de tokens
 
-- Une conversation par version. Actualiser le mémo en remplaçant l’état périmé. Ne pas recharger les anciennes conversations.
-- Lire uniquement les fonctions et diffs utiles. Conserver les logs localement et remonter les totaux ou les erreurs pertinentes. Examiner une planche réduite puis les détails suspects. Éviter les serveurs Vite concurrents.
-- Déléguer les tâches indépendantes quand le gain est réel. Privilégier GPT-6 Luna pour les tâches simples et GPT-6.2 Sol à faible effort pour le code complexe si disponibles. Réserver un modèle capable à la revue indépendante du diff final, nouveaux fichiers inclus, en contexte vierge.
-- Tester d’abord les modules touchés. Si les processus Vitest sont bloqués sous Windows, utiliser `node node_modules/vitest/vitest.mjs run --pool=threads` avec les fichiers ciblés. En fin de cycle, lancer `npm.cmd run test:all`, `npm.cmd audit --omit=dev`, les compilations Android et le test du HTML hors ligne. Vérifier ensuite la CI sur le SHA poussé.
+- Lire seulement les fonctions et les diffs utiles. Garder les journaux sur le disque et ne remonter que les totaux et les erreurs.
+- Tester d’abord ce qui est touché, puis tout en fin de cycle.
+- Remplacer l’état périmé de ce mémo au lieu de l’allonger.

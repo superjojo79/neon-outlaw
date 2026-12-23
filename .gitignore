@@ -1,10 +1,6 @@
 node_modules/
-dist/
-coverage/
-.stryker-tmp/
+__pycache__/
 reports/
-test-results/
-playwright-report/
 *.log
 .DS_Store
 *.keystore
@@ -15,5 +11,3 @@ keystore.properties
 .env.*
 *.aab
 *.apk
-android/.kotlin/
-dist-preview/

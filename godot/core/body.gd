@@ -1,0 +1,71 @@
+class_name Body
+extends RefCounted
+## Entité de simulation. Les champs d'affichage sont des dates, jamais des nœuds.
+
+var id: int
+var kind: StringName
+var pos: Vec
+var vel := Vec.new()
+var radius: float
+var hp := 1.0
+var max_hp := 1.0
+var impact_at := -INF
+var impact_side := 0.0
+var fired_at := -INF
+var sort := &""        # couvert : caisse ou barrière
+## Silhouette d'un couvert lu dans un fichier, en mètres. Vide : Yard.CRATE.
+var boxes: Array[Rect2] = []
+## Son emprise au sol, en mètres : gauche, droite, profondeur. Nulle : Footing.CRATE.
+var base := Vector3.ZERO
+
+
+class Shot extends Body:
+	var damage: float
+	var ttl: float
+	var flight: Ballistics.Flight
+	# Ligne au sol et sa vitesse, voir Yard.
+	var line := 0.0
+	var sink := 0.0
+	# Lignes au sol du tireur et du but : une caisse n'arrête la balle qu'entre les deux.
+	var origin_line := 0.0
+	var goal_line := 0.0
+	var pierce := 0
+	var pierced := -1
+	var critical := false
+	var weapon := &""
+	var volley := 0          # plombs d'un même tir
+
+
+class Loot extends Body:
+	var value: float
+	var ttl := 6.0
+
+
+class Foe extends Body:
+	var type: StringName
+	var speed: float
+	var score: int
+	var xp: int
+	var age := 0.0
+	var origin_x: float
+	var fire_in: float
+	var telegraph := 0.0
+	var hurt_at := -INF
+	var yield_speed := 0.0
+	# Couverts, voir tactics.gd.
+	var sheltered := false
+	var cover_id := -1
+	var cover_phase := &""
+	var cover_side := 0
+	var crouch := 0.0
+	var move: Tactics.Movement
+	# Baron, tireur d'élite et chargeur.
+	var phase := 1
+	var aim_point: Vec
+	var aim_line := 0.0
+	var aim_angle := 0.0
+	var dash_left := 0.0
+	var dash_x := 0.0
+	var dash_done := false
+	var charging := false
+	var contact_ready := 0.0

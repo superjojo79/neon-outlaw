@@ -1,0 +1,485 @@
+extends Node2D
+## Boucle du jeu : pas fixes de 1/60 s, affichage interpolé, toucher relatif.
+## Deux modes : la campagne, et le terrain d'essai avec ses mesures.
+
+const TAP_TIME := 350
+const TAP_SLOP := 12.0
+
+## Vide : le niveau écrit dans Level.STATION et la gare peinte.
+const LEVELS := ["", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json"]
+const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
+
+var _which := 0
+var _weapon := 0
+var _rank := 0
+var _trial := -1         # ennemi à l'essai, -1 : le niveau entier
+var _blueprint: Blueprint
+var _level := Level.STATION
+var world := _fresh()
+var stage := Stage.new()
+var hud := Hud.new()
+var settings := Settings.new()
+var sound := Sound.new(settings)
+var calls := Calls.new()
+var campaign := Campaign.new()
+var screens := Screens.new(campaign, settings)
+var jolt := Jolt.new()
+var trials := false      # terrain d'essai plutôt que campagne
+var _from := &"menu"     # page à retrouver en fermant l'atelier ou les commandes
+var _detail := 2.7
+var _front := true
+var playing := false
+var _rest := 0.0
+var _clock := 0.0
+var _top := 0.0
+var _drag := -1
+var _last: Vec
+var _target: Vec
+var _presses := {}
+var _paused_at := 0
+var _rate := 60
+
+
+func _ready() -> void:
+	add_child(stage)
+	add_child(hud)
+	add_child(sound)
+	add_child(screens)
+	screens.chosen.connect(_choose_page)
+	screens.wanted.connect(_shop)
+	hud.left.connect(_menu)
+	hud.halted.connect(_pause)
+	jolt.enabled = settings.on(&"shake")
+	hud.show_settings(settings)
+	hud.changed.connect(_change)
+	hud.play.connect(_play)
+	hud.toggled.connect(_toggle)
+	hud.turned.connect(func() -> void: choose(_which + 1))
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+	stage.reset(world)
+	_detail = clampf(DisplayServer.window_get_size().x / 400.0, 2.7, 3.6)
+	Cadence.ask(_rate)
+	hud.tried.connect(_try)
+	hud.offer(_title(_which + 1))
+	_show_trials()
+	_menu()
+
+
+## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
+func _fit() -> void:
+	var size := get_viewport_rect().size
+	var extra := maxf(0.0, size.y - 700.0)
+	var below := minf(minf(extra, 12.0 + extra * .3), World.MAX_FOREGROUND)
+	_top = below - extra
+	stage.position.y = -_top
+	stage.backdrop.fit(_top, 700.0 + below)
+	var pixels := float(maxi(1, DisplayServer.window_get_size().x))
+	var safe := DisplayServer.get_display_safe_area()
+	var mobile := OS.has_feature("mobile")
+	var above := safe.position.y * 400.0 / pixels if mobile else 0.0
+	var under := maxf(0.0, DisplayServer.window_get_size().y - safe.end.y) * 400.0 / pixels if mobile else 0.0
+	hud.inset(above, under)
+	screens.inset(above, under)
+
+
+func _fresh() -> World:
+	var fresh := World.new(_level, _level.get("seed", Level.SEED))
+	fresh.fitted = true
+	fresh.equip(Level.WEAPONS.keys()[_weapon], {gunslinger = _rank, cyber = _rank, deadeye = _rank})
+	return fresh
+
+
+func _title(which: int) -> String:
+	var path: String = LEVELS[which % LEVELS.size()]
+	if path.is_empty():
+		return Level.STATION.title
+	var blueprint := Blueprint.open(path)
+	return blueprint.plan.get("titre", path.get_file())
+
+
+## Charge un autre niveau et recommence. Un fichier faux est refusé et expliqué.
+func choose(which: int) -> void:
+	which %= LEVELS.size()
+	var blueprint: Blueprint = null
+	if LEVELS[which]:
+		blueprint = Blueprint.open(LEVELS[which])
+		if not blueprint.errors.is_empty():
+			push_error("\n".join(blueprint.errors))
+			hud.ask("Niveau invalide", "\n".join(blueprint.errors.slice(0, 5)), "Garder " + _level.title)
+			return
+	var began := Time.get_ticks_usec()
+	_which = which
+	_trial = -1
+	_blueprint = blueprint
+	_level = blueprint.level if blueprint else Level.STATION
+	stage.dress(blueprint, _detail)
+	world = _fresh()
+	stage.reset(world)
+	stage.warm()
+	hud.pace.clear()
+	hud.offer(_title(which + 1))
+	_show_trials()
+	_time_load(began)
+	hud.ask(_level.title, HELP, "Commencer")
+
+
+func _play() -> void:
+	if world.phase != &"playing":
+		world = _fresh()
+		stage.reset(world)
+	if world.time == 0.0:
+		sound.begin()
+		jolt.reset()
+	_rest = 0.0
+	_release()
+	playing = true
+	hud.dismiss()
+
+
+## Durée jusqu'à la première image affichée, dans le journal d'Android.
+func _time_load(began: int) -> void:
+	await RenderingServer.frame_post_draw
+	var spent := (Time.get_ticks_usec() - began) / 1000.0
+	for i in 30:
+		await get_tree().process_frame
+	print("NIVEAU %s : %.0f ms, textures %.1f Mo" % [_level.title, spent, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+
+
+## Terrain d'essai : une arme, un rang de compétences, ou un seul type d'ennemi.
+func _try(what: StringName) -> void:
+	match what:
+		&"weapon": _weapon = (_weapon + 1) % Level.WEAPONS.size()
+		&"rank": _rank = (_rank + 1) % 4
+		&"foe":
+			var next := _trial + 1 if _trial + 1 < Level.NAMES.size() else -1
+			if _which != 0:
+				choose(0)
+			_trial = next
+			_level = Level.trial(Level.NAMES.keys()[next]) if next >= 0 else Level.STATION
+	world = _fresh()
+	stage.reset(world)
+	_show_trials()
+	hud.ask(_level.title, HELP, "Commencer")
+
+
+func _show_trials() -> void:
+	hud.show_trials({weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
+		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier")})
+
+
+func _change(key: StringName) -> void:
+	settings.toggle(key)
+	sound.refresh()
+	jolt.enabled = settings.on(&"shake")
+	hud.show_settings(settings)
+
+
+# ---------------------------------------------------------------- campagne
+
+func _menu() -> void:
+	trials = false
+	playing = false
+	_release()
+	campaign.to_menu()
+	_show(&"menu")
+
+
+func open_trials() -> void:
+	trials = true
+	screens.open(&"")
+	hud.mode(true)
+	stage.show()
+	choose(_which)
+
+
+func _show(page: StringName) -> void:
+	screens.open(page)
+	hud.mode(false)
+	hud.visible = page == &""
+	# Les pages qui couvrent tout n'ont pas besoin du décor derrière elles.
+	stage.visible = page != &"menu"
+
+
+func _choose_page(what: StringName) -> void:
+	match what:
+		&"help", &"shop":
+			_from = screens.page
+			_show(what)
+		&"close": _show(_from)
+		&"new" when not campaign.saved.is_empty():
+			_from = &"menu"
+			_show(&"confirm")
+		&"new", &"replace":
+			campaign.new_game()
+			_tell()
+		&"continue":
+			if campaign.resume_save():
+				if campaign.phase == &"story":
+					_tell()
+				else:
+					_set_scene()
+					_show(campaign.phase)
+		&"start": _enter()
+		&"resume":
+			campaign.resume()
+			_show(&"")
+			_play()
+		&"retry":
+			campaign.retry()
+			_tell()
+		&"next":
+			campaign.next_level()
+			if campaign.phase == &"won":
+				sound.board.play(&"victory")
+				_show(&"won")
+			else:
+				_tell()
+		&"menu": _menu()
+		&"trials": open_trials()
+		_:
+			_change(what)
+			screens.open(screens.page)
+
+
+## Récit du niveau, devant son décor.
+func _tell() -> void:
+	_set_scene()
+	_show(&"story")
+
+
+func _set_scene() -> void:
+	_blueprint = null
+	_level = Campaign.plan(campaign.level)
+	stage.dress(null, _detail, Backdrop.CAMPAIGN[campaign.level])
+	world = World.new(_level, campaign.level + 1)
+	world.fitted = true
+	campaign.outfit(world)
+	stage.reset(world)
+	stage.warm()      # sous la page de récit, la scène est dessinée
+
+
+func _enter() -> void:
+	if not campaign.start_level():
+		return
+	world = campaign.world
+	stage.reset(world)
+	hud.caption("%d/%d  %s" % [campaign.level + 1, Campaign.STORY.size(), _level.title])
+	_show(&"")
+	_play()
+
+
+func _shop(tab: StringName, id: StringName) -> void:
+	if campaign.take(tab, id):
+		sound.board.play(&"pickup")
+		screens.open(screens.page)
+
+
+## Touche retour d'Android ou Échap.
+func _back() -> void:
+	if playing:
+		_pause()
+		return
+	# Android signale parfois deux fois le même appui.
+	if Time.get_ticks_msec() - _paused_at <= 600:
+		return
+	_paused_at = Time.get_ticks_msec()
+	if trials:
+		_menu()
+		return
+	match screens.page:
+		&"help", &"shop", &"confirm": _show(_from)
+		&"pause": _choose_page(&"resume")
+		&"menu": get_tree().quit()
+		_: _menu()
+
+
+func _pause() -> void:
+	if not playing:
+		return
+	playing = false
+	_paused_at = Time.get_ticks_msec()
+	_release()
+	if trials:
+		hud.ask("Pause", "", "Reprendre")
+	else:
+		campaign.pause()
+		_show(&"pause")
+
+
+func _toggle(which: StringName) -> void:
+	match which:
+		&"backdrop" when not _blueprint: stage.backdrop.show_plate((stage.backdrop.index + 1) % 2)
+		&"light":
+			stage.set_lit(not stage.lit)
+			hud.pace.clear()
+		&"rate":
+			_rate = 180 - _rate
+			hud.show_rate(_rate)
+			hud.pace.clear()
+			Cadence.ask(_rate)
+		&"stats": hud.measuring = not hud.measuring
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_IN when is_node_ready():
+			_listen(true)
+		NOTIFICATION_APPLICATION_RESUMED:
+			# Android recrée la surface : la demande est à refaire.
+			if is_node_ready():
+				_listen(true)
+				get_tree().create_timer(.5).timeout.connect(func() -> void: Cadence.ask(_rate))
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_pause()
+			if is_node_ready():
+				_listen(false)
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			_back()
+
+
+## Le son suit l'écran et le téléphone : ni en arrière-plan, ni pendant un appel.
+func _listen(front: bool) -> void:
+	_front = front
+	var heard := _front and not calls.ringing
+	sound.foreground(heard)
+	print("SON %s, morceau à %.2f s" % ["actif" if heard else "arrêté", sound.music.place()])
+
+
+func _process(delta: float) -> void:
+	if calls.changed(delta):
+		if calls.ringing:
+			_pause()
+		_listen(_front)
+	_clock += delta
+	# Une image en jeu, précédée d'une image en jeu : seul cas mesuré.
+	if playing:
+		hud.pace.tick(Time.get_ticks_usec())
+		if delta > .1:
+			print("BLOCAGE %.0f ms à %.2f s de jeu, %d ennemis, %d balles" % [delta * 1000.0, world.time, world.foes.size(), world.shots.size() + world.foe_shots.size()])
+	else:
+		hud.pace.rest()
+	if playing:
+		_rest += minf(delta, .09)
+		while _rest >= World.STEP and playing:
+			_rest -= World.STEP
+			_simulate()
+	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing)
+	if stage.visible:
+		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
+		stage.position = Vector2(kick.x, kick.y - _top)
+		stage.backdrop.position.x = -kick.x      # pas de liseré vide sur les côtés
+		stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
+	if not hud.visible:
+		return
+	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
+		_blueprint.plan.id if _blueprint else Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
+
+
+## Lieu musical : le menu, l'atelier ou le niveau.
+func _place() -> StringName:
+	var page := screens.page
+	if page in [&"help", &"confirm"]:
+		page = _from
+	return &"menu" if page in [&"menu", &"won"] else &"shop" if page in [&"shop", &"done"] else &"level"
+
+
+func _simulate() -> void:
+	if _drag >= 0:
+		world.follow_target(Yard.inverse(_target))
+	else:
+		var way := Vector2(_key(KEY_RIGHT) - _key(KEY_LEFT), _key(KEY_DOWN) - _key(KEY_UP))
+		if way != Vector2.ZERO:
+			way = way.normalized() * 100.0
+			world.follow_target(Vec.new(world.hero.pos.x + way.x, world.hero.pos.y + way.y))
+	if settings.on(&"stick") and world.duel_left <= 0.0:
+		var aim := hud.controls.aim()
+		world.aim_toward(aim.x, aim.y)
+	world.step()
+	stage.capture(world)
+	stage.consume(world)
+	sound.consume(world)
+	jolt.consume(world, _clock)
+	if world.phase == &"playing":
+		return
+	playing = false
+	_release()
+	var won := world.phase == &"levelComplete"
+	sound.finish(won)
+	if not trials:
+		campaign.settle()
+		_show(campaign.phase)
+		screens.shelter()
+		return
+	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
+		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")
+
+
+# -------------------------------------------------- toucher, comme input.ts
+
+func _release() -> void:
+	_drag = -1
+	_presses.clear()
+	hud.controls.release()
+
+
+func _key(code: Key) -> int:
+	return int(Input.is_physical_key_pressed(code))
+
+
+func _scene(at: Vector2) -> Vec:
+	return Vec.new(at.x, at.y + _top)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_ESCAPE: _back()
+			KEY_SPACE when playing: world.special()
+			KEY_D when playing: world.start_duel()
+		return
+	if not playing:
+		return
+	if event is InputEventScreenTouch:
+		var point := _scene(event.position)
+		if event.pressed:
+			match hud.controls.under(event.position):
+				&"duel":
+					world.start_duel()
+					return
+				&"special":
+					world.special()
+					return
+			if world.duel_left > 0.0:
+				# Pendant le Duel, toucher un ennemi le marque au lieu de le viser.
+				var prey := Yard.foe_at(point, world.foes)
+				if prey:
+					world.mark(prey)
+					return
+			elif hud.controls.grab(event.index, event.position):
+				return
+			_presses[event.index] = [Time.get_ticks_msec(), point]
+			if _drag < 0:
+				_drag = event.index
+				_last = point
+				_target = Yard.project(world.hero.pos)
+			return
+		if hud.controls.finger == event.index:
+			hud.controls.release()
+			return
+		if _presses.has(event.index) and not event.canceled:
+			var press: Array = _presses[event.index]
+			if Time.get_ticks_msec() - press[0] <= TAP_TIME and Vec.span(point.x - press[1].x, point.y - press[1].y) <= TAP_SLOP:
+				var foe := Yard.foe_at(point, world.foes)
+				if foe:
+					world.select_target(-1 if foe.id == world.target_id else foe.id)
+		_presses.erase(event.index)
+		if event.index == _drag:
+			_drag = -1
+	elif event is InputEventScreenDrag and event.index == hud.controls.finger:
+		hud.controls.pull(event.position)
+	elif event is InputEventScreenDrag and event.index == _drag:
+		var point := _scene(event.position)
+		var r := world.hero.radius
+		_target = Yard.constrain(Vec.new(_target.x + point.x - _last.x, _target.y + point.y - _last.y), r)
+		_last = point
