@@ -22,7 +22,9 @@ func _ok(good: bool, label: String) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args and args[0] == "film":
+	if args and args[0] == "chute":
+		await _tumble(args[1])
+	elif args and args[0] == "film":
 		await _film(args[1])
 	else:
 		await _check()
@@ -82,7 +84,7 @@ func _check() -> void:
 		stage.render(world, 1.0, world.time)
 		if world.hero.fired_at == world.time and step > 60:
 			# Le canon dessiné, dans le repère de la scène de jeu.
-			var tip := stage._actors.get_global_transform().affine_inverse() * motion.barrel.global_position
+			var tip := stage._actors.get_global_transform().affine_inverse() * motion.muzzle.global_position
 			gap = maxf(gap, tip.distance_to(Yard.muzzle(Yard.project(world.hero.pos).to_vector(), &"hero", &"revolver")))
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
@@ -110,7 +112,7 @@ func _check() -> void:
 	world.hero.hp = 0.0
 	for i in 100:
 		stage.render(world, 1.0, 1000.0 + i / 60.0)
-	_ok(motion.lying > .99, "chute terminée : %.2f" % motion.lying)
+	_ok(motion.prone > .99, "chute terminée : %.2f" % motion.prone)
 	stage.reset(_world())
 	stage.queue_free()
 	await _defeat()
@@ -132,14 +134,42 @@ func _defeat() -> void:
 	var hero: Gunman = main.stage._shown[main.world.hero.id]
 	_ok(not main.hud._panel.visible, "panneau retardé")
 	await create_timer(1.6).timeout
-	_ok(main.hud._panel.visible and hero.motion.lying > .99, "panneau après la chute : %.2f" % hero.motion.lying)
+	_ok(main.hud._panel.visible and hero.motion.prone > .99, "panneau après la chute : %.2f" % hero.motion.prone)
 	_ok(hero._skin().get_shader_parameter(&"flash") == 0.0, "flash d'impact éteint à terre")
 	main._menu()
 	_ok(not Gunman.jointed, "essai limité au terrain d'essai")
 
 
 func _pose(motion: ProceduralMotion) -> Array:
-	return motion.skeleton.get_children().map(func(b: Node2D) -> Transform2D: return b.transform) + [motion.recoil, motion.barrel.global_transform, motion.feet[0].global_transform]
+	return motion.skeleton.get_children().map(func(b: Node2D) -> Transform2D: return b.transform) + [motion.recoil, motion.muzzle.global_transform, motion.feet[0].global_transform]
+
+
+## Planche de la chute : une image toutes les 0,1 s, à 3 fois la taille du jeu.
+func _tumble(file: String) -> void:
+	Gunman.jointed = true
+	var world := _world()
+	var stage := _stage(world)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var sheet := Image.create(320 * 7, 400 * 2, false, Image.FORMAT_RGB8)
+	for i in 100:
+		world.time += World.STEP
+		if i == 15:
+			world.hero.hp = 0.0
+			world.hero.impact_at = world.time
+		stage.capture(world)
+		stage.render(world, 1.0, world.time)
+		var feet := Yard.project(world.hero.pos).to_vector()
+		var zoom := 300.0 / Yard.height(feet.y, 1.8)
+		stage.scale = Vector2(zoom, zoom)
+		stage.position = Vector2(480, 640) - feet * zoom
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if i >= 15 and (i - 15) % 6 == 0 and (i - 15) / 6 < 14:
+			var image := root.get_texture().get_image()
+			image.convert(Image.FORMAT_RGB8)
+			var n := (i - 15) / 6
+			sheet.blit_rect(image, Rect2i(320, 300, 320, 400), Vector2i(n % 7 * 320, n / 7 * 400))
+	sheet.save_png(file)
 
 
 ## Ce que fait Vesper à chaque instant : direction, tir, coup reçu, chute.

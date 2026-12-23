@@ -12,7 +12,10 @@ const AIM_ARC := .5
 
 ## Pilotés par les animations, de 0 à 1.
 @export var recoil := 0.0
-@export var lying := 0.0
+## Chute : à genoux, puis à plat ventre, chapeau perdu.
+@export var kneel := 0.0
+@export var prone := 0.0
+@export var loose := 0.0
 
 @export var tree: AnimationTree
 @export var skeleton: Skeleton2D
@@ -20,17 +23,24 @@ const AIM_ARC := .5
 @export var thighs: Array[Bone2D]
 @export var shins: Array[Bone2D]
 @export var feet: Array[Bone2D]
-@export var upper: Bone2D
-@export var fore: Bone2D
-@export var hand: Bone2D
-@export var barrel: Marker2D
+@export var head: Bone2D
+@export var hat: Bone2D
+@export var grips: Array[Grip]
+## Pour chaque pied : botte à plat, puis talon levé avec sa semelle.
+@export var flat: Array[CanvasItem]
+@export var raised: Array[CanvasItem]
+@export var toes: Array[Bone2D]
 @export var shade: Sprite2D
 
+var weapon := &"revolver"
+var muzzle: Marker2D           # canon de la dernière arme montrée
 var spot := Vector2.ZERO       # corps au sol, en mètres
 var feet_to := [Vector3.ZERO, Vector3.ZERO]
 var planted := [true, true]
 var _feet_from := [Vector3.ZERO, Vector3.ZERO]
 var _spot_from := Vector2.ZERO
+var _toe := [0.0, 0.0]         # talon levé, de 0 à 1
+var _push := [0.0, 0.0]
 var _lifted := [Vector2.ZERO, Vector2.ZERO]
 var _phase := Vector2.ZERO     # précédente et courante
 var _heading := Vector2(0, -1)
@@ -101,6 +111,7 @@ func _swing(leg: int, going: bool, stride: float, duty: float) -> void:
 			here = here.lerp(home, .35)
 			foot = Vector3(here.x, here.y, maxf(0.0, foot.z - 2.4 * World.STEP))
 			planted[leg] = foot.z == 0.0
+			_push[leg] = 0.0
 		elif here.distance_to(home) > .1 and planted[1 - leg]:
 			foot.z = .07       # il rassemble ses pieds
 			planted[leg] = false
@@ -110,12 +121,14 @@ func _swing(leg: int, going: bool, stride: float, duty: float) -> void:
 	if turn < duty and here.distance_to(home) < stride * duty + .35:
 		foot.z = 0.0
 		planted[leg] = true
+		_push[leg] = 0.0
 		feet_to[leg] = foot
 		return
 	if planted[leg]:
 		planted[leg] = false
 		_lifted[leg] = here
 	var t := clampf((turn - duty) / (1.0 - duty), 0.0, 1.0) if turn >= duty else 1.0
+	_push[leg] = clampf((.75 - t) / .25, 0.0, 1.0) * (1.0 - .8 * absf(_heading.x))
 	var goal := home + _heading * ((1.0 - t) * (1.0 - duty) * 2.0 * stride + stride * duty)
 	here = (_lifted[leg] as Vector2).lerp(goal, t * t * (3.0 - 2.0 * t))
 	feet_to[leg] = Vector3(here.x, here.y, maxf(.001, .22 * sin(PI * t) * (1.25 - .5 * t)))
@@ -133,10 +146,13 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, hero: Body,
 	var k := unit / METRE
 	body.scale = Vector2(k, k)
 	_blend(alpha, now, elapsed, hero)
-	shade.position.x = (pelvis.position.x - pelvis.rest.origin.x) * (1.0 + 2.0 * lying)
-	shade.scale = _shade * Vector2(1.0 + .9 * lying, 1.0)
+	if kneel > 0.0:
+		_fall(at, k, body.position)
+	shade.position.x = (pelvis.position.x - pelvis.rest.origin.x) * (1.0 - prone)
+	shade.scale = _shade * Vector2(1.0 + .3 * prone, 1.0 + .8 * prone)
+	shade.position.y = -260.0 * prone
 	for leg in 2:
-		_leg(leg, alpha, at, k, body.position)
+		_leg(leg, alpha, elapsed, at, k, body.position)
 	_arm(now, elapsed, armed and not _fallen, (target - body.position) / k)
 
 
@@ -168,7 +184,7 @@ static func see(x: float, z: float, h: float, k: float, origin: Vector2) -> Vect
 
 ## Les os de la jambe vont d'une articulation à l'autre. Vue de dos, une jambe qui
 ## se plie raccourcit : chaque os est étiré dans sa longueur seulement.
-func _leg(leg: int, alpha: float, at: Vector2, k: float, origin: Vector2) -> void:
+func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin: Vector2) -> void:
 	var foot: Vector3 = feet_to[leg] if planted[leg] else (_feet_from[leg] as Vector3).lerp(feet_to[leg], alpha)
 	var hip_rest := pelvis.rest.origin + thighs[leg].rest.origin
 	var knee_rest := hip_rest + shins[leg].rest.origin
@@ -183,7 +199,10 @@ func _leg(leg: int, alpha: float, at: Vector2, k: float, origin: Vector2) -> voi
 	# Hors de portée, le talon se décolle et la pointe reste au sol.
 	var reach := (thigh + shin) * .995
 	var heel := maxf(sole, hip_h - sqrt(maxf(0.0, reach * reach - ahead * ahead)))
-	var ankle_h := maxf(heel, foot.z + sole)
+	# Talon levé : la cheville monte, la pointe reste basse, la semelle se voit.
+	_toe[leg] = lerpf(_toe[leg], maxf(clampf((heel - sole) / .10, 0.0, 1.0), maxf(_push[leg], kneel)), 1.0 - exp(-elapsed / .035))
+	var tall := (toes[leg].get_meta(&"end") as Vector2).length() / METRE
+	var ankle_h := maxf(heel, foot.z + lerpf(sole, tall, _toe[leg]))
 	var gap := Vector2(ahead, hip_h - ankle_h)
 	var far := clampf(gap.length(), absf(thigh - shin) + .01, thigh + shin - .001)
 	var bend := acos(clampf((thigh * thigh + far * far - shin * shin) / (2.0 * thigh * far), -1.0, 1.0))
@@ -193,17 +212,45 @@ func _leg(leg: int, alpha: float, at: Vector2, k: float, origin: Vector2) -> voi
 	var ground_at := see(foot.x, foot.y, foot.z, k, origin)
 	knee.y = clampf(knee.y, ankle.y - shin * METRE * 1.1, ankle.y - shin * METRE * .55)
 	knee.y = maxf(knee.y, at_hip.y + thigh * METRE * .3)
-	# Pointe au sol, talon levé : le pied s'allonge un peu, jamais plus.
-	var drop := ground_at - ankle
-	ground_at = ankle + drop.limit_length((SOLE - ankle_rest.y) * lerpf(1.0, 1.35, clampf(drop.length() / 200.0, 0.0, 1.0)))
-	if lying > 0.0:
-		var stiff := pelvis.transform * pelvis.rest.affine_inverse()
-		knee = knee.lerp(stiff * knee_rest, lying)
-		ankle = ankle.lerp(stiff * ankle_rest, lying)
-		ground_at = ground_at.lerp(stiff * Vector2(ankle_rest.x, SOLE), lying)
+	if kneel > 0.0:
+		knee = knee.lerp(see(foot.x, foot.y - shin * .95, .08, k, origin), kneel)
 	_span(thighs[leg], hip_rest, knee_rest, at_hip, knee)
 	_span(shins[leg], knee_rest, ankle_rest, knee, ankle)
-	_span(feet[leg], ankle_rest, Vector2(ankle_rest.x, SOLE), ankle, ground_at)
+	var up: bool = _toe[leg] > .5
+	flat[leg].visible = not up
+	raised[leg].visible = up
+	# Un pied ne s'étire qu'un peu ; sinon sa pointe décolle.
+	var rest := toes[leg].get_meta(&"end") as Vector2 if up else Vector2(0, SOLE - ankle_rest.y)
+	ground_at = ankle + (ground_at - ankle).limit_length(rest.length() * 1.25)
+	if up:
+		_span(toes[leg], toes[leg].rest.origin, toes[leg].rest.origin + rest, ankle, ground_at)
+	else:
+		_span(feet[leg], ankle_rest, ankle_rest + rest, ankle, ground_at)
+
+
+## Il tombe à genoux, puis en avant, vers le fond. Vu de dos, son buste couché ne
+## garde que ce que la perspective en laisse voir.
+func _fall(at: Vector2, k: float, origin: Vector2) -> void:
+	var thigh := .41
+	var shin := .33
+	var stand := (SOLE - pelvis.rest.origin.y) / METRE
+	var deep := at.y - shin * kneel - thigh * prone
+	var tall := lerpf(lerpf(stand, thigh + .08, kneel), .15, prone)
+	var pitch := prone * PI / 2.0
+	var hip := see(at.x, deep, tall, k, origin)
+	var neck := see(at.x, deep - sin(pitch) * .5, tall + cos(pitch) * .5, k, origin)
+	var sway := pelvis.position - pelvis.rest.origin
+	pelvis.position = hip + Vector2(pelvis.rest.origin.x - CENTRE.x + sway.x, 0.0)
+	var size := hip.distance_to(neck) / (.5 * METRE)
+	pelvis.scale = Vector2(lerpf(1.0, .94, prone), size)
+	# La tête est ronde : elle ne s'aplatit pas comme le dos.
+	head.scale = Vector2(1.0, lerpf(1.0, .62 / size, prone))
+	if loose > 0.0:
+		var bone := hat.get_parent() as Node2D
+		var on := _in_skeleton(bone) * hat.rest
+		var land := see(at.x + .98, deep - .75, .10 + .55 * sin(PI * loose), k, origin)
+		var there := Transform2D(TAU * .94 * loose, Vector2(.85, lerpf(1.0, .7, loose)), 0.0, on.origin.lerp(land, loose))
+		hat.transform = _in_skeleton(bone).affine_inverse() * there
 
 
 ## Os dont le repos va de `a` à `b`, posé de `to_a` à `to_b` sans changer d'épaisseur.
@@ -231,32 +278,17 @@ func _in_skeleton(node: Node) -> Transform2D:
 
 # ----------------------------------------------------------------------- visée
 
-## Le bout du canon va exactement au départ des balles (Yard.TIPS) ; la main, puis le
-## coude s'en déduisent. Le recul vient de l'animation de tir.
 func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	var wanted := 1.0 if armed or now - _fired < .6 and not _fallen else 0.0
 	_aim = move_toward(_aim, wanted, elapsed / .14)
-	var tip := Vector2(Yard.TIPS.hero.x, Yard.TIPS.hero.y) * (Yard.TALL.hero * METRE / Yard.DRAWN.hero)
-	var angle := clampf(atan2(target.x - tip.x, tip.y - target.y), -AIM_ARC, AIM_ARC) if target.is_finite() else 0.0
-	_angle = lerp_angle(_angle, angle, 1.0 - exp(-elapsed / .05))
-	if _aim <= 0.0:
-		return
-	var chest := _in_skeleton(upper.get_parent())
-	var drawn := chest * upper.transform * fore.transform * hand.transform
-	var turn := lerp_angle(drawn.get_rotation(), _angle + .3 * recoil, _aim)
-	var held := tip + CENTRE - (barrel.position + Vector2(-8.0, -42.0) * recoil).rotated(_angle + .3 * recoil)
-	var wrist := drawn.origin.lerp(held, _aim)
-	# L'épaule accompagne l'arme : le bras tourne moins et sa coupe reste cachée.
-	var shoulder := chest * upper.position
-	shoulder += (wrist - (shoulder + fore.rest.origin + hand.rest.origin)).limit_length(70.0) * .7 * _aim
-	var one := fore.rest.origin.length()
-	var two := hand.rest.origin.length()
-	var way := wrist - shoulder
-	var far := clampf(way.length(), absf(one - two) + 1.0, one + two - 1.0)
-	var bend := acos(clampf((one * one + far * far - two * two) / (2.0 * one * far), -1.0, 1.0))
-	var elbow := shoulder + Vector2.from_angle(way.angle() + bend) * one
-	var to_upper := Transform2D((elbow - shoulder).angle() - fore.rest.origin.angle(), shoulder)
-	var to_fore := Transform2D((wrist - elbow).angle() - hand.rest.origin.angle(), elbow)
-	upper.transform = chest.affine_inverse() * to_upper
-	fore.transform = to_upper.affine_inverse() * to_fore
-	hand.transform = to_fore.affine_inverse() * Transform2D(turn, wrist)
+	var rested := _aim < .5 and grips.any(func(g: Grip) -> bool: return g.weapon == weapon and not g.aimed)
+	for grip in grips:
+		var on := grip.weapon == weapon and grip.aimed != rested
+		grip.show(on)
+		if not on:
+			continue
+		muzzle = grip.barrel
+		var tip := Yard.TIPS[grip.tip] * (Yard.TALL.hero * METRE / Yard.DRAWN.hero) as Vector2
+		var angle := clampf(atan2(target.x - tip.x, tip.y - target.y), -AIM_ARC, AIM_ARC) if target.is_finite() else 0.0
+		_angle = lerp_angle(_angle, angle, 1.0 - exp(-elapsed / .05))
+		grip.hold(_in_skeleton(grip.upper.get_parent()), tip + CENTRE, _angle, recoil, _aim)

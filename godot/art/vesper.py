@@ -29,7 +29,9 @@ PIECES = [
     ('scarf', [(205, 255), (300, 238), (430, 240), (515, 280), (535, 262), (560, 268), (575, 285), (650, 262), (700, 258), (745, 268), (770, 296),
                (735, 318), (690, 345), (640, 368), (590, 388), (540, 398), (500, 384), (478, 384), (420, 398), (408, 415), (345, 440), (325, 485),
                (312, 440), (230, 465), (262, 400), (330, 360), (395, 325), (290, 328), (225, 292)], []),
-    ('head', [(490, 80), (815, 80), (815, 235), (765, 262), (762, 292), (560, 292), (545, 262), (490, 235)], [(560, 230), (755, 230), (745, 330), (575, 330)]),
+    ('hat', [(490, 80), (815, 80), (815, 215), (770, 240), (725, 240), (690, 230), (600, 228), (575, 240), (540, 240), (490, 215)], []),
+    ('head', [(490, 200), (815, 200), (815, 235), (765, 262), (762, 292), (560, 292), (545, 262), (490, 235)],
+     [(555, 245), (556, 210), (572, 172), (600, 146), (632, 133), (660, 130), (690, 135), (720, 150), (742, 178), (754, 212), (755, 245), (745, 330), (575, 330)]),
     ('fore_l', [(380, 520), (412, 528), (440, 560), (505, 562), (498, 610), (472, 680), (466, 750), (375, 750)], []),
     ('arm_l', [(470, 385), (512, 385), (512, 470), (506, 575), (440, 570), (395, 535), (425, 440)], [(470, 330), (560, 330), (570, 470), (506, 590), (430, 585), (425, 470)]),
     ('torso', [(470, 380), (520, 300), (600, 290), (770, 285), (800, 325), (775, 400), (792, 500), (780, 530), (835, 560), (835, 682), (700, 675),
@@ -49,6 +51,20 @@ PIECES = [
 THIGHS = {'thigh_l': [(510, 600), (640, 600), (625, 760), (570, 940), (455, 940), (470, 760)], 'thigh_r': [(665, 600), (800, 600), (838, 760), (835, 940), (715, 940), (690, 760)]}
 
 
+# Pièces prises dans les autres cases : case, contour, zone à compléter, décalage.
+OTHERS = {
+    # Bras levé du tir au revolver.
+    'aim_arm': (3, [(738, 283), (765, 283), (805, 262), (850, 280), (875, 300), (858, 345), (815, 392), (816, 440), (798, 462), (758, 482), (752, 400), (742, 340)],
+                [(790, 255), (850, 255), (860, 300), (800, 300)], (-20, -20)),
+    'aim_fore': (3, [(755, 288), (775, 245), (795, 235), (812, 200), (850, 194), (885, 205), (884, 240), (890, 300), (872, 314), (852, 288), (808, 270)],
+                 [(822, 165), (872, 165), (876, 215), (815, 215)], (-20, -20)),
+    'aim_gun': (3, [(795, 0), (910, 0), (910, 190), (882, 212), (850, 197), (808, 202), (795, 130)], [], (-20, -20)),
+    # Bottes au talon levé, semelle visible.
+    'up_l': (1, [(540, 1035), (645, 1035), (645, 1120), (628, 1142), (655, 1155), (655, 1205), (535, 1205), (532, 1152), (495, 1120), (495, 1070)], [], (0, 0)),
+    'up_r': (2, [(608, 1035), (705, 1035), (715, 1150), (695, 1165), (695, 1200), (555, 1200), (555, 1150), (590, 1138), (606, 1090)], [], (0, 0)),
+}
+
+
 def mask(points, soft=1.0):
     im = Image.new('L', (N, N))
     if points:
@@ -64,15 +80,14 @@ def spread(image, known):
     return np.where(known[..., None], image, smooth)
 
 
-def load(path, mode):
+def load(path, mode, cell=0):
     sheet = Image.open(path).convert(mode)
-    return np.asarray(sheet.crop((0, 0, 313, 313)).resize((N, N), Image.LANCZOS)).astype(np.float32)
+    x, y = int(cell % 4 * 313.5), int(cell // 4 * 313.5)
+    return np.asarray(sheet.crop((x, y, x + 313, y + 313)).resize((N, N), Image.LANCZOS)).astype(np.float32)
 
 
-def main():
-    ink, relief = load(sys.argv[1], 'RGBA'), load(sys.argv[2], 'RGB')
-    out = Path(sys.argv[3])
-    out.mkdir(parents=True, exist_ok=True)
+def figure(cell):
+    ink, relief = load(sys.argv[1], 'RGBA', cell), load(sys.argv[2], 'RGB', cell)
     alpha = np.clip(ink[..., 3] / 255, 0, 1)
     rgb = ink[..., :3]
     # Liseré turquoise discret, posé une fois autour de la silhouette entière.
@@ -80,6 +95,13 @@ def main():
     edge = np.maximum.reduce([ndimage.shift(alpha, s, order=1) for s in ((0, r), (0, -r), (r / 2, 0), (-r, 0))]) * .45
     whole = alpha + edge * (1 - alpha)
     colour = np.where(whole[..., None] > .003, (rgb * alpha[..., None] + TEAL / 1.5 * (edge * (1 - alpha))[..., None]) / np.maximum(whole, .003)[..., None], rgb)
+    return rgb, relief, alpha, whole, colour
+
+
+def main():
+    out = Path(sys.argv[3])
+    out.mkdir(parents=True, exist_ok=True)
+    rgb, relief, alpha, whole, colour = figure(0)
 
     left = np.ones((N, N), np.float32)
     owner = {}
@@ -100,12 +122,27 @@ def main():
         own = owner[name] * (alpha if name == 'lining' else whole)
         known = (owner[name] > .9) & (alpha > .97)
         fill = mask(under) if under else np.zeros((N, N), np.float32)
-        full = np.maximum(own, fill * (alpha > .5 if name in ('head', 'coat_l', 'coat_r') else 1.0))
+        full = np.maximum(own, fill * (alpha > .5 if name in ('coat_l', 'coat_r') else 1.0))
         paint = spread(rgb, known)
         light = spread(relief, known)
         # Le liseré ne déborde pas dans les zones complétées.
         seen = ((owner[name] > .02) & ((alpha > .5) | (fill < .5)))[..., None]
         done[name] = (np.where(seen, colour, paint), full, np.where(seen & (alpha[..., None] > .5), relief, light))
+    # Crâne sans chapeau : les mèches de la nuque, seules dessinées, en éventail.
+    k = N / U
+    paint, full, light = done['head']
+    ys, xs = np.mgrid[0:N, 0:N] / k
+    turn = np.arctan2(238 - ys, xs - 655)
+    reach = np.hypot((xs - 655) / 100, (ys - 238) / 110)
+    dome = (ys < 243) & (full > .01)
+    rows = np.clip((262 - 20 * np.abs((reach * 1.6) % 2 - 1)) * k, 0, N - 1)
+    cols = np.clip((738 - 166 * (turn / np.pi)) * k, 0, N - 1)
+    lit = 1.25 + .5 * np.clip((reach - .55) / .4, 0, 1)
+    for i in range(3):
+        strand = ndimage.map_coordinates(rgb[..., i], [rows, cols], order=1)
+        paint[..., i] = np.where(dome, strand * lit + (10, 6, 5)[i], paint[..., i])
+    slope = np.stack([128 + 80 * np.cos(turn) * np.clip(reach, 0, 1), 128 + 80 * np.sin(turn) * np.clip(reach, 0, 1), np.full((N, N), 215.0)], -1)
+    done['head'] = (paint, full, np.where(dome[..., None], slope, light).astype(np.float32))
     for name, shape in THIGHS.items():
         side = name[-1]
         base = done['shin_' + side]
@@ -121,7 +158,8 @@ def main():
         done[name] = (paint, mask(shape), light)
 
     # Contrôle : au repos, empilées, les pièces redonnent la planche.
-    order = ['thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'foot_l', 'foot_r', 'lining', 'arm_r', 'arm_l', 'coat_l', 'coat_r', 'torso', 'fore_l', 'head', 'scarf', 'fore_r', 'gun']
+    # Le chapeau d'abord posé, puis la chevelure cachée dessous.
+    order = ['thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'foot_l', 'foot_r', 'lining', 'arm_r', 'arm_l', 'coat_l', 'coat_r', 'torso', 'fore_l', 'head', 'hat', 'scarf', 'fore_r', 'gun']
     back = np.full((N, N, 3), 110, np.float32)
     seen = back.copy()
     for name in order:
@@ -131,6 +169,16 @@ def main():
     gap = np.abs(seen - wanted).max(-1)
     print('écart au repos : moyenne %.2f, plus de 24 : %.2f %% du corps' % (gap[whole > .1].mean(), 100 * (gap[whole > .1] > 24).mean()))
     Image.fromarray(np.concatenate([wanted, seen, np.repeat(gap[..., None], 3, -1) * 2], 1).clip(0, 255).astype('uint8')).save(out / 'controle.png')
+
+    shift = dict.fromkeys(order, (0, 0))
+    for name, (cell, shape, under, move) in OTHERS.items():
+        rgb, relief, alpha, whole, colour = figure(cell)
+        own, fill = mask(shape), mask(under)
+        known = (own > .9) & (alpha > .97)
+        seen = ((own > .02) & ((alpha > .5) | (fill < .5)))[..., None]
+        done[name] = (np.where(seen, colour, spread(rgb, known)), np.maximum(own * whole, fill), np.where(seen & (alpha[..., None] > .5), relief, spread(relief, known)))
+        order.append(name)
+        shift[name] = move
 
     # Planche des pièces, marge de 4 pixels.
     boxes = {}
@@ -153,7 +201,7 @@ def main():
         c, a, n = done[name]
         sheet[py:py + y1 - y0, px:px + x1 - x0] = np.dstack([c, a * 255])[y0:y1, x0:x1]
         normal[py:py + y1 - y0, px:px + x1 - x0] = n[y0:y1, x0:x1]
-        data[name] = {'region': [int(v) for v in (px, py, x1 - x0, y1 - y0)], 'corner': [round(x0 * U / N, 1), round(y0 * U / N, 1)]}
+        data[name] = {'region': [int(v) for v in (px, py, x1 - x0, y1 - y0)], 'corner': [round(x0 * U / N + shift[name][0], 1), round(y0 * U / N + shift[name][1], 1)]}
     Image.fromarray(sheet.clip(0, 255).astype('uint8')).save(out / 'pieces.webp', lossless=True, exact=True)
     Image.fromarray(normal.clip(0, 255).astype('uint8')).save(out / 'pieces_n.webp', lossless=True)
     (out / 'pieces.json').write_text(json.dumps({'unites': U / N, 'pieces': data}, indent=1), 'utf8')

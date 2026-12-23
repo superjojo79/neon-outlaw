@@ -5,7 +5,7 @@ extends SceneTree
 const FOLDER := "res://personnages/vesper/"
 ## Os : parent, place au repos dans le dessin (1252 unités par case).
 const BONES := {
-	"bassin": ["", 655, 610], "torse": ["bassin", 655, 590], "tete": ["torse", 660, 285],
+	"bassin": ["", 655, 610], "torse": ["bassin", 655, 590], "tete": ["torse", 660, 285], "chapeau": ["tete", 655, 215],
 	"bras_d": ["torse", 800, 350], "avant_bras_d": ["bras_d", 893, 452], "main_d": ["avant_bras_d", 884, 305],
 	"bras_g": ["torse", 487, 420], "avant_bras_g": ["bras_g", 452, 555],
 	"echarpe": ["torse", 540, 325], "echarpe_h1": ["echarpe", 450, 285], "echarpe_h2": ["echarpe_h1", 330, 275],
@@ -14,11 +14,20 @@ const BONES := {
 	"manteau_d1": ["bassin", 745, 625], "manteau_d2": ["manteau_d1", 785, 760], "manteau_d3": ["manteau_d2", 825, 870],
 	"cuisse_g": ["bassin", 560, 640], "tibia_g": ["cuisse_g", 510, 890], "pied_g": ["tibia_g", 490, 1095],
 	"cuisse_d": ["bassin", 735, 640], "tibia_d": ["cuisse_d", 775, 890], "pied_d": ["tibia_d", 805, 1095],
+	"pointe_g": ["tibia_g", 590, 1048], "pointe_d": ["tibia_d", 657, 1048],
+	"vise_bras": ["torse", 748, 350], "vise_avant": ["vise_bras", 808, 262], "vise_main": ["vise_avant", 826, 178],
+}
+## Bout de la pointe quand le talon est levé.
+const TOES := {"pointe_g": Vector2(600, 1194), "pointe_d": Vector2(640, 1190)}
+## Bras et armes : arme, canon de Yard.TIPS, visée, os, bout du canon, pièces, inclinaison dessinée.
+const GRIPS := {
+	"Repos": [&"revolver", &"hero", false, ["bras_d", "avant_bras_d", "main_d"], Vector2(871, 81), ["arm_r", "fore_r", "gun"], 0.0],
+	"Visee": [&"revolver", &"hero", true, ["vise_bras", "vise_avant", "vise_main"], Vector2(858, -7), ["aim_arm", "aim_fore", "aim_gun"], .26],
 }
 ## De l'arrière vers l'avant : pièce de pieces.json et os qui la porte. Sans os : maillage.
-const ORDER := [["thigh_l", "cuisse_g"], ["thigh_r", "cuisse_d"], ["shin_l", "tibia_g"], ["shin_r", "tibia_d"], ["foot_l", "pied_g"], ["foot_r", "pied_d"],
+const ORDER := [["thigh_l", "cuisse_g"], ["thigh_r", "cuisse_d"], ["shin_l", "tibia_g"], ["shin_r", "tibia_d"], ["foot_l", "pied_g"], ["foot_r", "pied_d"], ["up_l", "pointe_g"], ["up_r", "pointe_d"],
 	["lining", "bassin"], ["arm_r", "bras_d"], ["arm_l", "bras_g"], ["coat_l", ""], ["coat_r", ""], ["torso", "torse"], ["fore_l", "avant_bras_g"],
-	["head", "tete"], ["scarf", ""], ["fore_r", "avant_bras_d"], ["gun", "main_d"]]
+	["aim_arm", "vise_bras"], ["head", "tete"], ["hat", "chapeau"], ["scarf", ""], ["fore_r", "avant_bras_d"], ["gun", "main_d"], ["aim_fore", "vise_avant"], ["aim_gun", "vise_main"]]
 
 var _bones := {}
 var _root: Node2D
@@ -47,10 +56,6 @@ func _initialize() -> void:
 	_add(figure, _skeleton)
 	for bone: String in BONES:
 		_bone(bone)
-	var muzzle := Marker2D.new()
-	muzzle.name = "Canon"
-	muzzle.position = Vector2(871, 81) - _place("main_d")
-	_add(_bones.main_d, muzzle)
 	var pieces := Node2D.new()
 	pieces.name = "Pieces"
 	_add(figure, pieces)
@@ -84,10 +89,15 @@ func _initialize() -> void:
 	motion.thighs = [_bones.cuisse_g, _bones.cuisse_d] as Array[Bone2D]
 	motion.shins = [_bones.tibia_g, _bones.tibia_d] as Array[Bone2D]
 	motion.feet = [_bones.pied_g, _bones.pied_d] as Array[Bone2D]
-	motion.upper = _bones.bras_d
-	motion.fore = _bones.avant_bras_d
-	motion.hand = _bones.main_d
-	motion.barrel = muzzle
+	motion.head = _bones.tete
+	motion.hat = _bones.chapeau
+	motion.toes = [_bones.pointe_g, _bones.pointe_d] as Array[Bone2D]
+	motion.flat = [pieces.get_node(^"foot_l"), pieces.get_node(^"foot_r")] as Array[CanvasItem]
+	motion.raised = [pieces.get_node(^"up_l"), pieces.get_node(^"up_r")] as Array[CanvasItem]
+	for toe: String in TOES:
+		_bones[toe].set_meta(&"end", TOES[toe] - _place(toe))
+	for title: String in GRIPS:
+		motion.grips.append(_grip(motion, title, GRIPS[title], pieces))
 	motion.shade = _root.get_node(^"Ombre")
 
 	var scene := PackedScene.new()
@@ -97,6 +107,26 @@ func _initialize() -> void:
 	print("VESPER ", error_string(error), " : ", _bones.size(), " os, ", ORDER.size(), " pièces")
 	_root.free()
 	quit(error)
+
+
+func _grip(motion: Node, title: String, made: Array, pieces: Node) -> Grip:
+	var grip := Grip.new()
+	grip.name = title
+	_add(motion, grip)
+	grip.weapon = made[0]
+	grip.tip = made[1]
+	grip.aimed = made[2]
+	grip.upper = _bones[made[3][0]]
+	grip.fore = _bones[made[3][1]]
+	grip.hand = _bones[made[3][2]]
+	grip.tilt = made[6]
+	grip.barrel = Marker2D.new()
+	grip.barrel.name = "Canon"
+	grip.barrel.position = made[4] - _place(made[3][2])
+	_add(grip.hand, grip.barrel)
+	for piece: String in made[5]:
+		grip.pieces.append(pieces.get_node(piece))
+	return grip
 
 
 func _add(parent: Node, child: Node) -> void:
@@ -330,24 +360,29 @@ func _hurt() -> Animation:
 	return anim
 
 
-## Il plie les genoux, puis s'effondre sur le côté.
+## Le coup le redresse, ses genoux lâchent, il reste un instant à genoux, puis tombe
+## en avant. Son chapeau roule. La perspective est dans ProceduralMotion.
 func _fall() -> Animation:
 	var anim := Animation.new()
-	anim.length = 1.15
-	_track(anim, "bassin", "position", [[0.0, Vector2(0, 10)], [.14, Vector2(-14, 60)], [.42, Vector2(6, 250)], [.55, Vector2(12, 262)], [.88, Vector2(70, 470)], [.96, Vector2(74, 458)], [1.15, Vector2(76, 470)]])
-	_track(anim, "bassin", "rotation", [[0.0, 0.0], [.14, -.08], [.42, .04], [.55, .16], [.88, 1.5], [.96, 1.42], [1.15, 1.48]])
-	_track(anim, "torse", "rotation", [[0.0, 0.0], [.12, .16], [.42, -.08], [.6, .10], [.88, .12], [1.0, .02], [1.15, .05]])
-	_track(anim, "torse", "scale", [[0.0, Vector2.ONE], [.42, Vector2(1.02, .88)], [.88, Vector2(1, .96)], [1.15, Vector2(1, .96)]])
-	_track(anim, "tete", "rotation", [[0.0, 0.0], [.12, -.22], [.42, .18], [.88, -.12], [.97, .16], [1.15, .10]])
-	_track(anim, "bras_g", "rotation", [[0.0, 0.0], [.14, .6], [.42, .2], [.88, -.5], [1.15, -.35]])
-	_track(anim, "avant_bras_g", "rotation", [[0.0, 0.0], [.14, .4], [.42, .1], [.88, -.3], [1.15, -.2]])
-	_track(anim, "bras_d", "rotation", [[0.0, 0.0], [.42, .5], [.88, -.35], [1.15, -.25]])
-	_track(anim, "avant_bras_d", "rotation", [[0.0, 0.0], [.42, .9], [.88, .2], [1.15, .3]])
-	_track(anim, "main_d", "rotation", [[0.0, 0.0], [.42, .5], [.88, .3], [1.15, .4]])
-	_track(anim, "Appuis", "lying", [[0.0, 0.0], [.5, 0.0], [.88, 1.0], [1.15, 1.0]])
+	anim.length = 1.25
+	_track(anim, "Appuis", "kneel", [[0.0, 0.0], [.10, .04], [.40, 1.0], [.45, .95], [.52, 1.0], [1.25, 1.0]])
+	_track(anim, "Appuis", "prone", [[0.0, 0.0], [.50, 0.0], [.62, .07], [.88, 1.0], [.95, .95], [1.02, 1.0], [1.25, 1.0]])
+	_track(anim, "Appuis", "loose", [[0.0, 0.0], [.72, 0.0], [.86, .45], [1.02, .85], [1.15, 1.0], [1.25, 1.0]])
+	_track(anim, "bassin", "position", [[0.0, Vector2.ZERO], [.12, Vector2(-12, 0)], [.45, Vector2(10, 0)], [1.25, Vector2(16, 0)]])
+	_track(anim, "bassin", "rotation", [[0.0, 0.0], [.12, -.07], [.45, .05], [.62, .02], [.88, .10], [1.25, .08]])
+	_track(anim, "torse", "rotation", [[0.0, 0.0], [.10, .14], [.42, -.10], [.62, .08], [.88, .05], [1.25, .05]])
+	_track(anim, "torse", "scale", [[0.0, Vector2.ONE], [.10, Vector2(1, 1.03)], [.42, Vector2(1.02, .93)], [.62, Vector2.ONE], [1.25, Vector2.ONE]])
+	_track(anim, "tete", "rotation", [[0.0, 0.0], [.10, -.24], [.42, .22], [.62, .12], [.88, -.25], [1.25, -.32]])
+	_track(anim, "bras_g", "rotation", [[0.0, 0.0], [.12, .55], [.42, .12], [.62, .35], [.88, 1.75], [1.25, 1.65]])
+	_track(anim, "avant_bras_g", "rotation", [[0.0, 0.0], [.12, .35], [.42, .05], [.88, .55], [1.25, .65]])
+	_track(anim, "bras_d", "rotation", [[0.0, 0.0], [.12, -.15], [.42, .55], [.62, .40], [.88, -.55], [1.25, -.50]])
+	_track(anim, "avant_bras_d", "rotation", [[0.0, 0.0], [.42, 1.15], [.62, 1.0], [.88, .35], [1.25, .40]])
+	_track(anim, "main_d", "rotation", [[0.0, 0.0], [.42, .55], [.88, .25], [1.25, .35]])
 	for side: String in ["g", "d"]:
-		_track(anim, "manteau_%s2" % side, "rotation", [[0.0, 0.0], [.42, -.12 if side == "g" else .12], [.9, .22], [1.15, .10]])
-		_track(anim, "manteau_%s3" % side, "rotation", [[0.0, 0.0], [.42, -.2 if side == "g" else .2], [.92, .3], [1.15, .12]])
+		var out := 1.0 if side == "g" else -1.0
+		_track(anim, "manteau_%s1" % side, "rotation", [[0.0, 0.0], [.42, .10 * out], [.75, -.05 * out], [.95, .22 * out], [1.25, .16 * out]])
+		_track(anim, "manteau_%s2" % side, "rotation", [[0.0, 0.0], [.42, .16 * out], [.75, -.10 * out], [.98, .20 * out], [1.25, .12 * out]])
+		_track(anim, "manteau_%s3" % side, "rotation", [[0.0, 0.0], [.42, .22 * out], [.78, -.15 * out], [1.02, .25 * out], [1.25, .10 * out]])
 	return anim
 
 
