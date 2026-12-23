@@ -22,9 +22,9 @@
   { "piece": "lampadaire", "x": -6.6, "z": 46 }
  ],
  "couverts": [
-  { "piece": "caisse", "x": -1.6, "z": 20.6, "contact": "caisse" },
+  { "piece": "caisse", "x": -1.5, "z": 20.6, "contact": "caisse" },
   { "piece": "caisse", "x": 1.7, "z": 17.5, "contact": "caisse" },
-  { "piece": "baril", "x": -2.5, "z": 20.2, "contact": "caisse" }
+  { "piece": "baril", "x": -2.5, "z": 20.6, "contact": "caisse" }
  ],
  "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9, "dernier": null, "max_presents": 3 },
  "vagues": [

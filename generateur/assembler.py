@@ -37,6 +37,10 @@ def controler(n,kit):
         g,x=0,-DEMI
         for a,b in occ: g=max(g,a-x); x=max(x,b)
         if max(g,DEMI-x)<1.2: e.append(f"passage bloqué vers z={c['z']}"); break
+    for i,a in enumerate(cs):  # deux couverts voisins décalés en profondeur forment un recoin où un ennemi se coince
+        for b in cs[i+1:]:
+            ecart=abs(a['x']-b['x'])-(P.get(a['piece'],{}).get('largeur',0)+P.get(b['piece'],{}).get('largeur',0))/2
+            if ecart<.6 and 0<abs(a['z']-b['z'])<1.5: e.append(f"couverts voisins décalés : {a['piece']} z={a['z']} et {b['piece']} z={b['z']}, leur donner le même z")
     if ('vagues' in n)==('tirage' in n): e.append('il faut « vagues » ou « tirage », pas les deux')
     for v in n.get('vagues',[]):
         if set(v['composition'])-TYPES: e.append(f"ennemi inconnu : {set(v['composition'])-TYPES}")
