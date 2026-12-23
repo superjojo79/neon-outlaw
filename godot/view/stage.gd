@@ -230,13 +230,15 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 		elif body.kind == &"cover":
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
-			actor = Actor.new().setup(OUTLAW, OUTLAW_N)
+			actor = (Gunman.new().setup(OUTLAW, OUTLAW_N) as Gunman).dress()
 			actor.paint.set_shader_parameter(&"rim", Color(Actor.TEAL, .8))
 			actor.paint.set_shader_parameter(&"gain", 1.5)
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
 		actor.paint.set_shader_parameter(&"ambient", Vector3.ONE if not body.boxes.is_empty() else Vector3(.62, .47, .44) if body.kind == &"cover" else _tone)
+		if actor is Gunman:
+			actor.tone(_tone)
 		actor.to = at
 		_actors.add_child(actor)
 		_shown[body.id] = actor
@@ -250,6 +252,8 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			var foot: Vector3 = walker.feet_to[walker.landed]
 			effects.dust(walker.position + walker._see(foot.x, foot.y, 0.0), Yard.depth(at.y))
 		return
+	if actor is Gunman:
+		actor.motion.step(body.pos)
 	var strolled := Yard.stroll(actor.place, body.pos) if actor.place else 0.0
 	actor.place = body.pos.copy()
 	actor.walked += strolled
@@ -460,7 +464,7 @@ func render(world: World, alpha: float, clock: float) -> void:
 	var now := world.time - World.STEP * (1.0 - alpha)
 	backdrop.animate(clock)
 	_veil(world.duel_left > 0.0)
-	_draw_hero(world, alpha, now)
+	_draw_hero(world, alpha, now, clock)
 	for foe in world.foes:
 		if _shown.has(foe.id):
 			_draw_foe(foe, world, alpha, now)
@@ -503,8 +507,11 @@ func _walk(actor: Actor, step: float) -> float:
 	return sin(actor.walked / step * PI) * actor.pace
 
 
-func _draw_hero(world: World, alpha: float, now: float) -> void:
-	var actor: Actor = _shown[world.hero.id]
+func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
+	var actor: Gunman = _shown[world.hero.id]
+	var foe := world.aimed_foe() if Gunman.jointed else null
+	if actor.play(world, alpha, now, clock, _middle(foe) if foe else Vector2.INF):
+		return
 	var s := Yard.width(actor.to.y, &"hero") / 49.0
 	var beat := _walk(actor, .85)
 	var kick := maxf(0.0, 1.0 - (now - world.hero.fired_at) / .11)

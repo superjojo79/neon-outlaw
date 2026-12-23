@@ -173,6 +173,7 @@ func _build_panel() -> void:
 		row.add_child(_trial(item[0], item[1]))
 	stack.add_child(row)
 	stack.add_child(_trial(&"foe", 1.0))
+	stack.add_child(_trial(&"body", 1.0))
 	var choices := HBoxContainer.new()
 	choices.add_theme_constant_override(&"separation", 8)
 	for key: StringName in [&"music", &"effects", &"haptics"]:

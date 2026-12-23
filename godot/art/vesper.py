@@ -75,9 +75,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     alpha = np.clip(ink[..., 3] / 255, 0, 1)
     rgb = ink[..., :3]
-    # Liseré turquoise du jeu, posé une fois autour de la silhouette entière.
-    r = .014 * N
-    edge = np.maximum.reduce([ndimage.shift(alpha, s, order=1) for s in ((0, r), (0, -r), (r / 2, 0), (-r, 0))]) * .8
+    # Liseré turquoise discret, posé une fois autour de la silhouette entière.
+    r = .006 * N
+    edge = np.maximum.reduce([ndimage.shift(alpha, s, order=1) for s in ((0, r), (0, -r), (r / 2, 0), (-r, 0))]) * .45
     whole = alpha + edge * (1 - alpha)
     colour = np.where(whole[..., None] > .003, (rgb * alpha[..., None] + TEAL / 1.5 * (edge * (1 - alpha))[..., None]) / np.maximum(whole, .003)[..., None], rgb)
 
@@ -97,13 +97,14 @@ def main():
 
     done = {}
     for name, _, under in PIECES:
-        own = owner[name] * whole
+        own = owner[name] * (alpha if name == 'lining' else whole)
         known = (owner[name] > .9) & (alpha > .97)
         fill = mask(under) if under else np.zeros((N, N), np.float32)
         full = np.maximum(own, fill * (alpha > .5 if name in ('head', 'coat_l', 'coat_r') else 1.0))
         paint = spread(rgb, known)
         light = spread(relief, known)
-        seen = owner[name][..., None] > .02
+        # Le liseré ne déborde pas dans les zones complétées.
+        seen = ((owner[name] > .02) & ((alpha > .5) | (fill < .5)))[..., None]
         done[name] = (np.where(seen, colour, paint), full, np.where(seen & (alpha[..., None] > .5), relief, light))
     for name, shape in THIGHS.items():
         side = name[-1]

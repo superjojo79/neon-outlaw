@@ -149,6 +149,11 @@ func _time_load(began: int) -> void:
 
 ## Terrain d'essai : une arme, un rang de compétences, ou un seul type d'ennemi.
 func _try(what: StringName) -> void:
+	if what == &"body":
+		# Même partie, autre dessin : la simulation n'en sait rien.
+		Gunman.jointed = not Gunman.jointed
+		_show_trials()
+		return
 	match what:
 		&"weapon": _weapon = (_weapon + 1) % Level.WEAPONS.size()
 		&"rank": _rank = (_rank + 1) % 4
@@ -165,7 +170,7 @@ func _try(what: StringName) -> void:
 
 
 func _show_trials() -> void:
-	hud.show_trials({weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
+	hud.show_trials({body = "Vesper au revolver : " + ("articulé (essai)" if Gunman.jointed else "actuel"), weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
 		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier")})
 
 

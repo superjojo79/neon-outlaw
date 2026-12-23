@@ -1790,423 +1790,423 @@ nodes/etat/node = SubResource("AnimationNodeTransition_o67cr")
 nodes/etat/position = Vector2(0, 0)
 node_connections = [&"output", 0, &"etat", &"phase", 0, &"cap", &"allure", 0, &"repos", &"allure", 1, &"phase", &"tir", 0, &"touche", &"tir", 1, &"clip_tir", &"touche", 0, &"allure", &"touche", 1, &"clip_touche", &"etat", 0, &"tir", &"etat", 1, &"chute"]
 
-[node name="Vesper" type="Node2D" unique_id=1655594419]
+[node name="Vesper" type="Node2D" unique_id=1496187635]
 
-[node name="Ombre" type="Sprite2D" parent="." unique_id=251507452]
+[node name="Ombre" type="Sprite2D" parent="." unique_id=947191440]
 modulate = Color(0.02, 0.01, 0.04, 0.8)
 light_mask = 0
 scale = Vector2(6.78125, 2.171875)
 texture = SubResource("GradientTexture2D_nugha")
 
-[node name="Dessin" type="Node2D" parent="." unique_id=1479602114]
+[node name="Dessin" type="Node2D" parent="." unique_id=136739705]
 position = Vector2(-626, -1180.6)
 
-[node name="Squelette" type="Skeleton2D" parent="Dessin" unique_id=2041197264]
+[node name="Squelette" type="Skeleton2D" parent="Dessin" unique_id=2032984704]
 
-[node name="bassin" type="Bone2D" parent="Dessin/Squelette" unique_id=1710015481]
+[node name="bassin" type="Bone2D" parent="Dessin/Squelette" unique_id=1409398309]
 position = Vector2(655, 610)
 rest = Transform2D(1, 0, 0, 1, 655, 610)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="torse" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=537573239]
+[node name="torse" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=1949478836]
 position = Vector2(0, -20)
 rest = Transform2D(1, 0, 0, 1, 0, -20)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="tete" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=726171091]
+[node name="tete" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=1004764376]
 position = Vector2(5, -305)
 rest = Transform2D(1, 0, 0, 1, 5, -305)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="vers_head" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/tete" unique_id=1749245866]
-position = Vector2(-202, -233)
+[node name="vers_head" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/tete" unique_id=822235946]
+position = Vector2(-188, -221)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../Pieces/head")
 
-[node name="bras_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=1242499104]
+[node name="bras_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=909512894]
 position = Vector2(145, -240)
 rest = Transform2D(1, 0, 0, 1, 145, -240)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="avant_bras_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_d" unique_id=791004007]
+[node name="avant_bras_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_d" unique_id=1212139831]
 position = Vector2(93, 102)
 rest = Transform2D(1, 0, 0, 1, 93, 102)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="main_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d" unique_id=2020955296]
+[node name="main_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d" unique_id=1182848962]
 position = Vector2(-9, -147)
 rest = Transform2D(1, 0, 0, 1, -9, -147)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="Canon" type="Marker2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d/main_d" unique_id=1384203531]
+[node name="Canon" type="Marker2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d/main_d" unique_id=2036857144]
 position = Vector2(-13, -224)
 
-[node name="vers_gun" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d/main_d" unique_id=1050664694]
-position = Vector2(-88, -259)
+[node name="vers_gun" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d/main_d" unique_id=450205309]
+position = Vector2(-84, -249)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../../../Pieces/gun")
 
-[node name="vers_fore_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d" unique_id=191432854]
+[node name="vers_fore_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d" unique_id=327742710]
 position = Vector2(-59, -194)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../../Pieces/fore_r")
 
-[node name="vers_arm_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d" unique_id=649124566]
+[node name="vers_arm_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d" unique_id=1888149925]
 position = Vector2(-82, -70)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../Pieces/arm_r")
 
-[node name="bras_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=1982988845]
+[node name="bras_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=1849139320]
 position = Vector2(-168, -170)
 rest = Transform2D(1, 0, 0, 1, -168, -170)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="avant_bras_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_g" unique_id=1848768372]
+[node name="avant_bras_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_g" unique_id=1669402025]
 position = Vector2(-35, 135)
 rest = Transform2D(1, 0, 0, 1, -35, 135)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="vers_fore_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_g/avant_bras_g" unique_id=741521753]
-position = Vector2(-98, -77)
+[node name="vers_fore_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_g/avant_bras_g" unique_id=506287468]
+position = Vector2(-92, -77)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../../Pieces/fore_l")
 
-[node name="vers_arm_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_g" unique_id=399313916]
+[node name="vers_arm_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_g" unique_id=419942333]
 position = Vector2(-127, -102)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../Pieces/arm_l")
 
-[node name="echarpe" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=1325810026]
+[node name="echarpe" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=962396394]
 position = Vector2(-115, -265)
 rest = Transform2D(1, 0, 0, 1, -115, -265)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="echarpe_h1" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe" unique_id=499834622]
+[node name="echarpe_h1" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe" unique_id=1044997117]
 position = Vector2(-90, -40)
 rest = Transform2D(1, 0, 0, 1, -90, -40)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="echarpe_h2" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe/echarpe_h1" unique_id=295617342]
+[node name="echarpe_h2" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe/echarpe_h1" unique_id=2021447980]
 position = Vector2(-120, -10)
 rest = Transform2D(1, 0, 0, 1, -120, -10)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="echarpe_b1" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe" unique_id=476614744]
+[node name="echarpe_b1" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe" unique_id=468713661]
 position = Vector2(-90, 30)
 rest = Transform2D(1, 0, 0, 1, -90, 30)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="echarpe_b2" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe/echarpe_b1" unique_id=661615873]
+[node name="echarpe_b2" type="Bone2D" parent="Dessin/Squelette/bassin/torse/echarpe/echarpe_b1" unique_id=842721345]
 position = Vector2(-105, 40)
 rest = Transform2D(1, 0, 0, 1, -105, 40)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="vers_torso" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse" unique_id=95511750]
+[node name="vers_torso" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse" unique_id=951496694]
 position = Vector2(-189, -324)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../Pieces/torso")
 
-[node name="manteau_g1" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=1473726733]
+[node name="manteau_g1" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=573135051]
 position = Vector2(-70, 15)
 rest = Transform2D(1, 0, 0, 1, -70, 15)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="manteau_g2" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_g1" unique_id=1459334669]
+[node name="manteau_g2" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_g1" unique_id=1956551089]
 position = Vector2(-55, 135)
 rest = Transform2D(1, 0, 0, 1, -55, 135)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="manteau_g3" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_g1/manteau_g2" unique_id=1011063922]
+[node name="manteau_g3" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_g1/manteau_g2" unique_id=720037154]
 position = Vector2(-50, 110)
 rest = Transform2D(1, 0, 0, 1, -50, 110)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="manteau_d1" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=1711235600]
+[node name="manteau_d1" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=1109798314]
 position = Vector2(90, 15)
 rest = Transform2D(1, 0, 0, 1, 90, 15)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="manteau_d2" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_d1" unique_id=1805772378]
+[node name="manteau_d2" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_d1" unique_id=1390946450]
 position = Vector2(40, 135)
 rest = Transform2D(1, 0, 0, 1, 40, 135)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="manteau_d3" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_d1/manteau_d2" unique_id=541584543]
+[node name="manteau_d3" type="Bone2D" parent="Dessin/Squelette/bassin/manteau_d1/manteau_d2" unique_id=683804240]
 position = Vector2(40, 110)
 rest = Transform2D(1, 0, 0, 1, 40, 110)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="cuisse_g" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=412815763]
+[node name="cuisse_g" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=845478622]
 position = Vector2(-95, 30)
 rest = Transform2D(1, 0, 0, 1, -95, 30)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="tibia_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g" unique_id=415762021]
+[node name="tibia_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g" unique_id=405038487]
 position = Vector2(-50, 250)
 rest = Transform2D(1, 0, 0, 1, -50, 250)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="pied_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=1906332521]
+[node name="pied_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=1972640310]
 position = Vector2(-20, 205)
 rest = Transform2D(1, 0, 0, 1, -20, 205)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="vers_foot_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g/pied_g" unique_id=64663137]
-position = Vector2(-156, -61)
+[node name="vers_foot_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g/pied_g" unique_id=755844906]
+position = Vector2(-146, -45)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../../Pieces/foot_l")
 
-[node name="vers_shin_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=346231962]
-position = Vector2(-130, -52)
+[node name="vers_shin_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=1091570592]
+position = Vector2(-116, -52)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../Pieces/shin_l")
 
-[node name="vers_thigh_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g" unique_id=1933057295]
+[node name="vers_thigh_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g" unique_id=899180671]
 position = Vector2(-118, -52)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../Pieces/thigh_l")
 
-[node name="cuisse_d" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=906437676]
+[node name="cuisse_d" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=2095099019]
 position = Vector2(80, 30)
 rest = Transform2D(1, 0, 0, 1, 80, 30)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="tibia_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d" unique_id=1970430637]
+[node name="tibia_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d" unique_id=630174485]
 position = Vector2(40, 250)
 rest = Transform2D(1, 0, 0, 1, 40, 250)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="pied_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=1893693166]
+[node name="pied_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=1377307672]
 position = Vector2(30, 205)
 rest = Transform2D(1, 0, 0, 1, 30, 205)
 auto_calculate_length_and_angle = false
 length = 60.0
 bone_angle = 0.0
 
-[node name="vers_foot_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d/pied_d" unique_id=1758341174]
-position = Vector2(-109, -39)
+[node name="vers_foot_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d/pied_d" unique_id=1779734596]
+position = Vector2(-91, -27)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../../Pieces/foot_r")
 
-[node name="vers_shin_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=77381367]
-position = Vector2(-95, -52)
+[node name="vers_shin_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=2063488448]
+position = Vector2(-89, -52)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../../Pieces/shin_r")
 
-[node name="vers_thigh_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d" unique_id=1731885523]
+[node name="vers_thigh_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d" unique_id=1672719977]
 position = Vector2(-83, -52)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../../Pieces/thigh_r")
 
-[node name="vers_lining" type="RemoteTransform2D" parent="Dessin/Squelette/bassin" unique_id=854029642]
+[node name="vers_lining" type="RemoteTransform2D" parent="Dessin/Squelette/bassin" unique_id=1834832819]
 position = Vector2(-107, -22)
 scale = Vector2(2, 2)
 remote_path = NodePath("../../../Pieces/lining")
 
-[node name="Pieces" type="Node2D" parent="Dessin" unique_id=42762367]
+[node name="Pieces" type="Node2D" parent="Dessin" unique_id=1344810632]
 
-[node name="thigh_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=1862166488]
+[node name="thigh_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=799520130]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(442, 588)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(659, 0, 106, 183)
+region_rect = Rect2(640, 0, 106, 183)
 
-[node name="thigh_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=1520753774]
+[node name="thigh_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=1349685065]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(652, 588)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(765, 0, 100, 183)
+region_rect = Rect2(746, 0, 100, 183)
 
-[node name="shin_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=1708158418]
+[node name="shin_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=1930830628]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(380, 838)
+position = Vector2(394, 838)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(582, 236, 116, 143)
+region_rect = Rect2(295, 232, 104, 143)
 
-[node name="shin_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=1933982174]
+[node name="shin_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=1780173786]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(680, 838)
+position = Vector2(686, 838)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(698, 236, 101, 143)
+region_rect = Rect2(399, 232, 94, 143)
 
-[node name="foot_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=167239949]
+[node name="foot_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=43113234]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(334, 1034)
+position = Vector2(344, 1050)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(182, 393, 127, 101)
+region_rect = Rect2(61, 378, 112, 91)
 
-[node name="foot_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=2058548363]
+[node name="foot_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=391336582]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(696, 1056)
+position = Vector2(714, 1068)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(309, 393, 129, 84)
+region_rect = Rect2(173, 378, 113, 73)
 
-[node name="lining" type="Sprite2D" parent="Dessin/Pieces" unique_id=104861235]
+[node name="lining" type="Sprite2D" parent="Dessin/Pieces" unique_id=2070184747]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(548, 588)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(546, 0, 113, 192)
+region_rect = Rect2(527, 0, 113, 192)
 
-[node name="arm_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=851003507]
+[node name="arm_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=806609169]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(718, 280)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 393, 115, 131)
+region_rect = Rect2(868, 232, 110, 129)
 
-[node name="arm_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=408994873]
+[node name="arm_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=121735690]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(360, 318)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(799, 236, 112, 143)
+region_rect = Rect2(493, 232, 112, 143)
 
-[node name="coat_l" type="Polygon2D" parent="Dessin/Pieces" unique_id=359944054]
+[node name="coat_l" type="Polygon2D" parent="Dessin/Pieces" unique_id=620036016]
 material = SubResource("ShaderMaterial_w3usj")
 texture = SubResource("CanvasTexture_spusb")
 skeleton = NodePath("../../Squelette")
-polygon = PackedVector2Array(296, 548, 372.4, 548, 448.8, 548, 525.2, 548, 601.6, 548, 678, 548, 296, 600.44446, 372.4, 600.44446, 448.8, 600.44446, 525.2, 600.44446, 601.6, 600.44446, 678, 600.44446, 296, 652.8889, 372.4, 652.8889, 448.8, 652.8889, 525.2, 652.8889, 601.6, 652.8889, 678, 652.8889, 296, 705.3334, 372.4, 705.3334, 448.8, 705.3334, 525.2, 705.3334, 601.6, 705.3334, 678, 705.3334, 296, 757.7778, 372.4, 757.7778, 448.8, 757.7778, 525.2, 757.7778, 601.6, 757.7778, 678, 757.7778, 296, 810.2222, 372.4, 810.2222, 448.8, 810.2222, 525.2, 810.2222, 601.6, 810.2222, 678, 810.2222, 296, 862.6667, 372.4, 862.6667, 448.8, 862.6667, 525.2, 862.6667, 601.6, 862.6667, 678, 862.6667, 296, 915.1111, 372.4, 915.1111, 448.8, 915.1111, 525.2, 915.1111, 601.6, 915.1111, 678, 915.1111, 296, 967.55554, 372.4, 967.55554, 448.8, 967.55554, 525.2, 967.55554, 601.6, 967.55554, 678, 967.55554, 296, 1020, 372.4, 1020, 448.8, 1020, 525.2, 1020, 601.6, 1020, 678, 1020)
-uv = PackedVector2Array(0, 0, 38.2, 0, 76.4, 0, 114.600006, 0, 152.8, 0, 191, 0, 0, 26.222223, 38.2, 26.222223, 76.4, 26.222223, 114.600006, 26.222223, 152.8, 26.222223, 191, 26.222223, 0, 52.444447, 38.2, 52.444447, 76.4, 52.444447, 114.600006, 52.444447, 152.8, 52.444447, 191, 52.444447, 0, 78.66667, 38.2, 78.66667, 76.4, 78.66667, 114.600006, 78.66667, 152.8, 78.66667, 191, 78.66667, 0, 104.88889, 38.2, 104.88889, 76.4, 104.88889, 114.600006, 104.88889, 152.8, 104.88889, 191, 104.88889, 0, 131.11111, 38.2, 131.11111, 76.4, 131.11111, 114.600006, 131.11111, 152.8, 131.11111, 191, 131.11111, 0, 157.33334, 38.2, 157.33334, 76.4, 157.33334, 114.600006, 157.33334, 152.8, 157.33334, 191, 157.33334, 0, 183.55556, 38.2, 183.55556, 76.4, 183.55556, 114.600006, 183.55556, 152.8, 183.55556, 191, 183.55556, 0, 209.77779, 38.2, 209.77779, 76.4, 209.77779, 114.600006, 209.77779, 152.8, 209.77779, 191, 209.77779, 0, 236, 38.2, 236, 76.4, 236, 114.600006, 236, 152.8, 236, 191, 236)
+polygon = PackedVector2Array(312, 548, 385.2, 548, 458.40002, 548, 531.6, 548, 604.80005, 548, 678, 548, 312, 599.55554, 385.2, 599.55554, 458.40002, 599.55554, 531.6, 599.55554, 604.80005, 599.55554, 678, 599.55554, 312, 651.1111, 385.2, 651.1111, 458.40002, 651.1111, 531.6, 651.1111, 604.80005, 651.1111, 678, 651.1111, 312, 702.6667, 385.2, 702.6667, 458.40002, 702.6667, 531.6, 702.6667, 604.80005, 702.6667, 678, 702.6667, 312, 754.2222, 385.2, 754.2222, 458.40002, 754.2222, 531.6, 754.2222, 604.80005, 754.2222, 678, 754.2222, 312, 805.77783, 385.2, 805.77783, 458.40002, 805.77783, 531.6, 805.77783, 604.80005, 805.77783, 678, 805.77783, 312, 857.3334, 385.2, 857.3334, 458.40002, 857.3334, 531.6, 857.3334, 604.80005, 857.3334, 678, 857.3334, 312, 908.8889, 385.2, 908.8889, 458.40002, 908.8889, 531.6, 908.8889, 604.80005, 908.8889, 678, 908.8889, 312, 960.44446, 385.2, 960.44446, 458.40002, 960.44446, 531.6, 960.44446, 604.80005, 960.44446, 678, 960.44446, 312, 1012, 385.2, 1012, 458.40002, 1012, 531.6, 1012, 604.80005, 1012, 678, 1012)
+uv = PackedVector2Array(0, 0, 36.600002, 0, 73.200005, 0, 109.8, 0, 146.40001, 0, 183, 0, 0, 25.777779, 36.600002, 25.777779, 73.200005, 25.777779, 109.8, 25.777779, 146.40001, 25.777779, 183, 25.777779, 0, 51.555557, 36.600002, 51.555557, 73.200005, 51.555557, 109.8, 51.555557, 146.40001, 51.555557, 183, 51.555557, 0, 77.333336, 36.600002, 77.333336, 73.200005, 77.333336, 109.8, 77.333336, 146.40001, 77.333336, 183, 77.333336, 0, 103.111115, 36.600002, 103.111115, 73.200005, 103.111115, 109.8, 103.111115, 146.40001, 103.111115, 183, 103.111115, 0, 128.8889, 36.600002, 128.8889, 73.200005, 128.8889, 109.8, 128.8889, 146.40001, 128.8889, 183, 128.8889, 0, 154.66667, 36.600002, 154.66667, 73.200005, 154.66667, 109.8, 154.66667, 146.40001, 154.66667, 183, 154.66667, 0, 180.44444, 36.600002, 180.44444, 73.200005, 180.44444, 109.8, 180.44444, 146.40001, 180.44444, 183, 180.44444, 0, 206.22223, 36.600002, 206.22223, 73.200005, 206.22223, 109.8, 206.22223, 146.40001, 206.22223, 183, 206.22223, 0, 232, 36.600002, 232, 73.200005, 232, 109.8, 232, 146.40001, 232, 183, 232)
 polygons = [PackedInt32Array(0, 1, 7), PackedInt32Array(0, 7, 6), PackedInt32Array(1, 2, 8), PackedInt32Array(1, 8, 7), PackedInt32Array(2, 3, 9), PackedInt32Array(2, 9, 8), PackedInt32Array(3, 4, 10), PackedInt32Array(3, 10, 9), PackedInt32Array(4, 5, 11), PackedInt32Array(4, 11, 10), PackedInt32Array(6, 7, 13), PackedInt32Array(6, 13, 12), PackedInt32Array(7, 8, 14), PackedInt32Array(7, 14, 13), PackedInt32Array(8, 9, 15), PackedInt32Array(8, 15, 14), PackedInt32Array(9, 10, 16), PackedInt32Array(9, 16, 15), PackedInt32Array(10, 11, 17), PackedInt32Array(10, 17, 16), PackedInt32Array(12, 13, 19), PackedInt32Array(12, 19, 18), PackedInt32Array(13, 14, 20), PackedInt32Array(13, 20, 19), PackedInt32Array(14, 15, 21), PackedInt32Array(14, 21, 20), PackedInt32Array(15, 16, 22), PackedInt32Array(15, 22, 21), PackedInt32Array(16, 17, 23), PackedInt32Array(16, 23, 22), PackedInt32Array(18, 19, 25), PackedInt32Array(18, 25, 24), PackedInt32Array(19, 20, 26), PackedInt32Array(19, 26, 25), PackedInt32Array(20, 21, 27), PackedInt32Array(20, 27, 26), PackedInt32Array(21, 22, 28), PackedInt32Array(21, 28, 27), PackedInt32Array(22, 23, 29), PackedInt32Array(22, 29, 28), PackedInt32Array(24, 25, 31), PackedInt32Array(24, 31, 30), PackedInt32Array(25, 26, 32), PackedInt32Array(25, 32, 31), PackedInt32Array(26, 27, 33), PackedInt32Array(26, 33, 32), PackedInt32Array(27, 28, 34), PackedInt32Array(27, 34, 33), PackedInt32Array(28, 29, 35), PackedInt32Array(28, 35, 34), PackedInt32Array(30, 31, 37), PackedInt32Array(30, 37, 36), PackedInt32Array(31, 32, 38), PackedInt32Array(31, 38, 37), PackedInt32Array(32, 33, 39), PackedInt32Array(32, 39, 38), PackedInt32Array(33, 34, 40), PackedInt32Array(33, 40, 39), PackedInt32Array(34, 35, 41), PackedInt32Array(34, 41, 40), PackedInt32Array(36, 37, 43), PackedInt32Array(36, 43, 42), PackedInt32Array(37, 38, 44), PackedInt32Array(37, 44, 43), PackedInt32Array(38, 39, 45), PackedInt32Array(38, 45, 44), PackedInt32Array(39, 40, 46), PackedInt32Array(39, 46, 45), PackedInt32Array(40, 41, 47), PackedInt32Array(40, 47, 46), PackedInt32Array(42, 43, 49), PackedInt32Array(42, 49, 48), PackedInt32Array(43, 44, 50), PackedInt32Array(43, 50, 49), PackedInt32Array(44, 45, 51), PackedInt32Array(44, 51, 50), PackedInt32Array(45, 46, 52), PackedInt32Array(45, 52, 51), PackedInt32Array(46, 47, 53), PackedInt32Array(46, 53, 52), PackedInt32Array(48, 49, 55), PackedInt32Array(48, 55, 54), PackedInt32Array(49, 50, 56), PackedInt32Array(49, 56, 55), PackedInt32Array(50, 51, 57), PackedInt32Array(50, 57, 56), PackedInt32Array(51, 52, 58), PackedInt32Array(51, 58, 57), PackedInt32Array(52, 53, 59), PackedInt32Array(52, 59, 58)]
-bones = ["bassin", PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.445927, 0.445927, 0.445927, 0.445927, 0.445927, 0.445927, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_g1", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.554073, 0.554073, 0.554073, 0.554073, 0.554073, 0.554073, 0.9551908, 0.9551908, 0.9551908, 0.9551908, 0.9551908, 0.9551908, 0.40332243, 0.40332243, 0.40332243, 0.40332243, 0.40332243, 0.40332243, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_g1/manteau_g2", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.04480921, 0.04480921, 0.04480921, 0.04480921, 0.04480921, 0.04480921, 0.59667754, 0.59667754, 0.59667754, 0.59667754, 0.59667754, 0.59667754, 0.9999878, 0.9999878, 0.9999878, 0.9999878, 0.9999878, 0.9999878, 0.53179884, 0.53179884, 0.53179884, 0.53179884, 0.53179884, 0.53179884, 0.0057504056, 0.0057504056, 0.0057504056, 0.0057504056, 0.0057504056, 0.0057504056, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_g1/manteau_g2/manteau_g3", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2227904e-05, 1.2227904e-05, 1.2227904e-05, 1.2227904e-05, 1.2227904e-05, 1.2227904e-05, 0.4682012, 0.4682012, 0.4682012, 0.4682012, 0.4682012, 0.4682012, 0.9942496, 0.9942496, 0.9942496, 0.9942496, 0.9942496, 0.9942496, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)]
+bones = ["bassin", PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.47917253, 0.47917253, 0.47917253, 0.47917253, 0.47917253, 0.47917253, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_g1", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5208275, 0.5208275, 0.5208275, 0.5208275, 0.5208275, 0.5208275, 0.9689262, 0.9689262, 0.9689262, 0.9689262, 0.9689262, 0.9689262, 0.44730926, 0.44730926, 0.44730926, 0.44730926, 0.44730926, 0.44730926, 0.0036267813, 0.0036267813, 0.0036267813, 0.0036267813, 0.0036267813, 0.0036267813, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_g1/manteau_g2", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.031073827, 0.031073827, 0.031073827, 0.031073827, 0.031073827, 0.031073827, 0.55269074, 0.55269074, 0.55269074, 0.55269074, 0.55269074, 0.55269074, 0.99637324, 0.99637324, 0.99637324, 0.99637324, 0.99637324, 0.99637324, 0.60386777, 0.60386777, 0.60386777, 0.60386777, 0.60386777, 0.60386777, 0.028547768, 0.028547768, 0.028547768, 0.028547768, 0.028547768, 0.028547768, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_g1/manteau_g2/manteau_g3", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.39613223, 0.39613223, 0.39613223, 0.39613223, 0.39613223, 0.39613223, 0.97145224, 0.97145224, 0.97145224, 0.97145224, 0.97145224, 0.97145224, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)]
 
-[node name="coat_r" type="Polygon2D" parent="Dessin/Pieces" unique_id=1357327559]
+[node name="coat_r" type="Polygon2D" parent="Dessin/Pieces" unique_id=152175324]
 material = SubResource("ShaderMaterial_w3usj")
 texture = SubResource("CanvasTexture_spusb")
 skeleton = NodePath("../../Squelette")
-polygon = PackedVector2Array(634, 548, 697.2, 548, 760.4, 548, 823.6, 548, 886.8, 548, 950, 548, 634, 597.7778, 697.2, 597.7778, 760.4, 597.7778, 823.6, 597.7778, 886.8, 597.7778, 950, 597.7778, 634, 647.55554, 697.2, 647.55554, 760.4, 647.55554, 823.6, 647.55554, 886.8, 647.55554, 950, 647.55554, 634, 697.3334, 697.2, 697.3334, 760.4, 697.3334, 823.6, 697.3334, 886.8, 697.3334, 950, 697.3334, 634, 747.1111, 697.2, 747.1111, 760.4, 747.1111, 823.6, 747.1111, 886.8, 747.1111, 950, 747.1111, 634, 796.8889, 697.2, 796.8889, 760.4, 796.8889, 823.6, 796.8889, 886.8, 796.8889, 950, 796.8889, 634, 846.6667, 697.2, 846.6667, 760.4, 846.6667, 823.6, 846.6667, 886.8, 846.6667, 950, 846.6667, 634, 896.44446, 697.2, 896.44446, 760.4, 896.44446, 823.6, 896.44446, 886.8, 896.44446, 950, 896.44446, 634, 946.2222, 697.2, 946.2222, 760.4, 946.2222, 823.6, 946.2222, 886.8, 946.2222, 950, 946.2222, 634, 996, 697.2, 996, 760.4, 996, 823.6, 996, 886.8, 996, 950, 996)
-uv = PackedVector2Array(191, 0, 222.6, 0, 254.2, 0, 285.8, 0, 317.4, 0, 349, 0, 191, 24.88889, 222.6, 24.88889, 254.2, 24.88889, 285.8, 24.88889, 317.4, 24.88889, 349, 24.88889, 191, 49.77778, 222.6, 49.77778, 254.2, 49.77778, 285.8, 49.77778, 317.4, 49.77778, 349, 49.77778, 191, 74.66667, 222.6, 74.66667, 254.2, 74.66667, 285.8, 74.66667, 317.4, 74.66667, 349, 74.66667, 191, 99.55556, 222.6, 99.55556, 254.2, 99.55556, 285.8, 99.55556, 317.4, 99.55556, 349, 99.55556, 191, 124.44445, 222.6, 124.44445, 254.2, 124.44445, 285.8, 124.44445, 317.4, 124.44445, 349, 124.44445, 191, 149.33334, 222.6, 149.33334, 254.2, 149.33334, 285.8, 149.33334, 317.4, 149.33334, 349, 149.33334, 191, 174.22223, 222.6, 174.22223, 254.2, 174.22223, 285.8, 174.22223, 317.4, 174.22223, 349, 174.22223, 191, 199.11111, 222.6, 199.11111, 254.2, 199.11111, 285.8, 199.11111, 317.4, 199.11111, 349, 199.11111, 191, 224, 222.6, 224, 254.2, 224, 285.8, 224, 317.4, 224, 349, 224)
+polygon = PackedVector2Array(634, 548, 695.2, 548, 756.4, 548, 817.6, 548, 878.8, 548, 940, 548, 634, 596.2222, 695.2, 596.2222, 756.4, 596.2222, 817.6, 596.2222, 878.8, 596.2222, 940, 596.2222, 634, 644.44446, 695.2, 644.44446, 756.4, 644.44446, 817.6, 644.44446, 878.8, 644.44446, 940, 644.44446, 634, 692.6667, 695.2, 692.6667, 756.4, 692.6667, 817.6, 692.6667, 878.8, 692.6667, 940, 692.6667, 634, 740.8889, 695.2, 740.8889, 756.4, 740.8889, 817.6, 740.8889, 878.8, 740.8889, 940, 740.8889, 634, 789.11115, 695.2, 789.11115, 756.4, 789.11115, 817.6, 789.11115, 878.8, 789.11115, 940, 789.11115, 634, 837.3334, 695.2, 837.3334, 756.4, 837.3334, 817.6, 837.3334, 878.8, 837.3334, 940, 837.3334, 634, 885.55554, 695.2, 885.55554, 756.4, 885.55554, 817.6, 885.55554, 878.8, 885.55554, 940, 885.55554, 634, 933.7778, 695.2, 933.7778, 756.4, 933.7778, 817.6, 933.7778, 878.8, 933.7778, 940, 933.7778, 634, 982, 695.2, 982, 756.4, 982, 817.6, 982, 878.8, 982, 940, 982)
+uv = PackedVector2Array(183, 0, 213.6, 0, 244.2, 0, 274.8, 0, 305.4, 0, 336, 0, 183, 24.11111, 213.6, 24.11111, 244.2, 24.11111, 274.8, 24.11111, 305.4, 24.11111, 336, 24.11111, 183, 48.22222, 213.6, 48.22222, 244.2, 48.22222, 274.8, 48.22222, 305.4, 48.22222, 336, 48.22222, 183, 72.333336, 213.6, 72.333336, 244.2, 72.333336, 274.8, 72.333336, 305.4, 72.333336, 336, 72.333336, 183, 96.44444, 213.6, 96.44444, 244.2, 96.44444, 274.8, 96.44444, 305.4, 96.44444, 336, 96.44444, 183, 120.555565, 213.6, 120.555565, 244.2, 120.555565, 274.8, 120.555565, 305.4, 120.555565, 336, 120.555565, 183, 144.66667, 213.6, 144.66667, 244.2, 144.66667, 274.8, 144.66667, 305.4, 144.66667, 336, 144.66667, 183, 168.77779, 213.6, 168.77779, 244.2, 168.77779, 274.8, 168.77779, 305.4, 168.77779, 336, 168.77779, 183, 192.88889, 213.6, 192.88889, 244.2, 192.88889, 274.8, 192.88889, 305.4, 192.88889, 336, 192.88889, 183, 217, 213.6, 217, 244.2, 217, 274.8, 217, 305.4, 217, 336, 217)
 polygons = [PackedInt32Array(0, 1, 7), PackedInt32Array(0, 7, 6), PackedInt32Array(1, 2, 8), PackedInt32Array(1, 8, 7), PackedInt32Array(2, 3, 9), PackedInt32Array(2, 9, 8), PackedInt32Array(3, 4, 10), PackedInt32Array(3, 10, 9), PackedInt32Array(4, 5, 11), PackedInt32Array(4, 11, 10), PackedInt32Array(6, 7, 13), PackedInt32Array(6, 13, 12), PackedInt32Array(7, 8, 14), PackedInt32Array(7, 14, 13), PackedInt32Array(8, 9, 15), PackedInt32Array(8, 15, 14), PackedInt32Array(9, 10, 16), PackedInt32Array(9, 16, 15), PackedInt32Array(10, 11, 17), PackedInt32Array(10, 17, 16), PackedInt32Array(12, 13, 19), PackedInt32Array(12, 19, 18), PackedInt32Array(13, 14, 20), PackedInt32Array(13, 20, 19), PackedInt32Array(14, 15, 21), PackedInt32Array(14, 21, 20), PackedInt32Array(15, 16, 22), PackedInt32Array(15, 22, 21), PackedInt32Array(16, 17, 23), PackedInt32Array(16, 23, 22), PackedInt32Array(18, 19, 25), PackedInt32Array(18, 25, 24), PackedInt32Array(19, 20, 26), PackedInt32Array(19, 26, 25), PackedInt32Array(20, 21, 27), PackedInt32Array(20, 27, 26), PackedInt32Array(21, 22, 28), PackedInt32Array(21, 28, 27), PackedInt32Array(22, 23, 29), PackedInt32Array(22, 29, 28), PackedInt32Array(24, 25, 31), PackedInt32Array(24, 31, 30), PackedInt32Array(25, 26, 32), PackedInt32Array(25, 32, 31), PackedInt32Array(26, 27, 33), PackedInt32Array(26, 33, 32), PackedInt32Array(27, 28, 34), PackedInt32Array(27, 34, 33), PackedInt32Array(28, 29, 35), PackedInt32Array(28, 35, 34), PackedInt32Array(30, 31, 37), PackedInt32Array(30, 37, 36), PackedInt32Array(31, 32, 38), PackedInt32Array(31, 38, 37), PackedInt32Array(32, 33, 39), PackedInt32Array(32, 39, 38), PackedInt32Array(33, 34, 40), PackedInt32Array(33, 40, 39), PackedInt32Array(34, 35, 41), PackedInt32Array(34, 41, 40), PackedInt32Array(36, 37, 43), PackedInt32Array(36, 43, 42), PackedInt32Array(37, 38, 44), PackedInt32Array(37, 44, 43), PackedInt32Array(38, 39, 45), PackedInt32Array(38, 45, 44), PackedInt32Array(39, 40, 46), PackedInt32Array(39, 46, 45), PackedInt32Array(40, 41, 47), PackedInt32Array(40, 47, 46), PackedInt32Array(42, 43, 49), PackedInt32Array(42, 49, 48), PackedInt32Array(43, 44, 50), PackedInt32Array(43, 50, 49), PackedInt32Array(44, 45, 51), PackedInt32Array(44, 51, 50), PackedInt32Array(45, 46, 52), PackedInt32Array(45, 52, 51), PackedInt32Array(46, 47, 53), PackedInt32Array(46, 53, 52), PackedInt32Array(48, 49, 55), PackedInt32Array(48, 55, 54), PackedInt32Array(49, 50, 56), PackedInt32Array(49, 56, 55), PackedInt32Array(50, 51, 57), PackedInt32Array(50, 57, 56), PackedInt32Array(51, 52, 58), PackedInt32Array(51, 58, 57), PackedInt32Array(52, 53, 59), PackedInt32Array(52, 59, 58)]
-bones = ["bassin", PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.54577655, 0.54577655, 0.54577655, 0.54577655, 0.54577655, 0.54577655, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_d1", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.45422348, 0.45422348, 0.45422348, 0.45422348, 0.45422348, 0.45422348, 0.9892526, 0.9892526, 0.9892526, 0.9892526, 0.9892526, 0.9892526, 0.5360835, 0.5360835, 0.5360835, 0.5360835, 0.5360835, 0.5360835, 0.03320404, 0.03320404, 0.03320404, 0.03320404, 0.03320404, 0.03320404, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_d1/manteau_d2", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.010747373, 0.010747373, 0.010747373, 0.010747373, 0.010747373, 0.010747373, 0.46391645, 0.46391645, 0.46391645, 0.46391645, 0.46391645, 0.46391645, 0.966796, 0.966796, 0.966796, 0.966796, 0.966796, 0.966796, 0.7407405, 0.7407405, 0.7407405, 0.7407405, 0.7407405, 0.7407405, 0.11792994, 0.11792994, 0.11792994, 0.11792994, 0.11792994, 0.11792994, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_d1/manteau_d2/manteau_d3", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2592595, 0.2592595, 0.2592595, 0.2592595, 0.2592595, 0.2592595, 0.88207006, 0.88207006, 0.88207006, 0.88207006, 0.88207006, 0.88207006, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)]
+bones = ["bassin", PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.6034966, 0.6034966, 0.6034966, 0.6034966, 0.6034966, 0.6034966, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_d1", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.3965034, 0.3965034, 0.3965034, 0.3965034, 0.3965034, 0.3965034, 0.99854046, 0.99854046, 0.99854046, 0.99854046, 0.99854046, 0.99854046, 0.61301315, 0.61301315, 0.61301315, 0.61301315, 0.61301315, 0.61301315, 0.0803556, 0.0803556, 0.0803556, 0.0803556, 0.0803556, 0.0803556, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_d1/manteau_d2", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0014595557, 0.0014595557, 0.0014595557, 0.0014595557, 0.0014595557, 0.0014595557, 0.38698682, 0.38698682, 0.38698682, 0.38698682, 0.38698682, 0.38698682, 0.9196444, 0.9196444, 0.9196444, 0.9196444, 0.9196444, 0.9196444, 0.8454507, 0.8454507, 0.8454507, 0.8454507, 0.8454507, 0.8454507, 0.232748, 0.232748, 0.232748, 0.232748, 0.232748, 0.232748, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/manteau_d1/manteau_d2/manteau_d3", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15454932, 0.15454932, 0.15454932, 0.15454932, 0.15454932, 0.15454932, 0.76725197, 0.76725197, 0.76725197, 0.76725197, 0.76725197, 0.76725197, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)]
 
-[node name="torso" type="Sprite2D" parent="Dessin/Pieces" unique_id=1892617556]
+[node name="torso" type="Sprite2D" parent="Dessin/Pieces" unique_id=1784750210]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(466, 266)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(349, 0, 197, 215)
+region_rect = Rect2(336, 0, 191, 214)
 
-[node name="fore_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=413263989]
+[node name="fore_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=1919660198]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(354, 478)
+position = Vector2(360, 478)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(865, 0, 82, 158)
+region_rect = Rect2(846, 0, 79, 153)
 
-[node name="head" type="Sprite2D" parent="Dessin/Pieces" unique_id=1735501372]
+[node name="head" type="Sprite2D" parent="Dessin/Pieces" unique_id=1099303860]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(458, 52)
+position = Vector2(472, 64)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(302, 236, 188, 146)
+region_rect = Rect2(605, 232, 181, 140)
 
-[node name="scarf" type="Polygon2D" parent="Dessin/Pieces" unique_id=1805329772]
+[node name="scarf" type="Polygon2D" parent="Dessin/Pieces" unique_id=1193385760]
 material = SubResource("ShaderMaterial_w3usj")
 texture = SubResource("CanvasTexture_spusb")
 skeleton = NodePath("../../Squelette")
-polygon = PackedVector2Array(180, 188, 240.4, 188, 300.8, 188, 361.2, 188, 421.6, 188, 482, 188, 542.4, 188, 602.8, 188, 663.2, 188, 723.6, 188, 784, 188, 180, 240.33334, 240.4, 240.33334, 300.8, 240.33334, 361.2, 240.33334, 421.6, 240.33334, 482, 240.33334, 542.4, 240.33334, 602.8, 240.33334, 663.2, 240.33334, 723.6, 240.33334, 784, 240.33334, 180, 292.6667, 240.4, 292.6667, 300.8, 292.6667, 361.2, 292.6667, 421.6, 292.6667, 482, 292.6667, 542.4, 292.6667, 602.8, 292.6667, 663.2, 292.6667, 723.6, 292.6667, 784, 292.6667, 180, 345, 240.4, 345, 300.8, 345, 361.2, 345, 421.6, 345, 482, 345, 542.4, 345, 602.8, 345, 663.2, 345, 723.6, 345, 784, 345, 180, 397.33334, 240.4, 397.33334, 300.8, 397.33334, 361.2, 397.33334, 421.6, 397.33334, 482, 397.33334, 542.4, 397.33334, 602.8, 397.33334, 663.2, 397.33334, 723.6, 397.33334, 784, 397.33334, 180, 449.66666, 240.4, 449.66666, 300.8, 449.66666, 361.2, 449.66666, 421.6, 449.66666, 482, 449.66666, 542.4, 449.66666, 602.8, 449.66666, 663.2, 449.66666, 723.6, 449.66666, 784, 449.66666, 180, 502, 240.4, 502, 300.8, 502, 361.2, 502, 421.6, 502, 482, 502, 542.4, 502, 602.8, 502, 663.2, 502, 723.6, 502, 784, 502)
-uv = PackedVector2Array(0, 236, 30.2, 236, 60.4, 236, 90.600006, 236, 120.8, 236, 151, 236, 181.20001, 236, 211.4, 236, 241.6, 236, 271.8, 236, 302, 236, 0, 262.16666, 30.2, 262.16666, 60.4, 262.16666, 90.600006, 262.16666, 120.8, 262.16666, 151, 262.16666, 181.20001, 262.16666, 211.4, 262.16666, 241.6, 262.16666, 271.8, 262.16666, 302, 262.16666, 0, 288.33334, 30.2, 288.33334, 60.4, 288.33334, 90.600006, 288.33334, 120.8, 288.33334, 151, 288.33334, 181.20001, 288.33334, 211.4, 288.33334, 241.6, 288.33334, 271.8, 288.33334, 302, 288.33334, 0, 314.5, 30.2, 314.5, 60.4, 314.5, 90.600006, 314.5, 120.8, 314.5, 151, 314.5, 181.20001, 314.5, 211.4, 314.5, 241.6, 314.5, 271.8, 314.5, 302, 314.5, 0, 340.6667, 30.2, 340.6667, 60.4, 340.6667, 90.600006, 340.6667, 120.8, 340.6667, 151, 340.6667, 181.20001, 340.6667, 211.4, 340.6667, 241.6, 340.6667, 271.8, 340.6667, 302, 340.6667, 0, 366.8333, 30.2, 366.8333, 60.4, 366.8333, 90.600006, 366.8333, 120.8, 366.8333, 151, 366.8333, 181.20001, 366.8333, 211.4, 366.8333, 241.6, 366.8333, 271.8, 366.8333, 302, 366.8333, 0, 393, 30.2, 393, 60.4, 393, 90.600006, 393, 120.8, 393, 151, 393, 181.20001, 393, 211.4, 393, 241.6, 393, 271.8, 393, 302, 393)
+polygon = PackedVector2Array(192, 204, 251, 204, 310, 204, 369, 204, 428, 204, 487, 204, 546, 204, 605, 204, 664, 204, 723, 204, 782, 204, 192, 252.66667, 251, 252.66667, 310, 252.66667, 369, 252.66667, 428, 252.66667, 487, 252.66667, 546, 252.66667, 605, 252.66667, 664, 252.66667, 723, 252.66667, 782, 252.66667, 192, 301.33334, 251, 301.33334, 310, 301.33334, 369, 301.33334, 428, 301.33334, 487, 301.33334, 546, 301.33334, 605, 301.33334, 664, 301.33334, 723, 301.33334, 782, 301.33334, 192, 350, 251, 350, 310, 350, 369, 350, 428, 350, 487, 350, 546, 350, 605, 350, 664, 350, 723, 350, 782, 350, 192, 398.6667, 251, 398.6667, 310, 398.6667, 369, 398.6667, 428, 398.6667, 487, 398.6667, 546, 398.6667, 605, 398.6667, 664, 398.6667, 723, 398.6667, 782, 398.6667, 192, 447.3333, 251, 447.3333, 310, 447.3333, 369, 447.3333, 428, 447.3333, 487, 447.3333, 546, 447.3333, 605, 447.3333, 664, 447.3333, 723, 447.3333, 782, 447.3333, 192, 496, 251, 496, 310, 496, 369, 496, 428, 496, 487, 496, 546, 496, 605, 496, 664, 496, 723, 496, 782, 496)
+uv = PackedVector2Array(0, 232, 29.5, 232, 59, 232, 88.5, 232, 118, 232, 147.5, 232, 177, 232, 206.5, 232, 236, 232, 265.5, 232, 295, 232, 0, 256.33334, 29.5, 256.33334, 59, 256.33334, 88.5, 256.33334, 118, 256.33334, 147.5, 256.33334, 177, 256.33334, 206.5, 256.33334, 236, 256.33334, 265.5, 256.33334, 295, 256.33334, 0, 280.66666, 29.5, 280.66666, 59, 280.66666, 88.5, 280.66666, 118, 280.66666, 147.5, 280.66666, 177, 280.66666, 206.5, 280.66666, 236, 280.66666, 265.5, 280.66666, 295, 280.66666, 0, 305, 29.5, 305, 59, 305, 88.5, 305, 118, 305, 147.5, 305, 177, 305, 206.5, 305, 236, 305, 265.5, 305, 295, 305, 0, 329.33334, 29.5, 329.33334, 59, 329.33334, 88.5, 329.33334, 118, 329.33334, 147.5, 329.33334, 177, 329.33334, 206.5, 329.33334, 236, 329.33334, 265.5, 329.33334, 295, 329.33334, 0, 353.66666, 29.5, 353.66666, 59, 353.66666, 88.5, 353.66666, 118, 353.66666, 147.5, 353.66666, 177, 353.66666, 206.5, 353.66666, 236, 353.66666, 265.5, 353.66666, 295, 353.66666, 0, 378, 29.5, 378, 59, 378, 88.5, 378, 118, 378, 147.5, 378, 177, 378, 206.5, 378, 236, 378, 265.5, 378, 295, 378)
 polygons = [PackedInt32Array(0, 1, 12), PackedInt32Array(0, 12, 11), PackedInt32Array(1, 2, 13), PackedInt32Array(1, 13, 12), PackedInt32Array(2, 3, 14), PackedInt32Array(2, 14, 13), PackedInt32Array(3, 4, 15), PackedInt32Array(3, 15, 14), PackedInt32Array(4, 5, 16), PackedInt32Array(4, 16, 15), PackedInt32Array(5, 6, 17), PackedInt32Array(5, 17, 16), PackedInt32Array(6, 7, 18), PackedInt32Array(6, 18, 17), PackedInt32Array(7, 8, 19), PackedInt32Array(7, 19, 18), PackedInt32Array(8, 9, 20), PackedInt32Array(8, 20, 19), PackedInt32Array(9, 10, 21), PackedInt32Array(9, 21, 20), PackedInt32Array(11, 12, 23), PackedInt32Array(11, 23, 22), PackedInt32Array(12, 13, 24), PackedInt32Array(12, 24, 23), PackedInt32Array(13, 14, 25), PackedInt32Array(13, 25, 24), PackedInt32Array(14, 15, 26), PackedInt32Array(14, 26, 25), PackedInt32Array(15, 16, 27), PackedInt32Array(15, 27, 26), PackedInt32Array(16, 17, 28), PackedInt32Array(16, 28, 27), PackedInt32Array(17, 18, 29), PackedInt32Array(17, 29, 28), PackedInt32Array(18, 19, 30), PackedInt32Array(18, 30, 29), PackedInt32Array(19, 20, 31), PackedInt32Array(19, 31, 30), PackedInt32Array(20, 21, 32), PackedInt32Array(20, 32, 31), PackedInt32Array(22, 23, 34), PackedInt32Array(22, 34, 33), PackedInt32Array(23, 24, 35), PackedInt32Array(23, 35, 34), PackedInt32Array(24, 25, 36), PackedInt32Array(24, 36, 35), PackedInt32Array(25, 26, 37), PackedInt32Array(25, 37, 36), PackedInt32Array(26, 27, 38), PackedInt32Array(26, 38, 37), PackedInt32Array(27, 28, 39), PackedInt32Array(27, 39, 38), PackedInt32Array(28, 29, 40), PackedInt32Array(28, 40, 39), PackedInt32Array(29, 30, 41), PackedInt32Array(29, 41, 40), PackedInt32Array(30, 31, 42), PackedInt32Array(30, 42, 41), PackedInt32Array(31, 32, 43), PackedInt32Array(31, 43, 42), PackedInt32Array(33, 34, 45), PackedInt32Array(33, 45, 44), PackedInt32Array(34, 35, 46), PackedInt32Array(34, 46, 45), PackedInt32Array(35, 36, 47), PackedInt32Array(35, 47, 46), PackedInt32Array(36, 37, 48), PackedInt32Array(36, 48, 47), PackedInt32Array(37, 38, 49), PackedInt32Array(37, 49, 48), PackedInt32Array(38, 39, 50), PackedInt32Array(38, 50, 49), PackedInt32Array(39, 40, 51), PackedInt32Array(39, 51, 50), PackedInt32Array(40, 41, 52), PackedInt32Array(40, 52, 51), PackedInt32Array(41, 42, 53), PackedInt32Array(41, 53, 52), PackedInt32Array(42, 43, 54), PackedInt32Array(42, 54, 53), PackedInt32Array(44, 45, 56), PackedInt32Array(44, 56, 55), PackedInt32Array(45, 46, 57), PackedInt32Array(45, 57, 56), PackedInt32Array(46, 47, 58), PackedInt32Array(46, 58, 57), PackedInt32Array(47, 48, 59), PackedInt32Array(47, 59, 58), PackedInt32Array(48, 49, 60), PackedInt32Array(48, 60, 59), PackedInt32Array(49, 50, 61), PackedInt32Array(49, 61, 60), PackedInt32Array(50, 51, 62), PackedInt32Array(50, 62, 61), PackedInt32Array(51, 52, 63), PackedInt32Array(51, 63, 62), PackedInt32Array(52, 53, 64), PackedInt32Array(52, 64, 63), PackedInt32Array(53, 54, 65), PackedInt32Array(53, 65, 64), PackedInt32Array(55, 56, 67), PackedInt32Array(55, 67, 66), PackedInt32Array(56, 57, 68), PackedInt32Array(56, 68, 67), PackedInt32Array(57, 58, 69), PackedInt32Array(57, 69, 68), PackedInt32Array(58, 59, 70), PackedInt32Array(58, 70, 69), PackedInt32Array(59, 60, 71), PackedInt32Array(59, 71, 70), PackedInt32Array(60, 61, 72), PackedInt32Array(60, 72, 71), PackedInt32Array(61, 62, 73), PackedInt32Array(61, 73, 72), PackedInt32Array(62, 63, 74), PackedInt32Array(62, 74, 73), PackedInt32Array(63, 64, 75), PackedInt32Array(63, 75, 74), PackedInt32Array(64, 65, 76), PackedInt32Array(64, 76, 75)]
-bones = ["bassin/torse/echarpe/echarpe_h1/echarpe_h2", PackedFloat32Array(1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/torse/echarpe/echarpe_h1", PackedFloat32Array(0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0, 0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0, 0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/torse/echarpe", PackedFloat32Array(0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.031016566, 0.72443575, 1, 1, 1, 1, 1), "bassin/torse/echarpe/echarpe_b1/echarpe_b2", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.9313921, 0.3169471, 0, 0, 0, 0, 0, 0, 0), "bassin/torse/echarpe/echarpe_b1", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0, 0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0, 0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0, 0, 0, 0.06860793, 0.6830529, 0.9689834, 0.27556422, 0, 0, 0, 0, 0)]
+bones = ["bassin/torse/echarpe/echarpe_h1/echarpe_h2", PackedFloat32Array(1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/torse/echarpe/echarpe_h1", PackedFloat32Array(0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0, 0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0, 0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "bassin/torse/echarpe", PackedFloat32Array(0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0.071567245, 0.784, 1, 1, 1, 1, 1), "bassin/torse/echarpe/echarpe_b1/echarpe_b2", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0.86481565, 0.23566136, 0, 0, 0, 0, 0, 0, 0), "bassin/torse/echarpe/echarpe_b1", PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0, 0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0, 0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0, 0, 0, 0.13518435, 0.7643387, 0.92843276, 0.216, 0, 0, 0, 0, 0)]
 
-[node name="fore_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=792287941]
+[node name="fore_r" type="Sprite2D" parent="Dessin/Pieces" unique_id=441200189]
 material = SubResource("ShaderMaterial_w3usj")
 position = Vector2(834, 258)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(115, 393, 67, 109)
+region_rect = Rect2(0, 378, 61, 107)
 
-[node name="gun" type="Sprite2D" parent="Dessin/Pieces" unique_id=2075177732]
+[node name="gun" type="Sprite2D" parent="Dessin/Pieces" unique_id=812405458]
 material = SubResource("ShaderMaterial_w3usj")
-position = Vector2(796, 46)
+position = Vector2(800, 56)
 scale = Vector2(2, 2)
 texture = SubResource("CanvasTexture_spusb")
 centered = false
 region_enabled = true
-region_rect = Rect2(490, 236, 92, 145)
+region_rect = Rect2(786, 232, 82, 138)
 
-[node name="Appuis" type="Node" parent="." unique_id=475757296 node_paths=PackedStringArray("tree", "skeleton", "pelvis", "thighs", "shins", "feet", "upper", "fore", "hand", "barrel")]
+[node name="Appuis" type="Node" parent="." unique_id=525659425 node_paths=PackedStringArray("tree", "skeleton", "pelvis", "thighs", "shins", "feet", "upper", "fore", "hand", "barrel", "shade")]
 script = ExtResource("4_l3kkj")
 tree = NodePath("../Melange")
 skeleton = NodePath("../Dessin/Squelette")
@@ -2218,12 +2218,13 @@ upper = NodePath("../Dessin/Squelette/bassin/torse/bras_d")
 fore = NodePath("../Dessin/Squelette/bassin/torse/bras_d/avant_bras_d")
 hand = NodePath("../Dessin/Squelette/bassin/torse/bras_d/avant_bras_d/main_d")
 barrel = NodePath("../Dessin/Squelette/bassin/torse/bras_d/avant_bras_d/main_d/Canon")
+shade = NodePath("../Ombre")
 
-[node name="Animations" type="AnimationPlayer" parent="." unique_id=1764893500]
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=702259074]
 callback_mode_process = 2
 libraries/ = SubResource("AnimationLibrary_wpwdx")
 
-[node name="Melange" type="AnimationTree" parent="." unique_id=1356522755]
+[node name="Melange" type="AnimationTree" parent="." unique_id=1914588228]
 callback_mode_process = 2
 tree_root = SubResource("AnimationNodeBlendTree_jpqvb")
 anim_player = NodePath("../Animations")

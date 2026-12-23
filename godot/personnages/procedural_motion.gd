@@ -24,6 +24,7 @@ const AIM_ARC := .5
 @export var fore: Bone2D
 @export var hand: Bone2D
 @export var barrel: Marker2D
+@export var shade: Sprite2D
 
 var spot := Vector2.ZERO       # corps au sol, en mètres
 var feet_to := [Vector3.ZERO, Vector3.ZERO]
@@ -42,6 +43,13 @@ var _angle := 0.0
 var _fired := -INF
 var _hit := -INF
 var _fallen := false
+var _shade := Vector2.ONE
+
+
+func _ready() -> void:
+	_shade = shade.scale
+	# Sans état de départ, la transition ne laisse rien passer.
+	tree.set(&"parameters/etat/transition_request", "debout")
 
 
 # ---------------------------------------------------------------- appuis au sol
@@ -51,7 +59,7 @@ static func ground(pos: Vec) -> Vector2:
 
 
 func _side(leg: int) -> float:
-	return (feet[leg].rest.origin.x + shins[leg].rest.origin.x + thighs[leg].rest.origin.x + pelvis.rest.origin.x) / METRE * .85
+	return (feet[leg].rest.origin.x + shins[leg].rest.origin.x + thighs[leg].rest.origin.x + pelvis.rest.origin.x - CENTRE.x) / METRE * .85
 
 
 func step(pos: Vec) -> void:
@@ -72,7 +80,8 @@ func step(pos: Vec) -> void:
 	_speed = lerpf(_speed, speed, .25)
 	_pace = Vector2(_pace.y, move_toward(_pace.y, 1.0 if going else 0.0, World.STEP / .12))
 	if going:
-		_heading = _heading.lerp(moved / moved.length(), .25).normalized()
+		# Par l'angle : une moyenne de deux caps opposés ne se retournerait jamais.
+		_heading = Vector2.from_angle(lerp_angle(_heading.angle(), moved.angle(), .3))
 	# Plus il va vite, plus le pas s'allonge ; un pied posé ne quitte jamais sa portée.
 	var stride := lerpf(1.0, .7, absf(_heading.x)) * clampf(_speed * .3, .75, 2.4)
 	var duty := minf(.56, lerpf(CONTACT.x, CONTACT.y, absf(_heading.x)) / (2.0 * stride))
@@ -92,7 +101,7 @@ func _swing(leg: int, going: bool, stride: float, duty: float) -> void:
 			here = here.lerp(home, .35)
 			foot = Vector3(here.x, here.y, maxf(0.0, foot.z - 2.4 * World.STEP))
 			planted[leg] = foot.z == 0.0
-		elif here.distance_to(home) > .3 and planted[1 - leg]:
+		elif here.distance_to(home) > .1 and planted[1 - leg]:
 			foot.z = .07       # il rassemble ses pieds
 			planted[leg] = false
 		feet_to[leg] = foot
@@ -124,6 +133,8 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, hero: Body,
 	var k := unit / METRE
 	body.scale = Vector2(k, k)
 	_blend(alpha, now, elapsed, hero)
+	shade.position.x = (pelvis.position.x - pelvis.rest.origin.x) * (1.0 + 2.0 * lying)
+	shade.scale = _shade * Vector2(1.0 + .9 * lying, 1.0)
 	for leg in 2:
 		_leg(leg, alpha, at, k, body.position)
 	_arm(now, elapsed, armed and not _fallen, (target - body.position) / k)
@@ -182,6 +193,9 @@ func _leg(leg: int, alpha: float, at: Vector2, k: float, origin: Vector2) -> voi
 	var ground_at := see(foot.x, foot.y, foot.z, k, origin)
 	knee.y = clampf(knee.y, ankle.y - shin * METRE * 1.1, ankle.y - shin * METRE * .55)
 	knee.y = maxf(knee.y, at_hip.y + thigh * METRE * .3)
+	# Pointe au sol, talon levé : le pied s'allonge un peu, jamais plus.
+	var drop := ground_at - ankle
+	ground_at = ankle + drop.limit_length((SOLE - ankle_rest.y) * lerpf(1.0, 1.35, clampf(drop.length() / 200.0, 0.0, 1.0)))
 	if lying > 0.0:
 		var stiff := pelvis.transform * pelvis.rest.affine_inverse()
 		knee = knee.lerp(stiff * knee_rest, lying)
@@ -232,7 +246,9 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	var turn := lerp_angle(drawn.get_rotation(), _angle + .3 * recoil, _aim)
 	var held := tip + CENTRE - (barrel.position + Vector2(-8.0, -42.0) * recoil).rotated(_angle + .3 * recoil)
 	var wrist := drawn.origin.lerp(held, _aim)
+	# L'épaule accompagne l'arme : le bras tourne moins et sa coupe reste cachée.
 	var shoulder := chest * upper.position
+	shoulder += (wrist - (shoulder + fore.rest.origin + hand.rest.origin)).limit_length(70.0) * .7 * _aim
 	var one := fore.rest.origin.length()
 	var two := hand.rest.origin.length()
 	var way := wrist - shoulder

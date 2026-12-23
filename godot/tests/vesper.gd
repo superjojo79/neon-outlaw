@@ -1,0 +1,167 @@
+extends SceneTree
+## Vesper articulé. Sans affichage : canon, pieds et pause. Avec « film » : images à
+## 60 par seconde, animation actuelle à gauche et articulée à droite.
+##   godot --headless --path . -s tests/vesper.gd
+##   godot --path . --resolution 960x720 -s tests/vesper.gd -- film <dossier>
+
+var _failures := 0
+var _checks := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _ok(good: bool, label: String) -> void:
+	_checks += 1
+	if not good:
+		_failures += 1
+		if _failures < 20:
+			print("ÉCHEC ", label)
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args and args[0] == "film":
+		await _film(args[1])
+	else:
+		await _check()
+	quit(1 if _failures else 0)
+
+
+func _stage(world: World) -> Stage:
+	var stage := Stage.new()
+	root.add_child(stage)
+	stage.dress(Campaign.scene(1), 2.7)
+	stage.backdrop.fit(-200.0, 772.0)
+	stage.reset(world)
+	return stage
+
+
+func _world() -> World:
+	var world := World.new(Level.STATION.merged({cover = []}, true), 3)
+	world.fitted = true
+	world.to_spawn = 0
+	world.hero.pos = Vec.new(200, 560)
+	return world
+
+
+func _check() -> void:
+	Gunman.jointed = true
+	var world := _world()
+	world.hero.hp = 1e6
+	world.hero.max_hp = 1e6
+	var stage := _stage(world)
+	await process_frame
+	var actor: Gunman = stage._shown[world.hero.id]
+	var motion := actor.motion
+	var slip := 0.0
+	var gap := 0.0
+	var worst_reach := 0.0
+	var shots := 0
+	var lifted := 0
+	var seed_ := RandomNumberGenerator.new()
+	seed_.seed = 7
+	var way := Vector2.ZERO
+	for step in 6000:
+		if step % 45 == 0:
+			way = Vector2(seed_.randf_range(-1, 1), seed_.randf_range(-1, 1)).normalized() * [0.0, .8, 2.0, 3.6][seed_.randi() % 4]
+		world.hero.pos = Vec.new(clampf(world.hero.pos.x + way.x, 30, 370), clampf(world.hero.pos.y + way.y, 420, 660))
+		world.time += World.STEP
+		if step % 17 == 0:
+			world.hero.fired_at = world.time
+			shots += 1
+		var before := motion.feet_to.duplicate()
+		var held := motion.planted.duplicate()
+		stage.capture(world)
+		for leg in 2:
+			if held[leg] and motion.planted[leg]:
+				slip = maxf(slip, (before[leg] as Vector3).distance_to(motion.feet_to[leg]))
+			lifted += int(held[leg] and not motion.planted[leg])
+			worst_reach = maxf(worst_reach, Vector2(motion.feet_to[leg].x, motion.feet_to[leg].y).distance_to(motion.spot))
+		stage.render(world, 1.0, world.time)
+		if world.hero.fired_at == world.time and step > 60:
+			# Le canon dessiné, dans le repère de la scène de jeu.
+			var tip := stage._actors.get_global_transform().affine_inverse() * motion.barrel.global_position
+			gap = maxf(gap, tip.distance_to(Yard.muzzle(Yard.project(world.hero.pos).to_vector(), &"hero", &"revolver")))
+	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
+	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
+	_ok(worst_reach < 2.2, "pied à portée : %.2f m" % worst_reach)
+	_ok(lifted > 60, "il fait des pas : %d" % lifted)
+	# Pause : le temps de la simulation ne bouge plus, l'image non plus.
+	var pose := _pose(motion)
+	for i in 30:
+		stage.render(world, 1.0, world.time + i / 60.0)
+	var after := _pose(motion)
+	var drift := 0.0
+	for i in pose.size():
+		if pose[i] is Transform2D:
+			drift = maxf(drift, (pose[i] as Transform2D).origin.distance_to((after[i] as Transform2D).origin))
+			drift = maxf(drift, (pose[i] as Transform2D).x.distance_to((after[i] as Transform2D).x))
+	_ok(drift < .001, "figé pendant la pause : %.4f" % drift)
+	# Duel au ralenti : l'animation avance avec la simulation, pas avec l'horloge.
+	world.hero.fired_at = world.time
+	stage.render(world, 1.0, world.time)
+	for i in 4:
+		world.time += World.STEP * .25
+		stage.render(world, 1.0, world.time + i)
+	_ok(motion.recoil < 1.0, "recul au rythme de la simulation : %.2f" % motion.recoil)
+	# Chute jusqu'au bout alors que la simulation est arrêtée, puis relance.
+	world.hero.hp = 0.0
+	for i in 100:
+		stage.render(world, 1.0, 1000.0 + i / 60.0)
+	_ok(motion.lying > .99, "chute terminée : %.2f" % motion.lying)
+	stage.reset(_world())
+	print("VESPER %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
+
+
+func _pose(motion: ProceduralMotion) -> Array:
+	return motion.skeleton.get_children().map(func(b: Node2D) -> Transform2D: return b.transform) + [motion.recoil, motion.barrel.global_transform, motion.feet[0].global_transform]
+
+
+## Ce que fait Vesper à chaque instant : direction, tir, coup reçu, chute.
+const PLAN := [[0.0, 1.6, 0, 0, "Repos"], [1.6, 1.2, 0, -1, "Vers le fond"], [2.8, 1.2, 0, 1, "Vers l'avant"], [4.0, 1.4, -1, 0, "À gauche"],
+	[5.4, 1.4, 1, 0, "À droite"], [6.8, 2.2, 0, 0, "Tir"], [9.0, 1.4, 1, 0, "Tir en marche"], [10.4, 1.2, 0, 0, "Touché"], [11.6, 2.0, 0, 0, "À terre"]]
+
+
+func _film(folder: String) -> void:
+	var world := _world()
+	var stage := _stage(world)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var title := Label.new()
+	title.add_theme_font_size_override(&"font_size", 26)
+	title.position = Vector2(16, 12)
+	var above := CanvasLayer.new()
+	above.add_child(title)
+	root.add_child(above)
+	var frame := 0
+	var last := 13.6
+	while frame < last * 60.0:
+		var t := frame / 60.0
+		var part: Array = PLAN.filter(func(p: Array) -> bool: return t >= p[0])[-1]
+		if part[2] or part[3]:
+			world.hero.pos.x += part[2] * 2.2
+			world.hero.pos.y += part[3] * 1.5
+		world.time += World.STEP
+		if part[4].begins_with("Tir") and frame % 18 == 0:
+			world.hero.fired_at = world.time
+		if part[4] == "Touché" and frame % 40 == 6:
+			world.hero.impact_at = world.time
+		if part[4] == "À terre":
+			world.hero.hp = 0.0
+		stage.capture(world)
+		title.text = part[4]
+		for side in 2:
+			Gunman.jointed = side == 1
+			stage.render(world, 1.0, world.time)
+			var feet := Yard.project(world.hero.pos).to_vector()
+			var zoom := 430.0 / Yard.height(feet.y, 1.8)
+			stage.scale = Vector2(zoom, zoom)
+			stage.position = Vector2(480, 640) - feet * zoom
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			image.convert(Image.FORMAT_RGB8)
+			image.get_region(Rect2i(240, 0, 480, 720)).save_jpg(folder.path_join("%s-%04d.jpg" % ["ab"[side], frame]), .92)
+		frame += 1
+	print("VESPER film : %d images" % frame)

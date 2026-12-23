@@ -88,6 +88,7 @@ func _initialize() -> void:
 	motion.fore = _bones.avant_bras_d
 	motion.hand = _bones.main_d
 	motion.barrel = muzzle
+	motion.shade = _root.get_node(^"Ombre")
 
 	var scene := PackedScene.new()
 	var error := scene.pack(_root)

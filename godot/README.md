@@ -48,6 +48,18 @@ Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/ech
 
 APK : `godot --headless --path . --export-debug android-arm64 build/neon-outlaw-arm64.apk` (`android-x86_64` pour l’émulateur)
 
+## Vesper articulé (0.18.0, essai)
+
+Terrain d'essai, bouton « Vesper au revolver » : dessin actuel ou scène `personnages/vesper/Vesper.tscn`. Les autres armes gardent la planche.
+
+- `art/vesper.py` découpe la planche en 17 pièces ; `art/vesper_scene.gd` écrit la scène : 25 os, manteau et écharpe déformés (`Polygon2D`), animations et `AnimationTree`.
+- `personnages/procedural_motion.gd` garde les appuis au sol, la perspective et la visée. Le bout du canon dessiné est `Yard.muzzle`, d'où partent les balles.
+- L'animation avance avec le temps de la simulation : pause et Duel la suivent. Seule la chute suit l'horloge, la partie étant finie.
+- `tests/vesper.gd` vérifie canon, pieds, pause et chute ; avec `-- film <dossier>`, il écrit la comparaison à 60 images par seconde. `tests/cout_vesper.gd` mesure le coût.
+
+    python art/vesper.py assets/outlaw.webp assets/outlaw_n.webp personnages/vesper
+    godot --headless --path . -s art/vesper_scene.gd
+
 ## Ennemis, armes et essais (0.4.0)
 
 Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
