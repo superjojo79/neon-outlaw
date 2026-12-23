@@ -82,3 +82,4 @@ Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fi
     godot --headless --path . -s tests/campagne.gd
     godot --headless --path . -s tests/campagne.gd -- bilan 15 100
     godot --path . --resolution 432x936 -s tests/pages.gd -- encoche
+    godot --path . --resolution 480x1000 -s tests/joystick.gd
