@@ -1,0 +1,91 @@
+# Neon Outlaw sous Godot
+
+Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de ce dossier.
+
+- `core/` : règles portées de `src/core`, sans affichage. Ici comme dans les commentaires, `src/` désigne l’ancien jeu TypeScript, au commit `a26bd60`. Pas fixe de 1/60 s.
+- `view/` : affichage interpolé, lumières 2D, interface. Le fond se remplace dans `view/backdrop.gd`.
+- `core/yard.gd` : géométrie de la gare, à l'échelle du décor. Elle sert au dessin, au doigt, aux tirs et aux contacts. Une balle avance tout droit à l'écran et porte sa ligne au sol, du tireur à la profondeur visée. Elle ne touche que ce qui est à sa profondeur, sur la partie pleine du corps.
+- `core/perspective.gd` : géométrie du jeu d'origine. Elle garde l'écartement des ennemis et la comparaison avec TypeScript (`World.fitted = false`).
+- `view/walker.gd` : marche articulée du bandit et du robot, réglée en mètres. Un pied posé ne bouge plus jusqu'à son lever. Les pièces viennent de `art/decoupe.py`, qui écrit aussi `view/cuts.gd`.
+- `core/pace.gd` : fluidité mesurée à l'horloge sur 20 s de jeu, pauses exclues. Le `delta` de Godot est lissé et cache les à-coups.
+- `view/cadence.gd` : bouton 60/120 Hz par `Surface.setFrameRate`. Android reste libre de refuser.
+- Balles ennemies : le dessin compte. Contact dès que la balle entre dans le corps de Vesper (`Yard.FLESH`), sauf si une caisse doit l'arrêter avant.
+- Caisses : une caisse placée entre le tireur et son but arrête la balle dès que la balle dessinée y entre (`Yard.CRATE`). Une caisse derrière le but ou derrière le tireur n'arrête rien.
+- Niveaux lus dans un fichier : `core/blueprint.gd` contrôle un JSON au format 1 (`niveaux/`, voir `../generateur/FORMAT.md`), `view/kit.gd` assemble le décor de `kits/` une fois au chargement. `kits/` et `niveaux/` sont des copies de `../generateur`, écrites par `python ../generateur/livrer.py`. Les couverts restent des objets séparés, touchés selon leur dessin.
+- Visée automatique : un ennemi masqué par une caisse passe après un ennemi dégagé. Le choix au doigt reste prioritaire. Sans cible, Vesper garde la balle qu'une caisse arrêterait.
+- Difficulté : `Level.STATION` règle les ennemis présents à la fois (`cap`), le rythme des arrivées et le total. `Level.NEON_LINE` reste la référence du moteur TypeScript.
+- Fond peint : `../docs/rendu/gare-peinte-echelle.webp`, prolongé vers le bas par `art/sol.py`. `art/ciel.py` sert aux images sans ciel prolongé.
+- `art/relief.py` calcule les normales. `art/station.py` produit le décor Blender et les caisses.
+
+Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplacements, vagues, couverts et tirages. Les trajectoires et les contacts du pilote (`World.fitted = true`) diffèrent volontairement : ils relèvent de `tests/vue.gd`, et leur effet sur la difficulté de `tests/bilan.gd`.
+
+    godot --headless --path . -s tests/run.gd
+
+`tests/reference.json` et `tests/combat.json` sont figés. Pour les régénérer, extraire le commit `a26bd60`, y copier `reference.ts` et `combat.ts` dans `godot/tests/`, puis, à sa racine :
+
+    npm ci
+    node node_modules/rolldown/bin/cli.mjs godot/tests/reference.ts --platform node -o reference.mjs
+    node reference.mjs reference.json
+
+`bash tests/tout.sh` lance les tests sans affichage, `bash tests/tout.sh ecran` tous les tests qui rendent un verdict. La variable `GODOT` donne le chemin de l’exécutable.
+
+Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/echelle.webp`) :
+
+    godot --headless --path . -s tests/vue.gd
+    godot --headless --path . -s tests/bilan.gd -- 100 10
+    godot --headless --path . -s tests/marche.gd
+    godot --headless --path . -s tests/contact.gd -- 100 6
+    godot --headless --path . -s tests/caisses.gd -- 100 5
+    godot --headless --path . -s tests/niveau.gd
+    godot --path . -s tests/niveaux.gd
+    godot --path . -s tests/assemblage.gd -- res://niveaux/gare-triage.json apercu.png
+    godot --headless --path . -s tests/bilan.gd -- 100 30 cap=4 spawn_rate=1.0
+    godot --path . --resolution 480x900 -s tests/souris.gd
+    godot --path . --resolution 480x1000 -s tests/essai.gd
+    godot --path . --resolution 1600x900 -s tests/tailles.gd -- tailles.png
+    godot --path . --resolution 540x1200 -s tests/cadence.gd
+    godot --path . --resolution 1080x1890 -s tests/echelle.gd -- <dossier>
+    python art/metres.py <dossier> planche.png
+
+APK : `godot --headless --path . --export-debug android-arm64 build/neon-outlaw-arm64.apk` (`android-x86_64` pour l’émulateur)
+
+## Ennemis, armes et essais (0.4.0)
+
+Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
+
+Le panneau du terrain d’essai choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
+
+## Couverts et balles (0.4.1)
+
+Vesper et les ennemis au sol longent les couverts sans y entrer. L'emprise se calcule en mètres dans `core/footing.gd` : largeur et profondeur du couvert, demi-largeur des pieds, déplacement balayé. Seuls le drone et la mine passent au-dessus ; le taureau brise la caisse qu'il touche. Un doigt posé juste derrière une caisse y arrête Vesper.
+
+Les plombs d'un même tir s'arrêtent sur l'ennemi que ce tir vient d'abattre. Une balle dessinée sur un ennemi juste derrière sa ligne le touche.
+
+    godot --headless --path . -s tests/couverts.gd -- 100 4
+    godot --headless --path . -s tests/marche.gd -- colosses
+
+## Musique, bruitages et vibrations (0.5.0)
+
+`audio/` reprend `src/audio`. `jukebox.gd` joue les couches d'un morceau ensemble et cale les montées sur le temps. `sound.gd` choisit la musique selon le lieu et la pression, puis associe un bruit ou une vibration à chaque événement. Le champ `musique` d'un niveau prend une clé de `songs.gd` : `red-mesa`, `rails`, `canyon`, `citadel`, `relay` ou `baron`.
+
+Godot ne lit pas l'Opus. Les morceaux d’origine ont donc été convertis en Vorbis (`ffmpeg -c:a libvorbis -q:a 6`), sauf les trois Red Mesa, repartis des WAV d’origine (`-q:a 5`). Les originaux sans perte des autres morceaux n’ont pas été retrouvés. Les bruitages, synthétisés à la volée dans le navigateur, sont rendus en fichiers par `python art/sons.py assets/sons`.
+
+Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fichier temporaire relu, copie de l'ancien, puis remplacement.
+
+    godot --headless --path . -s tests/son.gd
+
+## Campagne (0.6.0)
+
+![Accueil, récit, combat et atelier](docs/campagne-0.6.0.webp)
+
+`core/campaign.gd` porte les règles de `src/game` : six niveaux, récit, expérience, crédits, améliorations, armes, compétences. Les gains d’un niveau ne comptent que s’il est gagné. `view/screens.gd` dessine les pages, `main.gd` les enchaîne. Le terrain d’essai et ses mesures restent accessibles depuis l’accueil, sans toucher à la campagne.
+
+- Sauvegarde : `user://campagne.json`, version 1, contrôlée à la lecture. Un fichier abîmé laisse la place à la copie précédente (`.bak`). Si l’écriture échoue, un message le dit et la partie continue.
+- Difficulté : `Campaign.PACE` donne, par niveau, les ennemis présents à la fois, le rythme, le total et la taille des vagues. Points de vie et dégâts sont ceux du jeu d’origine. `tests/campagne.gd -- bilan` fait jouer un automate qui achète entre les niveaux.
+- Provisoire : les niveaux 1, 3, 4, 5 et 6 gardent leur image du premier jeu (`assets/fonds.webp`), et leurs barrières sont des caisses.
+- Boutons : au moins 54 unités, soit 48 dp sur un écran large de 360 dp. En fin de combat, ils ne répondent qu’après 0,8 s, pour qu’un appui destiné au jeu ne les touche pas.
+
+    godot --headless --path . -s tests/campagne.gd
+    godot --headless --path . -s tests/campagne.gd -- bilan 15 100
+    godot --path . --resolution 432x936 -s tests/pages.gd -- encoche
+    godot --path . --resolution 480x1000 -s tests/joystick.gd

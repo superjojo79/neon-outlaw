@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Lance les tests depuis godot/. GODOT : chemin de l'exécutable. Ajouter « ecran »
+# pour les tests qui dessinent (Xvfb suffit).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+GODOT=${GODOT:-godot}
+mkdir -p build/tests
+echec=0
+
+lance() { # nom, options du moteur, puis « -- » et options du test
+  local nom=$1 options=$2; shift 2
+  local journal=build/tests/$nom.log code
+  # shellcheck disable=SC2086
+  timeout 600 "$GODOT" $options --audio-driver Dummy --path . -s "tests/$nom.gd" "$@" >"$journal" 2>&1
+  code=$?
+  if [ $code -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$journal"; then
+    echec=1; echo "ÉCHEC $nom (code $code)"; tail -40 "$journal"
+  else
+    echo "ok    $nom : $(grep -E '^[^[:space:]]' "$journal" | grep -vE '^(ERROR|WARNING|Godot)' | tail -1)"
+  fi
+}
+
+lance run --headless
+lance vue --headless
+lance contact --headless -- 100 6
+lance caisses --headless -- 100 5
+lance couverts --headless -- 100 4
+lance niveau --headless
+lance campagne --headless
+lance son --headless
+lance marche --headless
+if [ "${1:-}" = ecran ]; then
+  lance niveau '--resolution 480x1000'
+  lance niveaux '--resolution 480x1000'
+  lance essai '--resolution 480x1000'
+  lance joystick '--resolution 480x1000'
+  lance pages '--resolution 432x936' -- encoche
+fi
+exit $echec

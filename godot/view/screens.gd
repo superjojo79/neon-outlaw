@@ -1,0 +1,411 @@
+class_name Screens
+extends CanvasLayer
+## Pages de la campagne : menu, récit, atelier, pause, fins, commandes. Textes de
+## index.html et src/main.ts. Tout bouton mesure au moins 54 unités de haut, soit
+## 48 dp sur un écran de 360 dp de large.
+
+signal chosen(what: StringName)              # bouton d'une page
+signal wanted(tab: StringName, id: StringName)      # ligne de l'atelier
+
+const INK := Color("110c19")
+const CREAM := Color("fff0d6")
+const MUTED := Color("d3bcb0")
+const AMBER := Color("ffba78")
+const TEAL := Color("72f9d2")
+const LINE := Color("765a65")
+const TOUCH := 54.0
+const INNER := 328.0         # largeur de texte dans un panneau
+const CHAPTERS := preload("res://assets/chapitres.webp")
+const COVER := preload("res://assets/vesper.webp")
+
+const TABS := {&"upgrades": "Améliorations", &"arsenal": "Arsenal", &"skills": "Compétences"}
+const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses"}
+const HELP := [
+	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
+	["Tir automatique", "Vesper tire en continu. Sans cible choisie, il vise l’ennemi aligné devant lui. Esquivez les projectiles roses."],
+	["Choix de la cible", "Le réglage Visée propose deux modes. Toucher : touchez un ennemi pour concentrer le tir sur lui, touchez-le encore pour revenir au tir automatique. Joystick : orientez le joystick de droite vers un ennemi, qui reste ciblé quand vous relâchez."],
+	["Onde", "Appuyez sur Onde ou sur Espace pour repousser la menace et effacer les projectiles proches."],
+	["Duel", "Appuyez sur Duel ou sur D pour ralentir l’action. La compétence Œil mort prolonge sa durée. Touchez chaque ennemi une fois pour le marquer. Tous les ennemis marqués subissent un tir critique à la fin du Duel."],
+]
+
+var page := &""
+var tab := &"upgrades"
+var campaign: Campaign
+var settings: Settings
+var _root := Control.new()
+var _warning := Label.new()
+var _serif := SystemFont.new()
+var _inset := Vector2.ZERO      # encoche en haut, barre de gestes en bas
+var _body: VBoxContainer
+var _scroll: ScrollContainer
+var _kept := 0                  # défilement gardé après un achat
+
+
+func _init(it: Campaign, choices: Settings) -> void:
+	campaign = it
+	settings = choices
+	layer = 5
+	_serif.font_names = PackedStringArray(["Georgia", "Noto Serif", "serif"])
+	_serif.font_weight = 800
+
+
+func _ready() -> void:
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	get_viewport().size_changed.connect(func() -> void: open(page))
+
+
+func inset(top: float, bottom: float) -> void:
+	_inset = Vector2(top, bottom)
+	if page:
+		open(page)
+
+
+## Affiche une page, ou rien si `which` est vide.
+func open(which: StringName) -> void:
+	_kept = _scroll.scroll_vertical if which == page and is_instance_valid(_scroll) else 0
+	page = which
+	for child in _root.get_children():
+		_root.remove_child(child)
+		child.queue_free()
+	visible = which != &""
+	if not visible:
+		return
+	match which:
+		&"menu": _menu()
+		&"story": _story()
+		&"shop": _shop("L’atelier", "", "Retour à la mission", &"close")
+		&"done": _shop("L’atelier", "Niveau terminé", "Voir le bilan" if campaign.level + 1 == Campaign.STORY.size() else "Niveau suivant", &"next")
+		&"pause":
+			var stack := _sheet("Partie interrompue", "En pause", true)
+			_options(stack)
+			_foot([["Reprendre", &"resume", true], ["Menu principal", &"menu", false]])
+		&"lost":
+			var stack := _sheet("Mission échouée", "Vesper à terre")
+			_text(stack, "%s points sur cette tentative." % number(campaign.world.score if campaign.world else 0))
+			_foot([["Réessayer", &"retry", true], ["Menu principal", &"menu", false]])
+		&"won":
+			var stack := _sheet("Campagne terminée", "Red Mesa est libre")
+			_text(stack, "%s points · Meilleur combo ×%d" % [number(campaign.score), campaign.best_combo])
+			_foot([["Menu principal", &"menu", true]])
+		&"help":
+			var stack := _sheet("Guide de Vesper", "Commandes", true)
+			for item: Array in HELP:
+				_text(stack, item[0], CREAM, 15)
+				_text(stack, item[1])
+			_foot([["Compris", &"close", true]])
+		&"confirm":
+			var stack := _sheet("Sauvegarde", "Nouvelle partie", true)
+			_text(stack, "Remplacer la campagne sauvegardée par une nouvelle partie ?")
+			_foot([["Remplacer", &"replace", true], ["Annuler", &"close", false]])
+	if campaign.session_only:
+		_warn()
+
+
+## Page venue d'elle-même en fin de combat : un appui destiné au jeu ne doit pas
+## tomber sur un bouton apparu sous le pouce.
+func shelter(seconds := .8) -> void:
+	var guard := Control.new()
+	_fill(guard)
+	guard.mouse_filter = Control.MOUSE_FILTER_STOP
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		if is_instance_valid(guard):
+			guard.queue_free())
+
+
+static func number(value: int) -> String:
+	var text := str(value)
+	var out := ""
+	while text.length() > 3:
+		out = "\u202f" + text.right(3) + out
+		text = text.left(-3)
+	return text + out
+
+
+# ------------------------------------------------------------------- pages
+
+func _menu() -> void:
+	var picture := TextureRect.new()
+	picture.texture = COVER
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_fill(picture)
+	var veil := TextureRect.new()
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, .29, .42, .55, .8, .98])
+	ramp.colors = PackedColorArray([Color("100b17e8"), Color("100b1750"), Color("100b1700"), Color("100b1700"), Color("110b18a8"), Color("110b18")])
+	var shade := GradientTexture2D.new()
+	shade.gradient = ramp
+	shade.fill_to = Vector2(0, 1)
+	shade.width = 4
+	veil.texture = shade
+	_fill(veil)
+	var frame := MarginContainer.new()
+	_fill(frame)
+	for side: Array in [["left", 24.0], ["right", 24.0], ["top", (68.0 if campaign.session_only else 22.0) + _inset.x], ["bottom", 16.0 + _inset.y]]:
+		frame.add_theme_constant_override("margin_" + side[0], int(side[1]))
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override(&"separation", 8)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(stack)
+	_title(stack, "— Territoire de Red Mesa —", 12, AMBER, false)
+	for line: Array in [["NEON", 74, CREAM], ["OUTLAW", 56, Color("ffbe89")]]:
+		var label := _title(stack, line[0], line[1], line[2], true)
+		label.add_theme_color_override(&"font_shadow_color", Color("8e3f64"))
+		label.add_theme_constant_override(&"shadow_offset_x", 2)
+		label.add_theme_constant_override(&"shadow_offset_y", 3)
+		label.add_theme_constant_override(&"line_spacing", 0)
+		label.custom_minimum_size.y = line[1] * 1.02
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.clip_text = true
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(space)
+	var known := not campaign.saved.is_empty()
+	if known:
+		stack.add_child(_button("Reprendre la campagne", &"continue", true))
+		var at: Dictionary = campaign.saved
+		_title(stack, "Niveau %d/%d · %s points" % [at.level + 1, Campaign.STORY.size(), number(at.score)], 13, CREAM, false)
+	stack.add_child(_button("Nouvelle partie", &"new", not known))
+	_options(stack)
+	stack.add_child(_button("Terrain d’essai", &"trials", false, 13))
+
+
+func _story() -> void:
+	var stack := _sheet("Acte %s · Niveau %d/%d" % [["I", "II", "III"][Campaign.act(campaign.level) - 1], campaign.level + 1, Campaign.STORY.size()],
+		Level.ALL[campaign.level].title, false, campaign.level)
+	_text(stack, Campaign.STORY[campaign.level], CREAM, 15)
+	if campaign.level == 0:
+		_text(stack, "Glissez pour déplacer Vesper. Le tir est automatique. " + ("Le joystick de droite choisit la cible." if settings.on(&"stick")
+			else "Touchez un ennemi pour le prendre pour cible."), TEAL)
+	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false]])
+
+
+func _shop(title: String, brow: String, action: String, what: StringName) -> void:
+	var hero := campaign.hero
+	var stack := _sheet(brow, title)
+	if brow:
+		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
+	var top := _scroll.get_parent()
+	var purse := HBoxContainer.new()
+	_text(purse, "%s crédits" % number(hero.credits), AMBER, 16)
+	_text(purse, Campaign.WEAPONS[StringName(hero.weapon)][0], TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override(&"separation", 4)
+	for key: StringName in TABS:
+		var button := _button(TABS[key], &"", key == tab, 13)
+		if key == tab:
+			_dress(button, Color("593447"), AMBER, CREAM)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(func() -> void:
+			tab = key
+			_scroll.scroll_vertical = 0
+			open(page))
+		tabs.add_child(button)
+	for part: Control in [purse, tabs]:
+		top.add_child(part)
+		top.move_child(part, _scroll.get_index())
+	for row: Array in campaign.shelf(tab):
+		stack.add_child(_row(row))
+	_foot([[action, what, true]])
+
+
+func _row(row: Array) -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	button.disabled = not row[4]
+	_dress(button, Color("211a2b"), LINE, CREAM)
+	var line := HBoxContainer.new()
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override(&"separation", 8)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override(&"separation", 1)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for item: Array in [[row[1], CREAM, 15], [row[2], MUTED, 13]]:
+		var label := _text(words, item[0], item[1], item[2])
+		label.custom_minimum_size.x = INNER - 100.0
+	line.add_child(words)
+	var price := Label.new()
+	price.text = row[3]
+	price.add_theme_font_size_override(&"font_size", 14)
+	price.add_theme_color_override(&"font_color", TEAL if row[4] else MUTED)
+	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(price)
+	button.add_child(line)
+	button.custom_minimum_size = Vector2(0, TOUCH)
+	words.minimum_size_changed.connect(func() -> void: button.custom_minimum_size.y = maxf(TOUCH, words.get_combined_minimum_size().y + 16.0))
+	button.modulate.a = 1.0 if row[4] else .72
+	button.pressed.connect(func() -> void: wanted.emit(tab, row[0]))
+	return button
+
+
+func _options(stack: Control) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 6)
+	grid.add_theme_constant_override(&"v_separation", 6)
+	var list := [["Commandes", &"help"]]
+	for key: StringName in CHOICES:
+		var on := settings.on(key)
+		list.append([CHOICES[key] + (" : " + ("joystick" if on else "toucher") if key == &"stick" else " ✓" if on else " ×"), key])
+	for item: Array in list:
+		var button := _button(item[0], item[1], false, 13)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(button)
+	stack.add_child(grid)
+
+
+# ------------------------------------------------------------------ pièces
+
+func _fill(node: Control) -> void:
+	node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(node)
+
+
+## Panneau : bandeau, titre, contenu qui défile s'il est trop haut, puis les
+## boutons, toujours visibles.
+func _sheet(brow: String, title: String, centered := false, picture := -1) -> VBoxContainer:
+	var shade := ColorRect.new()
+	shade.color = Color(INK, .72 if centered else .55)
+	_fill(shade)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("1f1527f8")
+	style.border_color = LINE
+	style.set_border_width_all(1)
+	style.set_content_margin_all(18)
+	panel.add_theme_stylebox_override(&"panel", style)
+	_root.add_child(panel)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override(&"separation", 9)
+	panel.add_child(rows)
+	if picture >= 0:
+		var image := TextureRect.new()
+		var cell := AtlasTexture.new()
+		cell.atlas = CHAPTERS
+		cell.region = Rect2(picture % 2 * 512, picture / 2 * 512, 512, 512)
+		image.texture = cell
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		image.custom_minimum_size.y = clampf(_root.size.y - _inset.x - _inset.y - 430.0, 150.0, INNER)
+		rows.add_child(image)
+	if brow:
+		_text(rows, brow.to_upper(), AMBER, 13)
+	var head := _text(rows, title, CREAM, 31)
+	head.add_theme_font_override(&"font", _serif)
+	head.add_theme_constant_override(&"line_spacing", -6)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 8
+	rows.add_child(_scroll)
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override(&"separation", 8)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_body)
+	var settle := func() -> void: _settle(panel, rows, centered)
+	_body.minimum_size_changed.connect(settle)
+	rows.minimum_size_changed.connect(settle)
+	settle.call_deferred()
+	return _body
+
+
+## Donne au contenu la hauteur qu'il demande, dans la limite de l'écran.
+func _settle(panel: PanelContainer, rows: VBoxContainer, centered: bool) -> void:
+	if not is_instance_valid(panel) or not panel.is_inside_tree() or not is_instance_valid(_scroll):
+		return
+	var top := 12.0 + _inset.x
+	var bottom := 14.0 + _inset.y
+	var fixed := rows.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y + 36.0
+	var room := _root.size.y - top - bottom - fixed
+	var tall := clampf(_body.get_combined_minimum_size().y, 0.0, maxf(TOUCH, room))
+	if absf(_scroll.custom_minimum_size.y - tall) > .5:
+		_scroll.custom_minimum_size.y = tall
+	panel.size = Vector2(_root.size.x - 28.0, 0)
+	var height := panel.get_combined_minimum_size().y
+	panel.position = Vector2(14.0, (top + _root.size.y - bottom - height) / 2.0 if centered else _root.size.y - bottom - height)
+	if _kept:
+		_scroll.set_deferred(&"scroll_vertical", _kept)
+
+
+func _foot(buttons: Array) -> void:
+	var rows := _scroll.get_parent()
+	for item: Array in buttons:
+		rows.add_child(_button(item[0], item[1], item[2]))
+
+
+func _text(stack: Control, words: String, color := MUTED, size := 14) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if stack is VBoxContainer:
+		label.custom_minimum_size.x = INNER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", color)
+	stack.add_child(label)
+	return label
+
+
+func _title(stack: Control, words: String, size: int, color: Color, big: bool) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", color)
+	if big:
+		label.add_theme_font_override(&"font", _serif)
+	else:
+		label.add_theme_color_override(&"font_outline_color", Color(INK, .8))
+		label.add_theme_constant_override(&"outline_size", 4)
+	stack.add_child(label)
+	return label
+
+
+func _button(words: String, what: StringName, first: bool, size := 16) -> Button:
+	var button := Button.new()
+	button.text = words
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	button.custom_minimum_size = Vector2(0, TOUCH)
+	button.add_theme_font_size_override(&"font_size", size)
+	if first:
+		_dress(button, AMBER, AMBER, Color("231124"))
+	else:
+		_dress(button, Color("231827ee"), Color("926b67"), CREAM)
+	if what:
+		button.pressed.connect(func() -> void: chosen.emit(what))
+	return button
+
+
+func _dress(button: Button, fill: Color, edge: Color, ink: Color) -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = fill.darkened(.18) if state == &"pressed" else fill
+		style.border_color = edge
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(3)
+		button.add_theme_stylebox_override(state, style)
+		button.add_theme_color_override("font_%scolor" % ("" if state == &"normal" else state + "_"), ink)
+
+
+func _warn() -> void:
+	_warning = Label.new()
+	_warning.text = "Stockage indisponible. Progression conservée uniquement pour cette session."
+	_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warning.add_theme_font_size_override(&"font_size", 13)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("44132e")
+	style.set_content_margin_all(8)
+	_warning.add_theme_stylebox_override(&"normal", style)
+	_warning.position = Vector2(20, 6.0 + _inset.x)
+	_warning.size = Vector2(_root.size.x - 40.0, 0)
+	_root.add_child(_warning)

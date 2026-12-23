@@ -1,0 +1,3 @@
+// Convertit chaque SVG du dossier en PNG transparent. usage : node rendre.js <dossier>
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const d=process.argv[2],b=await chromium.launch();
+for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.svg'))){const s=fs.readFileSync(`${d}/${f}`,'utf8'),[,w,h]=s.match(/width="(\d+)" height="(\d+)"/);const p=await b.newPage({viewport:{width:+w,height:+h}});await p.setContent('<style>*{margin:0}svg{display:block}</style>'+s);await p.screenshot({path:`${d}/${f.replace('.svg','.png')}`,omitBackground:true});await p.close()}await b.close()})()

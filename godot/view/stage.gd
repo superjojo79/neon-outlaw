@@ -1,0 +1,632 @@
+class_name Stage
+extends Node2D
+## Affiche un World. Lit l'état après chaque pas et interpole entre deux pas.
+
+const OUTLAW := preload("res://assets/outlaw.webp")
+const OUTLAW_N := preload("res://assets/outlaw_n.webp")
+const FOES := preload("res://assets/syndicate.webp")
+const FOES_N := preload("res://assets/syndicate_n.webp")
+const FALLS := preload("res://assets/falls.webp")
+const CRATES := preload("res://assets/caisses.webp")
+const CRATES_N := preload("res://assets/caisses_n.webp")
+## Rangée de la planche des chutes, et point le plus bas de chaque pose.
+const FALL_ROWS := {&"bandit": 0, &"sniper": 1, &"enforcer": 2, &"marshal": 3}
+const FALL_FLOOR := [.96, .95, .95, .92, .96, .94, .94, .92, .96, .92, .92, .89, .96, .94, .94, .91]
+## Case de repos, pieds dans la case, longueur du pas en mètres et ampleur.
+const POSES := {
+	&"drone": [2, .709, 0.0, 0.0], &"enforcer": [3, .965, .8, .035], &"sniper": [4, .968, .75, .045], &"charger": [5, .958, .9, .05],
+	&"explosive": [6, .840, 0.0, 0.0], &"rider": [7, .968, 1.1, .04], &"marshal": [12, .984, .85, .035], &"boss": [13, .987, .9, .035],
+	&"robot": [1, .965, 0.0, 0.0], &"bandit": [0, .962, 0.0, 0.0],
+}
+## Case de tir, pour ceux qui en ont une, et ses pieds.
+const ACTIONS := {&"drone": [10, .601], &"enforcer": [11, .974]}
+## Bascule à la chute, en radians, pour ceux que la planche des chutes ne montre pas.
+const TILTS := {&"drone": .5, &"rider": 1.13, &"charger": 1.5, &"boss": 1.36}
+const ROWS := {&"revolver": 0, &"dual": 4, &"shotgun": 8, &"carbine": 12}
+const FALL_HOLD := 1.94
+const FALL_FADE := .42
+## Lanternes hors champ ou peintes : place, portée et force sur les personnages.
+const LANTERNS := [
+	[-20, 292, 170, .95], [420, 292, 170, .95], [62, 268, 95, .8], [348, 268, 95, .8],
+	[-50, 392, 230, .9], [450, 392, 230, .9], [-70, 540, 260, .8], [470, 540, 260, .8],
+]
+const AMBIENT := Vector3(.78, .92, .98)
+
+var backdrop := Backdrop.new()
+var effects := Effects.new()
+var lit := true
+var _wrecks := Node2D.new()      # débris, sous les personnages
+var _actors := Node2D.new()
+var _shown := {}
+var _fallen: Array[Actor] = []
+var _lanterns: Array[PointLight2D] = []
+var _bursts: Array[PointLight2D] = []
+var _burst_ends := PackedFloat64Array()
+var _next_burst := 0
+var _marks := {}
+var _hero_from := Vector2.ZERO
+var _dusk := Polygon2D.new()      # voile du Duel, derrière les personnages
+var _tone := AMBIENT
+var _props: Array[Dictionary] = []   # couverts assemblés, dans l'ordre du niveau
+
+
+## Habille la scène avec un niveau lu dans un fichier, ou la gare peinte si null.
+func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
+	for prop in _props:
+		for view in _views(prop):
+			view.queue_free()
+		if is_instance_valid(prop.shade) and not prop.shade.get_parent():
+			prop.shade.free()
+	_props.clear()
+	var spots := LANTERNS
+	_tone = AMBIENT
+	if blueprint:
+		var kit := Kit.new(blueprint, detail)
+		backdrop.build(kit.scenery())
+		for p in blueprint.pieces:
+			if p.cover:
+				var prop := kit.states(p)
+				for view in _views(prop):
+					add_child(view)
+				_props.append(prop)
+		spots = _lamp_spots(blueprint)
+		# Les personnages prennent un peu de la teinte du décor.
+		var mood: Dictionary = blueprint.kit.ambiances[blueprint.plan.ambiance]
+		_tone *= Vector3.ONE.lerp(Vector3(mood.teinte[0], mood.teinte[1], mood.teinte[2]), .4 * mood.force)
+		var views: Array[SubViewport] = [backdrop.built]
+		for prop in _props:
+			views.append_array(_views(prop))
+		_strip(views)
+	else:
+		backdrop.index = plate
+		backdrop.build(null)
+		if plate > 1:
+			spots = []
+			_tone = Vector3(.95, .9, .92)
+	for i in _lanterns.size():
+		var spot: Array = spots[i] if i < spots.size() else [0, 0, 1, 0]
+		_lanterns[i].position = Vector2(spot[0], spot[1])
+		_lanterns[i].texture_scale = spot[2] / 64.0
+		_lanterns[i].set_meta(&"energy", spot[3])
+
+
+func _views(prop: Dictionary) -> Array[SubViewport]:
+	var views: Array[SubViewport] = [prop.view]
+	if prop.has("hurt"):
+		views.append(prop.hurt)
+	if prop.has("debris"):
+		views.append(prop.debris.view)
+	return views
+
+
+## Une fois l'image rendue, libère les éléments et leurs textures.
+func _strip(views: Array) -> void:
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	for view: Variant in views:
+		if is_instance_valid(view):
+			for child in view.get_children():
+				child.queue_free()
+
+
+## Les lampes du décor éclairent les personnages : la plus proche de chaque
+## tranche de profondeur, de chaque côté, avec 8 m de portée.
+func _lamp_spots(blueprint: Blueprint) -> Array:
+	var spots := []
+	for side: float in [-1.0, 1.0]:
+		var depth := 0.0
+		var found: Array[Dictionary] = []
+		for p in blueprint.pieces:
+			found.append_array(Kit.lamps(p).filter(func(l: Dictionary) -> bool: return l.x * side > 0.0 and l.z < 60.0))
+		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.z < b.z)
+		var count := 0
+		for lamp in found:
+			if lamp.z < depth or count == 4:
+				continue
+			depth = lamp.z * 1.35
+			count += 1
+			var k: float = Kit.FOCAL / lamp.z
+			spots.append([205.0 + (lamp.x - Yard.DRIFT) * k, Yard.HORIZON + (Kit.EYE - lamp.y) * k, 8.0 * k, .9])
+	return spots
+
+
+func _ready() -> void:
+	add_child(backdrop)
+	add_child(_wrecks)
+	_dusk.polygon = [Vector2(0, -900), Vector2(400, -900), Vector2(400, 1300), Vector2(0, 1300)]
+	_dusk.color = Color(.09, .0, .16, .55)
+	_dusk.light_mask = 0
+	_dusk.modulate.a = 0.0
+	add_child(_dusk)
+	_actors.y_sort_enabled = true
+	add_child(_actors)
+	for spot: Array in LANTERNS:
+		_lanterns.append(_light(Vector2(spot[0], spot[1]), spot[2], Color(1, .60, .26), spot[3], 1, 46))
+	for i in 4:
+		_bursts.append(_light(Vector2.ZERO, 105, Color(1, .8, .5), 0, 1 | Backdrop.LIT_LAYER, 22))
+		_burst_ends.append(-1.0)
+		_bursts[i].enabled = false
+	add_child(effects)
+
+
+func _light(at: Vector2, reach: float, color: Color, energy: float, mask: int, height: float) -> PointLight2D:
+	var light := PointLight2D.new()
+	light.texture = Glow.lamp()
+	light.texture_scale = reach / 64.0
+	light.position = at
+	light.color = color
+	light.energy = energy
+	light.height = height
+	light.range_item_cull_mask = mask
+	light.set_meta(&"energy", energy)
+	add_child(light)
+	return light
+
+
+func set_lit(value: bool) -> void:
+	lit = value
+	for light in _lanterns:
+		light.enabled = value
+	for light in _bursts:
+		light.enabled = false
+
+
+func reset(world: World) -> void:
+	for id: int in _shown:
+		_shown[id].queue_free()
+	for actor in _fallen:
+		actor.queue_free()
+	for wreck in _wrecks.get_children():
+		wreck.queue_free()
+	_shown.clear()
+	_fallen.clear()
+	_marks.clear()
+	effects.clear()
+	effects.target = Vector3.ZERO
+	capture(world)
+	capture(world)
+
+
+# ------------------------------------------------------------ après chaque pas
+
+func capture(world: World) -> void:
+	var alive := {}
+	_track(world.hero, world, alive)
+	for foe in world.foes:
+		if foe.pos.y >= 0.0:
+			_track(foe, world, alive)
+	for crate in world.cover:
+		_track(crate, world, alive)
+	for id: int in _shown.keys():
+		if not alive.has(id):
+			if _shown[id].has_meta(&"prop"):
+				_wreck(_shown[id])
+			_shown[id].queue_free()
+			_shown.erase(id)
+	var marks := {}
+	for shot: Body.Shot in world.shots + world.foe_shots:
+		marks[shot.id] = [_marks[shot.id][1] if _marks.has(shot.id) else shot.flight.origin.to_vector(), shot.flight.point.to_vector()]
+	for item in world.loot:
+		var now := _feet(item.pos)
+		marks[item.id] = [_marks[item.id][1] if _marks.has(item.id) else now, now]
+	_marks = marks
+
+
+func _feet(pos: Vec) -> Vector2:
+	return Yard.project(pos).to_vector()
+
+
+func _type(body: Body) -> StringName:
+	return (body as Body.Foe).type if body is Body.Foe else body.kind
+
+
+func _track(body: Body, world: World, alive: Dictionary) -> void:
+	alive[body.id] = true
+	var at := _feet(body.pos)
+	var actor: Actor = _shown.get(body.id)
+	if not actor:
+		if body.kind == &"cover" and not body.boxes.is_empty():
+			actor = _prop(world.cover.find(body))
+		elif body.kind == &"cover":
+			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
+		elif body.kind == &"hero":
+			actor = Actor.new().setup(OUTLAW, OUTLAW_N)
+			actor.paint.set_shader_parameter(&"rim", Color(Actor.TEAL, .8))
+			actor.paint.set_shader_parameter(&"gain", 1.5)
+		else:
+			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
+			actor.paint.set_shader_parameter(&"gain", 1.35)
+		actor.paint.set_shader_parameter(&"ambient", Vector3.ONE if not body.boxes.is_empty() else Vector3(.62, .47, .44) if body.kind == &"cover" else _tone)
+		actor.to = at
+		_actors.add_child(actor)
+		_shown[body.id] = actor
+	actor.from = actor.to
+	actor.to = at
+	var moved := at - actor.from
+	if actor is Walker:
+		var walker := actor as Walker
+		walker.advance(body.pos)
+		if walker.landed >= 0 and (body as Body.Foe).type != &"bandit":
+			var foot: Vector3 = walker.feet_to[walker.landed]
+			effects.dust(walker.position + walker._see(foot.x, foot.y, 0.0), Yard.depth(at.y))
+		return
+	var strolled := Yard.stroll(actor.place, body.pos) if actor.place else 0.0
+	actor.place = body.pos.copy()
+	actor.walked += strolled
+	actor.pace = move_toward(actor.pace, 1.0 if strolled > .3 * World.STEP else 0.0, World.STEP / .12)
+	actor.lean = lerpf(actor.lean, clampf(moved.x / (3.5 * Yard.depth(at.y)), -1.0, 1.0), .18)
+
+
+func consume(world: World) -> void:
+	for event in world.events:
+		match event.type:
+			&"impact":
+				var at: Vector2 = event.point.to_vector()
+				var k := maxf(.4, Yard.depth(_feet(event.target.pos).y))
+				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
+				effects.sparks(at, color, 7, 95.0 * k)
+				effects.flash(at, 15.0 * k, color, .12)
+			&"cover_break":
+				var at := _feet(event.pos)
+				at.y -= Yard.height(at.y, .6)
+				effects.sparks(at, Color("d98d4e"), 26, 150.0)
+				effects.flash(at, 42.0, Color("ffad5c"), .3)
+			&"kill", &"contact":
+				if event.foe.type == &"explosive":
+					effects.sparks(_middle(event.foe), Color("ffb060"), 12, 120.0)
+				else:
+					_fall(event.foe, world)
+			&"explosion":
+				var at := _middle(event.foe)
+				var reach := Yard.height(_feet(event.pos).y, 1.6)
+				effects.flash(at, reach * 2.4, Color("ff9a4a"), .4)
+				effects.sparks(at, Color("ffc070"), 34, 210.0)
+				effects.ring(_feet(event.pos), reach * 1.6, Color("ff9a4a"), .45)
+			&"special":
+				var from := _feet(event.pos)
+				effects.ring(from, event.radius * Yard.width(from.y, &"hero") / 90.0, Color("76ffd8"), .55)
+				effects.flash(Yard.chest(from), 90.0, Color("76ffd8"), .35)
+			&"boss_phase":
+				effects.flash(_middle(event.foe), 120.0, Color("ec93ff"), .5)
+				effects.ring(_feet(event.foe.pos), 120.0, Color("ec93ff"), .6)
+			&"critical":
+				effects.beam(_tip(world), _middle(event.foe), Color("ffd884"), .22)
+				effects.flash(_middle(event.foe), 40.0, Color("ffd884"), .3)
+			&"ricochet":
+				effects.beam(_middle(event.from), _middle(event.foe), Color("9fe8ff"), .25)
+			&"hero_hit":
+				if event.absorbed > 0.0:
+					effects.flash(Yard.chest(_feet(world.hero.pos)), 60.0, Color("6fb8ff"), .25)
+			&"pickup":
+				effects.flash(Yard.chest(_feet(event.pos)), 26.0, Effects.LOOT[event.kind], .3)
+	if world.hero.fired_at == world.time:
+		_burst(world, world.hero, Color(.62, 1, .86), 22.0)
+	for foe in world.foes:
+		if foe.fired_at == world.time:
+			_burst(world, foe, Color(1, .62, .4), 22.0)
+
+
+## Couvert assemblé : déjà éclairé par le décor, seuls les tirs l'éclairent encore.
+func _prop(index: int) -> Actor:
+	var prop: Dictionary = _props[index]
+	var actor := Actor.new().setup(prop.view.get_texture(), null, 1, 1)
+	actor.shadow.queue_free()
+	var shade: Node2D = prop.shade.duplicate()
+	shade.light_mask = 0
+	actor.add_child(shade)
+	actor.move_child(shade, 0)
+	var box: Rect2 = prop.box
+	actor.body.region_rect = Rect2(Vector2.ZERO, prop.view.size)
+	actor.body.scale = box.size / Vector2(prop.view.size)
+	actor.body.position = box.get_center()
+	actor.body.light_mask = Backdrop.LIT_LAYER
+	actor.paint.set_shader_parameter(&"premultiplied", true)
+	actor.set_meta(&"prop", prop)
+	return actor
+
+
+## Les débris restent au sol jusqu'à la fin du niveau.
+func _wreck(actor: Actor) -> void:
+	var prop: Dictionary = actor.get_meta(&"prop")
+	if not prop.has("debris"):
+		return
+	var left := Sprite2D.new()
+	left.texture = prop.debris.view.get_texture()
+	left.material = Kit.premultiplied()
+	left.light_mask = Backdrop.LIT_LAYER
+	var box: Rect2 = prop.debris.box
+	left.position = actor.to + box.get_center()
+	left.scale = box.size / Vector2(prop.debris.view.size)
+	_wrecks.add_child(left)
+
+
+func _middle(foe: Body.Foe) -> Vector2:
+	var feet := _feet(foe.pos)
+	return feet - Vector2(0, Yard.height(feet.y, Yard.middle(foe.type)))
+
+
+func _tip(world: World) -> Vector2:
+	return Yard.muzzle(_feet(world.hero.pos), &"hero", world.weapon)
+
+
+func _burst(world: World, body: Body, color: Color, size: float) -> void:
+	var feet := _feet(body.pos)
+	var at := _tip(world) if body == world.hero else Yard.muzzle(feet, _type(body))
+	if body == world.hero and world.weapon == &"dual":
+		effects.flash(Yard.muzzle(feet, &"hero", &"left"), size, color, .09)
+	var k := maxf(.35, Yard.depth(feet.y))
+	size *= k
+	effects.flash(at, size, color, .09)
+	# Tache de lumière au sol, sous le tireur.
+	effects.flash(Vector2(at.x, feet.y), size * 2.1, Color(color, 1) * .28, .10)
+	if not lit:
+		return
+	var light := _bursts[_next_burst]
+	_burst_ends[_next_burst] = world.time + .1
+	_next_burst = (_next_burst + 1) % _bursts.size()
+	light.position = at
+	light.texture_scale = 125.0 * k / 64.0
+	light.color = color
+	light.enabled = true
+
+
+## Dessine une fois, presque transparent, tout ce qui n'apparaît qu'en combat :
+## sans cela, le premier tir et la première chute figent l'image.
+func warm() -> void:
+	var trial := Effects.new()
+	trial.modulate.a = .01
+	add_child(trial)
+	trial.refresh(0.0)
+	var at := Vector2(200, 560)
+	trial.flash(at, 20.0, Color.WHITE, 9.0)
+	trial.sparks(at, Color.WHITE, 2, 9.0)
+	trial.dust(at, 1.0)
+	trial.ring(at, 30.0, Color.WHITE, 9.0)
+	trial.beam(at, at + Vector2(30, 30), Color.WHITE, 9.0)
+	trial.streaks.append([at, Vector2.UP, 20.0, 5.0, Color.WHITE, 1.0, 20.0])
+	trial.dots.append([at, 4.0])
+	for kind: StringName in Effects.LOOT:
+		trial.gems.append([at, kind, 8.0])
+	trial.sights.append([at, at + Vector2(40, 40), 1.0])
+	trial.arrows.append([at, 20.0])
+	trial.marks.append([at, 20.0])
+	trial.shield = Vector4(at.x, at.y, 40.0, 1.0)
+	trial.target = Vector3(at.x, at.y, 20.0)
+	trial.queue_redraw()
+	var ghosts: Array[Node2D] = []
+	for sheet: Array in [[FALLS, null], [FOES, null], [FOES, FOES_N]]:
+		var actor := Actor.new().setup(sheet[0], sheet[1])
+		actor.position = at
+		actor.modulate.a = .01
+		_actors.add_child(actor)
+		actor.pose(0, 60.0, .46)
+		ghosts.append(actor)
+	for type: StringName in [&"bandit", &"robot", &"boss"]:
+		var walker := Walker.new().raise(type)
+		walker.position = at
+		walker.modulate.a = .01
+		_actors.add_child(walker)
+		ghosts.append(walker)
+	for prop in _props:
+		for view: SubViewport in [prop.get("hurt"), prop.debris.view if prop.has("debris") else null]:
+			if view:
+				var piece := Sprite2D.new()
+				piece.texture = view.get_texture()
+				piece.material = Kit.premultiplied()
+				piece.light_mask = Backdrop.LIT_LAYER
+				piece.position = at
+				piece.scale = Vector2.ONE * .2
+				# Couleurs prémultipliées : les quatre composantes, sinon la pièce brille.
+				piece.modulate = Color(.01, .01, .01, .01)
+				_wrecks.add_child(piece)
+				ghosts.append(piece)
+	var glow := _dusk.modulate.a
+	_dusk.modulate.a = maxf(glow, .01)
+	var spark := _light(at, 60.0, Color.WHITE, .01, _bursts[0].range_item_cull_mask, _bursts[0].height)
+	for i in 3:
+		await get_tree().process_frame
+	spark.queue_free()
+	trial.queue_free()
+	for actor in ghosts:
+		actor.queue_free()
+
+
+func _fall(foe: Body.Foe, world: World) -> void:
+	var drawn := FALL_ROWS.has(foe.type)
+	var actor := Actor.new().setup(FALLS if drawn else FOES, null)
+	actor.position = _feet(foe.pos)
+	actor.born = world.time
+	actor.set_meta(&"size", Yard.width(actor.position.y, foe.type))
+	actor.set_meta(&"side", 1.0 if foe.impact_side >= 0.0 else -1.0)
+	actor.set_meta(&"drawn", drawn)
+	actor.set_meta(&"row", FALL_ROWS.get(foe.type, 0) * 4)
+	actor.set_meta(&"rest", [_frame(foe, false), POSES[foe.type][1] - .5])
+	actor.set_meta(&"tilt", TILTS.get(foe.type, 1.42))
+	actor.set_meta(&"lift", Yard.height(actor.position.y, Yard.lift(foe.type)))
+	actor.paint.set_shader_parameter(&"rim", Color(Actor.EMBER, .4))
+	actor.paint.set_shader_parameter(&"gain", 1.25)
+	actor.paint.set_shader_parameter(&"ambient", _tone)
+	_actors.add_child(actor)
+	_fallen.append(actor)
+
+
+# ------------------------------------------------------------- à chaque image
+
+func render(world: World, alpha: float, clock: float) -> void:
+	var now := world.time - World.STEP * (1.0 - alpha)
+	backdrop.animate(clock)
+	_dusk.modulate.a = move_toward(_dusk.modulate.a, 1.0 if world.duel_left > 0.0 else 0.0, .12)
+	_draw_hero(world, alpha, now)
+	for foe in world.foes:
+		if _shown.has(foe.id):
+			_draw_foe(foe, world, alpha, now)
+	for crate in world.cover:
+		_draw_crate(crate, now)
+	_draw_fallen(now)
+	_collect(world, alpha)
+	for i in _bursts.size():
+		if _bursts[i].enabled:
+			var left := (_burst_ends[i] - now) / .1
+			_bursts[i].energy = 1.5 * clampf(left, 0.0, 1.0)
+			_bursts[i].enabled = left > 0.0
+	for i in _lanterns.size():
+		_lanterns[i].energy = float(_lanterns[i].get_meta(&"energy")) * (1.0 + .05 * sin(clock * (5.3 + i)) + .04 * sin(clock * 13.7 + i))
+	effects.refresh(now)
+
+
+## Balancement du pas, -1 à 1. La phase suit la distance au sol, l'ampleur
+## retombe dès l'arrêt.
+func _walk(actor: Actor, step: float) -> float:
+	return sin(actor.walked / step * PI) * actor.pace
+
+
+func _draw_hero(world: World, alpha: float, now: float) -> void:
+	var actor: Actor = _shown[world.hero.id]
+	var s := Yard.width(actor.to.y, &"hero") / 49.0
+	var beat := _walk(actor, .85)
+	var kick := maxf(0.0, 1.0 - (now - world.hero.fired_at) / .11)
+	actor.position = actor.from.lerp(actor.to, alpha)
+	actor.pose(ROWS[world.weapon], 49.0 * s, .443)
+	actor.squash(1.0 + .012 * absf(beat) - .012 * kick + .005 * sin(now * 2.4), -actor.lean * .035)
+	actor.paint.set_shader_parameter(&"stride", beat * .05)
+	actor.paint.set_shader_parameter(&"flash", .3 * maxf(0.0, 1.0 - (now - world.hero.impact_at) / .16))
+	actor.ground(17.0 * s)
+
+
+func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:
+	if not _shown[foe.id] is Walker:
+		_draw_plain(foe, alpha, now)
+		return
+	var actor: Walker = _shown[foe.id]
+	var firing := foe.telegraph > 0.0 or now - foe.fired_at < .2
+	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
+	# Les arrivants sortent de la nuit au lieu de surgir au milieu des voies.
+	actor.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
+	if foe.type == &"boss":
+		actor.wear(StringName("boss%d" % foe.phase))
+	actor.draw_walk(alpha, now, smoothstep(0.0, 1.0, foe.crouch), hurt, foe.impact_side, firing)
+	actor.paint.set_shader_parameter(&"flash", .32 * hurt)
+	actor.ground(Yard.width(actor.position.y, foe.type) * .4)
+
+
+func _frame(foe: Body.Foe, firing: bool) -> int:
+	if foe.type == &"boss":
+		return 12 + foe.phase
+	return ACTIONS[foe.type][0] if firing and ACTIONS.has(foe.type) else POSES[foe.type][0]
+
+
+## Ennemis d'une seule pièce : pas alterné, galop, ou vol.
+func _draw_plain(foe: Body.Foe, alpha: float, now: float) -> void:
+	var actor: Actor = _shown[foe.id]
+	var pose: Array = POSES[foe.type]
+	var firing := foe.telegraph > 0.0 or now - foe.fired_at < .2
+	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
+	var kick := maxf(0.0, 1.0 - (now - foe.fired_at) / .12)
+	actor.position = actor.from.lerp(actor.to, alpha)
+	actor.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
+	var size := Yard.width(actor.position.y, foe.type)
+	var feet: float = ACTIONS[foe.type][1] if firing and ACTIONS.has(foe.type) else pose[1]
+	actor.pose(_frame(foe, firing), size, feet - .5)
+	var beat := _walk(actor, pose[2]) if pose[2] > 0.0 else 0.0
+	var tall := 1.0 + .012 * absf(beat) - .02 * kick - .26 * smoothstep(0.0, 1.0, foe.crouch)
+	actor.squash(tall, -actor.lean * .05 + foe.impact_side * hurt * .05)
+	if foe.type in [&"charger", &"rider"]:
+		actor.body.position.y -= absf(beat) * size * (.05 if foe.charging else .025)
+	if Yard.LIFT.has(foe.type):
+		actor.body.position.y -= Yard.height(actor.position.y, Yard.lift(foe.type) + .08 * sin(now * 5.0 + foe.id))
+		actor.body.rotation = actor.lean * .16
+	actor.paint.set_shader_parameter(&"stride", beat * pose[3])
+	actor.paint.set_shader_parameter(&"flash", .32 * hurt)
+	actor.ground(size * (.28 if Yard.LIFT.has(foe.type) else .42))
+
+
+func _draw_crate(crate: Body, now: float) -> void:
+	var actor: Actor = _shown[crate.id]
+	var size := Yard.width(actor.to.y, &"cover")
+	var hurt := maxf(0.0, 1.0 - (now - crate.impact_at) / .14)
+	actor.position = actor.to + Vector2(sin(now * 90.0) * hurt * 1.2, 0)
+	if not crate.boxes.is_empty():
+		actor.paint.set_shader_parameter(&"flash", .3 * hurt)
+		var prop: Dictionary = actor.get_meta(&"prop")
+		if prop.has("hurt") and crate.hp < crate.max_hp / 2.0:
+			(actor.body.texture as CanvasTexture).diffuse_texture = prop.hurt.get_texture()
+		return
+	actor.pose(0 if crate.hp > 30.0 else 1 if crate.hp > 15.0 else 2, size, .485)
+	actor.paint.set_shader_parameter(&"flash", .3 * hurt)
+	actor.ground(size * .55, .28)
+
+
+func _draw_fallen(now: float) -> void:
+	for i in range(_fallen.size() - 1, -1, -1):
+		var actor := _fallen[i]
+		var age := now - actor.born
+		if age > FALL_HOLD + FALL_FADE:
+			actor.queue_free()
+			_fallen.remove_at(i)
+			continue
+		var size: float = actor.get_meta(&"size")
+		var side: float = actor.get_meta(&"side")
+		var t := clampf(age / (.39 if actor.get_meta(&"drawn") else .31), 0.0, 1.0)
+		var down := t * t * (2.0 - t)
+		if actor.get_meta(&"drawn"):
+			var column := 0 if t < .24 else 1 if t < .52 else 2 if t < .85 else 3
+			actor.pose(actor.get_meta(&"row") + column, size, FALL_FLOOR[actor.get_meta(&"row") + column] - .5)
+			actor.body.scale.x *= side
+			actor.body.position.x = side * size * .12 * down
+		else:
+			var rest: Array = actor.get_meta(&"rest")
+			actor.pose(rest[0], size, rest[1])
+			actor.body.rotation = side * actor.get_meta(&"tilt") * down
+			actor.body.position = Vector2(side * size * .43 * down, -size * lerpf(rest[1], .17, down) - actor.get_meta(&"lift") * (1.0 - down))
+			actor.body.scale.y *= 1.0 - .25 * down
+		actor.modulate.a = minf(1.0, 1.0 - (age - FALL_HOLD) / FALL_FADE)
+		actor.ground(size * lerpf(.34, .57, down), .25)
+
+
+func _collect(world: World, alpha: float) -> void:
+	effects.streaks.clear()
+	effects.gems.clear()
+	effects.dots.clear()
+	for list: Array in [world.shots, world.foe_shots]:
+		for shot: Body.Shot in list:
+			var mark: Array = _marks[shot.id]
+			var at: Vector2 = mark[0].lerp(mark[1], alpha)
+			var heading := shot.flight.velocity.to_vector().normalized()
+			var ground := shot.line
+			var ours := shot.kind == &"bullet"
+			var k := Yard.depth(ground)
+			var length := minf(at.distance_to(shot.flight.origin.to_vector()), (34.0 if ours else 17.0) * k)
+			effects.streaks.append([at, heading, length, shot.radius * maxf(.45, k), Effects.TEAL if ours else Effects.PINK, k, maxf(0.0, ground - at.y)])
+	for item in world.loot:
+		var mark: Array = _marks[item.id]
+		var at: Vector2 = mark[0].lerp(mark[1], alpha)
+		effects.gems.append([at - Vector2(0, Yard.height(at.y, .35)), item.kind, item.radius * maxf(.5, Yard.depth(at.y))])
+	effects.target = Vector3.ZERO
+	effects.sights.clear()
+	effects.arrows.clear()
+	effects.marks.clear()
+	effects.shield = Vector4.ZERO
+	if world.shield > 0.0:
+		var self_actor: Actor = _shown[world.hero.id]
+		var spot := self_actor.from.lerp(self_actor.to, alpha)
+		var span := Yard.height(spot.y, 1.0)
+		effects.shield = Vector4(spot.x, spot.y - span * .92, span, world.shield / maxf(1.0, world.max_shield))
+	for foe in world.foes:
+		if not _shown.has(foe.id):
+			continue
+		var actor: Actor = _shown[foe.id]
+		var at := actor.from.lerp(actor.to, alpha)
+		var tall := Yard.height(at.y, Yard.TALL[foe.type])
+		var soil := at
+		at.y -= Yard.height(at.y, Yard.middle(foe.type))
+		if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point:
+			var tip := Yard.muzzle(soil, &"sniper")
+			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])
+		if foe.type == &"charger" and foe.telegraph > 0.0:
+			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
+		if foe.id in world.marked:
+			effects.marks.append([at, maxf(11.0, tall * .4)])
+		if foe.telegraph > 0.0:
+			effects.dots.append([at, maxf(1.6, tall * .05)])
+		if foe.id == world.target_id:
+			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))

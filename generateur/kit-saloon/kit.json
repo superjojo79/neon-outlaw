@@ -1,0 +1,222 @@
+{
+ "id": "saloon",
+ "nom": "Red Mesa, la grand-rue",
+ "camera": {
+  "hauteur": 5.85,
+  "focale": 730,
+  "horizon": 262
+ },
+ "ambiances": {
+  "crepuscule-rouge": {
+   "ciel": "ciel-crepuscule-rouge.png",
+   "brume": [
+    235,
+    112,
+    50
+   ],
+   "teinte": [
+    1,
+    1,
+    1
+   ],
+   "force": 0,
+   "lampes": 0.8
+  },
+  "nuit-violette": {
+   "ciel": "ciel-nuit-violette.png",
+   "brume": [
+    116,
+    72,
+    170
+   ],
+   "cible": "tout",
+   "teinte": [
+    0.86,
+    0.78,
+    1.5
+   ],
+   "force": 0.75,
+   "lampes": 1.0
+  }
+ },
+ "sols": {
+  "terre": {
+   "image": "terre.png",
+   "metres": 4
+  }
+ },
+ "pieces": {
+  "saloon": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "saloon.png",
+   "module": 10,
+   "largeur": 8,
+   "hauteur": 8.5,
+   "bout": "pignon.png",
+   "hauteur_bout": 7.1,
+   "lueur": [
+    70,
+    36,
+    14
+   ]
+  },
+  "magasin": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "magasin.png",
+   "module": 7.5,
+   "largeur": 7,
+   "hauteur": 6.5,
+   "bout": "pignon.png",
+   "hauteur_bout": 5.6,
+   "lueur": [
+    70,
+    40,
+    14
+   ]
+  },
+  "sherif": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "sherif.png",
+   "module": 7.5,
+   "largeur": 7,
+   "hauteur": 5.4,
+   "bout": [
+    "sherif.png",
+    0.23,
+    0.14,
+    0.4,
+    1
+   ],
+   "hauteur_bout": 4.6,
+   "toit": [
+    70,
+    44,
+    48
+   ],
+   "lueur": [
+    40,
+    24,
+    10
+   ]
+  },
+  "galerie": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "galerie.png",
+   "module": 2.5,
+   "largeur": 2.4,
+   "hauteur": 3.5,
+   "toit": [
+    96,
+    54,
+    44
+   ],
+   "plancher": [
+    0.35,
+    104,
+    64,
+    50
+   ],
+   "lampes": [
+    [
+     1.25,
+     2.66
+    ]
+   ]
+  },
+  "enseigne-saloon": {
+   "type": "dresse",
+   "image": "enseigne_saloon.png",
+   "largeur": 2.4,
+   "hauteur": 1.0,
+   "base": 3.9
+  },
+  "eglise": {
+   "type": "dresse",
+   "image": "eglise.png",
+   "largeur": 9,
+   "hauteur": 17
+  },
+  "eolienne": {
+   "type": "dresse",
+   "image": "eolienne.png",
+   "largeur": 4.2,
+   "hauteur": 11
+  },
+  "abreuvoir": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "abreuvoir.png",
+   "module": 2.4,
+   "largeur": 0.7,
+   "hauteur": 0.8,
+   "bout": [
+    "abreuvoir.png",
+    0.12,
+    0,
+    0.42,
+    1
+   ],
+   "dessus": [
+    "abreuvoir.png",
+    0.1,
+    0.2,
+    0.4,
+    0.9
+   ]
+  },
+  "lampadaire": {
+   "type": "dresse",
+   "image": "lampadaire.png",
+   "largeur": 1.4,
+   "hauteur": 4,
+   "lampes": [
+    [
+     -0.35,
+     3.24
+    ],
+    [
+     0.35,
+     3.24
+    ]
+   ]
+  },
+  "caisse": {
+   "type": "volume",
+   "ancre": "centre",
+   "cote": "caisse.png",
+   "module": 1.2,
+   "largeur": 1.2,
+   "hauteur": 1.2,
+   "bout": "caisse.png",
+   "dessus": "caisse.png",
+   "couvert": "caisse",
+   "etats": {
+    "abime": "caisse_abimee.png",
+    "debris": {
+     "image": "caisse_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "baril": {
+   "type": "dresse",
+   "image": "baril.png",
+   "largeur": 0.75,
+   "hauteur": 1.0,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "baril_abime.png",
+    "debris": {
+     "image": "baril_debris.png",
+     "largeur": 1.2,
+     "hauteur": 0.41
+    }
+   }
+  }
+ }
+}
