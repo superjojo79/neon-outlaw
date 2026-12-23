@@ -4,7 +4,7 @@ extends Node2D
 const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
-var world := World.new()
+var world := _fresh()
 var stage := Stage.new()
 var hud := Hud.new()
 var playing := false
@@ -41,9 +41,15 @@ func _fit() -> void:
 	hud.inset(DisplayServer.get_display_safe_area().position.y * 400.0 / pixels if OS.has_feature("mobile") else 0.0)
 
 
+func _fresh() -> World:
+	var fresh := World.new()
+	fresh.fitted = true
+	return fresh
+
+
 func _play() -> void:
 	if world.phase != &"playing":
-		world = World.new()
+		world = _fresh()
 		stage.reset(world)
 	_rest = 0.0
 	_release()

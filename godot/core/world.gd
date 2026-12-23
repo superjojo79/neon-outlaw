@@ -17,6 +17,9 @@ const FOES := {
 
 var config: Dictionary
 var road := Perspective.new()
+## Tirs et contacts dans la géométrie dessinée, voir Yard. Faux : ceux du jeu
+## d'origine, pour la comparaison avec le moteur TypeScript.
+var fitted := false
 var hero: Body
 var hero_damage := 12.0
 var hero_rate := 4.0
@@ -46,6 +49,7 @@ var target_id := -1
 var _rng: Rng
 var _next_id := 1
 var _spawn_timer := 0.0
+var _volley: Array = []
 var _fire_timer := 0.0
 
 
@@ -173,6 +177,9 @@ func foe_muzzle(foe: Body.Foe) -> Vec:
 
 
 func _fire_hero() -> void:
+	if fitted:
+		_aim_drawn()
+		return
 	var tip := hero_muzzle()
 	var angle := 0.0
 	var chosen := false
@@ -192,6 +199,48 @@ func _fire_hero() -> void:
 	hero.fired_at = time
 	var damage := _round(hero_damage)
 	_shoot(shots, &"bullet", tip, PI - angle, BULLET_SPEED, 7.0 if damage >= 17.0 else 5.0, damage, BULLET_TTL)
+
+
+func _aim_drawn() -> void:
+	var target: Body.Foe = null
+	for foe in foes:
+		if foe.id == target_id and _selectable(foe):
+			target = foe
+	if not target:
+		target = _auto_target()
+	hero.fired_at = time
+	var feet := Yard.project(hero.pos)
+	var tip := Vec.new(0, 0)
+	var at := Yard.muzzle(feet.to_vector(), &"hero")
+	tip.x = at.x
+	tip.y = at.y
+	# Sans cible, tir droit vers le fond.
+	var line := Yard.BACK
+	var goal := Vec.new(tip.x, line - Yard.height(line, Yard.CHEST))
+	var before := road.project(Vec.new(200.0, 0.0))
+	before.x = hero_muzzle().x
+	if target:
+		var spot := Yard.project(target.pos)
+		line = spot.y
+		goal = Vec.new(spot.x, line - Yard.height(line, Yard.CHEST))
+		before = road.project(target.pos)
+	var damage := _round(hero_damage)
+	_shoot_drawn(shots, &"bullet", hero, tip, goal, line, hero_muzzle(), before, BULLET_SPEED,
+		7.0 if damage >= 17.0 else 5.0, damage, BULLET_TTL)
+
+
+## Tir droit de `tip` vers `goal`, posé sur la ligne `line`. La vitesse donne le
+## même temps de vol que dans le jeu d'origine, de `old_tip` à `old_goal`.
+func _shoot_drawn(list: Array[Body.Shot], kind: StringName, owner: Body, tip: Vec, goal: Vec, line: float,
+		old_tip: Vec, old_goal: Vec, speed: float, radius: float, damage: float, ttl: float) -> void:
+	var gap := maxf(1.0, Vec.span(goal.x - tip.x, goal.y - tip.y))
+	var old_gap := maxf(20.0, Vec.span(old_goal.x - old_tip.x, old_goal.y - old_tip.y))
+	var pace := clampf(gap / old_gap, .45, 1.2)
+	_shoot(list, kind, tip, atan2(goal.x - tip.x, goal.y - tip.y), speed * pace, radius, damage, ttl)
+	var shot := list[-1]
+	shot.line = Yard.project(owner.pos).y
+	shot.sink = (line - shot.line) * speed * .62 * pace / gap
+	shot.pos = Yard.inverse(Vec.new(tip.x, shot.line))
 
 
 func _auto_target() -> Body.Foe:
@@ -219,9 +268,24 @@ func _shoot(list: Array[Body.Shot], kind: StringName, tip: Vec, angle: float, sp
 func _fire_foe(foe: Body.Foe) -> void:
 	foe.fired_at = time
 	var tip := foe_muzzle(foe)
+	if fitted:
+		_volley.append([foe, tip])
+		events.append({type = &"foe_fire"})
+		return
 	for angle: float in ([-.14, .14] if foe.type == &"robot" else [0.0]):
 		_shoot(foe_shots, &"enemyBullet", tip, angle, 245.0, 6.0, config.enemy_damage, 4.0)
 	events.append({type = &"foe_fire"})
+
+
+## Comme à l'origine, les ennemis tirent droit devant eux, sans viser Vesper.
+func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
+	var at := Yard.muzzle(Yard.project(foe.pos).to_vector(), foe.type)
+	var line := Yard.project(hero.pos).y
+	var drop := maxf(10.0, line - Yard.height(line, Yard.CHEST) - at.y)
+	var old_drop := road.project(hero.pos).y - old_tip.y
+	for angle: float in ([-.14, .14] if foe.type == &"robot" else [0.0]):
+		_shoot_drawn(foe_shots, &"enemyBullet", foe, Vec.new(at.x, at.y), Vec.new(at.x + tan(angle) * drop, at.y + drop), line,
+			old_tip, Vec.new(old_tip.x + tan(angle) * old_drop, old_tip.y + old_drop), 245.0, 6.0, config.enemy_damage, 4.0)
 
 
 func _update_foe(foe: Body.Foe) -> void:
@@ -245,12 +309,29 @@ func _advance(shot: Body.Shot) -> Vec:
 	var start := ray.point.copy()
 	ray.point.x += ray.velocity.x * STEP
 	ray.point.y += ray.velocity.y * STEP
-	shot.pos = road.inverse(ray.point)
 	shot.ttl -= STEP
+	if fitted:
+		shot.line += shot.sink * STEP
+		shot.pos = Yard.inverse(Vec.new(ray.point.x, shot.line))
+		return start
+	shot.pos = road.inverse(ray.point)
 	return start
 
 
 func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
+	if fitted:
+		var type := (target as Body.Foe).type if target is Body.Foe else target.kind
+		var feet := Yard.project(target.pos)
+		var end := shot.flight.point
+		var when := Yard.impact_time(Vec.new(start.x, shot.line - shot.sink * STEP), Vec.new(end.x, shot.line), feet, type)
+		if when == INF:
+			return INF
+		# Une balle peut passer au-dessus d'une caisse ou d'un ennemi accroupi.
+		var y := lerpf(start.y, end.y, when)
+		var tall := Yard.height(feet.y, Yard.TALL[type])
+		if target is Body.Foe:
+			tall *= 1.0 - .26 * smoothstep(0.0, 1.0, (target as Body.Foe).crouch)
+		return when if y <= feet.y and y >= feet.y - tall else INF
 	var k := road.object_scale(target.pos.y) if target.kind == &"cover" else road.scale(target.pos.y)
 	var reach := target.radius * k * (.65 if target.kind == &"hero" else 1.0)
 	reach = shot.radius * maxf(.77, road.object_scale(shot.pos.y)) + reach
@@ -281,7 +362,8 @@ func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void
 	var ray := shot.flight
 	var point := Vec.new(start.x + (ray.point.x - start.x) * fraction, start.y + (ray.point.y - start.y) * fraction)
 	target.impact_at = time
-	target.impact_side = clampf((road.project(target.pos).x - point.x) / target.radius, -1.0, 1.0)
+	var middle := Yard.project(target.pos).x if fitted else road.project(target.pos).x
+	target.impact_side = clampf((middle - point.x) / target.radius, -1.0, 1.0)
 	events.append({type = &"impact", point = point, kind = target.kind, target = target,
 		metal = target is Body.Foe and (target as Body.Foe).type == &"robot"})
 
@@ -321,6 +403,8 @@ func _update_shots() -> void:
 
 func _in_bounds(shot: Body.Shot) -> bool:
 	var p := shot.flight.point
+	if fitted:
+		return shot.ttl > 0.0 and p.x > -20.0 and p.x < 420.0 and shot.line > Yard.BACK - 6.0 and p.y < 700.0 + MAX_FOREGROUND + 20.0
 	return shot.ttl > 0.0 and p.x > -20.0 and p.x < 420.0 \
 		and p.y > road.project(Vec.new(200.0, 0.0)).y - 30.0 and p.y < 700.0 + MAX_FOREGROUND + 20.0
 
@@ -405,6 +489,10 @@ func step() -> void:
 		if foe.hp > 0.0:
 			_update_foe(foe)
 	Spacing.separate(foes, cover, road, config.width, STEP)
+	# Les ennemis viennent de se décaler : le tir part du canon à sa vraie place.
+	for salvo: Array in _volley:
+		_fire_drawn(salvo[0], salvo[1])
+	_volley.clear()
 	_update_shots()
 	for foe in foes:
 		if foe.hp <= 0.0 or foe.pos.y < 0.0 or hero.hp <= 0.0 \

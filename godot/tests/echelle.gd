@@ -2,7 +2,7 @@ extends SceneTree
 ## Photographie chaque silhouette seule à trois profondeurs, pour art/metres.py.
 ##   godot --path godot --resolution 1080x1890 -s tests/echelle.gd -- <dossier>
 
-const LINES := [340.0, 450.0, 640.0]
+const LINES := [380.0, 480.0, 640.0]
 
 
 func _initialize() -> void:
@@ -29,7 +29,7 @@ func _run() -> void:
 			var column := [&"hero", &"bandit", &"robot", &"cover"].find(type)
 			var at := Yard.inverse(Vec.new(200.0 + (column - 1.5) * minf(96.0, Yard.height(line, 2.3)), line))
 			world.cover.clear()
-			world.hero.pos = at if type == &"hero" else Vec.new(200, 9000)
+			world.hero.pos = at if type == &"hero" else Vec.new(9000, 600)
 			if type == &"cover":
 				var crate := Body.new()
 				world._enlist(crate, &"cover", at, 23.0, 46.0)

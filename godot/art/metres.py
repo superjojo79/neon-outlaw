@@ -14,7 +14,7 @@ folder, target = sys.argv[1:3]
 load = lambda n: np.asarray(Image.open(f'{folder}/{n}.png').convert('RGB')).astype(np.float32)
 NAMES = {'hero': ('Vesper', 1.8), 'bandit': ('Bandit', 1.8), 'robot': ('Robot', 2.2), 'cover': ('Caisse', 1.2)}
 sheet, labels = None, []
-for line in (340, 450, 640):
+for line in (380, 480, 640):
     empty = load(f'{line}-vide')
     k = empty.shape[1] / 400
     if sheet is None:
@@ -32,7 +32,7 @@ for line in (340, 450, 640):
         mask = np.abs(shot - empty).max(2) > 14
         rows, cols = np.where(mask.sum(1) > 1)[0], np.where(mask.sum(0) > 1)[0]
         tall = (rows[-1] - rows[0] + 1) / metre
-        wanted = real * (1 + .4 * max(0, (462 - line) / 134))
+        wanted = real
         print(f'{line} {name:7} {tall:.2f} m, voulu {wanted:.2f} m, écart {100 * (tall / wanted - 1):+.0f} %, {rows[-1] - rows[0] + 1} px sur {empty.shape[1]}')
         sheet[mask] = shot[mask]
         labels.append(((cols[0] + cols[-1]) / 2, rows[-1] + 4, f'{tall:.2f}'))

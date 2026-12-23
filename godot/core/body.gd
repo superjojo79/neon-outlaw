@@ -18,6 +18,9 @@ class Shot extends Body:
 	var damage: float
 	var ttl: float
 	var flight: Ballistics.Flight
+	# Ligne au sol et sa vitesse, voir Yard.
+	var line := 0.0
+	var sink := 0.0
 
 
 class Loot extends Body:

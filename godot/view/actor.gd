@@ -12,7 +12,9 @@ var paint := ShaderMaterial.new()
 var from := Vector2.ZERO
 var to := Vector2.ZERO
 var born := 0.0
-var walked := 0.0
+var walked := 0.0      # mètres au sol
+var pace := 0.0        # 0 à l'arrêt, 1 en marche
+var place: Vec
 var lean := 0.0
 var _columns := 4
 var _rows := 4

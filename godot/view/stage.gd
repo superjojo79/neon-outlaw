@@ -18,6 +18,8 @@ const LANTERNS := [
 	[-20, 292, 170, .95], [420, 292, 170, .95], [62, 268, 95, .8], [348, 268, 95, .8],
 	[-50, 392, 230, .9], [450, 392, 230, .9], [-70, 540, 260, .8], [470, 540, 260, .8],
 ]
+## Longueur d'un pas, en mètres.
+const STEPS := {&"bandit": 1.3, &"robot": .95}
 const AMBIENT := Vector3(.78, .92, .98)
 
 var backdrop := Backdrop.new()
@@ -31,8 +33,6 @@ var _bursts: Array[PointLight2D] = []
 var _burst_ends := PackedFloat64Array()
 var _next_burst := 0
 var _marks := {}
-## Écart entre le canon dessiné et le départ calculé, résorbé avant la cible.
-var _leads := {}
 var _hero_from := Vector2.ZERO
 
 
@@ -79,7 +79,6 @@ func reset(world: World) -> void:
 	_shown.clear()
 	_fallen.clear()
 	_marks.clear()
-	_leads.clear()
 	effects.clear()
 	effects.target = Vector3.ZERO
 	capture(world)
@@ -102,61 +101,19 @@ func capture(world: World) -> void:
 			_shown.erase(id)
 	var marks := {}
 	for shot: Body.Shot in world.shots + world.foe_shots:
-		if not _leads.has(shot.id):
-			_leads[shot.id] = _lead(shot, world)
-		var start: Vector2 = _marks[shot.id][1] if _marks.has(shot.id) else _place_shot(shot, shot.flight.origin, world)
-		marks[shot.id] = [start, _place_shot(shot, shot.flight.point, world)]
+		marks[shot.id] = [_marks[shot.id][1] if _marks.has(shot.id) else shot.flight.origin.to_vector(), shot.flight.point.to_vector()]
 	for item in world.loot:
 		var now := _feet(item.pos)
 		marks[item.id] = [_marks[item.id][1] if _marks.has(item.id) else now, now]
 	_marks = marks
-	for id: int in _leads.keys():
-		if not marks.has(id):
-			_leads.erase(id)
 
 
 func _feet(pos: Vec) -> Vector2:
 	return Yard.project(pos).to_vector()
 
 
-func _lead(shot: Body.Shot, world: World) -> Array:
-	var ours := shot.kind == &"bullet"
-	var owner: Body = world.hero
-	var targets: Array = world.foes if ours else [world.hero]
-	if not ours:
-		for foe in world.foes:
-			if foe.fired_at == world.time and world.foe_muzzle(foe).to_vector().distance_to(shot.flight.origin.to_vector()) < .01:
-				owner = foe
-	var origin := shot.flight.origin.to_vector()
-	var heading := shot.flight.velocity.to_vector().normalized()
-	var reach := 260.0
-	for body: Body in targets + world.cover:
-		var gap := world.road.project(body.pos).to_vector() - origin
-		if gap.dot(heading) > 0.0 and absf(gap.cross(heading)) < 26.0:
-			reach = minf(reach, maxf(20.0, gap.dot(heading) - 20.0))
-	var tip := Yard.muzzle(_feet(owner.pos), _type(owner))
-	return [tip - Yard.chest(Yard.from_sim(shot.flight.origin, world.road)), reach, tip]
-
-
 func _type(body: Body) -> StringName:
 	return (body as Body.Foe).type if body is Body.Foe else body.kind
-
-
-func _place_shot(shot: Body.Shot, point: Vec, world: World) -> Vector2:
-	var lead: Array = _leads[shot.id]
-	var flown := point.to_vector().distance_to(shot.flight.origin.to_vector())
-	return Yard.chest(Yard.from_sim(point, world.road)) + lead[0] * maxf(0.0, 1.0 - flown / lead[1])
-
-
-## Impact ramené sur la silhouette : la cible dessinée n'a pas la taille du cercle de contact.
-func _struck(event: Dictionary, world: World) -> Vector2:
-	var body: Body = event.target
-	var feet := _feet(body.pos)
-	var type := _type(body)
-	var tall := Yard.height(feet.y, Yard.TALL[type])
-	var middle := feet - Vector2(0, tall * .5)
-	var at := Yard.chest(Yard.from_sim(event.point, world.road)) - middle
-	return middle + Vector2(clampf(at.x, -tall * .2, tall * .2), clampf(at.y, -tall * .35, tall * .3))
 
 
 func _track(body: Body, world: World, alive: Dictionary) -> void:
@@ -181,7 +138,10 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	actor.from = actor.to
 	actor.to = at
 	var moved := at - actor.from
-	actor.walked += moved.length()
+	var strolled := Yard.stroll(actor.place, body.pos) if actor.place else 0.0
+	actor.place = body.pos.copy()
+	actor.walked += strolled
+	actor.pace = move_toward(actor.pace, 1.0 if strolled > .3 * World.STEP else 0.0, World.STEP / .12)
 	actor.lean = lerpf(actor.lean, clampf(moved.x / (3.5 * Yard.depth(at.y)), -1.0, 1.0), .18)
 
 
@@ -189,7 +149,7 @@ func consume(world: World) -> void:
 	for event in world.events:
 		match event.type:
 			&"impact":
-				var at := _struck(event, world)
+				var at: Vector2 = event.point.to_vector()
 				var k := maxf(.4, Yard.depth(_feet(event.target.pos).y))
 				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
 				effects.sparks(at, color, 7, 95.0 * k)
@@ -267,14 +227,16 @@ func render(world: World, alpha: float, clock: float) -> void:
 	effects.refresh(now)
 
 
-func _walk(actor: Actor, s: float) -> float:
-	return sin(actor.walked / (7.5 * s)) if actor.from.distance_squared_to(actor.to) > .01 else 0.0
+## Balancement du pas, -1 à 1. La phase suit la distance au sol, l'ampleur
+## retombe dès l'arrêt.
+func _walk(actor: Actor, step: float) -> float:
+	return sin(actor.walked / step * PI) * actor.pace
 
 
 func _draw_hero(world: World, alpha: float, now: float) -> void:
 	var actor: Actor = _shown[world.hero.id]
 	var s := Yard.width(actor.to.y, &"hero") / 49.0
-	var beat := _walk(actor, s)
+	var beat := _walk(actor, .85)
 	var kick := maxf(0.0, 1.0 - (now - world.hero.fired_at) / .11)
 	actor.position = actor.from.lerp(actor.to, alpha)
 	actor.pose(0, 49.0 * s, .443)
@@ -289,7 +251,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	var frame: Array = FRAMES[foe.type]
 	var s := Yard.width(actor.to.y, foe.type) / 40.0
 	var firing := foe.telegraph > 0.0 or now - foe.fired_at < .2
-	var beat := _walk(actor, s)
+	var beat := _walk(actor, STEPS[foe.type])
 	var crouch := foe.crouch * foe.crouch * (3.0 - 2.0 * foe.crouch)
 	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
 	actor.position = actor.from.lerp(actor.to, alpha)
@@ -346,11 +308,11 @@ func _collect(world: World, alpha: float) -> void:
 		for shot: Body.Shot in list:
 			var mark: Array = _marks[shot.id]
 			var at: Vector2 = mark[0].lerp(mark[1], alpha)
-			var heading: Vector2 = (mark[1] - mark[0]).normalized()
-			var ground := Yard.from_sim(shot.flight.point, world.road).y
+			var heading := shot.flight.velocity.to_vector().normalized()
+			var ground := shot.line
 			var ours := shot.kind == &"bullet"
 			var k := Yard.depth(ground)
-			var length := minf(at.distance_to(_leads[shot.id][2]), (34.0 if ours else 17.0) * k)
+			var length := minf(at.distance_to(shot.flight.origin.to_vector()), (34.0 if ours else 17.0) * k)
 			effects.streaks.append([at, heading, length, shot.radius * maxf(.45, k), Effects.TEAL if ours else Effects.PINK, k, maxf(0.0, ground - at.y)])
 	for item in world.loot:
 		var mark: Array = _marks[item.id]
