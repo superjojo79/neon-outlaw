@@ -12,7 +12,7 @@ Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de c
 - Balles ennemies : le dessin compte. Contact dès que la balle entre dans le corps de Vesper (`Yard.FLESH`), sauf si une caisse doit l'arrêter avant.
 - Caisses : une caisse placée entre le tireur et son but arrête la balle dès que la balle dessinée y entre (`Yard.CRATE`). Une caisse derrière le but ou derrière le tireur n'arrête rien.
 - Niveaux lus dans un fichier : `core/blueprint.gd` contrôle un JSON au format 1 (`niveaux/`, voir `generateur/FORMAT.md`), `view/kit.gd` assemble le décor de `kits/` une fois au chargement. Les couverts restent des objets séparés, touchés selon leur dessin.
-- Visée automatique : un ennemi masqué par une caisse passe après un ennemi dégagé. Le choix au doigt reste prioritaire.
+- Visée automatique : un ennemi masqué par une caisse passe après un ennemi dégagé. Le choix au doigt reste prioritaire. Sans cible, Vesper garde la balle qu'une caisse arrêterait.
 - Difficulté : `Level.STATION` règle les ennemis présents à la fois (`cap`), le rythme des arrivées et le total. `Level.NEON_LINE` reste la référence du moteur TypeScript.
 - Fond peint : `docs/rendu/gare-peinte-echelle.webp` (branche `claude/project-thread-br4048`), prolongé vers le bas par `art/sol.py`. `art/ciel.py` sert aux images sans ciel prolongé.
 - `art/relief.py` calcule les normales. `art/station.py` produit le décor Blender et les caisses.

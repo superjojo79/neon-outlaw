@@ -22,6 +22,7 @@ const AMBIENT := Vector3(.78, .92, .98)
 var backdrop := Backdrop.new()
 var effects := Effects.new()
 var lit := true
+var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
 var _shown := {}
 var _fallen: Array[Actor] = []
@@ -37,7 +38,8 @@ var _props: Array[Dictionary] = []   # couverts assemblés, dans l'ordre du nive
 ## Habille la scène avec un niveau lu dans un fichier, ou la gare peinte si null.
 func dress(blueprint: Blueprint, detail := 2.7) -> void:
 	for prop in _props:
-		prop.view.queue_free()
+		for view in _views(prop):
+			view.queue_free()
 		if is_instance_valid(prop.shade) and not prop.shade.get_parent():
 			prop.shade.free()
 	_props.clear()
@@ -47,11 +49,15 @@ func dress(blueprint: Blueprint, detail := 2.7) -> void:
 		backdrop.build(kit.scenery())
 		for p in blueprint.pieces:
 			if p.cover:
-				var prop := kit.cover(p)
-				add_child(prop.view)
+				var prop := kit.states(p)
+				for view in _views(prop):
+					add_child(view)
 				_props.append(prop)
 		spots = _lamp_spots(blueprint)
-		_strip([backdrop.built] + _props.map(func(p: Dictionary) -> SubViewport: return p.view))
+		var views: Array[SubViewport] = [backdrop.built]
+		for prop in _props:
+			views.append_array(_views(prop))
+		_strip(views)
 	else:
 		backdrop.build(null)
 	for i in _lanterns.size():
@@ -59,6 +65,15 @@ func dress(blueprint: Blueprint, detail := 2.7) -> void:
 		_lanterns[i].position = Vector2(spot[0], spot[1])
 		_lanterns[i].texture_scale = spot[2] / 64.0
 		_lanterns[i].set_meta(&"energy", spot[3])
+
+
+func _views(prop: Dictionary) -> Array[SubViewport]:
+	var views: Array[SubViewport] = [prop.view]
+	if prop.has("hurt"):
+		views.append(prop.hurt)
+	if prop.has("debris"):
+		views.append(prop.debris.view)
+	return views
 
 
 ## Une fois l'image rendue, libère les éléments et leurs textures.
@@ -94,6 +109,7 @@ func _lamp_spots(blueprint: Blueprint) -> Array:
 
 func _ready() -> void:
 	add_child(backdrop)
+	add_child(_wrecks)
 	_actors.y_sort_enabled = true
 	add_child(_actors)
 	for spot: Array in LANTERNS:
@@ -132,6 +148,8 @@ func reset(world: World) -> void:
 		_shown[id].queue_free()
 	for actor in _fallen:
 		actor.queue_free()
+	for wreck in _wrecks.get_children():
+		wreck.queue_free()
 	_shown.clear()
 	_fallen.clear()
 	_marks.clear()
@@ -153,6 +171,8 @@ func capture(world: World) -> void:
 		_track(crate, world, alive)
 	for id: int in _shown.keys():
 		if not alive.has(id):
+			if _shown[id].has_meta(&"prop"):
+				_wreck(_shown[id])
 			_shown[id].queue_free()
 			_shown.erase(id)
 	var marks := {}
@@ -249,7 +269,23 @@ func _prop(index: int) -> Actor:
 	actor.body.position = box.get_center()
 	actor.body.light_mask = Backdrop.LIT_LAYER
 	actor.paint.set_shader_parameter(&"premultiplied", true)
+	actor.set_meta(&"prop", prop)
 	return actor
+
+
+## Les débris restent au sol jusqu'à la fin du niveau.
+func _wreck(actor: Actor) -> void:
+	var prop: Dictionary = actor.get_meta(&"prop")
+	if not prop.has("debris"):
+		return
+	var left := Sprite2D.new()
+	left.texture = prop.debris.view.get_texture()
+	left.material = Kit.premultiplied()
+	left.light_mask = Backdrop.LIT_LAYER
+	var box: Rect2 = prop.debris.box
+	left.position = actor.to + box.get_center()
+	left.scale = box.size / Vector2(prop.debris.view.size)
+	_wrecks.add_child(left)
 
 
 func _burst(world: World, body: Body, color: Color, size: float) -> void:
@@ -346,6 +382,9 @@ func _draw_crate(crate: Body, now: float) -> void:
 	actor.position = actor.to + Vector2(sin(now * 90.0) * hurt * 1.2, 0)
 	if not crate.boxes.is_empty():
 		actor.paint.set_shader_parameter(&"flash", .3 * hurt)
+		var prop: Dictionary = actor.get_meta(&"prop")
+		if prop.has("hurt") and crate.hp < crate.max_hp / 2.0:
+			(actor.body.texture as CanvasTexture).diffuse_texture = prop.hurt.get_texture()
 		return
 	actor.pose(0 if crate.hp > 30.0 else 1 if crate.hp > 15.0 else 2, size, .485)
 	actor.paint.set_shader_parameter(&"flash", .3 * hurt)

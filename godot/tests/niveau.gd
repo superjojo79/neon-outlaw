@@ -133,6 +133,33 @@ func _aim() -> void:
 	world.cover[0].hp = 46.0
 	world.fitted = false
 	_ok(world.aimed_foe() == hidden, "règle d'origine inchangée hors de la gare")
+	# Sans cible, pas de balle gâchée dans la caisse ; le reste tire toujours.
+	world = World.new()
+	world.fitted = true
+	world.to_spawn = 0
+	world.cover.resize(1)
+	world.cover[0].pos = Vec.new(200, 440)
+	world.hero.pos = Vec.new(190, 610)
+	_ok(world._holds(), "sans cible devant une caisse : retient son tir")
+	_foe(world, 390, 100)
+	for i in 60:
+		world.foes[0].pos = Vec.new(390, 100)
+		world.step()
+	_ok(world.shots.is_empty() and world.cover[0].hp == 46.0, "une seconde sans tir ni dégât à la caisse")
+	world.foes[0].pos = Vec.new(200, 330)
+	world.foes[0].move = null
+	_ok(not world._holds(), "cible masquée : tire comme avant")
+	world.step()
+	_ok(world.shots.size() == 1, "tir immédiat quand la cible arrive")
+	world.foes.clear()
+	world.aim_toward(.2, -1.0)
+	_ok(not world._holds(), "visée au stick : tire toujours")
+	world.aim_toward(0.0, 0.0)
+	world.hero.pos = Vec.new(330, 610)
+	_ok(not world._holds(), "sans cible ni caisse devant : tire comme avant")
+	world.fitted = false
+	world.hero.pos = Vec.new(190, 610)
+	_ok(not world._holds(), "règle d'origine inchangée")
 	# Le masque annonce ce que fait vraiment la balle.
 	var wrong := 0
 	var total := 0

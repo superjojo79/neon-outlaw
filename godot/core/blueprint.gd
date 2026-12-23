@@ -112,6 +112,10 @@ func _piece(entry: Variant, where: String, cover: bool) -> void:
 	if not _expect(kit.pieces.has(entry.piece), name + " : pièce inconnue"):
 		return
 	var p: Dictionary = kit.pieces[entry.piece]
+	var states: Dictionary = p.get("etats", {})
+	for ref: Variant in [p.get("image"), p.get("cote"), p.get("bout"), p.get("dessus"), states.get("abime"), states.get("debris", {}).get("image")]:
+		var file: Variant = ref[0] if ref is Array else ref
+		_expect(file == null or ResourceLoader.exists(folder.path_join(str(file))), "%s : image absente : %s" % [name, file])
 	var z: Variant = entry.z
 	var span: bool = z is Array and z.size() == 2 and z.all(_number)
 	if not _expect(_number(entry.x), name + " : x doit être un nombre") or not _expect(_number(z) or span, name + " : z doit être un nombre ou [début, fin]"):

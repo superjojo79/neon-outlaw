@@ -437,18 +437,30 @@ func _auto_target() -> Body.Foe:
 
 ## Une balle tirée maintenant vers cet ennemi finirait-elle dans une caisse ?
 func _masked(foe: Body.Foe) -> bool:
-	if cover.is_empty():
+	var spot := Yard.project(foe.pos)
+	return _screened(Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.chest_of(foe.type))), spot.y)
+
+
+## Sans cible, Vesper garde sa balle si une caisse l'arrêterait. La visée au stick
+## tire toujours : le joueur choisit la direction.
+func _holds() -> bool:
+	if not fitted or cover.is_empty() or not is_nan(_free_aim) or aimed_foe():
 		return false
+	var tip := Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", weapon)
+	return _screened(Vec.new(tip.x, Yard.BACK - Yard.height(Yard.BACK, Yard.CHEST)), Yard.BACK)
+
+
+## Une caisse arrêterait-elle la balle, du canon au point `goal` posé sur `line` ?
+func _screened(goal: Vec, line: float) -> bool:
 	var feet := Yard.project(hero.pos).to_vector()
-	var spot := Yard.project(foe.pos).to_vector()
 	var tip := Yard.muzzle(feet, &"hero", weapon)
 	var ghost := Body.Shot.new()
 	ghost.kind = &"bullet"
 	ghost.radius = 5.0
 	ghost.origin_line = feet.y
-	ghost.goal_line = spot.y
+	ghost.goal_line = line
 	ghost.flight = Ballistics.Flight.new()
-	ghost.flight.point = Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.chest_of(foe.type)))
+	ghost.flight.point = goal
 	for crate in cover:
 		if crate.hp > 0.0:
 			ghost.line = Yard.project(crate.pos).y
@@ -1084,6 +1096,10 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
+				if _holds():
+					# Prêt à tirer dès qu'une cible se présente.
+					_fire_timer = interval
+					break
 				_fire_timer -= interval
 				_fire_hero()
 	if phase != &"playing":

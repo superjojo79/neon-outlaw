@@ -32,6 +32,12 @@ static func _shader(blend: StringName) -> Shader:
 	return _shaders[blend]
 
 
+static func premultiplied() -> CanvasItemMaterial:
+	var paint := CanvasItemMaterial.new()
+	paint.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	return paint
+
+
 func _open(region: Rect2, clear: bool) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = Vector2i((region.size * grain).ceil())
@@ -197,15 +203,38 @@ static func lamps(p: Dictionary) -> Array[Dictionary]:
 
 # ------------------------------------------------------------------- couverts
 
+## Le couvert et ses états : `hurt` sous la moitié de sa résistance, `debris` une
+## fois détruit. Ces deux-là manquent si le kit ne les donne pas.
+func states(p: Dictionary) -> Dictionary:
+	var all := cover(p)
+	var given: Dictionary = p.look.get("etats", {})
+	if given.has("abime"):
+		var look: Dictionary = p.look.duplicate()
+		for key: String in ["image", "cote", "bout", "dessus"]:
+			if look.has(key):
+				look[key] = given.abime
+		all.hurt = _detach(p.merged({look = look}, true)).view
+	if given.has("debris"):
+		var look: Dictionary = {type = "dresse"}.merged(given.debris)
+		var half: float = look.largeur / 2.0
+		all.debris = _detach(p.merged({look = look, x0 = p.x - half, x1 = p.x + half, z1 = p.z0}, true))
+	return all
+
+
 ## Couvert détaché : `view` à garder dans l'arbre, `box` sa place à l'écran et
 ## `shade` son ombre, en unités de scène autour de ses pieds.
 func cover(p: Dictionary) -> Dictionary:
+	var made := _detach(p)
+	made.shade = _shade(p)
+	made.shade.position = -made.feet
+	return made
+
+
+func _detach(p: Dictionary) -> Dictionary:
 	var feet := Vector2(axis.x + (p.x - axis.y) * FOCAL / p.z0, Yard.HORIZON + EYE * FOCAL / p.z0)
 	var box := _around(p.x0, p.x1, p.z0, p.z1, 0.0, p.look.get("base", 0.0) + p.look.hauteur)
 	var view := _open(box, true)
 	box.size = Vector2(view.size) / grain
 	_raise(p)
 	_canvas = null
-	var shade := _shade(p)
-	shade.position = -feet
-	return {view = view, box = Rect2(box.position - feet, box.size), shade = shade}
+	return {view = view, box = Rect2(box.position - feet, box.size), feet = feet}
