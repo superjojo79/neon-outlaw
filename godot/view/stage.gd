@@ -25,11 +25,8 @@ const TILTS := {&"drone": .5, &"rider": 1.13, &"charger": 1.5, &"boss": 1.36}
 const ROWS := {&"revolver": 0, &"dual": 4, &"shotgun": 8, &"carbine": 12}
 const FALL_HOLD := 1.94
 const FALL_FADE := .42
-## Lanternes hors champ ou peintes : place, portée et force sur les personnages.
-const LANTERNS := [
-	[-20, 292, 170, .95], [420, 292, 170, .95], [62, 268, 95, .8], [348, 268, 95, .8],
-	[-50, 392, 230, .9], [450, 392, 230, .9], [-70, 540, 260, .8], [470, 540, 260, .8],
-]
+const LANTERNS := 8        # lampes du décor qui éclairent les personnages
+const VEIL := .15          # secondes pour poser ou lever le voile du Duel
 const AMBIENT := Vector3(.78, .92, .98)
 
 var backdrop := Backdrop.new()
@@ -46,11 +43,13 @@ var _next_burst := 0
 var _marks := {}
 var _hero_from := Vector2.ZERO
 var _dusk := Polygon2D.new()      # voile du Duel, derrière les personnages
+var _veiled := false
+var _fade: Tween
 var _tone := AMBIENT
 var _props: Array[Dictionary] = []   # couverts assemblés, dans l'ordre du niveau
 
 
-## Habille la scène avec un niveau lu dans un fichier, ou la gare peinte si null.
+## Habille la scène avec un niveau lu dans un fichier, ou l'image `plate` si null.
 func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
 	for prop in _props:
 		for view in _views(prop):
@@ -58,7 +57,7 @@ func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
 		if is_instance_valid(prop.shade) and not prop.shade.get_parent():
 			prop.shade.free()
 	_props.clear()
-	var spots := LANTERNS
+	var spots := []
 	_tone = AMBIENT
 	if blueprint:
 		var kit := Kit.new(blueprint, detail)
@@ -82,9 +81,7 @@ func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
 	else:
 		backdrop.index = plate
 		backdrop.build(null)
-		if plate > 1:
-			spots = []
-			_tone = Vector3(.95, .9, .92)
+		_tone = Vector3(.95, .9, .92)
 	for i in _lanterns.size():
 		var spot: Array = spots[i] if i < spots.size() else [0, 0, 1, 0]
 		_lanterns[i].position = Vector2(spot[0], spot[1])
@@ -142,8 +139,8 @@ func _ready() -> void:
 	add_child(_dusk)
 	_actors.y_sort_enabled = true
 	add_child(_actors)
-	for spot: Array in LANTERNS:
-		_lanterns.append(_light(Vector2(spot[0], spot[1]), spot[2], Color(1, .60, .26), spot[3], 1, 46))
+	for i in LANTERNS:
+		_lanterns.append(_light(Vector2.ZERO, 1.0, Color(1, .60, .26), 0.0, 1, 46))
 	for i in 4:
 		_bursts.append(_light(Vector2.ZERO, 105, Color(1, .8, .5), 0, 1 | Backdrop.LIT_LAYER, 22))
 		_burst_ends.append(-1.0)
@@ -183,6 +180,7 @@ func reset(world: World) -> void:
 	_shown.clear()
 	_fallen.clear()
 	_marks.clear()
+	_veil(false, true)
 	effects.clear()
 	effects.target = Vector3.ZERO
 	capture(world)
@@ -427,10 +425,14 @@ func warm() -> void:
 	var spark := _light(at, 60.0, Color.WHITE, .01, _bursts[0].range_item_cull_mask, _bursts[0].height)
 	for i in 3:
 		await get_tree().process_frame
+	if not _veiled:
+		_dusk.modulate.a = 0.0
 	spark.queue_free()
 	trial.queue_free()
-	for actor in ghosts:
-		actor.queue_free()
+	for actor: Variant in ghosts:
+		# Un nouveau départ entre-temps a pu les retirer.
+		if is_instance_valid(actor):
+			actor.queue_free()
 
 
 func _fall(foe: Body.Foe, world: World) -> void:
@@ -457,7 +459,7 @@ func _fall(foe: Body.Foe, world: World) -> void:
 func render(world: World, alpha: float, clock: float) -> void:
 	var now := world.time - World.STEP * (1.0 - alpha)
 	backdrop.animate(clock)
-	_dusk.modulate.a = move_toward(_dusk.modulate.a, 1.0 if world.duel_left > 0.0 else 0.0, .12)
+	_veil(world.duel_left > 0.0)
 	_draw_hero(world, alpha, now)
 	for foe in world.foes:
 		if _shown.has(foe.id):
@@ -474,6 +476,25 @@ func render(world: World, alpha: float, clock: float) -> void:
 	for i in _lanterns.size():
 		_lanterns[i].energy = float(_lanterns[i].get_meta(&"energy")) * (1.0 + .05 * sin(clock * (5.3 + i)) + .04 * sin(clock * 13.7 + i))
 	effects.refresh(now)
+
+
+## Voile du Duel, en temps réel quel que soit le nombre d'images par seconde.
+func _veil(on: bool, at_once := false) -> void:
+	if on == _veiled and not at_once:
+		return
+	_veiled = on
+	if _fade:
+		_fade.kill()
+	if at_once or backdrop.still:
+		_dusk.modulate.a = float(on)
+		return
+	_fade = _dusk.create_tween()
+	_fade.tween_property(_dusk, ^"modulate:a", float(on), VEIL)
+
+
+## Pause du jeu : une animation liée à un nœud désactivé attend avec lui.
+func hold(on: bool) -> void:
+	_dusk.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## Balancement du pas, -1 à 1. La phase suit la distance au sol, l'ampleur

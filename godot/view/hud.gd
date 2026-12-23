@@ -89,7 +89,7 @@ func _ready() -> void:
 	_place(_hold)
 	_label(_stats, Vector2(14, 128), 10, Color("ffd9a0"))
 	var x := 388.0
-	for item: Array in [["DÉCOR", &"backdrop"], ["LUM", &"light"], ["IPS", &"stats"], ["60 Hz", &"rate"]]:
+	for item: Array in [["LUM", &"light"], ["IPS", &"stats"], ["60 Hz", &"rate"]]:
 		var button := Button.new()
 		button.text = item[0]
 		button.focus_mode = Control.FOCUS_NONE

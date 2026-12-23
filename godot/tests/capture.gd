@@ -14,20 +14,30 @@ func _initialize() -> void:
 	_shots = Array(args[1].split(",")).map(func(s: String) -> int: return int(s))
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
-	_run.call_deferred("blender" in args, "sans-lumiere" in args)
+	_run.call_deferred("campagne" in args, "sans-lumiere" in args)
 
 
-func _run(blender: bool, dark: bool) -> void:
+## Options : triage, depot, campagne (niveau 2 tel qu'on y arrive), sans-lumiere.
+func _run(story: bool, dark: bool) -> void:
 	await process_frame
-	_main.open_trials()
+	if story:
+		# La sauvegarde du poste n'est pas touchée.
+		Campaign.path = "user://essai-capture.json"
+		_main.campaign.level = 1
+		_main.campaign.phase = &"story"
+		_main._tell()
+		for i in 10:
+			await process_frame
+		_main._enter()
+	else:
+		_main.open_trials()
 	for level: String in ["triage", "depot"]:
 		if level in OS.get_cmdline_user_args():
 			_main.choose(1 if level == "triage" else 2)
-	if blender:
-		_main._toggle(&"backdrop")
 	if dark:
 		_main._toggle(&"light")
-	_main._play()
+	if not story:
+		_main._play()
 	_main.set_process(false)
 	var world: World = _main.world
 	while _count <= _shots[-1]:

@@ -48,7 +48,7 @@ func _run() -> void:
 		print("ÉCHEC fenêtre trop basse : %s" % seen)
 		quit(1)
 		return
-	for which in [1, 2]:
+	for which in [0, 2]:
 		_main.choose(which)
 		for i in 10:
 			await process_frame

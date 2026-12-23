@@ -5,8 +5,8 @@ extends Node2D
 const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
-## Vide : le niveau écrit dans Level.STATION et la gare peinte.
-const LEVELS := ["", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json"]
+## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
+const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json"]
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0
@@ -92,27 +92,28 @@ func _fresh() -> World:
 
 func _title(which: int) -> String:
 	var path: String = LEVELS[which % LEVELS.size()]
-	if path.is_empty():
-		return Level.STATION.title
 	var blueprint := Blueprint.open(path)
 	return blueprint.plan.get("titre", path.get_file())
+
+
+## Les règles de `level` avec les couverts du décor affiché.
+func _placed(level: Dictionary) -> Dictionary:
+	return level.merged({cover = _blueprint.level.cover}, true)
 
 
 ## Charge un autre niveau et recommence. Un fichier faux est refusé et expliqué.
 func choose(which: int) -> void:
 	which %= LEVELS.size()
-	var blueprint: Blueprint = null
-	if LEVELS[which]:
-		blueprint = Blueprint.open(LEVELS[which])
-		if not blueprint.errors.is_empty():
-			push_error("\n".join(blueprint.errors))
-			hud.ask("Niveau invalide", "\n".join(blueprint.errors.slice(0, 5)), "Garder " + _level.title)
-			return
+	var blueprint := Blueprint.open(LEVELS[which])
+	if not blueprint.errors.is_empty():
+		push_error("\n".join(blueprint.errors))
+		hud.ask("Niveau invalide", "\n".join(blueprint.errors.slice(0, 5)), "Garder " + _level.title)
+		return
 	var began := Time.get_ticks_usec()
 	_which = which
 	_trial = -1
 	_blueprint = blueprint
-	_level = blueprint.level if blueprint else Level.STATION
+	_level = _placed(Level.STATION) if which == 0 else blueprint.level
 	stage.dress(blueprint, _detail)
 	world = _fresh()
 	stage.reset(world)
@@ -156,7 +157,7 @@ func _try(what: StringName) -> void:
 			if _which != 0:
 				choose(0)
 			_trial = next
-			_level = Level.trial(Level.NAMES.keys()[next]) if next >= 0 else Level.STATION
+			_level = _placed(Level.trial(Level.NAMES.keys()[next]) if next >= 0 else Level.STATION)
 	world = _fresh()
 	stage.reset(world)
 	_show_trials()
@@ -249,9 +250,9 @@ func _tell() -> void:
 
 
 func _set_scene() -> void:
-	_blueprint = null
+	_blueprint = Campaign.scene(campaign.level)
 	_level = Campaign.plan(campaign.level)
-	stage.dress(null, _detail, Backdrop.CAMPAIGN[campaign.level])
+	stage.dress(_blueprint, _detail, Backdrop.CAMPAIGN[campaign.level])
 	world = World.new(_level, campaign.level + 1)
 	world.fitted = true
 	campaign.outfit(world)
@@ -309,7 +310,6 @@ func _pause() -> void:
 
 func _toggle(which: StringName) -> void:
 	match which:
-		&"backdrop" when not _blueprint: stage.backdrop.show_plate((stage.backdrop.index + 1) % 2)
 		&"light":
 			stage.set_lit(not stage.lit)
 			hud.pace.clear()
@@ -369,6 +369,7 @@ func _process(delta: float) -> void:
 		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
 		stage.position = Vector2(kick.x, kick.y - _top)
 		stage.backdrop.position.x = -kick.x      # pas de liseré vide sur les côtés
+		stage.hold(not playing and world.phase == &"playing")
 		stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
 	if not hud.visible:
 		return

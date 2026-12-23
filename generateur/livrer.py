@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 KITS = ['gare']
-NIVEAUX = ['gare-triage', 'gare-depot']
+NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot']
 # Réglages d'import que le shader du jeu attend ; Godot complète le reste.
 REGLAGES = ['mipmaps/generate=true', 'process/premult_alpha=true']
 

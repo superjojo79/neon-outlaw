@@ -80,6 +80,18 @@ func _rules() -> void:
 	_ok(it.hero.level == 6 and it.hero.xp == 1560 - 100 - 150 - 225 - 337 - 505, "expérience %d, %d" % [it.hero.level, it.hero.xp])
 	var again := Campaign.new()
 	_ok(again.resume_save() and again.phase == &"won", "victoire relue")
+	# Le fichier d'un niveau au décor assemblé répète les règles de la campagne.
+	for index: int in Campaign.SCENES:
+		var scene := Campaign.scene(index)
+		_ok(scene.errors.is_empty(), "décor du niveau %d : %s" % [index + 1, scene.errors])
+		var plan := Campaign.plan(index)
+		for key: StringName in [&"title", &"act", &"description", &"music", &"cap", &"spawn_rate", &"total", &"wave_size", &"formation", &"types", &"enemy_hp", &"enemy_damage"]:
+			_ok(scene.level[key] == plan[key], "%s du niveau %d" % [key, index + 1])
+		_ok(absf(scene.level.enemy_speed - plan.enemy_speed) < .1 and scene.level.seed == index + 1, "vitesse et graine du niveau %d" % (index + 1))
+		var spots: Array = Level.ALL[index].cover
+		_ok(plan.cover.size() == spots.size(), "nombre de couverts du niveau %d" % (index + 1))
+		for i in spots.size():
+			_ok(Vector2(plan.cover[i].x, plan.cover[i].y).distance_to(Vector2(spots[i][0], spots[i][1])) < .1 and plan.cover[i].sort == &"crate", "couvert %d du niveau %d" % [i, index + 1])
 	for text: String in Campaign.STORY:
 		_ok(not RegEx.create_from_string("(?i)\\b(elle|la sheriff|hors-la-loi blessée)\\b").search(text), "Vesper au masculin")
 

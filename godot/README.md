@@ -14,8 +14,7 @@ Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de c
 - Niveaux lus dans un fichier : `core/blueprint.gd` contrôle un JSON au format 1 (`niveaux/`, voir `../generateur/FORMAT.md`), `view/kit.gd` assemble le décor de `kits/` une fois au chargement. `kits/` et `niveaux/` sont des copies de `../generateur`, écrites par `python ../generateur/livrer.py`. Les couverts restent des objets séparés, touchés selon leur dessin.
 - Visée automatique : un ennemi masqué par une caisse passe après un ennemi dégagé. Le choix au doigt reste prioritaire. Sans cible, Vesper garde la balle qu'une caisse arrêterait.
 - Difficulté : `Level.STATION` règle les ennemis présents à la fois (`cap`), le rythme des arrivées et le total. `Level.NEON_LINE` reste la référence du moteur TypeScript.
-- Fond peint : `../docs/rendu/gare-peinte-echelle.webp`, prolongé vers le bas par `art/sol.py`. `art/ciel.py` sert aux images sans ciel prolongé.
-- `art/relief.py` calcule les normales. `art/station.py` produit le décor Blender et les caisses.
+- `art/relief.py` calcule les normales. `art/station.py` a produit les caisses peintes et une gare Blender, abandonnée. L'ancienne gare peinte, `art/sol.py` et `art/ciel.py` ne servent plus au jeu : images et explications dans `../docs/rendu/`.
 
 Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplacements, vagues, couverts et tirages. Les trajectoires et les contacts du pilote (`World.fitted = true`) diffèrent volontairement : ils relèvent de `tests/vue.gd`, et leur effet sur la difficulté de `tests/bilan.gd`.
 
@@ -90,11 +89,21 @@ Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fi
     godot --path . --resolution 432x936 -s tests/pages.gd -- encoche
     godot --path . --resolution 480x1000 -s tests/joystick.gd
 
+## Effets et cadence d'affichage
+
+Un effet dure le même temps à 30, 60 et 120 images par seconde. Le voile du Duel est un `Tween` natif de 150 ms, arrêté par la pause et immédiat si le système demande moins d'animations. Les autres effets suivent l'horloge ou le pas de simulation.
+
+    godot --headless --fixed-fps 30 --path . -s tests/voile.gd -- 30
+
 ## Gare cyberpunk
 
 ![Le Triage et Le Dépôt pendant un combat](docs/gare-cyberpunk.webp)
 
 Le reflet des voies (`sols.voie.reflet` du kit) défile et l'avis holographique respire. `Kit.moving()` les sort de l'image fixe. Un calque à part contient ce qui les recouvre : le shader les place ainsi sous les ombres et le décor, sans redessiner le fond. Si le système demande moins d'animations (`core/calm.gd`), ils restent figés.
+
+Le niveau 2 de la campagne se joue dans ce décor. `Campaign.SCENES` associe un fichier à un niveau : il donne le décor et les couverts, `Campaign.plan()` garde les règles, et `tests/campagne.gd` vérifie que les deux concordent. Sur 120 parties automatiques, 114 gagnées contre 115 avec l'ancienne gare.
+
+![La Ligne des néons, niveau 2](docs/ligne-des-neons.webp)
 
 `tests/reflet.gd` vérifie le défilement, la boucle de 13 s, l'arrêt, et un contraste d'au moins 3:1 entre le cœur d'une balle et le rail sous elle.
 

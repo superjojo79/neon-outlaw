@@ -1,0 +1,33 @@
+{
+ "format": 1,
+ "id": "gare-neons",
+ "titre": "La Ligne des néons",
+ "acte": 1,
+ "description": "Le Syndicat progresse vers la ville.",
+ "graine": 2,
+ "musique": "rails",
+ "kit": "gare",
+ "ambiance": "nuit-turquoise",
+ "zone": { "avant": 10.5, "apparition": 37.8 },
+ "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3, 8.45] },
+ "decor": [
+  { "piece": "halle", "x": 0, "z": 125 },
+  { "piece": "quai-couvert", "x": -9, "z": [22, 82] },
+  { "piece": "chateau-eau", "x": 21, "z": 72 },
+  { "piece": "wagon", "x": 7, "z": [24, 36] },
+  { "piece": "wagon", "x": 7, "z": [37, 49] },
+  { "piece": "wagon", "x": 7, "z": [56, 68] },
+  { "piece": "avis-holo", "x": 8.45, "z": 45 },
+  { "piece": "lampadaire", "x": 5.6, "z": 30 },
+  { "piece": "lampadaire", "x": -6.6, "z": 46 }
+ ],
+ "couverts": [
+  { "piece": "caisse", "x": -1.1753, "z": 20.616, "contact": "caisse" },
+  { "piece": "caisse", "x": 1.4047, "z": 17.493, "contact": "caisse" }
+ ],
+ "ennemis": { "pv": 40, "degats": 12, "vitesse": 3.9036, "dernier": null, "max_presents": 3 },
+ "tirage": {
+  "types": ["bandit", "bandit", "robot", "drone", "sniper", "charger", "rider"],
+  "total": 24, "taille_vague": 8, "formation": "line", "cadence": 0.8
+ }
+}
