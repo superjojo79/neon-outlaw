@@ -50,8 +50,16 @@ static func _free_velocity(foe: Body.Foe, hero: Body) -> float:
 	return (foe.move.origin_x + sin(foe.move.age * 1.85 + phase) * 26.0 - foe.pos.x) * 2.0
 
 
+## Largeur que l'emprise dessinée ajoute aux cercles du moteur d'origine. Nulle
+## hors de la gare, où l'emprise n'existe pas.
+static func _spare(foe: Body.Foe, obstacle: Body) -> float:
+	if not obstacle.base:
+		return 0.0
+	return maxf(0.0, (maxf(-obstacle.base.x, obstacle.base.y) + Footing.half(foe.type).x) / Footing.X - obstacle.radius - foe.radius)
+
+
 static func _flank(foe: Body.Foe, obstacle: Body, width: float, x: float) -> float:
-	var margin := obstacle.radius + foe.radius + 13.0
+	var margin := obstacle.radius + foe.radius + 13.0 + _spare(foe, obstacle)
 	var left := obstacle.pos.x - margin
 	var right := obstacle.pos.x + margin
 	if left < foe.radius:
@@ -82,7 +90,7 @@ static func _find_cover(foe: Body.Foe, group: Array[Body.Foe], cover: Array[Body
 		if hide.y < foe.pos.y or reach > minf(115.0, foe.speed * 1.45) or reach >= best:
 			continue
 		var peek := Vec.new(_flank(foe, obstacle, width, hide.x), hide.y)
-		if absf(peek.x - obstacle.pos.x) < obstacle.radius + foe.radius:
+		if absf(peek.x - obstacle.pos.x) < obstacle.radius + foe.radius + _spare(foe, obstacle):
 			continue
 		if (peek.x - obstacle.pos.x) * (hide.x - obstacle.pos.x) < 0.0 \
 				and obstacle.pos.y - hide.y < obstacle.radius + foe.radius + 3.0:
@@ -170,7 +178,7 @@ static func _detour(foe: Body.Foe, cover: Array[Body], width: float) -> Body:
 		var dy := obstacle.pos.y - foe.pos.y
 		var margin := obstacle.radius + foe.radius + 10.0
 		if obstacle.hp <= 0.0 or dy < -margin or dy > margin + foe.speed * .6 \
-				or absf(obstacle.pos.x - foe.pos.x) > margin or (nearest and obstacle.pos.y >= nearest.pos.y):
+				or absf(obstacle.pos.x - foe.pos.x) > margin + _spare(foe, obstacle) or (nearest and obstacle.pos.y >= nearest.pos.y):
 			continue
 		nearest = obstacle
 	if nearest:
@@ -218,7 +226,7 @@ static func move_ground(foe: Body.Foe, group: Array[Body.Foe], cover: Array[Body
 	else:
 		var obstacle := _detour(foe, cover, width)
 		if obstacle:
-			var gap := absf(obstacle.pos.x - foe.pos.x) - obstacle.radius - foe.radius
+			var gap := absf(obstacle.pos.x - foe.pos.x) - obstacle.radius - foe.radius - _spare(foe, obstacle)
 			vx = (move.detour_x - foe.pos.x) * 6.0
 			if gap < 7.0:
 				vy = minf(vy, maxf(0.0, (obstacle.pos.y - foe.pos.y - obstacle.radius - foe.radius - 6.0) * 5.0))

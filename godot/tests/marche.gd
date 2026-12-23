@@ -8,18 +8,23 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Avec le mot « colosses » : enforcer, marshal et Baron.
+func _cast() -> Array:
+	return [&"enforcer", &"marshal", &"boss"] if OS.get_cmdline_user_args().has("colosses") else [&"robot", &"bandit"]
+
+
 func _world() -> World:
 	var world := World.new()
 	world.fitted = true
 	world.cover.clear()
 	world.to_spawn = 0
 	world.hero.pos = Vec.new(9000, 600)
-	for type: StringName in [&"robot", &"bandit"]:
+	for type: StringName in _cast():
 		var foe := Body.Foe.new()
 		var robot := type == &"robot"
-		world._enlist(foe, &"enemy", Vec.new(130.0 if robot else 265.0, 0), 19.0 if robot else 16.0, 40.0)
+		world._enlist(foe, &"enemy", Vec.new({&"robot": 130.0, &"bandit": 265.0, &"enforcer": 60.0, &"marshal": 200.0, &"boss": 345.0}[type], 0), 19.0 if robot else 16.0, 40.0)
 		foe.type = type
-		foe.speed = 75.0 if robot else 100.0
+		foe.speed = {&"robot": 75.0, &"bandit": 100.0}.get(type, 55.0)
 		foe.origin_x = foe.pos.x
 		foe.fire_in = 99.0
 		world.foes.append(foe)
@@ -72,7 +77,7 @@ func _film() -> void:
 	var frames := int(args[1]) if args.size() > 1 else 360
 	var world := _world()
 	for foe in world.foes:
-		foe.pos.y = 180.0 if foe.type == &"robot" else 105.0
+		foe.pos.y = 105.0 if foe.type == &"bandit" else 180.0
 	var stage := Stage.new()
 	root.add_child(stage)
 	stage.backdrop.fit(-200.0, 772.0)
@@ -85,9 +90,9 @@ func _film() -> void:
 		stage.capture(world)
 		stage.render(world, 1.0, world.time)
 		# La caméra suit le robot et le garde à la même taille.
-		var feet := Yard.project(world.foes[0].pos).to_vector()
-		stage.scale = Vector2.ONE * 215.0 / Yard.height(feet.y, 2.2)
-		stage.position = Vector2(110, 420) - feet * stage.scale
+		var feet := Yard.project(Vec.new(130.0 if world.foes.size() < 3 else 200.0, world.foes[0].pos.y)).to_vector()
+		stage.scale = Vector2.ONE * (215.0 if world.foes.size() < 3 else 165.0) / Yard.height(feet.y, 2.2)
+		stage.position = Vector2(110 if world.foes.size() < 3 else 200, 420) - feet * stage.scale
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0].path_join("m-%03d.png" % i))

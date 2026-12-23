@@ -1,6 +1,6 @@
-"""Découpe le bandit et le robot en pièces articulées.
+"""Découpe les marcheurs en pièces articulées.
 
-    python decoupe.py assets/syndicate.webp assets/marcheurs.webp view/cuts.gd
+    python decoupe.py assets/syndicate.webp assets/marcheurs.webp assets/colosses.webp view/cuts.gd
 
 Les contours sont en millièmes de case. Les pièces se recouvrent aux
 articulations. La cape est complétée derrière les jambes et la main.
@@ -9,6 +9,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
 
 CELL = 640
 sheet = Image.open(sys.argv[1]).convert('RGBA')
@@ -101,25 +102,141 @@ pieces['bandit/fire_cape'] = cape(fire, np.maximum(stride, mask(BANDIT_FIRE)),
                                    (350, 600)])
 pieces['robot/fire'] = piece(cell(9), mask(ROBOT_FIRE))
 
+# ------------------------------------------------------------------ les colosses
+# Enforcer, marshal et Baron. Leur grain natif est de 313 pixels par case : 420 suffit.
+# Une jambe cachée par le bouclier ou le manteau est le miroir de l'autre.
+small = pieces
+CELL = 420
+pieces = {}
+
+
+def union(shapes):
+    return np.max([mask(p) for p in shapes], 0)
+
+
+def mirrored(art, axis):
+    """Symétrique autour de `axis`, en millièmes de case."""
+    out = np.zeros_like(art)
+    shift = round(2 * axis * CELL / 1000) - CELL
+    flipped = art[:, ::-1]
+    a, b = max(0, shift), min(CELL, CELL + shift)
+    out[:, a:b] = flipped[:, a - shift:b - shift]
+    return out
+
+
+def cloth_of(art, hidden, removed, back, tone):
+    """Manteau : retire les pièces mobiles, comble ce qu'elles cachaient d'un dos sombre."""
+    out = art.copy()
+    out[..., 3] *= 1 - np.clip(removed * 1.5, 0, 1)
+    hole = np.clip(hidden * 1.5, 0, 1)
+    rows, cols = np.mgrid[0:CELL, 0:CELL] / CELL
+    fold = .75 + .25 * np.sin(cols * 58 + 1.5 * np.sin(rows * 7)) * np.clip(rows - .45, 0, .4) / .4
+    fill = np.array(tone, np.float32) * (fold * (.35 + .65 * np.clip(rows - .4, 0, .4) / .4))[..., None]
+    out[..., :3] = out[..., :3] * (1 - hole[..., None]) + fill * hole[..., None]
+    out[..., 3] = out[..., 3] * (1 - hole) + 255 * mask(back) * hole
+    out[..., 3] *= np.clip((rows - .42) * 60, 0, 1)
+    # Miettes restées autour des pièces retirées.
+    marks, count = ndimage.label(out[..., 3] > 20)
+    if count > 1:
+        sizes = ndimage.sum(np.ones_like(marks), marks, range(1, count + 1))
+        out[..., 3] *= marks == 1 + int(np.argmax(sizes))
+    return out
+
+
+def giant(name, art, parts, cape_back=None, tone=None, axis=None, erased=None):
+    shapes = {k: union(v if isinstance(v[0], list) else [v]) for k, v in parts.items()}
+    arms = np.max([v for k, v in shapes.items() if k.startswith('fore')] + [np.zeros((CELL, CELL))], 0)
+    for part, shape in shapes.items():
+        if part in ('torso', 'skirt'):
+            shape = shape * (1 - arms)
+        pieces[f'{name}/{part}'] = piece(art, shape)
+        if axis and part.endswith('_l') and not part.startswith('fore'):
+            pieces[f'{name}/{part[:-1]}r'] = mirrored(pieces[f'{name}/{part}'], axis)
+    if cape_back:
+        hidden = np.max([v for k, v in shapes.items() if not k.startswith('fore')], 0)
+        pieces[f'{name}/cape'] = cloth_of(art, np.maximum(hidden, mask(cape_back)), np.maximum(arms, mask(erased)) if erased else arms, cape_back, tone)
+
+
+giant('enforcer', cell(3), {
+    'thigh_l': [(296, 500), (345, 455), (470, 455), (478, 560), (465, 645), (440, 668), (290, 640), (300, 580)],
+    'shin_l': [(293, 608), (425, 608), (448, 700), (442, 882), (222, 882), (225, 830), (248, 740), (272, 700), (262, 650)],
+    'foot_l': [(188, 980), (193, 900), (240, 843), (405, 843), (430, 880), (432, 980)],
+    'pelvis': [[(440, 440), (560, 440), (560, 770), (520, 750), (478, 750), (470, 640), (470, 520)], [(250, 480), (330, 480), (318, 600), (255, 615)]],
+    'torso': [(440, 10), (560, 10), (612, 82), (690, 88), (742, 140), (890, 200), (890, 830), (850, 868), (565, 868), (525, 830), (540, 740),
+              (535, 480), (460, 482), (380, 480), (300, 498), (262, 498), (272, 395), (318, 372), (215, 372), (180, 325), (155, 250), (200, 140),
+              (290, 82), (350, 78), (440, 110)],
+    'fore_l': [(68, 520), (80, 440), (105, 345), (165, 315), (215, 345), (276, 385), (276, 460), (248, 520), (252, 600), (228, 655), (150, 658),
+               (90, 612), (90, 550)],
+}, axis=510)
+pieces['enforcer/fire'] = piece(cell(11), mask([(150, 0), (700, 0), (730, 130), (860, 188), (890, 420), (935, 700), (925, 762), (730, 798), (690, 768),
+    (645, 520), (560, 470), (480, 462), (400, 452), (320, 470), (300, 495), (238, 485), (248, 400), (310, 368), (150, 345)]))
+giant('marshal', cell(12), {
+    'thigh_l': [(340, 545), (460, 530), (460, 700), (442, 762), (300, 738), (322, 640)],
+    'thigh_r': [(538, 500), (640, 500), (692, 600), (695, 758), (526, 728), (545, 600)],
+    'shin_l': [(312, 725), (442, 740), (450, 800), (434, 912), (316, 912), (322, 830)],
+    'shin_r': [(518, 700), (682, 730), (690, 800), (686, 912), (514, 908), (505, 860), (512, 770)],
+    'foot_l': [(296, 980), (300, 920), (328, 868), (422, 868), (432, 980)],
+    'foot_r': [(508, 985), (508, 930), (545, 862), (672, 862), (700, 920), (700, 985)],
+    'pelvis': [(430, 500), (575, 490), (550, 700), (452, 700)],
+    'torso': [(355, 0), (660, 0), (660, 110), (765, 150), (825, 290), (812, 350), (862, 400), (855, 480), (822, 540), (980, 600), (980, 640),
+              (945, 670), (850, 628), (740, 590), (690, 592), (640, 562), (560, 520), (530, 538), (352, 592), (356, 662), (294, 668), (300, 560),
+              (312, 510), (290, 492), (160, 474), (138, 390), (158, 290), (138, 270), (188, 150), (300, 98), (362, 110)],
+}, [(290, 480), (720, 480), (760, 650), (735, 880), (690, 862), (640, 885), (580, 860), (500, 885), (440, 862), (370, 885), (300, 862), (250, 880),
+    (262, 700)], (44, 36, 36))
+BOOT = {
+    'thigh_l': [(395, 490), (520, 490), (535, 640), (532, 745), (385, 745), (385, 640)],
+    'shin_l': [(368, 690), (532, 690), (542, 860), (505, 905), (335, 905), (322, 860), (350, 780)],
+    'foot_l': [(325, 985), (330, 900), (362, 845), (480, 845), (505, 900), (508, 985)],
+}
+SKIRT = [[(300, 540), (440, 500), (405, 620), (368, 765), (325, 700), (268, 695), (290, 610)],
+         [(505, 480), (690, 470), (725, 640), (752, 752), (650, 775), (592, 832), (562, 700), (525, 560)]]
+BACK = [(300, 440), (720, 440), (760, 650), (745, 875), (690, 850), (640, 880), (580, 850), (520, 880), (460, 852), (390, 880), (320, 850), (258, 880),
+        (262, 650)]
+REAR_BOOT = [(505, 840), (665, 840), (665, 985), (505, 985)]
+FORE_L = [(45, 480), (60, 400), (108, 362), (200, 382), (258, 440), (248, 520), (242, 600), (216, 668), (100, 655), (82, 590), (55, 560)]
+FORE_R = [(950, 480), (935, 400), (890, 362), (800, 382), (742, 440), (752, 520), (758, 600), (784, 668), (900, 655), (918, 590), (945, 560)]
+TORSO = [(100, 0), (900, 0), (900, 330), (850, 410), (745, 450), (705, 470), (722, 645), (690, 640), (600, 505), (500, 500), (400, 560), (298, 615),
+         (296, 560), (322, 470), (262, 450), (150, 410), (100, 330)]
+for look in (1, 2):
+    giant(f'boss{look}', cell(12 + look), BOOT | {'skirt': SKIRT, 'torso': TORSO, 'fore_l': FORE_L, 'fore_r': FORE_R}, BACK, (60, 24, 42), axis=505, erased=REAR_BOOT)
+giant('boss3', cell(15), {
+    'thigh_l': [(330, 500), (500, 495), (512, 600), (505, 725), (300, 725), (290, 620)],
+    'shin_l': [(305, 640), (505, 640), (510, 800), (485, 900), (325, 900), (318, 800), (290, 720)],
+    'foot_l': [(302, 985), (310, 900), (345, 840), (465, 840), (490, 900), (495, 985)],
+    'skirt': [[(275, 590), (330, 510), (380, 500), (335, 640), (250, 710)], [(505, 480), (690, 470), (715, 640), (745, 755), (650, 760), (592, 815), (560, 700), (520, 560)]],
+    'torso': [(40, 0), (960, 0), (960, 290), (880, 340), (850, 420), (745, 450), (705, 470), (722, 620), (680, 615), (600, 505), (500, 500), (400, 560),
+              (280, 605), (282, 560), (310, 470), (255, 450), (150, 410), (110, 340), (40, 260)],
+    'fore_l': [(8, 590), (15, 520), (45, 420), (78, 362), (160, 388), (235, 430), (228, 500), (200, 560), (204, 640), (150, 675), (60, 645), (45, 600)],
+    'fore_r': [(985, 590), (980, 440), (940, 362), (850, 385), (752, 425), (762, 500), (802, 570), (808, 640), (860, 675), (945, 645), (955, 590)],
+}, BACK, (60, 20, 42), axis=490, erased=REAR_BOOT)
+colossal = pieces
+
+
 # Rangement en étagères, avec une marge contre les bavures.
-boxes, x, y, shelf, WIDTH, PAD = {}, 0, 0, 0, 2048, 6
-crops = {}
-for name, art in pieces.items():
-    ys, xs = np.where(art[..., 3] > 6)
-    crops[name] = (xs.min(), ys.min(), art[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-for name in sorted(crops, key=lambda n: -crops[n][2].shape[0]):
-    left, top, art = crops[name]
-    h, w = art.shape[:2]
-    if x + w + PAD > WIDTH:
-        x, y, shelf = 0, y + shelf + PAD, 0
-    boxes[name] = (x + PAD // 2, y + PAD // 2, w, h, left, top)
-    x, shelf = x + w + PAD, max(shelf, h)
-atlas = np.zeros((y + shelf + PAD, WIDTH, 4), np.float32)
-for name, (bx, by, w, h, _, _) in boxes.items():
-    atlas[by:by + h, bx:bx + w] = crops[name][2]
-Image.fromarray(np.clip(atlas, 0, 255).astype(np.uint8)).save(sys.argv[2], quality=93)
-print(atlas.shape)
-lines = ['class_name Cuts', 'extends RefCounted', '## Produit par art/decoupe.py. Pièce : rectangle dans marcheurs.webp, puis', '## position de son coin dans la case, en millièmes. Une case fait %d pixels.' % CELL, '', 'const CELL := %d.0' % CELL, 'const PARTS := {']
-for name, (bx, by, w, h, left, top) in sorted(boxes.items()):
-    lines.append(f'\t&"{name}": [Rect2({bx}, {by}, {w}, {h}), Vector2({left / CELL * 1000:.1f}, {top / CELL * 1000:.1f})],')
-open(sys.argv[3], 'w', encoding='utf8', newline='\n').write('\n'.join(lines + ['}', '']))
+def pack(pieces, side, path):
+    WIDTH, PAD = 2048, 6
+    boxes, crops, x, y, shelf = {}, {}, 0, 0, 0
+    for name, art in pieces.items():
+        ys, xs = np.where(art[..., 3] > 6)
+        crops[name] = (xs.min(), ys.min(), art[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    for name in sorted(crops, key=lambda n: -crops[n][2].shape[0]):
+        left, top, art = crops[name]
+        h, w = art.shape[:2]
+        if x + w + PAD > WIDTH:
+            x, y, shelf = 0, y + shelf + PAD, 0
+        boxes[name] = (x + PAD // 2, y + PAD // 2, w, h, left, top)
+        x, shelf = x + w + PAD, max(shelf, h)
+    atlas = np.zeros((y + shelf + PAD, WIDTH, 4), np.float32)
+    for name, (bx, by, w, h, _, _) in boxes.items():
+        atlas[by:by + h, bx:bx + w] = crops[name][2]
+    Image.fromarray(np.clip(atlas, 0, 255).astype(np.uint8)).save(path, quality=93)
+    print(path, atlas.shape)
+    return [f'\t&"{name}": [Rect2({bx}, {by}, {w}, {h}), Vector2({left / side * 1000:.1f}, {top / side * 1000:.1f})],'
+            for name, (bx, by, w, h, left, top) in sorted(boxes.items())]
+
+
+lines = ['class_name Cuts', 'extends RefCounted', '## Produit par art/decoupe.py. Pièce : rectangle dans la planche, puis position de',
+         '## son coin dans la case, en millièmes. CELL : pixels par case.', '', 'const CELL := 640.0', 'const PARTS := {']
+lines += pack(small, 640, sys.argv[2]) + ['}', '', 'const GIANT_CELL := 420.0', 'const GIANTS := {']
+lines += pack(colossal, 420, sys.argv[3])
+open(sys.argv[4], 'w', encoding='utf8', newline='\n').write('\n'.join(lines + ['}', '']))

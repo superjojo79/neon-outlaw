@@ -230,7 +230,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor.paint.set_shader_parameter(&"rim", Color(Actor.TEAL, .8))
 			actor.paint.set_shader_parameter(&"gain", 1.5)
 		else:
-			actor = Walker.new().raise((body as Body.Foe).type) if _type(body) in [&"bandit", &"robot"] else Actor.new().setup(FOES, FOES_N)
+			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
 		actor.paint.set_shader_parameter(&"ambient", Vector3.ONE if not body.boxes.is_empty() else Vector3(.62, .47, .44) if body.kind == &"cover" else _tone)
 		actor.to = at
@@ -242,7 +242,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	if actor is Walker:
 		var walker := actor as Walker
 		walker.advance(body.pos)
-		if walker.landed >= 0 and (body as Body.Foe).type == &"robot":
+		if walker.landed >= 0 and (body as Body.Foe).type != &"bandit":
 			var foot: Vector3 = walker.feet_to[walker.landed]
 			effects.dust(walker.position + walker._see(foot.x, foot.y, 0.0), Yard.depth(at.y))
 		return
@@ -397,7 +397,7 @@ func warm() -> void:
 		_actors.add_child(actor)
 		actor.pose(0, 60.0, .46)
 		ghosts.append(actor)
-	for type: StringName in [&"bandit", &"robot"]:
+	for type: StringName in [&"bandit", &"robot", &"boss"]:
 		var walker := Walker.new().raise(type)
 		walker.position = at
 		walker.modulate.a = .01
@@ -412,7 +412,8 @@ func warm() -> void:
 				piece.light_mask = Backdrop.LIT_LAYER
 				piece.position = at
 				piece.scale = Vector2.ONE * .2
-				piece.modulate.a = .01
+				# Couleurs prémultipliées : les quatre composantes, sinon la pièce brille.
+				piece.modulate = Color(.01, .01, .01, .01)
 				_wrecks.add_child(piece)
 				ghosts.append(piece)
 	var glow := _dusk.modulate.a
@@ -497,6 +498,8 @@ func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:
 	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
 	# Les arrivants sortent de la nuit au lieu de surgir au milieu des voies.
 	actor.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
+	if foe.type == &"boss":
+		actor.wear(StringName("boss%d" % foe.phase))
 	actor.draw_walk(alpha, now, smoothstep(0.0, 1.0, foe.crouch), hurt, foe.impact_side, firing)
 	actor.paint.set_shader_parameter(&"flash", .32 * hurt)
 	actor.ground(Yard.width(actor.position.y, foe.type) * .4)

@@ -45,6 +45,15 @@ APK : `godot --headless --path . --export-debug pilote-arm64 build/pilote-arm64.
 
 ## Ennemis, armes et essais (0.4.0)
 
-Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Seuls le bandit et le robot ont une marche articulée, les autres sont d'une seule pièce.
+Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
 
 Le panneau de départ choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
+
+## Couverts et balles (0.4.1)
+
+Vesper et les ennemis au sol longent les couverts sans y entrer. L'emprise se calcule en mètres dans `core/footing.gd` : largeur et profondeur du couvert, demi-largeur des pieds, déplacement balayé. Seuls le drone et la mine passent au-dessus ; le taureau brise la caisse qu'il touche. Un doigt posé juste derrière une caisse y arrête Vesper.
+
+Les plombs d'un même tir s'arrêtent sur l'ennemi que ce tir vient d'abattre. Une balle dessinée sur un ennemi juste derrière sa ligne le touche.
+
+    godot --headless --path . -s tests/couverts.gd -- 100 4
+    godot --headless --path . -s tests/marche.gd -- colosses

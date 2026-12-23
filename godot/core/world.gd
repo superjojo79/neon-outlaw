@@ -41,7 +41,12 @@ var config: Dictionary
 var road: Perspective
 ## Tirs et contacts dans la géométrie dessinée, voir Yard. Faux : ceux du jeu
 ## d'origine, pour la comparaison avec le moteur TypeScript.
-var fitted := false
+var fitted := false:
+	set(value):
+		fitted = value
+		for crate in cover:
+			if value and not crate.base:
+				crate.base = Footing.CRATE
 var hero: Body
 var hero_damage := 12.0
 var hero_rate := 4.0
@@ -113,6 +118,7 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 		if spot is Dictionary:
 			barrier = spot.sort == &"barrier"
 			crate.boxes = spot.boxes
+			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
 		else:
 			barrier = spot.size() > 2 and spot[2] == &"barrier"
@@ -138,8 +144,30 @@ static func _round(value: float) -> float:
 func move_hero(dx: float, dy: float) -> void:
 	if phase != &"playing" or duel_left > 0.0:
 		return
-	hero.pos.x = clampf(hero.pos.x + dx, hero.radius, config.width - hero.radius)
-	hero.pos.y = clampf(hero.pos.y + dy, hero.radius, config.height - hero.radius)
+	var x := clampf(hero.pos.x + dx, hero.radius, config.width - hero.radius)
+	var y := clampf(hero.pos.y + dy, hero.radius, config.height - hero.radius)
+	if fitted:
+		_release_hero()
+		var list := Footing.walls(cover, Footing.HERO)
+		var from := Footing.metres(hero.pos)
+		var goal := Vector2(x * Footing.X, y * Footing.Y)
+		var spot := Footing.slide(from, goal, list)
+		if spot != goal:
+			x = spot.x / Footing.X
+			y = spot.y / Footing.Y
+	hero.pos.x = x
+	hero.pos.y = y
+
+
+## Vesper apparu sur un couvert en sort par le plus court.
+func _release_hero() -> void:
+	var list := Footing.walls(cover, Footing.HERO)
+	var from := Footing.metres(hero.pos)
+	if Footing.blocked(from, list):
+		var low := Vector2(hero.radius * Footing.X, hero.radius * Footing.Y)
+		var high := Vector2((config.width - hero.radius) * Footing.X, (config.height - hero.radius) * Footing.Y)
+		var spot := Footing.release(from, list, Rect2(low, high - low))
+		hero.pos = Vec.new(spot.x / Footing.X, spot.y / Footing.Y)
 
 
 func follow_target(point: Vec) -> void:
@@ -369,6 +397,11 @@ func _fire_hero() -> void:
 			_shoot(shots, &"bullet", tip, PI - angle - pellet * stats.spread, stats.speed, size, damage, stats.ttl)
 		var shot := shots[-1]
 		shot.weapon = weapon
+		shot.volley = _shots_fired
+		if fitted:
+			# Le contact se fait sur le dessin, et non plus à un rayon du centre : sans ce
+			# délai, un plomb à bout de portée s'éteint juste devant sa cible.
+			shot.ttl += .04
 		shot.critical = critical
 		shot.pierce = int(weapon == &"carbine")
 
@@ -546,7 +579,10 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 	var old_goal := road.project(hero.pos)
 	for i in angles.size():
 		var angle: float = angles[i] + (heading if behind else 0.0)
-		var tip := Yard.muzzle(feet, foe.type, _barrel(foe, i, angles.size()))
+		var barrel := _barrel(foe, i, angles.size())
+		if foe.phase == 3 and barrel in [&"port", &"starboard"]:
+			barrel = StringName(barrel + "_fist")
+		var tip := Yard.muzzle(feet, foe.type, barrel)
 		var drop := maxf(10.0, absf(chest - tip.y))
 		var ground := line
 		if foe.type == &"sniper" and foe.aim_point:
@@ -558,6 +594,22 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 		var old_reach := absf(old_goal.y - old_tip.y) / maxf(.2, absf(cos(angle)))
 		_shoot_drawn(foe_shots, &"enemyBullet", foe, Vec.new(tip.x, tip.y), Vec.new(tip.x + sin(angle) * reach, tip.y + cos(angle) * reach),
 			ground, old_tip, Vec.new(old_tip.x + sin(angle) * old_reach, old_tip.y + cos(angle) * old_reach), stats[0], stats[1], stats[2], 4.0)
+
+
+## Un ennemi au sol longe les couverts dessinés au lieu d'y entrer.
+func _skirt(foe: Body.Foe, from: Vector2) -> void:
+	if foe.type in [&"drone", &"explosive", &"charger", &"marshal", &"boss"]:
+		return
+	var goal := Footing.metres(foe.pos)
+	var spot := Footing.slide(from, goal, Footing.walls(cover, Footing.half(foe.type)))
+	if spot != goal:
+		foe.pos = Vec.new(spot.x / Footing.X, spot.y / Footing.Y)
+
+
+func _rams(foe: Body.Foe, obstacle: Body) -> bool:
+	if not fitted:
+		return Vec.overlap(foe.pos, foe.radius, obstacle.pos, obstacle.radius)
+	return Footing.blocked(Footing.metres(foe.pos), Footing.walls([obstacle] as Array[Body], Footing.half(foe.type)))
 
 
 func _update_charger(foe: Body.Foe) -> void:
@@ -577,7 +629,7 @@ func _update_charger(foe: Body.Foe) -> void:
 			foe.dash_done = true
 			foe.charging = true
 	for obstacle in cover:
-		if obstacle.hp <= 0.0 or not Vec.overlap(foe.pos, foe.radius, obstacle.pos, obstacle.radius):
+		if obstacle.hp <= 0.0 or not _rams(foe, obstacle):
 			continue
 		if obstacle.sort == &"crate":
 			_damage_cover(obstacle, obstacle.hp)
@@ -690,19 +742,34 @@ func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
 		var feet := Yard.project(target.pos)
 		var end := shot.flight.point
 		var when := Yard.impact_time(Vec.new(start.x, shot.line - shot.sink * _dt), Vec.new(end.x, shot.line), feet, type)
-		if when == INF:
+		if when == INF or not _within(start, shot, feet, target, when):
+			# Passée à côté puis dessinée sur le corps, juste derrière lui : à l'écran, elle
+			# le touche. C'est le cas des ennemis volants et de ceux qui se déplacent.
+			if target is Body.Foe and shot.kind == &"bullet" and shot.line < feet.y and shot.line > feet.y - 34.0 \
+					and _within(start, shot, feet, target, 1.0, .85):
+				return 1.0
 			return INF
-		# Une balle peut passer au-dessus d'un ennemi accroupi.
-		var y := lerpf(start.y, end.y, when)
-		var tall := Yard.height(feet.y, Yard.TALL[type])
-		if target is Body.Foe:
-			tall *= 1.0 - .26 * smoothstep(0.0, 1.0, (target as Body.Foe).crouch)
-		var low := feet.y - Yard.height(feet.y, Yard.lift(type))
-		return when if y <= low and y >= low - tall else INF
+		return when
 	var k := road.object_scale(target.pos.y) if target.kind == &"cover" else road.scale(target.pos.y)
 	var reach := target.radius * k * (.65 if target.kind == &"hero" else 1.0)
 	reach = shot.radius * maxf(.77, road.object_scale(shot.pos.y)) + reach
 	return Ballistics.impact_time(start, shot.flight.point, reach, road.project(target.pos))
+
+
+## La balle, à la fraction `when` du pas, est-elle à hauteur du corps dessiné ? `share`
+## vérifie aussi la largeur, en part du corps plein.
+func _within(start: Vec, shot: Body.Shot, feet: Vec, target: Body, when: float, share := 0.0) -> bool:
+	var type := (target as Body.Foe).type if target is Body.Foe else target.kind
+	var end := shot.flight.point
+	if share > 0.0 and absf(end.x - feet.x) > Yard.height(feet.y, Yard.SOLID[type]) * share:
+		return false
+	# Une balle peut passer au-dessus d'un ennemi accroupi.
+	var y := lerpf(start.y, end.y, when)
+	var tall := Yard.height(feet.y, Yard.TALL[type])
+	if target is Body.Foe:
+		tall *= 1.0 - .26 * smoothstep(0.0, 1.0, (target as Body.Foe).crouch)
+	var low := feet.y - Yard.height(feet.y, Yard.lift(type))
+	return y <= low and y >= low - tall
 
 
 ## Contact d'une balle ennemie avec le dessin de Vesper, sur le trajet du pas.
@@ -781,7 +848,12 @@ func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void
 		metal = target is Body.Foe and (target as Body.Foe).type != &"bandit"})
 
 
+## Abattus de l'instant : [ennemi, salve, date]. Les plombs de cette salve s'y arrêtent.
+var _felled: Array = []
+
+
 func _update_shots(frozen := false) -> void:
+	_felled = _felled.filter(func(f: Array) -> bool: return time - f[2] < .4)
 	for shot: Body.Shot in ([] if frozen else shots):
 		var start := _advance(shot)
 		if shot.ttl <= 0.0:
@@ -795,11 +867,25 @@ func _update_shots(frozen := false) -> void:
 			if when < best_time:
 				best = foe
 				best_time = when
+		var spent: Body.Foe = null
+		for fallen: Array in _felled:
+			if fallen[1] == shot.volley and (fallen[0] as Body.Foe).id != shot.pierced:
+				var when := _contact(start, shot, fallen[0])
+				if when < best_time:
+					spent = fallen[0]
+					best_time = when
 		if _hit_cover(start, shot, best_time):
+			continue
+		if spent:
+			# Déjà abattu : ni dégât, ni score.
+			_impact(start, shot, spent, best_time)
+			shot.ttl = 0.0
 			continue
 		if best:
 			_impact(start, shot, best, best_time)
 			_damage_foe(best, shot.damage)
+			if fitted and best.hp <= 0.0 and best.type != &"explosive":
+				_felled.append([best, shot.volley, time])
 			if shot.pierce > 0:
 				shot.pierce = 0
 				shot.pierced = best.id
@@ -1026,6 +1112,8 @@ func _ricochet(origin: Body.Foe, queued: Array[int], damage: float) -> void:
 func step() -> void:
 	if phase != &"playing":
 		return
+	if fitted:
+		_release_hero()
 	events = _early
 	_early = []
 	var left := STEP
@@ -1056,10 +1144,13 @@ func _advance_all(real: float) -> void:
 		combo = 0
 	if _special_pending:
 		_apply_special()
+	var before := foes.map(func(foe: Body.Foe) -> Vector2: return Footing.metres(foe.pos)) if fitted else []
 	for foe in foes:
 		if foe.hp > 0.0:
 			_update_foe(foe)
 	Spacing.separate(foes, cover, road, config.width, _dt)
+	for i in before.size():
+		_skirt(foes[i], before[i])
 	# Les ennemis viennent de se décaler : le tir part du canon à sa vraie place.
 	for salvo: Array in _volley:
 		_fire_drawn(salvo[0], salvo[1])

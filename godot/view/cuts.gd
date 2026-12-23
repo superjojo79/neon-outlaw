@@ -1,7 +1,7 @@
 class_name Cuts
 extends RefCounted
-## Produit par art/decoupe.py. Pièce : rectangle dans marcheurs.webp, puis
-## position de son coin dans la case, en millièmes. Une case fait 640 pixels.
+## Produit par art/decoupe.py. Pièce : rectangle dans la planche, puis position de
+## son coin dans la case, en millièmes. CELL : pixels par case.
 
 const CELL := 640.0
 const PARTS := {
@@ -32,4 +32,60 @@ const PARTS := {
 	&"robot/torso": [Rect2(1262, 3, 293, 318), Vector2(278.1, 18.8)],
 	&"robot/upper_l": [Rect2(1529, 437, 105, 174), Vector2(151.6, 160.9)],
 	&"robot/upper_r": [Rect2(1426, 437, 97, 176), Vector2(685.9, 173.4)],
+}
+
+const GIANT_CELL := 420.0
+const GIANTS := {
+	&"boss1/cape": [Rect2(383, 368, 348, 222), Vector2(66.7, 435.7)],
+	&"boss1/foot_l": [Rect2(1285, 798, 77, 62), Vector2(323.8, 838.1)],
+	&"boss1/foot_r": [Rect2(1368, 798, 77, 62), Vector2(502.4, 838.1)],
+	&"boss1/fore_l": [Rect2(668, 636, 90, 130), Vector2(47.6, 364.3)],
+	&"boss1/fore_r": [Rect2(764, 636, 88, 130), Vector2(738.1, 364.3)],
+	&"boss1/shin_l": [Rect2(291, 798, 97, 96), Vector2(316.7, 683.3)],
+	&"boss1/shin_r": [Rect2(394, 798, 97, 96), Vector2(461.9, 683.3)],
+	&"boss1/skirt": [Rect2(1825, 368, 207, 156), Vector2(264.3, 464.3)],
+	&"boss1/thigh_l": [Rect2(1745, 636, 68, 112), Vector2(378.6, 483.3)],
+	&"boss1/thigh_r": [Rect2(1819, 636, 68, 112), Vector2(469.0, 483.3)],
+	&"boss1/torso": [Rect2(1001, 3, 333, 273), Vector2(102.4, 0.0)],
+	&"boss2/cape": [Rect2(737, 368, 348, 222), Vector2(66.7, 435.7)],
+	&"boss2/foot_l": [Rect2(1451, 798, 78, 62), Vector2(323.8, 838.1)],
+	&"boss2/foot_r": [Rect2(1535, 798, 78, 62), Vector2(500.0, 838.1)],
+	&"boss2/fore_l": [Rect2(858, 636, 90, 130), Vector2(47.6, 364.3)],
+	&"boss2/fore_r": [Rect2(954, 636, 87, 130), Vector2(738.1, 364.3)],
+	&"boss2/shin_l": [Rect2(497, 798, 97, 96), Vector2(316.7, 683.3)],
+	&"boss2/shin_r": [Rect2(600, 798, 97, 96), Vector2(461.9, 683.3)],
+	&"boss2/skirt": [Rect2(3, 636, 207, 156), Vector2(264.3, 464.3)],
+	&"boss2/thigh_l": [Rect2(1893, 636, 68, 112), Vector2(378.6, 483.3)],
+	&"boss2/thigh_r": [Rect2(1967, 636, 68, 112), Vector2(469.0, 483.3)],
+	&"boss2/torso": [Rect2(1340, 3, 339, 273), Vector2(97.6, 0.0)],
+	&"boss3/cape": [Rect2(1091, 368, 347, 220), Vector2(47.6, 435.7)],
+	&"boss3/foot_l": [Rect2(1109, 798, 82, 64), Vector2(300.0, 833.3)],
+	&"boss3/foot_r": [Rect2(1197, 798, 82, 64), Vector2(485.7, 833.3)],
+	&"boss3/fore_l": [Rect2(1047, 636, 93, 129), Vector2(11.9, 364.3)],
+	&"boss3/fore_r": [Rect2(1146, 636, 98, 126), Vector2(750.0, 371.4)],
+	&"boss3/shin_l": [Rect2(1458, 636, 97, 115), Vector2(285.7, 633.3)],
+	&"boss3/shin_r": [Rect2(1561, 636, 97, 115), Vector2(464.3, 633.3)],
+	&"boss3/skirt": [Rect2(216, 636, 212, 149), Vector2(245.2, 464.3)],
+	&"boss3/thigh_l": [Rect2(81, 798, 99, 101), Vector2(283.3, 490.5)],
+	&"boss3/thigh_r": [Rect2(186, 798, 99, 101), Vector2(461.9, 490.5)],
+	&"boss3/torso": [Rect2(3, 368, 374, 262), Vector2(45.2, 0.0)],
+	&"enforcer/fire": [Rect2(314, 3, 327, 330), Vector2(154.8, 9.5)],
+	&"enforcer/foot_l": [Rect2(1619, 798, 102, 55), Vector2(188.1, 838.1)],
+	&"enforcer/foot_r": [Rect2(1727, 798, 102, 55), Vector2(588.1, 838.1)],
+	&"enforcer/fore_l": [Rect2(574, 636, 88, 142), Vector2(71.4, 314.3)],
+	&"enforcer/pelvis": [Rect2(434, 636, 134, 143), Vector2(247.6, 433.3)],
+	&"enforcer/shin_l": [Rect2(1250, 636, 98, 120), Vector2(219.0, 602.4)],
+	&"enforcer/shin_r": [Rect2(1354, 636, 98, 120), Vector2(566.7, 602.4)],
+	&"enforcer/thigh_l": [Rect2(703, 798, 83, 93), Vector2(285.7, 450.0)],
+	&"enforcer/thigh_r": [Rect2(792, 798, 83, 93), Vector2(535.7, 450.0)],
+	&"enforcer/torso": [Rect2(3, 3, 305, 359), Vector2(161.9, 19.0)],
+	&"marshal/cape": [Rect2(1444, 368, 375, 195), Vector2(31.0, 476.2)],
+	&"marshal/foot_l": [Rect2(1919, 798, 56, 49), Vector2(297.6, 861.9)],
+	&"marshal/foot_r": [Rect2(1835, 798, 78, 54), Vector2(507.1, 857.1)],
+	&"marshal/pelvis": [Rect2(881, 798, 65, 93), Vector2(426.2, 485.7)],
+	&"marshal/shin_l": [Rect2(1040, 798, 63, 83), Vector2(307.1, 721.4)],
+	&"marshal/shin_r": [Rect2(952, 798, 82, 92), Vector2(500.0, 697.6)],
+	&"marshal/thigh_l": [Rect2(3, 798, 72, 101), Vector2(295.2, 526.2)],
+	&"marshal/thigh_r": [Rect2(1664, 636, 75, 112), Vector2(521.4, 495.2)],
+	&"marshal/torso": [Rect2(647, 3, 348, 283), Vector2(142.9, 0.0)],
 }

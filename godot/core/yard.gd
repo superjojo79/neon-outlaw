@@ -35,8 +35,10 @@ const TIPS := {
 	&"hero": Vector2(.204, -.922), &"dual": Vector2(.198, -.877), &"left": Vector2(-.127, -.877),
 	&"shotgun": Vector2(.275, -.811), &"carbine": Vector2(.307, -.852),
 	&"bandit": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774), &"sniper": Vector2(.447, -.417),
-	&"enforcer": Vector2(-.136, -.810), &"drone": Vector2(0, -.06), &"rider": Vector2(0, -.76), &"marshal": Vector2(.46, -.348),
-	&"boss": Vector2(.002, -.667), &"port": Vector2(-.336, -.889), &"starboard": Vector2(.344, -.898),
+	&"enforcer": Vector2(-.165, -.749), &"drone": Vector2(0, -.06), &"rider": Vector2(0, -.76), &"marshal": Vector2(.46, -.298),
+	&"boss": Vector2(.002, -.621), &"port": Vector2(-.336, -.843), &"starboard": Vector2(.344, -.852),
+	# Phase 3 du Baron : ses canons sont arrachés, il tire des poings.
+	&"port_fist": Vector2(-.385, -.341), &"starboard_fist": Vector2(.365, -.341),
 	&"charger": Vector2(0, -.4), &"explosive": Vector2(0, -.4),
 }
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras

@@ -135,6 +135,11 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 				t[who].light = maxf(t[who].get("light", 0.0), off - sizes.get(event.shot, 0.0))
 				t[who].seen += int(over.get(key, 0) >= 3)
 				over.erase(key)
+				if event.target is Body.Foe and not (world.weapon == &"carbine"):
+					# Arrêtée ici : les autres corps qu'elle survolait ne comptent plus.
+					for other: Vector2i in over.keys():
+						if other.x == event.shot:
+							over.erase(other)
 			else:
 				for key: Vector2i in over.keys():
 					if key.x == event.shot:
@@ -168,7 +173,10 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 					continue # la carabine l'a déjà touché et le perfore
 				if foe.pos.y > 0.0 and _on(shot.flight.point.to_vector(), foe):
 					var key := Vector2i(shot.id, foe.id)
-					last[key] = [shot.ttl, (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, Yard.SOLID[foe.type]), step]
+					last[key] = [shot.ttl, (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, Yard.SOLID[foe.type]), step,
+						"%s ligne %.1f, balle %.1f (sink %.0f), hauteur %.2f m, x %.2f, visé %s, accroupi %.2f, image %d" % [foe.type, Yard.project(foe.pos).y, shot.line, shot.sink,
+							(Yard.project(foe.pos).y - shot.flight.point.y) / Yard.height(Yard.project(foe.pos).y, 1.0), (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, 1.0),
+							goals.get(shot.id, -1) == foe.id, foe.crouch, step]]
 					over[key] = over.get(key, 0) + 1
 	for key: Vector2i in over:
 		if over[key] >= 3 and key.y != world.hero.id:
@@ -182,6 +190,8 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 				# Pourquoi : cible abattue entre-temps, portée épuisée, ou sortie par le bord.
 				var why := "abattu" if killed.has(key.y) else "portée" if last[key][0] <= World.STEP * 1.5 else "bord" if absf(last[key][1]) > .6 else "plein corps"
 				t.foe[why] = t.foe.get(why, 0) + 1
+				if why != "abattu" or OS.get_cmdline_user_args().has("abattus"):
+					print("VIVANT %s, %s, %d images, %s" % [weapon, why, over[key], last[key][3]])
 
 
 ## Vesper derrière une caisse, à plusieurs distances : la caisse prend la balle

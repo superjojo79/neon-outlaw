@@ -248,7 +248,9 @@ func _covers() -> Array:
 	for p in pieces:
 		if p.cover:
 			var pos := Yard.inverse(Vec.new(0.0, Yard.HORIZON + Yard.SIGHT / p.z0))
-			list.append({x = 200.0 + p.x * 400.0 / Yard.ACROSS, y = pos.y, sort = &"barrier" if p.contact == "barriere" else &"crate", boxes = _slices(p) if p.look.type == "dresse" else _boxes(p)})
+			list.append({x = 200.0 + p.x * 400.0 / Yard.ACROSS, y = pos.y, sort = &"barrier" if p.contact == "barriere" else &"crate", boxes = _slices(p) if p.look.type == "dresse" else _boxes(p),
+				# Un objet de face, comme le baril, est aussi profond que large.
+				base = Vector3(p.x0 - p.x, p.x1 - p.x, maxf(p.z1 - p.z0, p.x1 - p.x0 if p.look.type == "dresse" else 0.0))})
 	return list
 
 

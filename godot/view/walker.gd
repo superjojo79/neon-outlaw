@@ -1,16 +1,23 @@
 class_name Walker
 extends Actor
-## Bandit ou robot articulé. Tout se calcule en mètres : `x` en travers, `z` vers
+## Marcheur articulé : bandit, robot, enforcer, marshal ou Baron. Tout se calcule en mètres : `x` en travers, `z` vers
 ## l'avant, `h` en hauteur. Un pied posé garde sa place au sol jusqu'à son lever,
 ## le genou s'en déduit, puis la perspective de la gare projette le tout.
 
 const SHEET := preload("res://assets/marcheurs.webp")
 const SHEET_N := preload("res://assets/marcheurs_n.webp")
+const GIANTS := preload("res://assets/colosses.webp")
+const GIANTS_N := preload("res://assets/colosses_n.webp")
 ## step : longueur d'un pas. duty : part du cycle où un pied porte. low : flexion
 ## en marche. bob : débattement du bassin. lift : levée du pied. swing : bras.
+## near : écart des pieds, en part du dessin. sole : bas des semelles. flap : manteau.
+## side : longueur du pas de côté, en part du pas vers l'avant.
 const GAITS := {
 	&"robot": {metre = 429.0, step = .95, duty = .54, low = .10, bob = .045, lift = .15, swing = .38, sway = .07, roll = .05, elbow = .45},
-	&"bandit": {metre = 523.0, step = 1.3, duty = .36, low = .10, bob = .045, lift = .24, swing = .75, sway = .025, roll = .035, elbow = .7},
+	&"bandit": {metre = 523.0, step = 1.3, duty = .36, low = .10, bob = .045, lift = .24, swing = .75, sway = .025, roll = .035, elbow = .7, near = .6},
+	&"enforcer": {metre = 438.6, step = .92, duty = .54, low = .09, bob = .04, lift = .15, swing = .42, sway = .05, roll = .035, elbow = .5, near = .85, sole = 963.0, aside = -25.0, side = .5},
+	&"marshal": {metre = 463.8, step = .92, duty = .52, low = .09, bob = .04, lift = .16, swing = .0, sway = .045, roll = .03, elbow = .0, near = .9, sole = 975.0, flap = .5, side = .5},
+	&"boss": {metre = 407.1, step = 1.0, duty = .54, low = .09, bob = .045, lift = .16, swing = .34, sway = .05, roll = .035, elbow = .4, near = 1.0, sole = 978.0, flap = .5, side = .5},
 }
 ## Articulations au repos, en millièmes de case.
 const JOINTS := {
@@ -20,12 +27,21 @@ const JOINTS := {
 	&"bandit": {hip = [Vector2(445, 510), Vector2(565, 510)], knee = [Vector2(400, 695), Vector2(597, 695)],
 		ankle = [Vector2(355, 885), Vector2(610, 885)], shoulder = [], elbow = [Vector2(305, 395), Vector2(665, 415)],
 		hand = [Vector2(260, 600), Vector2(675, 580)], neck = Vector2(610, 200), waist = Vector2(510, 450)},
+	&"enforcer": {hip = [Vector2(395, 500), Vector2(625, 500)], knee = [Vector2(355, 655), Vector2(665, 655)],
+		ankle = [Vector2(318, 872), Vector2(702, 872)], shoulder = [], elbow = [Vector2(215, 350)], hand = [Vector2(172, 600)], waist = Vector2(500, 440)},
+	&"marshal": {hip = [Vector2(400, 550), Vector2(608, 550)], knee = [Vector2(378, 742), Vector2(604, 735)],
+		ankle = [Vector2(368, 890), Vector2(602, 886)], shoulder = [], elbow = [], hand = [], waist = Vector2(500, 500)},
+	&"boss": {hip = [Vector2(455, 505), Vector2(555, 505)], knee = [Vector2(450, 712), Vector2(560, 712)],
+		ankle = [Vector2(424, 882), Vector2(586, 882)], shoulder = [], elbow = [Vector2(185, 385), Vector2(815, 385)],
+		hand = [Vector2(165, 610), Vector2(835, 610)], waist = Vector2(505, 460)},
 }
 const ORDER := {
 	&"robot": ["thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "pelvis", "upper_l", "upper_r", "torso", "head", "fore_l", "fore_r", "fire"],
 	&"bandit": ["cape", "fire_cape", "scarf", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso", "fore_l", "fore_r", "fire"],
+	&"enforcer": ["pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso", "fore_l", "fire"],
+	&"marshal": ["cape", "pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso"],
+	&"boss": ["cape", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "skirt", "torso", "fore_l", "fore_r"],
 }
-const SOLE := 962.0
 
 ## Pieds : [abscisse, avancée, hauteur], au pas précédent et au dernier.
 var feet_from := [Vector3.ZERO, Vector3.ZERO]
@@ -33,6 +49,10 @@ var feet_to := [Vector3.ZERO, Vector3.ZERO]
 var planted := [true, true]
 var landed := -1
 var _type: StringName
+var _look: StringName      # planche : le type, ou la phase du Baron
+var _sole := 962.0
+var _cuts := Cuts.PARTS
+var _grain := 1000.0 / Cuts.CELL
 var _gait: Dictionary
 var _joints: Dictionary
 var _parts := {}
@@ -48,24 +68,42 @@ func raise(type: StringName) -> Walker:
 	_type = type
 	_gait = GAITS[type]
 	_joints = JOINTS[type]
+	_look = type
+	_sole = _gait.get("sole", 962.0)
+	var giant := type not in [&"bandit", &"robot"]
+	if giant:
+		_cuts = Cuts.GIANTS
+		_grain = 1000.0 / Cuts.GIANT_CELL
 	shadow.texture = Glow.spot(1.1)
 	shadow.modulate = Color(.02, .01, .04, .8)
 	shadow.light_mask = 0
 	add_child(shadow)
 	paint.shader = SHADER
 	var canvas := CanvasTexture.new()
-	canvas.diffuse_texture = SHEET
-	canvas.normal_texture = SHEET_N
+	canvas.diffuse_texture = GIANTS if giant else SHEET
+	canvas.normal_texture = GIANTS_N if giant else SHEET_N
 	for part: String in ORDER[type]:
 		var sprite := Sprite2D.new()
 		sprite.texture = canvas
 		sprite.centered = false
 		sprite.region_enabled = true
-		sprite.region_rect = Cuts.PARTS[StringName("%s/%s" % [type, part])][0]
 		sprite.material = paint
 		add_child(sprite)
 		_parts[part] = sprite
+	wear(&"boss1" if type == &"boss" else type)
 	return self
+
+
+## Change de dessin sans changer de marche : les trois phases du Baron.
+func wear(look: StringName) -> void:
+	_look = look
+	for part: String in _parts:
+		_parts[part].region_rect = _cuts[StringName("%s/%s" % [look, part])][0]
+
+
+## Longueur du pas : plus court de côté, pour que les jambes ne se croisent pas.
+func _step() -> float:
+	return float(_gait.step) * lerpf(1.0, _gait.get("side", 1.0), absf(_heading.x))
 
 
 static func _ground(pos: Vec) -> Vector2:
@@ -73,7 +111,7 @@ static func _ground(pos: Vec) -> Vector2:
 
 
 func _side(leg: int) -> float:
-	return (_joints.ankle[leg].x - 500.0) / float(_gait.metre)
+	return (_joints.ankle[leg].x - 500.0) / float(_gait.metre) * float(_gait.get("near", 1.0))
 
 
 ## Avance la marche d'un pas de simulation. À appeler une fois par pas.
@@ -103,7 +141,7 @@ func advance(pos: Vec) -> void:
 	pace = move_toward(pace, 1.0 if going else 0.0, World.STEP / .12)
 	if going:
 		_heading = _heading.lerp(moved.normalized(), .25).normalized()
-	_phase_to += moved.length() / (2.0 * _gait.step)
+	_phase_to += moved.length() / (2.0 * _step())
 	for leg in 2:
 		feet_from[leg] = feet_to[leg]
 		_swing(leg, going)
@@ -133,7 +171,7 @@ func _swing(leg: int, going: bool) -> void:
 			foot.z = 0.0
 			_land(leg)
 		# Un pied resté trop loin derrière, après une poussée, se relève.
-		if here.distance_to(home) < _gait.step * .75:
+		if here.distance_to(home) < _step() * .75:
 			feet_to[leg] = foot
 			return
 	if planted[leg]:
@@ -141,8 +179,8 @@ func _swing(leg: int, going: bool) -> void:
 		_lifted[leg] = here
 	var t := clampf((turn - _gait.duty) / (1.0 - _gait.duty), 0.0, 1.0) if turn >= _gait.duty else 1.0
 	# Le pied vise l'endroit où le corps le rattrapera à mi-appui.
-	var left: float = (1.0 - t) * (1.0 - _gait.duty) * 2.0 * _gait.step
-	var goal: Vector2 = home + _heading * (left + float(_gait.step) * float(_gait.duty))
+	var left: float = (1.0 - t) * (1.0 - _gait.duty) * 2.0 * _step()
+	var goal: Vector2 = home + _heading * (left + _step() * float(_gait.duty))
 	here = (_lifted[leg] as Vector2).lerp(goal, t * t * (3.0 - 2.0 * t))
 	feet_to[leg] = Vector3(here.x, here.y, maxf(.001, _gait.lift * sin(PI * t) * (1.25 - .5 * t)))
 
@@ -168,8 +206,8 @@ func _bone(part: String, a: Vector2, b: Vector2, to_a: Vector2, to_b: Vector2, w
 
 
 func _lay(part: String, pivot: Vector2, at: Vector2, across: Vector2, down: Vector2) -> void:
-	var corner: Vector2 = Cuts.PARTS[StringName("%s/%s" % [_type, part])][1] - pivot
-	var grain := 1000.0 / Cuts.CELL
+	var corner: Vector2 = _cuts[StringName("%s/%s" % [_look, part])][1] - pivot
+	var grain := _grain
 	_parts[part].transform = Transform2D(across * grain, down * grain, at + across * corner.x + down * corner.y)
 
 
@@ -208,8 +246,8 @@ func _draw_leg(leg: int, alpha: float, spot: Vector2, sway: float, drop: float, 
 	if planted[leg]:
 		foot = feet_to[leg]
 	var hip_x := spot.x + sway + (hip.x - 500.0) / metre
-	var hip_h := (SOLE - hip.y) / metre - drop
-	var sole := (SOLE - ankle.y) / metre
+	var hip_h := (_sole - hip.y) / metre - drop
+	var sole := (_sole - ankle.y) / metre
 	var thigh := (knee.y - hip.y) / metre
 	var shin := (ankle.y - knee.y) / metre
 	var ahead := foot.y - spot.y
@@ -237,36 +275,40 @@ func _draw_leg(leg: int, alpha: float, spot: Vector2, sway: float, drop: float, 
 	var near := k * (Yard.away(Yard.BACK) - spot.y) / (Yard.away(Yard.BACK) - foot.y)
 	_bone("thigh" + tag, hip, knee, at_hip, at_knee, k)
 	_bone("shin" + tag, knee, ankle, at_knee, at_ankle, lerpf(k, near, .5))
-	_bone("foot" + tag, Vector2(ankle.x, SOLE), Vector2(ankle.x, ankle.y), at_sole, at_ankle, near)
+	_bone("foot" + tag, Vector2(ankle.x, _sole), Vector2(ankle.x, ankle.y), at_sole, at_ankle, near)
 
 
 func _draw_top(spot: Vector2, sway: float, drop: float, roll: float, beat: float, k: float, clock: float, firing: bool) -> void:
-	var robot := _type == &"robot"
+	var armed := _parts.has("fire")
+	var loose: float = _gait.get("flap", 1.0)
 	var metre: float = _gait.metre
 	for part: String in _parts:
-		_parts[part].visible = firing if part.begins_with("fire") else not firing or part.begins_with("thigh") or part.begins_with("shin") or part.begins_with("foot") or part == "pelvis"
+		_parts[part].visible = firing if part.begins_with("fire") else not (firing and armed) or part.begins_with("thigh") or part.begins_with("shin") or part.begins_with("foot") or part == "pelvis"
 	var waist: Vector2 = _joints.waist
-	var seat := _see(spot.x + sway, spot.y, (SOLE - waist.y) / metre - drop) + Vector2((waist.x - 500.0) * k, 0)
-	if robot:
+	var seat := _see(spot.x + sway, spot.y, (_sole - waist.y) / metre - drop) + Vector2((waist.x - 500.0) * k, 0)
+	if _parts.has("pelvis"):
 		_turned("pelvis", waist, seat, -roll * .5, k)
 	var flap := sin(clock * 5.3 + spot.x * 4.0)
-	if firing:
+	if firing and armed:
 		# Le canon dessiné reste exactement au départ des balles.
-		var fixed := Vector2(-500.0 - (45.0 if robot else 0.0), -SOLE + float(_gait.low) * metre) * k
+		var fixed := Vector2(-500.0 + float(_gait.get("aside", -45.0 if _type == &"robot" else 0.0)), -_sole + float(_gait.low) * metre) * k
 		_turned("fire", Vector2.ZERO, fixed, 0.0, k)
-		if not robot:
+		if _parts.has("fire_cape"):
 			_turned("fire_cape", waist, fixed + waist * k, flap * .02, k, 1.0 + .03 * flap)
 		return
 	# Le torse suit le bassin avec un léger retard.
-	var late := roll + float(_gait.roll) * .5 * sin(beat - .7) * pace
+	var late := 0.0 if firing else roll + float(_gait.roll) * .5 * sin(beat - .7) * pace
 	_turned("torso", waist, seat, late, k)
 	var frame := Transform2D(late, seat)
-	if robot:
+	if _parts.has("head"):
 		_turned("head", _joints.neck, frame * ((_joints.neck - waist) * k), late * .3, k)
-	else:
-		_turned("cape", waist, seat, late + flap * .025 - _heading.x * .12 * pace, k, 1.0 + (.03 * flap + .05 * cos(2.0 * beat)) * pace)
+	if _parts.has("cape"):
+		_turned("cape", waist, seat, late + (flap * .025 - _heading.x * .12 * pace) * loose, k, 1.0 + (.03 * flap + .05 * cos(2.0 * beat)) * pace * loose)
+	if _parts.has("skirt"):
+		_turned("skirt", waist, seat, late + sin(beat - 1.1) * .03 * pace, k, 1.0 + .02 * cos(2.0 * beat) * pace)
+	if _parts.has("scarf"):
 		_turned("scarf", _joints.neck, frame * ((_joints.neck - waist) * k), late + flap * .10 + .06 * sin(2.0 * beat) * pace, k)
-	for arm in 2:
+	for arm in (_joints.elbow as Array).size():
 		_draw_arm(arm, spot, frame, beat, k)
 
 

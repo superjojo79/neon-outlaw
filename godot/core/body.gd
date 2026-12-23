@@ -15,6 +15,8 @@ var fired_at := -INF
 var sort := &""        # couvert : caisse ou barrière
 ## Silhouette d'un couvert lu dans un fichier, en mètres. Vide : Yard.CRATE.
 var boxes: Array[Rect2] = []
+## Son emprise au sol, en mètres : gauche, droite, profondeur. Nulle : Footing.CRATE.
+var base := Vector3.ZERO
 
 
 class Shot extends Body:
@@ -31,6 +33,7 @@ class Shot extends Body:
 	var pierced := -1
 	var critical := false
 	var weapon := &""
+	var volley := 0          # plombs d'un même tir
 
 
 class Loot extends Body:
