@@ -10,7 +10,7 @@ const FOCAL := 730.0
 const TOP := -188.0
 const BOTTOM := 772.0
 ## Pièces dont l'opacité respire, et leur minimum.
-const PULSES := {"avis-holo": .85}
+const PULSES := {"avis-holo": .85, "carte-holo": .85}
 
 static var _shaders := {}
 var axis := Vector2(205.0, Yard.DRIFT)
@@ -115,9 +115,9 @@ func _image(ref: Variant) -> Dictionary:
 func scenery() -> SubViewport:
 	var view := _open(Rect2(0.0, TOP, 400.0, BOTTOM - TOP), false)
 	# Teinte du ciel au-dessus de l'image, pour les écrans très allongés.
-	view.set_meta(&"sky", Color("04161b") if _mood.force == 0 else Color("1e0f2b"))
 	var sky := Sprite2D.new()
 	sky.texture = _texture(_mood.ciel)
+	view.set_meta(&"sky", _top(sky.texture))
 	sky.centered = false
 	sky.scale = Vector2.ONE * 400.0 / sky.texture.get_width()
 	sky.position.y = Yard.HORIZON + 2.0 / 2.7 - sky.texture.get_height() * sky.scale.y
@@ -131,6 +131,15 @@ func scenery() -> SubViewport:
 			{image = _texture(rail.image), span = Vector4(x, 0, 0, 0), extra = Vector4(rail.largeur, rail.longueur, 0, 0)})
 	_dress(all)
 	return view
+
+
+static func _top(texture: Texture2D) -> Color:
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var row := image.get_region(Rect2i(0, 0, image.get_width(), 1))
+	row.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+	return Color(row.get_pixel(0, 0), 1.0)
 
 
 ## Ombres et lumières au sol, puis pièces fixes de la plus lointaine à la plus proche.

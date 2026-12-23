@@ -35,7 +35,7 @@
   {"piece": "caisse", "x": -1.9, "z": 19.5, "contact": "caisse"},
   {"piece": "caisse", "x": 0.2, "z": 24.5, "contact": "caisse"},
   {"piece": "baril", "x": 2.2, "z": 18.5, "contact": "caisse"},
-  {"piece": "baril", "x": 1.5, "z": 18.8, "contact": "caisse"}
+  {"piece": "baril", "x": 1.5, "z": 18.5, "contact": "caisse"}
  ],
  "ennemis": {"pv": 40, "degats": 12, "vitesse": 3.9, "dernier": "marshal", "max_presents": 3},
  "vagues": [

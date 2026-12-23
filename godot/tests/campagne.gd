@@ -86,7 +86,8 @@ func _rules() -> void:
 		_ok(scene.errors.is_empty(), "décor du niveau %d : %s" % [index + 1, scene.errors])
 		var plan := Campaign.plan(index)
 		for key: StringName in [&"title", &"act", &"description", &"music", &"cap", &"spawn_rate", &"total", &"wave_size", &"formation", &"types", &"enemy_hp", &"enemy_damage"]:
-			_ok(scene.level[key] == plan[key], "%s du niveau %d" % [key, index + 1])
+			var free: bool = key == &"formation" and scene.level[key] == &"libre" and plan[key] == &""
+			_ok(scene.level[key] == plan[key] or free, "%s du niveau %d" % [key, index + 1])
 		_ok(absf(scene.level.enemy_speed - plan.enemy_speed) < .1 and scene.level.seed == index + 1, "vitesse et graine du niveau %d" % (index + 1))
 		var spots: Array = Level.ALL[index].cover
 		_ok(plan.cover.size() == spots.size(), "nombre de couverts du niveau %d" % (index + 1))

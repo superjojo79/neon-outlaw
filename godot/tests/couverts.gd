@@ -25,7 +25,7 @@ func _ok(good: bool, label: String) -> void:
 
 
 func _levels() -> Array:
-	return [Level.STATION, Blueprint.open("res://niveaux/gare-triage.json").level, Blueprint.open("res://niveaux/gare-depot.json").level]
+	return [Level.STATION, Blueprint.open("res://niveaux/gare-triage.json").level, Blueprint.open("res://niveaux/gare-depot.json").level, Blueprint.open("res://niveaux/saloon-couvre-feu.json").level]
 
 
 func _world(level: Dictionary) -> World:

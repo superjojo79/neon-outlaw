@@ -28,7 +28,7 @@ const PLATES := [
 	},
 ]
 ## Image de chaque niveau de la campagne, -1 si son décor est assemblé.
-const CAMPAIGN := [0, -1, 1, 2, 3, 4]
+const CAMPAIGN := [-1, -1, 1, 2, 3, 4]
 const LIT_LAYER := 2
 const PULSE := 4.0          # secondes par respiration
 

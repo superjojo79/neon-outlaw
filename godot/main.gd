@@ -6,7 +6,7 @@ const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
-const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json"]
+const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json"]
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0

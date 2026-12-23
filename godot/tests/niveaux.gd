@@ -11,14 +11,14 @@ func _run() -> void:
 	root.add_child(main)
 	main.open_trials()
 	var good := true
-	for turn in 6:
+	for turn in 8:
 		for i in 40:
 			await process_frame
 		main.hud._level.pressed.emit()
 		for i in 40:
 			await process_frame
 		main.hud._action.pressed.emit()
-		var expected: String = ["Le Triage", "Le Dépôt", "La Ligne des néons"][turn % 3]
+		var expected: String = ["Le Triage", "Le Dépôt", "Couvre-feu", "La Ligne des néons"][turn % 4]
 		for i in 90:
 			await process_frame
 		good = good and main.playing and main._level.title == expected and main.world.time > .5

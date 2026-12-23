@@ -14,16 +14,16 @@ func _initialize() -> void:
 	_shots = Array(args[1].split(",")).map(func(s: String) -> int: return int(s))
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
-	_run.call_deferred("campagne" in args, "sans-lumiere" in args)
+	_run.call_deferred(Array(args).filter(func(a: String) -> bool: return a.begins_with("campagne")), "sans-lumiere" in args)
 
 
-## Options : triage, depot, campagne (niveau 2 tel qu'on y arrive), sans-lumiere.
-func _run(story: bool, dark: bool) -> void:
+## Options : triage, depot, campagne=<niveau>, sans-lumiere.
+func _run(story: Array, dark: bool) -> void:
 	await process_frame
 	if story:
 		# La sauvegarde du poste n'est pas touchée.
 		Campaign.path = "user://essai-capture.json"
-		_main.campaign.level = 1
+		_main.campaign.level = int(story[0].get_slice("=", 1)) - 1
 		_main.campaign.phase = &"story"
 		_main._tell()
 		for i in 10:
@@ -31,11 +31,14 @@ func _run(story: bool, dark: bool) -> void:
 		_main._enter()
 	else:
 		_main.open_trials()
-	for level: String in ["triage", "depot"]:
+	for level: String in ["triage", "depot", "couvre-feu"]:
 		if level in OS.get_cmdline_user_args():
-			_main.choose(1 if level == "triage" else 2)
+			_main.choose({"triage": 1, "depot": 2, "couvre-feu": 3}[level])
 	if dark:
 		_main._toggle(&"light")
+	# Laisse finir Stage.warm(), qui dessine presque invisible ce qui servira en combat.
+	for i in 10:
+		await process_frame
 	if not story:
 		_main._play()
 	_main.set_process(false)

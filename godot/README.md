@@ -81,7 +81,7 @@ Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fi
 
 - Sauvegarde : `user://campagne.json`, version 1, contrôlée à la lecture. Un fichier abîmé laisse la place à la copie précédente (`.bak`). Si l’écriture échoue, un message le dit et la partie continue.
 - Difficulté : `Campaign.PACE` donne, par niveau, les ennemis présents à la fois, le rythme, le total et la taille des vagues. Points de vie et dégâts sont ceux du jeu d’origine. `tests/campagne.gd -- bilan` fait jouer un automate qui achète entre les niveaux.
-- Provisoire : les niveaux 1, 3, 4, 5 et 6 gardent leur image du premier jeu (`assets/fonds.webp`), et leurs barrières sont des caisses.
+- Provisoire : les niveaux 3, 4, 5 et 6 gardent leur image du premier jeu (`assets/fonds.webp`), et leurs barrières sont des caisses.
 - Boutons : au moins 54 unités, soit 48 dp sur un écran large de 360 dp. En fin de combat, ils ne répondent qu’après 0,8 s, pour qu’un appui destiné au jeu ne les touche pas.
 
     godot --headless --path . -s tests/campagne.gd
@@ -101,9 +101,11 @@ Un effet dure le même temps à 30, 60 et 120 images par seconde. Le voile du Du
 
 Le reflet des voies (`sols.voie.reflet` du kit) défile et l'avis holographique respire. `Kit.moving()` les sort de l'image fixe. Un calque à part contient ce qui les recouvre : le shader les place ainsi sous les ombres et le décor, sans redessiner le fond. Si le système demande moins d'animations (`core/calm.gd`), ils restent figés.
 
-Le niveau 2 de la campagne se joue dans ce décor. `Campaign.SCENES` associe un fichier à un niveau : il donne le décor et les couverts, `Campaign.plan()` garde les règles, et `tests/campagne.gd` vérifie que les deux concordent. Sur 120 parties automatiques, 114 gagnées contre 115 avec l'ancienne gare.
+Le niveau 2 de la campagne se joue dans ce décor, le niveau 1 dans le saloon ci-dessous. `Campaign.SCENES` associe un fichier à un niveau : il donne le décor et les couverts, `Campaign.plan()` garde les règles, et `tests/campagne.gd` vérifie que les deux concordent. Sur 120 parties automatiques, 114 gagnées contre 115 avec l'ancienne gare.
 
 ![La Ligne des néons, niveau 2](docs/ligne-des-neons.webp)
+
+![Le Dernier Saloon, niveau 1, et Couvre-feu](docs/saloon-cyberpunk.webp)
 
 `tests/reflet.gd` vérifie le défilement, la boucle de 13 s, l'arrêt, et un contraste d'au moins 3:1 entre le cœur d'une balle et le rail sous elle.
 

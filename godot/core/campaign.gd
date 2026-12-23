@@ -43,7 +43,7 @@ const PACE := [[3, .8, 20, 5], [3, .8, 24, 8], [3, .8, 26, 9], [3, .8, 18, 6], [
 
 ## Niveaux dont le décor est assemblé. Leur fichier donne le décor et les couverts ;
 ## les règles restent celles d'ici, et `tests/campagne.gd` vérifie qu'il dit la même chose.
-const SCENES := {1: "res://niveaux/gare-neons.json"}
+const SCENES := {0: "res://niveaux/saloon-dernier.json", 1: "res://niveaux/gare-neons.json"}
 
 static var path := PATH
 static var _scenes := {}

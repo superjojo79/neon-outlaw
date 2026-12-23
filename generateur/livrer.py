@@ -6,8 +6,8 @@ python generateur/livrer.py --controle   échoue si une copie diffère, sans rie
 import sys
 from pathlib import Path
 
-KITS = ['gare']
-NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot']
+KITS = ['gare', 'saloon']
+NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot', 'saloon-dernier', 'saloon-couvre-feu']
 # Réglages d'import que le shader du jeu attend ; Godot complète le reste.
 REGLAGES = ['mipmaps/generate=true', 'process/premult_alpha=true']
 
