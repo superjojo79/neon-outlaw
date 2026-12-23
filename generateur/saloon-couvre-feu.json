@@ -11,6 +11,10 @@
  "zone": {"avant": 10.5, "apparition": 37.8},
  "sol": {"matiere": "terre", "voies": []},
  "decor": [
+  {"piece": "carte-holo", "x": 7.4, "z": 36},
+  {"piece": "avis-holo", "x": -8.6, "z": 50},
+  {"piece": "enseigne-magasin", "x": -4.8, "z": 28.8},
+  {"piece": "antenne", "x": -9.4, "z": 35},
   {"piece": "sherif", "x": -6.8, "z": [19, 26.5]},
   {"piece": "magasin", "x": -7.2, "z": [29, 36.5]},
   {"piece": "galerie", "x": -4.8, "z": [29, 36.5]},
