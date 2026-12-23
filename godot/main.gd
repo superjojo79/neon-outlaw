@@ -26,7 +26,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	stage.reset(world)
-	hud.ask(Level.NEON_LINE.title, "Glisse le doigt pour déplacer Vesper. Elle tire seule.\nTouche un ennemi pour le viser.", "Commencer")
+	hud.ask(Level.NEON_LINE.title, "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser.", "Commencer")
 
 
 ## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
@@ -107,7 +107,7 @@ func _simulate() -> void:
 	playing = false
 	_release()
 	var won := world.phase == &"levelComplete"
-	hud.ask("Ligne sécurisée" if won else "Vesper est tombée",
+	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
 		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")
 
 

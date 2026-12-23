@@ -9,7 +9,6 @@ const FOES_N := preload("res://assets/syndicate_n.webp")
 const FALLS := preload("res://assets/falls.webp")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
-const FRAMES := {&"bandit": [0, .462, .471], &"robot": [1, .465, .471]}
 const FALL_FLOOR := [.96, .95, .95, .92]
 const FALL_HOLD := 1.94
 const FALL_FADE := .42
@@ -18,8 +17,6 @@ const LANTERNS := [
 	[-20, 292, 170, .95], [420, 292, 170, .95], [62, 268, 95, .8], [348, 268, 95, .8],
 	[-50, 392, 230, .9], [450, 392, 230, .9], [-70, 540, 260, .8], [470, 540, 260, .8],
 ]
-## Longueur d'un pas, en mètres.
-const STEPS := {&"bandit": 1.3, &"robot": .95}
 const AMBIENT := Vector3(.78, .92, .98)
 
 var backdrop := Backdrop.new()
@@ -128,8 +125,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor.paint.set_shader_parameter(&"rim", Color(Actor.TEAL, .8))
 			actor.paint.set_shader_parameter(&"gain", 1.5)
 		else:
-			actor = Actor.new().setup(FOES, FOES_N)
-			actor.paint.set_shader_parameter(&"rim", Color(Actor.EMBER, .55))
+			actor = Walker.new().raise((body as Body.Foe).type)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
 		actor.paint.set_shader_parameter(&"ambient", Vector3(.62, .47, .44) if body.kind == &"cover" else AMBIENT)
 		actor.to = at
@@ -138,6 +134,13 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	actor.from = actor.to
 	actor.to = at
 	var moved := at - actor.from
+	if actor is Walker:
+		var walker := actor as Walker
+		walker.advance(body.pos)
+		if walker.landed >= 0 and (body as Body.Foe).type == &"robot":
+			var foot: Vector3 = walker.feet_to[walker.landed]
+			effects.dust(walker.position + walker._see(foot.x, foot.y, 0.0), Yard.depth(at.y))
+		return
 	var strolled := Yard.stroll(actor.place, body.pos) if actor.place else 0.0
 	actor.place = body.pos.copy()
 	actor.walked += strolled
@@ -246,22 +249,15 @@ func _draw_hero(world: World, alpha: float, now: float) -> void:
 	actor.ground(17.0 * s)
 
 
-func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
-	var actor: Actor = _shown[foe.id]
-	var frame: Array = FRAMES[foe.type]
-	var s := Yard.width(actor.to.y, foe.type) / 40.0
+func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:
+	var actor: Walker = _shown[foe.id]
 	var firing := foe.telegraph > 0.0 or now - foe.fired_at < .2
-	var beat := _walk(actor, STEPS[foe.type])
-	var crouch := foe.crouch * foe.crouch * (3.0 - 2.0 * foe.crouch)
 	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
-	actor.position = actor.from.lerp(actor.to, alpha)
 	# Les arrivants sortent de la nuit au lieu de surgir au milieu des voies.
 	actor.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
-	actor.pose(frame[0] + (8 if firing else 0), 40.0 * s, frame[2] if firing else frame[1])
-	actor.squash(1.0 + .02 * absf(beat) - .26 * crouch + .02 * hurt, -actor.lean * .07 + foe.impact_side * hurt * .10 - foe.cover_side * crouch * .06)
-	actor.paint.set_shader_parameter(&"stride", beat * .055 * (1.0 - crouch))
+	actor.draw_walk(alpha, now, smoothstep(0.0, 1.0, foe.crouch), hurt, foe.impact_side, firing)
 	actor.paint.set_shader_parameter(&"flash", .32 * hurt)
-	actor.ground(15.0 * s)
+	actor.ground(Yard.width(actor.position.y, foe.type) * .4)
 
 
 func _draw_crate(crate: Body, now: float) -> void:

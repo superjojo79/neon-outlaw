@@ -21,7 +21,7 @@ const TALL := {&"hero": 1.8, &"bandit": 1.8, &"robot": 2.2, &"cover": 1.2}
 ## Hauteur dessinée dans la case de la planche, en part de sa largeur.
 const DRAWN := {&"hero": .884, &"bandit": .941, &"robot": .944, &"cover": .883}
 ## Bout du canon depuis les pieds, en part de la largeur de la case.
-const TIPS := {&"hero": Vector2(.204, -.922), &"bandit": Vector2(-.188, -.88), &"robot": Vector2(-.25, -.83)}
+const TIPS := {&"hero": Vector2(.204, -.922), &"bandit": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774)}
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.
 const SOLID := {&"hero": .38, &"bandit": .55, &"robot": .95, &"cover": .53}

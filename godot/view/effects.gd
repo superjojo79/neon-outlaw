@@ -15,6 +15,7 @@ var target := Vector3.ZERO
 var clock := 0.0
 var _flashes: Array = []
 var _sparks: Array = []
+var _puffs: Array = []
 
 
 func _ready() -> void:
@@ -31,9 +32,15 @@ func sparks(at: Vector2, color: Color, count: int, force: float) -> void:
 		_sparks.append([at, Vector2.from_angle(angle) * force * randf_range(.3, 1.0) - Vector2(0, force * .3), color, clock, randf_range(.18, .5)])
 
 
+## Poussière soulevée par un pas lourd.
+func dust(at: Vector2, k: float) -> void:
+	_puffs.append([at, k, clock])
+
+
 func clear() -> void:
 	_flashes.clear()
 	_sparks.clear()
+	_puffs.clear()
 	streaks.clear()
 	gems.clear()
 	dots.clear()
@@ -43,6 +50,7 @@ func refresh(now: float) -> void:
 	clock = now
 	_flashes = _flashes.filter(func(f: Array) -> bool: return now - f[3] < f[4])
 	_sparks = _sparks.filter(func(s: Array) -> bool: return now - s[3] < s[4])
+	_puffs = _puffs.filter(func(p: Array) -> bool: return now - p[2] < .45)
 	queue_redraw()
 
 
@@ -52,6 +60,9 @@ func _halo(at: Vector2, size: Vector2, color: Color, angle := 0.0) -> void:
 
 
 func _draw() -> void:
+	for p: Array in _puffs:
+		var age: float = (clock - p[2]) / .45
+		_halo(p[0] - Vector2(0, 5.0 * age * p[1]), Vector2(16.0 + 26.0 * age, 5.0 + 9.0 * age) * p[1], Color(.55, .42, .42, .22 * (1.0 - age)))
 	for f: Array in _flashes:
 		var fade: float = 1.0 - (clock - f[3]) / f[4]
 		_halo(f[0], Vector2.ONE * f[1], Color(f[2], fade * .75))
