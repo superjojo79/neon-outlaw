@@ -355,17 +355,13 @@ def ciel(p,nom):
     a.add(f'<rect width="{W}" height="{H}" fill="url(#deg)"/>')
     for _ in range(c['etoiles']): a.add(f'<circle cx="{r.uniform(0,W):.0f}" cy="{r.uniform(0,900):.0f}" r="{r.choice([1,1.3,1.3,2,3])}" fill="{c["astre"]}" opacity="{r.uniform(.4,1):.2f}"/>')
     x,y,R=c['ax'],c['ay'],c['ar']; a.add(f'<circle cx="{x}" cy="{y}" r="{R*1.9}" fill="{c["halo"]}" opacity=".35" filter="url(#flou)"/><circle cx="{x}" cy="{y}" r="{R}" fill="{c["astre"]}"/>')
-    for _ in range(9 if nom.startswith('nuit') else 0): t,d=_*2.4,R*.72*((_+.5)/9)**.5; a.add(f'<ellipse cx="{x+cos(t)*d:.0f}" cy="{y+sin(t)*d:.0f}" rx="{r.uniform(6,20):.0f}" ry="{r.uniform(5,15):.0f}" fill="{c["astre2"]}" opacity=".55"/>')
-    def nuage(cx,cy,L,h,t):
-        "bande de volutes : liseré clair, corps, ventre sombre"
-        b=[(cx+(i/14-.5)*L+r.uniform(-12,12),cy-h*.6*(1-(i/7-1)**2)*r.uniform(.4,1),h*r.uniform(.3,.62)*(1-.7*abs(i/7-1)**2)) for i in range(15)]
-        g=''
-        for dx,dy,k,f in((0,0,1,t[2]),(5,9,.96,t[1]),(12,26,.86,t[0])): g+=''.join(f'<ellipse cx="{u+dx:.0f}" cy="{v+dy:.0f}" rx="{q*k*1.7:.0f}" ry="{q*k:.0f}" fill="{f}"/>' for u,v,q in b)
-        for u,v,q in b[2:-2:2]: g+=f'<path d="M{u-q*.9:.0f},{v+q*.25:.0f} q{q*.8:.0f},{-q*.75:.0f} {q*1.7:.0f},{-q*.1:.0f}" fill="none" stroke="{t[2]}" stroke-width="3" opacity=".8"/>'
-        a.add(f'<g filter="url(#volute)">{g}</g>')
-    for i in range(6): nuage(r.uniform(0,W),60+i*62+r.uniform(-20,20),r.uniform(500,900),r.uniform(60,110),c['n'][0])
-    for cx,cy,L,h in((90,430,620,120),(1010,330,560,100),(180,640,560,90),(960,740,620,110),(420,300,420,60)): nuage(M(cx),cy+V,L*(1 if nuit else 1.25),h*(1 if nuit else .7),c['n'][1])
-    for cx,cy,L,h in((60,840,620,100),(900,900,640,90),(480,790,380,34),(250,960,520,50),(760,1010,560,44)): nuage(M(cx),cy-V,L,h*(1 if nuit else .75),c['n'][2])
+    import numpy as np, nuages as N
+    rng=np.random.default_rng(c.get('graine',81 if nuit else 97)); C=N.rgb; F=c['n']; bas=C(c['bas'])
+    if nuit: im,q=N.lune(rng,R,C(c['astre']),C(c['astre2']),C(F[2][1])*.75,C(c['haut']),C('#ffd08a')); a.o[-1]=a.o[-1].split('<circle',2)[0]+'<circle'+a.o[-1].split('<circle',2)[1]; a.add(N.vers_svg(im,x-q,y-q,2*q,2*q))
+    a.add(N.vers_svg(N.filaments(rng,W,H,C(F[1][2]),.2),0,0,W,H))
+    def rampe(k): t=[C(F[0][0]),C(F[0][1]),C(F[1][0]),C(F[0][2]),C(F[1][1]),C(F[1][2]),C(F[2][1]),C(F[2][2]),C(F[2][2])*.55+C(c['astre'])*.45]; return [t[max(0,min(8,int(u)))]*(1-u%1)+t[max(0,min(8,int(u)+1))]*(u%1) for u in np.linspace(k,min(8,k+6.2),8)]
+    src=Path(__file__).parent/'nuages'
+    for k in range(3): a.add(N.vers_svg(N.nuage(c.get('src',src)/f"{c.get('nuages','nuit' if nuit else 'jour')}-{k}.png",rampe((1.8,1.0,0)[k]),(bas,(.55,.35,.2)[k]),W,H,c.get('miroir',False)),0,0,W,H))
     for k,(cx,w,h) in enumerate(((70,250,190),(270,120,130),(400,80,90),(880,210,170),(1040,150,220),(700,90,80)) if nuit else ((40,170,120),(170,90,210),(560,140,70),(760,300,150),(960,110,240),(1060,160,130))) if 'mesas' not in c else enumerate(c['mesas']):
         y=H; q=[(cx-w*.95,y),(cx-w*.6,y-h*.45),(cx-w*.5,y-h*.96),(cx-w*.2,y-h),(cx+w*.1,y-h*.94),(cx+w*.42,y-h),(cx+w*.52,y-h*.5),(cx+w*.95,y)]
         a.poly(q,c['mesa'][0]); a.poly([(cx+w*.08,y-h*.94),(cx+w*.42,y-h),(cx+w*.52,y-h*.5),(cx+w*.95,y),(cx+w*.1,y)],c['mesa'][1])
