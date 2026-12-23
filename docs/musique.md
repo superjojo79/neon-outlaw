@@ -15,9 +15,9 @@ Les mélodies sont originales. L’inspiration des westerns italiens tient à l�
 
 ## Couches et pression
 
-Chaque morceau de niveau comprend trois couches de même durée (`base`, `tension`, `fury`) et un accent (`sting`). `src/audio/tension.ts` convertit la pression en paliers : le premier à 3, le second à 5. Chaque palier se quitte après quatre secondes de calme. `src/audio/layers.ts` démarre les couches ensemble et cale les montées sur le temps suivant. L’accent revient au plus toutes les six secondes.
+Chaque morceau de niveau comprend trois couches de même durée (`base`, `tension`, `fury`) et un accent (`sting`). `godot/audio/tension.gd` convertit la pression en paliers : le premier à 3, le second à 5. Chaque palier se quitte après quatre secondes de calme. `godot/audio/jukebox.gd` démarre les couches ensemble et cale les montées sur le temps suivant. L’accent revient au plus toutes les six secondes.
 
-Un seul morceau reste décodé en mémoire. Si un fichier ne peut pas être lu, Red Mesa le remplace.
+Les fichiers sont lus au fil de l’eau.
 
 ## Régénérer les fichiers
 
@@ -28,4 +28,6 @@ pip install numpy scipy mido
 python scripts/music/compose.py --font chemin/FluidR3_GM.sf2 --only rails --preview reports/musique
 ```
 
-Il faut FluidSynth et ffmpeg dans le PATH. La banque FluidR3 GM (Frank Wen, licence MIT) fournit les instruments acoustiques et n’est pas incluse dans le dépôt. Le sifflet, la guitare twang, la guimbarde, le fouet et la basse néon sont synthétisés. Après un changement de tempo ou de longueur, reporter les valeurs dans `src/audio/songs.ts`.
+Il faut FluidSynth et ffmpeg dans le PATH. La banque FluidR3 GM (Frank Wen, licence MIT) fournit les instruments acoustiques et n’est pas incluse dans le dépôt. Le sifflet, la guitare twang, la guimbarde, le fouet et la basse néon sont synthétisés. Après un changement de tempo ou de longueur, reporter les valeurs dans `godot/audio/songs.gd`.
+
+Le script écrit de l’Ogg Vorbis dans `godot/assets/musique`, car Godot ne lit pas l’Opus. Les fichiers actuels, sauf ceux de Red Mesa, ont été convertis depuis l’Opus du commit `a26bd60`. Les régénérer avec le script éviterait cette double compression. La sortie Vorbis du script n’a pas encore été essayée.

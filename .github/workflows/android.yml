@@ -12,53 +12,83 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
+  # Sommes publiées dans SHA512-SUMS.txt de la même version.
+  EDITOR_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+  TEMPLATES_SHA512: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          distribution: temurin
-          java-version: '25'
-      - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:all
-      - run: npm run android:sync
-      - run: ./gradlew assembleDebug bundleRelease
-        working-directory: android
+
+      - name: Installer Godot et ses modèles d'export
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o editeur.zip "$GODOT_URL/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL --retry 3 -o modeles.tpz "$GODOT_URL/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          printf '%s  editeur.zip\n%s  modeles.tpz\n' "$EDITOR_SHA512" "$TEMPLATES_SHA512" | sha512sum --check --strict
+          mkdir godot
+          unzip -q editeur.zip -d godot
+          mv "godot/Godot_v${GODOT_VERSION}_linux.x86_64" godot/godot
+          modeles="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$modeles"
+          unzip -q -j modeles.tpz 'templates/android_debug.apk' 'templates/version.txt' -d "$modeles"
+          rm editeur.zip modeles.tpz
+          echo "GODOT=$RUNNER_TEMP/godot/godot" >> "$GITHUB_ENV"
+
+      - name: Vérifier les copies du générateur
+        run: python3 generateur/livrer.py --controle
+
+      - name: Importer les ressources
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path godot --import 2>&1 | tee import.log
+          ! grep -E 'SCRIPT ERROR|Parse Error' import.log
+
+      - name: Tests sans affichage
+        run: bash godot/tests/tout.sh
+
+      - name: Exporter l'APK de debug
+        run: |
+          set -euo pipefail
+          outils=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Android Debug,O=Android,C=US'
+          reglages="$HOME/.config/godot"
+          mkdir -p "$reglages"
+          cat > "$reglages/editor_settings-4.8.tres" <<FIN
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$RUNNER_TEMP/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          FIN
+          "$GODOT" --headless --path godot --export-debug android-arm64 build/neon-outlaw-arm64.apk
+          apk=godot/build/neon-outlaw-arm64.apk
+          "$outils/apksigner" verify "$apk"
+          "$outils/aapt2" dump badging "$apk" | grep -E "^(package|application-label:|uses-permission)"
+          test "$("$outils/aapt2" dump badging "$apk" | grep '^uses-permission')" = "uses-permission: name='android.permission.VIBRATE'"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: neon-outlaw-android
           if-no-files-found: error
-          path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/bundle/release/*.aab
-            coverage/
-  mutation:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run test:mutation
+          path: godot/build/neon-outlaw-arm64.apk
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: failure()
         with:
-          name: mutation
-          path: reports/mutation/
+          name: journaux
+          if-no-files-found: ignore
+          path: godot/build/tests/

@@ -1,7 +1,7 @@
 class_name Songs
 extends RefCounted
 ## Morceaux et leurs couches. Le champ `musique` d'un niveau donne la clé.
-## Tempo et longueur viennent de scripts/music/compose.py, sur la branche main.
+## Tempo et longueur viennent de scripts/music/compose.py.
 
 const FOLDER := "res://assets/musique/"
 ## Volume de chaque couche selon le palier de tension.

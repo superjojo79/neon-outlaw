@@ -1,3 +1,4 @@
+// Référence figée : à lancer dans une copie du commit a26bd60, dernier état du jeu TypeScript (voir godot/README.md).
 // Produit combat.json : les six niveaux complets, toutes les armes, le Duel,
 // l'impulsion, le bouclier et la visée, avec le moteur TypeScript d'origine.
 import { writeFileSync } from 'node:fs';

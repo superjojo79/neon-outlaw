@@ -1,3 +1,4 @@
+// Référence figée : à lancer dans une copie du commit a26bd60, dernier état du jeu TypeScript (voir godot/README.md).
 // Produit reference.json avec le moteur TypeScript d'origine.
 // Voir README.md pour la commande.
 import { writeFileSync } from 'node:fs';

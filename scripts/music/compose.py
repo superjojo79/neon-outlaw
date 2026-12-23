@@ -1,7 +1,7 @@
 """Compose et exporte les musiques à couches de Neon Outlaw.
 
 Usage : python scripts/music/compose.py [--font FluidR3_GM.sf2] [--only rails] [--preview DOSSIER]
-Prérequis : Python 3, numpy, scipy, mido, FluidSynth et ffmpeg (avec libopus).
+Prérequis : Python 3, numpy, scipy, mido, FluidSynth et ffmpeg (avec libvorbis).
 """
 import argparse
 import os
@@ -18,11 +18,10 @@ from studio import (
     DRUMS, SR, Note, Part, Song, grid, jaw_harp, line, neon_bass, pitch, render, twang, whip, whistle,
 )
 
-OUTPUT = Path(__file__).resolve().parents[2] / 'src' / 'audio' / 'songs'
+OUTPUT = Path(__file__).resolve().parents[2] / 'godot' / 'assets' / 'musique'
 LAYERS = ('base', 'tension', 'fury')
 # Le thème seul reste en retrait ; les deux couches ajoutées le portent vers -13 LUFS.
 LOUDNESS = {'base': -17.0, 'tension': -19.5, 'fury': -17.0, 'sting': -16.0}
-BITRATES = {'base': '72k', 'tension': '56k', 'fury': '56k', 'sting': '56k'}
 
 MUSIC_BOX, BELLS, ORGAN, ACCORDION, HARMONICA = 10, 14, 19, 21, 22
 NYLON, STEEL, MUTED, OVERDRIVE = 24, 25, 28, 29
@@ -380,7 +379,7 @@ def main() -> None:
                 write(path, soften(audio))
                 target = OUTPUT / f'{name}-{layer}.ogg'
                 subprocess.run(
-                    ['ffmpeg', '-v', 'error', '-y', '-i', str(path), '-c:a', 'libopus', '-b:a', BITRATES[layer], '-map_metadata', '-1', '-fflags', '+bitexact', '-flags', '+bitexact', str(target)],
+                    ['ffmpeg', '-v', 'error', '-y', '-i', str(path), '-c:a', 'libvorbis', '-q:a', '6', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags', '+bitexact', str(target)],
                     check=True)
                 print(f'{target.name:20} {len(audio) / SR:7.3f} s {loudness(path):6.1f} LUFS {target.stat().st_size / 1024:6.0f} Kio', flush=True)
             if options.preview:

@@ -1,6 +1,6 @@
 # Animation de chute
 
-La planche [falls.webp](../src/render/falls.webp) a été générée avec l’outil intégré OpenAI ImageGen, fond transparent, puis encodée en WebP avec FFmpeg. Référence visuelle issue de [syndicate.webp](../src/render/syndicate.webp). Chaque ligne présente les quatre poses d’un adversaire.
+La planche [falls.webp](../godot/assets/falls.webp) a été générée avec l’outil intégré OpenAI ImageGen, fond transparent, puis encodée en WebP avec FFmpeg. Référence visuelle issue de [syndicate.webp](../godot/assets/syndicate.webp). Chaque ligne présente les quatre poses d’un adversaire.
 
 ## Consigne de génération
 

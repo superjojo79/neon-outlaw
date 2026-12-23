@@ -2,7 +2,7 @@
 
 Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de ce dossier.
 
-- `core/` : règles portées de `src/core`, sans affichage. Pas fixe de 1/60 s.
+- `core/` : règles portées de `src/core`, sans affichage. Ici comme dans les commentaires, `src/` désigne l’ancien jeu TypeScript, au commit `a26bd60`. Pas fixe de 1/60 s.
 - `view/` : affichage interpolé, lumières 2D, interface. Le fond se remplace dans `view/backdrop.gd`.
 - `core/yard.gd` : géométrie de la gare, à l'échelle du décor. Elle sert au dessin, au doigt, aux tirs et aux contacts. Une balle avance tout droit à l'écran et porte sa ligne au sol, du tireur à la profondeur visée. Elle ne touche que ce qui est à sa profondeur, sur la partie pleine du corps.
 - `core/perspective.gd` : géométrie du jeu d'origine. Elle garde l'écartement des ennemis et la comparaison avec TypeScript (`World.fitted = false`).
@@ -11,17 +11,23 @@ Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de c
 - `view/cadence.gd` : bouton 60/120 Hz par `Surface.setFrameRate`. Android reste libre de refuser.
 - Balles ennemies : le dessin compte. Contact dès que la balle entre dans le corps de Vesper (`Yard.FLESH`), sauf si une caisse doit l'arrêter avant.
 - Caisses : une caisse placée entre le tireur et son but arrête la balle dès que la balle dessinée y entre (`Yard.CRATE`). Une caisse derrière le but ou derrière le tireur n'arrête rien.
-- Niveaux lus dans un fichier : `core/blueprint.gd` contrôle un JSON au format 1 (`niveaux/`, voir `generateur/FORMAT.md`), `view/kit.gd` assemble le décor de `kits/` une fois au chargement. Les couverts restent des objets séparés, touchés selon leur dessin.
+- Niveaux lus dans un fichier : `core/blueprint.gd` contrôle un JSON au format 1 (`niveaux/`, voir `../generateur/FORMAT.md`), `view/kit.gd` assemble le décor de `kits/` une fois au chargement. `kits/` et `niveaux/` sont des copies de `../generateur`, écrites par `python ../generateur/livrer.py`. Les couverts restent des objets séparés, touchés selon leur dessin.
 - Visée automatique : un ennemi masqué par une caisse passe après un ennemi dégagé. Le choix au doigt reste prioritaire. Sans cible, Vesper garde la balle qu'une caisse arrêterait.
 - Difficulté : `Level.STATION` règle les ennemis présents à la fois (`cap`), le rythme des arrivées et le total. `Level.NEON_LINE` reste la référence du moteur TypeScript.
-- Fond peint : `docs/rendu/gare-peinte-echelle.webp` (branche `claude/project-thread-br4048`), prolongé vers le bas par `art/sol.py`. `art/ciel.py` sert aux images sans ciel prolongé.
+- Fond peint : `../docs/rendu/gare-peinte-echelle.webp`, prolongé vers le bas par `art/sol.py`. `art/ciel.py` sert aux images sans ciel prolongé.
 - `art/relief.py` calcule les normales. `art/station.py` produit le décor Blender et les caisses.
 
 Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplacements, vagues, couverts et tirages. Les trajectoires et les contacts du pilote (`World.fitted = true`) diffèrent volontairement : ils relèvent de `tests/vue.gd`, et leur effet sur la difficulté de `tests/bilan.gd`.
 
-    node ../node_modules/rolldown/bin/cli.mjs tests/reference.ts --platform node -o build/reference.mjs
-    node build/reference.mjs tests/reference.json
     godot --headless --path . -s tests/run.gd
+
+`tests/reference.json` et `tests/combat.json` sont figés. Pour les régénérer, extraire le commit `a26bd60`, y copier `reference.ts` et `combat.ts` dans `godot/tests/`, puis, à sa racine :
+
+    npm ci
+    node node_modules/rolldown/bin/cli.mjs godot/tests/reference.ts --platform node -o reference.mjs
+    node reference.mjs reference.json
+
+`bash tests/tout.sh` lance les tests sans affichage, `bash tests/tout.sh ecran` tous les tests qui rendent un verdict. La variable `GODOT` donne le chemin de l’exécutable.
 
 Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/echelle.webp`) :
 
@@ -41,7 +47,7 @@ Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/ech
     godot --path . --resolution 1080x1890 -s tests/echelle.gd -- <dossier>
     python art/metres.py <dossier> planche.png
 
-APK : `godot --headless --path . --export-debug pilote-arm64 build/pilote-arm64.apk`
+APK : `godot --headless --path . --export-debug android-arm64 build/neon-outlaw-arm64.apk` (`android-x86_64` pour l’émulateur)
 
 ## Ennemis, armes et essais (0.4.0)
 
@@ -60,9 +66,9 @@ Les plombs d'un même tir s'arrêtent sur l'ennemi que ce tir vient d'abattre. U
 
 ## Musique, bruitages et vibrations (0.5.0)
 
-`audio/` reprend `src/audio` de la branche `main`. `jukebox.gd` joue les couches d'un morceau ensemble et cale les montées sur le temps. `sound.gd` choisit la musique selon le lieu et la pression, puis associe un bruit ou une vibration à chaque événement. Le champ `musique` d'un niveau prend une clé de `songs.gd` : `red-mesa`, `rails`, `canyon`, `citadel`, `relay` ou `baron`.
+`audio/` reprend `src/audio`. `jukebox.gd` joue les couches d'un morceau ensemble et cale les montées sur le temps. `sound.gd` choisit la musique selon le lieu et la pression, puis associe un bruit ou une vibration à chaque événement. Le champ `musique` d'un niveau prend une clé de `songs.gd` : `red-mesa`, `rails`, `canyon`, `citadel`, `relay` ou `baron`.
 
-Godot ne lit pas l'Opus. Les morceaux de `main` ont donc été convertis en Vorbis (`ffmpeg -c:a libvorbis -q:a 6`), sauf les trois Red Mesa, repartis des WAV d’origine (`-q:a 5`). Les originaux sans perte des autres morceaux n’ont pas été retrouvés. Les bruitages, synthétisés à la volée dans le navigateur, sont rendus en fichiers par `python art/sons.py assets/sons`.
+Godot ne lit pas l'Opus. Les morceaux d’origine ont donc été convertis en Vorbis (`ffmpeg -c:a libvorbis -q:a 6`), sauf les trois Red Mesa, repartis des WAV d’origine (`-q:a 5`). Les originaux sans perte des autres morceaux n’ont pas été retrouvés. Les bruitages, synthétisés à la volée dans le navigateur, sont rendus en fichiers par `python art/sons.py assets/sons`.
 
 Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fichier temporaire relu, copie de l'ancien, puis remplacement.
 
