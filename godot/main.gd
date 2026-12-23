@@ -16,6 +16,7 @@ var _last: Vec
 var _target: Vec
 var _presses := {}
 var _paused_at := 0
+var _rate := 60
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	stage.reset(world)
+	Cadence.ask(_rate)
 	hud.ask(Level.NEON_LINE.title, "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser.", "Commencer")
 
 
@@ -69,12 +71,23 @@ func _pause() -> void:
 func _toggle(which: StringName) -> void:
 	match which:
 		&"backdrop": stage.backdrop.show_plate(stage.backdrop.index + 1)
-		&"light": stage.set_lit(not stage.lit)
+		&"light":
+			stage.set_lit(not stage.lit)
+			hud.pace.clear()
+		&"rate":
+			_rate = 180 - _rate
+			hud.show_rate(_rate)
+			hud.pace.clear()
+			Cadence.ask(_rate)
 		&"stats": hud.measuring = not hud.measuring
 
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_APPLICATION_RESUMED:
+			# Android recrée la surface : la demande est à refaire.
+			if is_node_ready():
+				get_tree().create_timer(.5).timeout.connect(func() -> void: Cadence.ask(_rate))
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_pause()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -87,13 +100,19 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	# Une image en jeu, précédée d'une image en jeu : seul cas mesuré.
+	if playing:
+		hud.pace.tick(Time.get_ticks_usec())
+	else:
+		hud.pace.rest()
 	if playing:
 		_rest += minf(delta, .09)
 		while _rest >= World.STEP and playing:
 			_rest -= World.STEP
 			_simulate()
 	stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
-	hud.update(world, delta, "fond %s, lumières %s" % [Backdrop.PLATES[stage.backdrop.index].name, "oui" if stage.lit else "non"])
+	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
+		Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
 
 
 func _simulate() -> void:

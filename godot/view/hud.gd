@@ -18,8 +18,9 @@ var _panel := PanelContainer.new()
 var _title := Label.new()
 var _text := Label.new()
 var _action := Button.new()
-var _frames := PackedFloat64Array()
+var pace := Pace.new()
 var _refresh := 0.0
+var _rate: Button
 
 
 func _ready() -> void:
@@ -36,9 +37,9 @@ func _ready() -> void:
 	_label(_score, Vector2(236, 9), 20, Color.WHITE)
 	_score.size = Vector2(150, 26)
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label(_stats, Vector2(14, 46), 10, Color("ffd9a0"))
+	_label(_stats, Vector2(14, 78), 10, Color("ffd9a0"))
 	var x := 386.0
-	for item: Array in [["DÉCOR", &"backdrop"], ["LUM", &"light"], ["IPS", &"stats"]]:
+	for item: Array in [["DÉCOR", &"backdrop"], ["LUM", &"light"], ["IPS", &"stats"], ["60 Hz", &"rate"]]:
 		var button := Button.new()
 		button.text = item[0]
 		button.focus_mode = Control.FOCUS_NONE
@@ -49,6 +50,8 @@ func _ready() -> void:
 		button.position = Vector2(x, 40)
 		x -= 5.0
 		button.custom_minimum_size = Vector2(width, 32)
+		if item[1] == &"rate":
+			_rate = button
 		button.pressed.connect(func() -> void: toggled.emit(item[1]))
 		_place(button)
 	_build_panel()
@@ -134,26 +137,24 @@ func update(world: World, delta: float, info: String) -> void:
 	_life.modulate = PINK if world.hero.hp <= 35.0 else Color.WHITE
 	_status.text = "%d PV   Vague %d/%d" % [int(world.hero.hp), world.wave, world.wave_count]
 	_score.text = str(world.score)
-	_frames.append(delta)
-	if _frames.size() > 240:
-		_frames.remove_at(0)
 	_refresh -= delta
 	if _refresh > 0.0:
 		return
 	_refresh = .4
 	_stats.visible = measuring
-	_stats.text = measure() + "\n" + info
+	_stats.text = measure() + "  " + info
 
 
-## Sur les 240 dernières images : cadence, temps moyen, 99e centile et maximum.
+## Sur les 20 dernières secondes de jeu, pauses exclues.
 func measure() -> String:
-	if _frames.is_empty():
-		return ""
-	var sorted := _frames.duplicate()
-	sorted.sort()
-	var total := 0.0
-	for value in sorted:
-		total += value
-	var mean := total / sorted.size()
-	return "%.0f i/s  moy %.1f ms\n99 %% %.1f ms  max %.1f ms" % [1.0 / maxf(mean, 1e-6), mean * 1000.0,
-		sorted[int((sorted.size() - 1) * .99)] * 1000.0, sorted[-1] * 1000.0]
+	var rate := DisplayServer.screen_get_refresh_rate()
+	var screen := "écran %.0f Hz" % rate if rate > 0.0 else "écran inconnu"
+	var r := pace.report(rate if rate > 0.0 else 60.0)
+	if r.is_empty():
+		return screen
+	return "%.1f i/s  moy %.1f ms  99 %% %.1f ms\nmax %.1f ms  %d en retard sur %d (%.0f s)\n%s" % [
+		r.fps, r.mean, r.p99, r.worst, r.late, r.count, r.seconds, screen]
+
+
+func show_rate(rate: int) -> void:
+	_rate.text = "%d Hz" % rate
