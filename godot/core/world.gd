@@ -50,6 +50,7 @@ var _rng: Rng
 var _next_id := 1
 var _spawn_timer := 0.0
 var _volley: Array = []
+var _hero_feet: Vec      # pieds de Vesper au pas précédent, à l'écran
 var _fire_timer := 0.0
 
 
@@ -338,6 +339,40 @@ func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
 	return Ballistics.impact_time(start, shot.flight.point, reach, road.project(target.pos))
 
 
+## Contact d'une balle ennemie avec le dessin de Vesper, sur le trajet du pas.
+## Vesper bouge aussi : le trajet est pris par rapport à ses pieds.
+func _contact_hero(start: Vec, shot: Body.Shot) -> float:
+	if hero.hp <= 0.0:
+		return INF
+	if not fitted:
+		return _contact(start, shot, hero)
+	var feet := Yard.project(hero.pos)
+	var was := _hero_feet if _hero_feet else feet
+	var when := Yard.flesh_time(start.to_vector() - was.to_vector(), shot.flight.point.to_vector() - feet.to_vector(),
+		feet.y, Yard.drawn_radius(shot.radius, shot.line))
+	return INF if when != INF and _shielded(shot, feet.y) else when
+
+
+## Une caisse encore devant la balle l'arrêtera avant la ligne de Vesper.
+func _shielded(shot: Body.Shot, line: float) -> bool:
+	if cover.is_empty() or shot.line >= line or shot.sink <= 0.0:
+		return false
+	var ghost := Body.Shot.new()
+	ghost.flight = Ballistics.Flight.new()
+	ghost.flight.point = shot.flight.point.copy()
+	ghost.sink = shot.sink
+	ghost.line = shot.line
+	while ghost.line < line:
+		var start := ghost.flight.point.copy()
+		ghost.flight.point.x += shot.flight.velocity.x * STEP
+		ghost.flight.point.y += shot.flight.velocity.y * STEP
+		ghost.line += ghost.sink * STEP
+		for crate in cover:
+			if crate.hp > 0.0 and _contact(start, ghost, crate) != INF:
+				return true
+	return false
+
+
 func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	var target: Body = null
 	var nearest := before
@@ -361,10 +396,15 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void:
 	var ray := shot.flight
 	var point := Vec.new(start.x + (ray.point.x - start.x) * fraction, start.y + (ray.point.y - start.y) * fraction)
+	if fitted and target == hero and _hero_feet:
+		# Vesper finit son pas après le contact : l'éclat reste sur son corps.
+		var feet := Yard.project(hero.pos)
+		point.x += (feet.x - _hero_feet.x) * (1.0 - fraction)
+		point.y += (feet.y - _hero_feet.y) * (1.0 - fraction)
 	target.impact_at = time
 	var middle := Yard.project(target.pos).x if fitted else road.project(target.pos).x
 	target.impact_side = clampf((middle - point.x) / target.radius, -1.0, 1.0)
-	events.append({type = &"impact", point = point, kind = target.kind, target = target,
+	events.append({type = &"impact", shot = shot.id, point = point, kind = target.kind, target = target,
 		metal = target is Body.Foe and (target as Body.Foe).type == &"robot"})
 
 
@@ -392,11 +432,12 @@ func _update_shots() -> void:
 		var start := _advance(shot)
 		if shot.ttl <= 0.0:
 			continue
-		var when := _contact(start, shot, hero) if hero.hp > 0.0 else INF
+		var when := _contact_hero(start, shot)
 		if not _hit_cover(start, shot, when) and when != INF:
 			_impact(start, shot, hero, when)
 			_damage_hero(shot.damage)
 			shot.ttl = 0.0
+	_hero_feet = Yard.project(hero.pos)
 	shots.assign(shots.filter(_in_bounds))
 	foe_shots.assign(foe_shots.filter(_in_bounds))
 

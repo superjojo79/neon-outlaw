@@ -143,7 +143,9 @@ func _struck(event: Dictionary, bins: Dictionary) -> void:
 	var gap := Vector2(maxf(0.0, absf(at.x - feet.x) - side), maxf(0.0, maxf(at.y - feet.y, feet.y - tall - at.y))).length()
 	var bin := 0 if feet.y < 400.0 else 1 if feet.y < 500.0 else 2
 	bins[bin] = bins.get(bin, []) + [gap]
-	_ok(gap < .01, "impact hors de la silhouette, %.1f unités" % gap)
+	# Contre Vesper, le bord de la balle suffit.
+	var reach := Yard.drawn_radius(6.0, feet.y) if type == &"hero" else .01
+	_ok(gap < reach, "impact hors de la silhouette, %.1f unités" % gap)
 
 
 ## Une balle ne tourne pas : cap constant et aucun écart à la droite.

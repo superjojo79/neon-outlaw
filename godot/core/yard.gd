@@ -4,8 +4,9 @@ extends RefCounted
 ##
 ## Sert à dessiner, à lire le doigt et, avec World.fitted, aux tirs. Une balle
 ## avance tout droit à l'écran et porte sa ligne au sol, qui va régulièrement du
-## tireur à la profondeur visée. Elle touche une silhouette si, à la même
-## profondeur, son centre est sur la partie pleine du corps. `v` désigne la
+## tireur à la profondeur visée. Elle touche une caisse ou un ennemi si, à la même
+## profondeur, son centre est sur la partie pleine du corps. Contre Vesper, vu de
+## près, le dessin seul compte : voir FLESH. `v` désigne la
 ## ligne des pieds, en unités de scène. Un mètre vaut METRE * (v - HORIZON).
 ## La distance à l'œil vaut SIGHT / (v - HORIZON) mètres et varie régulièrement
 ## avec la profondeur de la simulation : un marcheur garde sa vitesse au sol.
@@ -25,6 +26,12 @@ const TIPS := {&"hero": Vector2(.204, -.922), &"bandit": Vector2(-.195, -.785), 
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.
 const SOLID := {&"hero": .38, &"bandit": .55, &"robot": .95, &"cover": .53}
+## Corps plein de Vesper dans sa case, pieds à l'origine, en part de la largeur :
+## tête, buste et bras, manteau, jambes. Ni écharpe, ni bord du chapeau, ni revolver.
+const FLESH: Array[Rect2] = [
+	Rect2(-.025, -.855, .10, .15), Rect2(-.11, -.713, .25, .25), Rect2(-.18, -.60, .08, .22), Rect2(.13, -.69, .08, .14),
+	Rect2(-.15, -.47, .31, .13), Rect2(-.16, -.34, .33, .06), Rect2(-.19, -.28, .39, .05), Rect2(-.14, -.23, .10, .22), Rect2(.07, -.23, .11, .22),
+]
 const THICK := .45       # demi-épaisseur au sol, en mètres
 const CHEST := .95       # hauteur des balles, en mètres
 
@@ -98,6 +105,35 @@ static func impact_time(start: Vec, end: Vec, feet: Vec, type: StringName) -> fl
 	var stretch := wide / THICK
 	return Ballistics.impact_time(Vec.new(start.x, away(start.y) * stretch), Vec.new(end.x, away(end.y) * stretch), wide,
 		Vec.new(feet.x, away(feet.y) * stretch))
+
+
+## Rayon dessiné d'une balle dont la ligne au sol est `v`.
+static func drawn_radius(radius: float, v: float) -> float:
+	return radius * maxf(.45, depth(v))
+
+
+## Première entrée de la balle dessinée dans le corps de Vesper, en fraction du
+## pas. `start` et `end` sont relatifs à ses pieds, à l'écran.
+static func flesh_time(start: Vector2, end: Vector2, v: float, radius: float) -> float:
+	var size := width(v, &"hero")
+	var best := INF
+	for part in FLESH:
+		var box := Rect2(part.position * size, part.size * size).grow(radius)
+		var enter := 0.0
+		var leave := 1.0
+		for axis in 2:
+			var way := end[axis] - start[axis]
+			var low: float = box.position[axis] - start[axis]
+			var high: float = box.end[axis] - start[axis]
+			if absf(way) < 1e-9:
+				if low > 0.0 or high < 0.0:
+					leave = -1.0
+				continue
+			enter = maxf(enter, minf(low / way, high / way))
+			leave = minf(leave, maxf(low / way, high / way))
+		if enter <= leave:
+			best = minf(best, enter)
+	return best
 
 
 ## Le doigt vise la silhouette, avec une marge constante pour les plus petites.
