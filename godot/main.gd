@@ -4,6 +4,13 @@ extends Node2D
 const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
+## Vide : le niveau écrit dans Level.STATION et la gare peinte.
+const LEVELS := ["", "res://niveaux/gare-triage.json"]
+const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
+
+var _which := 0
+var _blueprint: Blueprint
+var _level := Level.STATION
 var world := _fresh()
 var stage := Stage.new()
 var hud := Hud.new()
@@ -24,11 +31,13 @@ func _ready() -> void:
 	add_child(hud)
 	hud.play.connect(_play)
 	hud.toggled.connect(_toggle)
+	hud.turned.connect(func() -> void: choose(_which + 1))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	stage.reset(world)
 	Cadence.ask(_rate)
-	hud.ask(Level.STATION.title, "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser.", "Commencer")
+	hud.offer(_title(_which + 1))
+	hud.ask(_level.title, HELP, "Commencer")
 
 
 ## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
@@ -44,9 +53,40 @@ func _fit() -> void:
 
 
 func _fresh() -> World:
-	var fresh := World.new(Level.STATION)
+	var fresh := World.new(_level, _level.get("seed", Level.SEED))
 	fresh.fitted = true
 	return fresh
+
+
+func _title(which: int) -> String:
+	var path: String = LEVELS[which % LEVELS.size()]
+	if path.is_empty():
+		return Level.STATION.title
+	var blueprint := Blueprint.open(path)
+	return blueprint.plan.get("titre", path.get_file())
+
+
+## Charge un autre niveau et recommence. Un fichier faux est refusé et expliqué.
+func choose(which: int) -> void:
+	which %= LEVELS.size()
+	var blueprint: Blueprint = null
+	if LEVELS[which]:
+		blueprint = Blueprint.open(LEVELS[which])
+		if not blueprint.errors.is_empty():
+			push_error("\n".join(blueprint.errors))
+			hud.ask("Niveau invalide", "\n".join(blueprint.errors.slice(0, 5)), "Garder " + _level.title)
+			return
+	var began := Time.get_ticks_usec()
+	_which = which
+	_blueprint = blueprint
+	_level = blueprint.level if blueprint else Level.STATION
+	stage.dress(blueprint, clampf(DisplayServer.window_get_size().x / 400.0, 2.7, 3.6))
+	world = _fresh()
+	stage.reset(world)
+	hud.pace.clear()
+	hud.offer(_title(which + 1))
+	_time_load(began)
+	hud.ask(_level.title, HELP, "Commencer")
 
 
 func _play() -> void:
@@ -57,6 +97,15 @@ func _play() -> void:
 	_release()
 	playing = true
 	hud.dismiss()
+
+
+## Durée jusqu'à la première image affichée, dans le journal d'Android.
+func _time_load(began: int) -> void:
+	await RenderingServer.frame_post_draw
+	var spent := (Time.get_ticks_usec() - began) / 1000.0
+	for i in 30:
+		await get_tree().process_frame
+	print("NIVEAU %s : %.0f ms, textures %.1f Mo" % [_level.title, spent, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 
 
 func _pause() -> void:
@@ -70,7 +119,7 @@ func _pause() -> void:
 
 func _toggle(which: StringName) -> void:
 	match which:
-		&"backdrop": stage.backdrop.show_plate(stage.backdrop.index + 1)
+		&"backdrop" when not _blueprint: stage.backdrop.show_plate(stage.backdrop.index + 1)
 		&"light":
 			stage.set_lit(not stage.lit)
 			hud.pace.clear()
@@ -112,7 +161,7 @@ func _process(delta: float) -> void:
 			_simulate()
 	stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
 	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
-		Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
+		_blueprint.plan.id if _blueprint else Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
 
 
 func _simulate() -> void:

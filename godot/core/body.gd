@@ -13,6 +13,8 @@ var impact_at := -INF
 var impact_side := 0.0
 var fired_at := -INF
 var sort := &""        # couvert : caisse ou barrière
+## Silhouette d'un couvert lu dans un fichier, en mètres. Vide : Yard.CRATE.
+var boxes: Array[Rect2] = []
 
 
 class Shot extends Body:

@@ -5,12 +5,17 @@ uniform vec4 rim : source_color = vec4(0.0);
 uniform vec3 ambient = vec3(1.0);
 uniform float gain = 1.0;
 uniform float stride = 0.0;
+uniform bool premultiplied = false;
 uniform float flash = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
 
 vec4 inside(sampler2D sheet, vec2 at) {
 	vec2 box = step(vec2(0.004), at) * step(at, vec2(0.996));
-	return texture(sheet, cell.xy + clamp(at, 0.0, 1.0) * cell.zw) * box.x * box.y;
+	vec4 ink = texture(sheet, cell.xy + clamp(at, 0.0, 1.0) * cell.zw) * box.x * box.y;
+	if (premultiplied && ink.a > 0.0) {
+		ink.rgb /= ink.a;
+	}
+	return ink;
 }
 
 void fragment() {

@@ -31,6 +31,65 @@ var _burst_ends := PackedFloat64Array()
 var _next_burst := 0
 var _marks := {}
 var _hero_from := Vector2.ZERO
+var _props: Array[Dictionary] = []   # couverts assemblés, dans l'ordre du niveau
+
+
+## Habille la scène avec un niveau lu dans un fichier, ou la gare peinte si null.
+func dress(blueprint: Blueprint, detail := 2.7) -> void:
+	for prop in _props:
+		prop.view.queue_free()
+		if is_instance_valid(prop.shade) and not prop.shade.get_parent():
+			prop.shade.free()
+	_props.clear()
+	var spots := LANTERNS
+	if blueprint:
+		var kit := Kit.new(blueprint, detail)
+		backdrop.build(kit.scenery())
+		for p in blueprint.pieces:
+			if p.cover:
+				var prop := kit.cover(p)
+				add_child(prop.view)
+				_props.append(prop)
+		spots = _lamp_spots(blueprint)
+		_strip([backdrop.built] + _props.map(func(p: Dictionary) -> SubViewport: return p.view))
+	else:
+		backdrop.build(null)
+	for i in _lanterns.size():
+		var spot: Array = spots[i] if i < spots.size() else [0, 0, 1, 0]
+		_lanterns[i].position = Vector2(spot[0], spot[1])
+		_lanterns[i].texture_scale = spot[2] / 64.0
+		_lanterns[i].set_meta(&"energy", spot[3])
+
+
+## Une fois l'image rendue, libère les éléments et leurs textures.
+func _strip(views: Array) -> void:
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	for view: Variant in views:
+		if is_instance_valid(view):
+			for child in view.get_children():
+				child.queue_free()
+
+
+## Les lampes du décor éclairent les personnages : la plus proche de chaque
+## tranche de profondeur, de chaque côté, avec 8 m de portée.
+func _lamp_spots(blueprint: Blueprint) -> Array:
+	var spots := []
+	for side: float in [-1.0, 1.0]:
+		var depth := 0.0
+		var found: Array[Dictionary] = []
+		for p in blueprint.pieces:
+			found.append_array(Kit.lamps(p).filter(func(l: Dictionary) -> bool: return l.x * side > 0.0 and l.z < 60.0))
+		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.z < b.z)
+		var count := 0
+		for lamp in found:
+			if lamp.z < depth or count == 4:
+				continue
+			depth = lamp.z * 1.35
+			count += 1
+			var k: float = Kit.FOCAL / lamp.z
+			spots.append([205.0 + (lamp.x - Yard.DRIFT) * k, Yard.HORIZON + (Kit.EYE - lamp.y) * k, 8.0 * k, .9])
+	return spots
 
 
 func _ready() -> void:
@@ -118,7 +177,9 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	var at := _feet(body.pos)
 	var actor: Actor = _shown.get(body.id)
 	if not actor:
-		if body.kind == &"cover":
+		if body.kind == &"cover" and not body.boxes.is_empty():
+			actor = _prop(world.cover.find(body))
+		elif body.kind == &"cover":
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
 			actor = Actor.new().setup(OUTLAW, OUTLAW_N)
@@ -127,7 +188,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
-		actor.paint.set_shader_parameter(&"ambient", Vector3(.62, .47, .44) if body.kind == &"cover" else AMBIENT)
+		actor.paint.set_shader_parameter(&"ambient", Vector3.ONE if not body.boxes.is_empty() else Vector3(.62, .47, .44) if body.kind == &"cover" else AMBIENT)
 		actor.to = at
 		_actors.add_child(actor)
 		_shown[body.id] = actor
@@ -171,6 +232,24 @@ func consume(world: World) -> void:
 	for foe in world.foes:
 		if foe.fired_at == world.time:
 			_burst(world, foe, Color(1, .62, .4), 22.0)
+
+
+## Couvert assemblé : déjà éclairé par le décor, seuls les tirs l'éclairent encore.
+func _prop(index: int) -> Actor:
+	var prop: Dictionary = _props[index]
+	var actor := Actor.new().setup(prop.view.get_texture(), null, 1, 1)
+	actor.shadow.queue_free()
+	var shade: Node2D = prop.shade.duplicate()
+	shade.light_mask = 0
+	actor.add_child(shade)
+	actor.move_child(shade, 0)
+	var box: Rect2 = prop.box
+	actor.body.region_rect = Rect2(Vector2.ZERO, prop.view.size)
+	actor.body.scale = box.size / Vector2(prop.view.size)
+	actor.body.position = box.get_center()
+	actor.body.light_mask = Backdrop.LIT_LAYER
+	actor.paint.set_shader_parameter(&"premultiplied", true)
+	return actor
 
 
 func _burst(world: World, body: Body, color: Color, size: float) -> void:
@@ -265,6 +344,9 @@ func _draw_crate(crate: Body, now: float) -> void:
 	var size := Yard.width(actor.to.y, &"cover")
 	var hurt := maxf(0.0, 1.0 - (now - crate.impact_at) / .14)
 	actor.position = actor.to + Vector2(sin(now * 90.0) * hurt * 1.2, 0)
+	if not crate.boxes.is_empty():
+		actor.paint.set_shader_parameter(&"flash", .3 * hurt)
+		return
 	actor.pose(0 if crate.hp > 30.0 else 1 if crate.hp > 15.0 else 2, size, .485)
 	actor.paint.set_shader_parameter(&"flash", .3 * hurt)
 	actor.ground(size * .55, .28)

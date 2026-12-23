@@ -104,12 +104,18 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 	road = Perspective.new(Perspective.ROUTES[level.get("road", 1)])
 	_rng = Rng.new(source)
 	to_spawn = level.total
-	wave_count = maxi(1, ceili(float(level.total) / level.wave_size))
+	wave_count = level.waves.size() if level.has("waves") else maxi(1, ceili(float(level.total) / level.wave_size))
 	hero = Body.new()
 	_enlist(hero, &"hero", Vec.new(level.width / 2.0, level.height - 80.0), 18.0, 100.0)
-	for spot: Array in level.cover:
+	for spot: Variant in level.cover:
 		var crate := Body.new()
-		var barrier: bool = spot.size() > 2 and spot[2] == &"barrier"
+		var barrier := false
+		if spot is Dictionary:
+			barrier = spot.sort == &"barrier"
+			crate.boxes = spot.boxes
+			spot = [spot.x, spot.y]
+		else:
+			barrier = spot.size() > 2 and spot[2] == &"barrier"
 		crate.sort = &"barrier" if barrier else &"crate"
 		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, 85.0 if barrier else 46.0)
 		cover.append(crate)
@@ -177,8 +183,8 @@ func _selectable(foe: Body.Foe) -> bool:
 func _spawn() -> void:
 	var boss: bool = config.get("boss", false) and to_spawn == 1
 	var marshal: bool = config.get("marshal", false) and to_spawn == 1
-	var pool: Array = config.opening if wave == 1 and config.has("opening") else config.types
-	var type: StringName = &"boss" if boss else &"marshal" if marshal else _rng.pick(pool)
+	var pool: Array = config.opening if wave == 1 and config.has("opening") else config.get("types", [])
+	var type: StringName = &"boss" if boss else &"marshal" if marshal else _planned() if config.has("waves") else _rng.pick(pool)
 	var stats: Dictionary = FOES[type]
 	var foe := Body.Foe.new()
 	var speed: float = config.enemy_speed * stats.speed * (1.0 if boss else _rng.between(.9, 1.1))
@@ -198,11 +204,28 @@ func _spawn() -> void:
 	foes.append(foe)
 
 
+## Vague, à partir de 0, et rang dans la vague de la n-ième arrivée.
+func _rank(spawned: int) -> Vector2i:
+	if not config.has("waves"):
+		@warning_ignore("integer_division")
+		return Vector2i(spawned / int(config.wave_size), spawned % int(config.wave_size))
+	var index := 0
+	while index < config.waves.size() - 1 and spawned >= config.waves[index].order.size():
+		spawned -= config.waves[index].order.size()
+		index += 1
+	return Vector2i(index, spawned)
+
+
+func _planned() -> StringName:
+	var rank := _rank(config.total - to_spawn)
+	return config.waves[rank.x].order[rank.y]
+
+
 func _formation(random_x: float, radius: float) -> float:
-	var index: int = (config.total - to_spawn) % int(config.wave_size)
+	var index := _rank(config.total - to_spawn).y
 	var width: float = config.width
 	var lane := 0.0
-	match config.get("formation", &"line"):
+	match config.waves[wave - 1].formation if config.has("waves") else config.get("formation", &"line"):
 		&"line": lane = [.2, .4, .6, .8][index % 4]
 		&"flanks": lane = .24 if index % 2 == 0 else .76
 		&"wedge": lane = [.5, .32, .68, .16, .84][index % 5]
@@ -214,22 +237,23 @@ func _update_spawn() -> void:
 	if to_spawn == 0:
 		return
 	_spawn_timer += _dt
-	var interval: float = 1.0 / config.spawn_rate
-	while _spawn_timer + EPSILON >= interval and to_spawn > 0:
+	while to_spawn > 0:
+		var spawned: int = config.total - to_spawn
+		var next := _rank(spawned)
+		var interval: float = 1.0 / (config.waves[next.x].rate if config.has("waves") else config.spawn_rate)
+		if _spawn_timer + EPSILON < interval:
+			return
 		if foes.size() >= int(config.get("cap", 999)):
 			# Assez d'ennemis à la fois : le suivant attend qu'une place se libère.
 			_spawn_timer = interval
 			return
 		_spawn_timer -= interval
-		var spawned: int = config.total - to_spawn
-		@warning_ignore("integer_division")
-		var next_wave: int = 1 + spawned / int(config.wave_size)
-		if next_wave != wave:
-			wave = next_wave
+		if next.x + 1 != wave:
+			wave = next.x + 1
 			events.append({type = &"wave"})
 		_spawn()
 		to_spawn -= 1
-		if to_spawn > 0 and (spawned + 1) % int(config.wave_size) == 0:
+		if to_spawn > 0 and _rank(spawned + 1).y == 0:
 			_spawn_timer -= 1.65
 
 
@@ -387,16 +411,50 @@ func _shoot_drawn(list: Array[Body.Shot], kind: StringName, owner: Body, tip: Ve
 	shot.pos = Yard.inverse(Vec.new(tip.x, shot.line))
 
 
+## Le plus proche en face. Dans la gare, un ennemi qu'une caisse masque au canon ne
+## passe qu'à défaut d'un autre.
 func _auto_target() -> Body.Foe:
 	var target: Body.Foe = null
 	var closest := INF
+	var open: Body.Foe = null
+	var open_gap := INF
 	for foe in foes:
 		var dy := hero.pos.y - hero.radius - foe.pos.y
 		if foe.hp <= 0.0 or foe.pos.y < 0.0 or dy < 45.0 or absf(foe.pos.x - hero.pos.x) > 40.0 or dy >= closest:
 			continue
 		closest = dy
 		target = foe
-	return target
+	if not fitted or not target or not _masked(target):
+		return target
+	for foe in foes:
+		var dy := hero.pos.y - hero.radius - foe.pos.y
+		if foe.hp <= 0.0 or foe.pos.y < 0.0 or dy < 45.0 or absf(foe.pos.x - hero.pos.x) > 40.0 or dy >= open_gap or _masked(foe):
+			continue
+		open_gap = dy
+		open = foe
+	return open if open else target
+
+
+## Une balle tirée maintenant vers cet ennemi finirait-elle dans une caisse ?
+func _masked(foe: Body.Foe) -> bool:
+	if cover.is_empty():
+		return false
+	var feet := Yard.project(hero.pos).to_vector()
+	var spot := Yard.project(foe.pos).to_vector()
+	var tip := Yard.muzzle(feet, &"hero", weapon)
+	var ghost := Body.Shot.new()
+	ghost.kind = &"bullet"
+	ghost.radius = 5.0
+	ghost.origin_line = feet.y
+	ghost.goal_line = spot.y
+	ghost.flight = Ballistics.Flight.new()
+	ghost.flight.point = Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.chest_of(foe.type)))
+	for crate in cover:
+		if crate.hp > 0.0:
+			ghost.line = Yard.project(crate.pos).y
+			if _contact_crate(Vec.new(tip.x, tip.y), ghost, crate) != INF:
+				return true
+	return false
 
 
 func _shoot(list: Array[Body.Shot], kind: StringName, tip: Vec, angle: float, speed: float,
@@ -608,8 +666,10 @@ func _contact_crate(start: Vec, shot: Body.Shot, crate: Body) -> float:
 	var goal := Yard.project(hero.pos).y if shot.kind == &"enemyBullet" else shot.goal_line
 	if feet.y <= minf(shot.origin_line, goal) or feet.y >= maxf(shot.origin_line, goal):
 		return INF
-	return Yard.drawn_time(start.to_vector() - feet, shot.flight.point.to_vector() - feet, feet.y,
-		Yard.drawn_radius(shot.radius, shot.line), &"cover", Yard.CRATE)
+	var plain := crate.boxes.is_empty()
+	return Yard.drawn_time(start.to_vector() - feet, shot.flight.point.to_vector() - feet,
+		Yard.width(feet.y, &"cover") if plain else Yard.height(feet.y, 1.0), Yard.drawn_radius(shot.radius, shot.line),
+		Yard.CRATE if plain else crate.boxes)
 
 
 func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
@@ -642,7 +702,7 @@ func _contact_hero(start: Vec, shot: Body.Shot) -> float:
 	var feet := Yard.project(hero.pos)
 	var was := _hero_feet if _hero_feet else feet
 	var when := Yard.drawn_time(start.to_vector() - was.to_vector(), shot.flight.point.to_vector() - feet.to_vector(),
-		feet.y, Yard.drawn_radius(shot.radius, shot.line), &"hero", Yard.FLESH)
+		Yard.width(feet.y, &"hero"), Yard.drawn_radius(shot.radius, shot.line), Yard.FLESH)
 	return INF if when != INF and _shielded(shot, feet.y) else when
 
 

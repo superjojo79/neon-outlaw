@@ -19,6 +19,8 @@ func _initialize() -> void:
 
 func _run(blender: bool, dark: bool) -> void:
 	await process_frame
+	if "triage" in OS.get_cmdline_user_args():
+		_main.choose(1)
 	if blender:
 		_main._toggle(&"backdrop")
 	if dark:

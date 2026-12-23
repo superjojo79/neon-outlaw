@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal play
 signal toggled(name: StringName)
+signal turned      # niveau suivant
 
 const TEAL := Color("76ffd8")
 const PINK := Color("fa728d")
@@ -18,6 +19,7 @@ var _panel := PanelContainer.new()
 var _title := Label.new()
 var _text := Label.new()
 var _action := Button.new()
+var _level := Button.new()
 var pace := Pace.new()
 var _refresh := 0.0
 var _rate: Button
@@ -108,6 +110,14 @@ func _build_panel() -> void:
 	_action.add_theme_stylebox_override(&"pressed", _box(TEAL.darkened(.2), 10))
 	_action.pressed.connect(func() -> void: play.emit())
 	stack.add_child(_action)
+	_level.custom_minimum_size = Vector2(0, 44)
+	_level.focus_mode = Control.FOCUS_NONE
+	_level.add_theme_font_size_override(&"font_size", 14)
+	_level.add_theme_stylebox_override(&"normal", _box(Color("10141f99"), 10, Color("3a6b6b")))
+	for state: StringName in [&"hover", &"pressed"]:
+		_level.add_theme_stylebox_override(state, _box(Color("1c2a38"), 10, Color("3a6b6b")))
+	_level.pressed.connect(func() -> void: turned.emit())
+	stack.add_child(_level)
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,6 +131,10 @@ func ask(title: String, text: String, action: String) -> void:
 	_text.visible = not text.is_empty()
 	_action.text = action
 	_panel.show()
+
+
+func offer(other: String) -> void:
+	_level.text = "Autre niveau : " + other
 
 
 func dismiss() -> void:

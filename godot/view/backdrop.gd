@@ -23,10 +23,21 @@ const LIT_LAYER := 2
 var index := 0
 var _lamps: Array[Sprite2D] = []
 var _bounds := Vector2(0, 700)
+var built: SubViewport      # décor assemblé depuis un fichier, sinon null
 
 
 func _ready() -> void:
 	show_plate(0)
+
+
+## Montre le décor assemblé `view`, ou les planches de la gare si null.
+func build(view: SubViewport) -> void:
+	if built:
+		built.queue_free()
+	built = view
+	if view:
+		add_sibling(view)
+	show_plate(index)
 
 
 func fit(top: float, bottom: float) -> void:
@@ -40,7 +51,9 @@ func show_plate(which: int) -> void:
 		child.queue_free()
 	_lamps.clear()
 	var plate: Dictionary = PLATES[index]
-	var texture: Texture2D = load(plate.image)
+	if built:
+		plate = {top = Kit.TOP, bottom = Kit.BOTTOM, sky = Color("04161b"), soil = Color("0d070d"), lamps = []}
+	var texture: Texture2D = built.get_texture() if built else load(plate.image)
 	var height: float = plate.bottom - plate.top
 	var scaling := Vector2(400.0 / texture.get_width(), height / texture.get_height())
 	_plate(texture, plate.top, scaling, false)
@@ -53,6 +66,8 @@ func show_plate(which: int) -> void:
 		_veil(plate.bottom - 30.0, plate.bottom + 90.0, plate.soil, false)
 	for spot: Array in plate.lamps:
 		_lamps.append(_glow(Vector2(spot[0], spot[1]), 58.0 * spot[2], Color(1, .56, .18), .62))
+	if built:
+		return
 	_lamps.append(_glow(plate.window, 150.0, Color(1, .58, .2), .16))
 	_lamps.append(_glow(plate.engine, 34.0, Color(1, .8, .5), .6))
 

@@ -34,6 +34,8 @@ const FLESH: Array[Rect2] = [
 ]
 ## Bois plein de la caisse dans sa case, pieds à l'origine : couvercle, puis flancs.
 const CRATE: Array[Rect2] = [Rect2(-.37, -.86, .74, .08), Rect2(-.385, -.78, .77, .76)]
+## L'axe du jeu glisse de 5 unités entre l'horizon et l'avant : 7 cm vers la gauche.
+const DRIFT := 5.0 / (METRE * (FRONT - HORIZON))
 const THICK := .45       # demi-épaisseur au sol, en mètres
 const CHEST := .95       # hauteur des balles, en mètres
 
@@ -119,10 +121,9 @@ static func drawn_radius(radius: float, v: float) -> float:
 	return radius * maxf(.45, depth(v))
 
 
-## Première entrée de la balle dessinée dans `parts`, FLESH ou CRATE, en fraction du
-## pas. `start` et `end` sont relatifs aux pieds, à l'écran.
-static func drawn_time(start: Vector2, end: Vector2, v: float, radius: float, type: StringName, parts: Array[Rect2]) -> float:
-	var size := width(v, type)
+## Première entrée de la balle dessinée dans `parts`, à l'échelle `size`, en fraction
+## du pas. `start` et `end` sont relatifs aux pieds, à l'écran.
+static func drawn_time(start: Vector2, end: Vector2, size: float, radius: float, parts: Array[Rect2]) -> float:
 	var best := INF
 	for part in parts:
 		var box := Rect2(part.position * size, part.size * size).grow(radius)
