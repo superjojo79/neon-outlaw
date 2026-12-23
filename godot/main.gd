@@ -1,5 +1,6 @@
 extends Node2D
-## Boucle du pilote : pas fixes de 1/60 s, affichage interpolé, toucher relatif.
+## Boucle du jeu : pas fixes de 1/60 s, affichage interpolé, toucher relatif.
+## Deux modes : la campagne, et le terrain d'essai avec ses mesures.
 
 const TAP_TIME := 350
 const TAP_SLOP := 12.0
@@ -20,6 +21,12 @@ var hud := Hud.new()
 var settings := Settings.new()
 var sound := Sound.new(settings)
 var calls := Calls.new()
+var campaign := Campaign.new()
+var screens := Screens.new(campaign, settings)
+var jolt := Jolt.new()
+var trials := false      # terrain d'essai plutôt que campagne
+var _from := &"menu"     # page à retrouver en fermant l'atelier ou les commandes
+var _detail := 2.7
 var _front := true
 var playing := false
 var _rest := 0.0
@@ -37,6 +44,12 @@ func _ready() -> void:
 	add_child(stage)
 	add_child(hud)
 	add_child(sound)
+	add_child(screens)
+	screens.chosen.connect(_choose_page)
+	screens.wanted.connect(_shop)
+	hud.left.connect(_menu)
+	hud.halted.connect(_pause)
+	jolt.enabled = settings.on(&"shake")
 	hud.show_settings(settings)
 	hud.changed.connect(_change)
 	hud.play.connect(_play)
@@ -45,12 +58,12 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	stage.reset(world)
-	stage.warm()
+	_detail = clampf(DisplayServer.window_get_size().x / 400.0, 2.7, 3.6)
 	Cadence.ask(_rate)
 	hud.tried.connect(_try)
 	hud.offer(_title(_which + 1))
 	_show_trials()
-	hud.ask(_level.title, HELP, "Commencer")
+	_menu()
 
 
 ## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
@@ -62,7 +75,12 @@ func _fit() -> void:
 	stage.position.y = -_top
 	stage.backdrop.fit(_top, 700.0 + below)
 	var pixels := float(maxi(1, DisplayServer.window_get_size().x))
-	hud.inset(DisplayServer.get_display_safe_area().position.y * 400.0 / pixels if OS.has_feature("mobile") else 0.0)
+	var safe := DisplayServer.get_display_safe_area()
+	var mobile := OS.has_feature("mobile")
+	var above := safe.position.y * 400.0 / pixels if mobile else 0.0
+	var under := maxf(0.0, DisplayServer.window_get_size().y - safe.end.y) * 400.0 / pixels if mobile else 0.0
+	hud.inset(above, under)
+	screens.inset(above, under)
 
 
 func _fresh() -> World:
@@ -95,7 +113,7 @@ func choose(which: int) -> void:
 	_trial = -1
 	_blueprint = blueprint
 	_level = blueprint.level if blueprint else Level.STATION
-	stage.dress(blueprint, clampf(DisplayServer.window_get_size().x / 400.0, 2.7, 3.6))
+	stage.dress(blueprint, _detail)
 	world = _fresh()
 	stage.reset(world)
 	stage.warm()
@@ -112,6 +130,7 @@ func _play() -> void:
 		stage.reset(world)
 	if world.time == 0.0:
 		sound.begin()
+		jolt.reset()
 	_rest = 0.0
 	_release()
 	playing = true
@@ -152,7 +171,127 @@ func _show_trials() -> void:
 func _change(key: StringName) -> void:
 	settings.toggle(key)
 	sound.refresh()
+	jolt.enabled = settings.on(&"shake")
 	hud.show_settings(settings)
+
+
+# ---------------------------------------------------------------- campagne
+
+func _menu() -> void:
+	trials = false
+	playing = false
+	_release()
+	campaign.to_menu()
+	_show(&"menu")
+
+
+func open_trials() -> void:
+	trials = true
+	screens.open(&"")
+	hud.mode(true)
+	stage.show()
+	choose(_which)
+
+
+func _show(page: StringName) -> void:
+	screens.open(page)
+	hud.mode(false)
+	hud.visible = page == &""
+	# Les pages qui couvrent tout n'ont pas besoin du décor derrière elles.
+	stage.visible = page != &"menu"
+
+
+func _choose_page(what: StringName) -> void:
+	match what:
+		&"help", &"shop":
+			_from = screens.page
+			_show(what)
+		&"close": _show(_from)
+		&"new" when not campaign.saved.is_empty():
+			_from = &"menu"
+			_show(&"confirm")
+		&"new", &"replace":
+			campaign.new_game()
+			_tell()
+		&"continue":
+			if campaign.resume_save():
+				if campaign.phase == &"story":
+					_tell()
+				else:
+					_set_scene()
+					_show(campaign.phase)
+		&"start": _enter()
+		&"resume":
+			campaign.resume()
+			_show(&"")
+			_play()
+		&"retry":
+			campaign.retry()
+			_tell()
+		&"next":
+			campaign.next_level()
+			if campaign.phase == &"won":
+				sound.board.play(&"victory")
+				_show(&"won")
+			else:
+				_tell()
+		&"menu": _menu()
+		&"trials": open_trials()
+		_:
+			_change(what)
+			screens.open(screens.page)
+
+
+## Récit du niveau, devant son décor.
+func _tell() -> void:
+	_set_scene()
+	_show(&"story")
+
+
+func _set_scene() -> void:
+	_blueprint = null
+	_level = Campaign.plan(campaign.level)
+	stage.dress(null, _detail, Backdrop.CAMPAIGN[campaign.level])
+	world = World.new(_level, campaign.level + 1)
+	world.fitted = true
+	campaign.outfit(world)
+	stage.reset(world)
+	stage.warm()      # sous la page de récit, la scène est dessinée
+
+
+func _enter() -> void:
+	if not campaign.start_level():
+		return
+	world = campaign.world
+	stage.reset(world)
+	hud.caption("%d/%d  %s" % [campaign.level + 1, Campaign.STORY.size(), _level.title])
+	_show(&"")
+	_play()
+
+
+func _shop(tab: StringName, id: StringName) -> void:
+	if campaign.take(tab, id):
+		sound.board.play(&"pickup")
+		screens.open(screens.page)
+
+
+## Touche retour d'Android ou Échap.
+func _back() -> void:
+	if playing:
+		_pause()
+		return
+	# Android signale parfois deux fois le même appui.
+	if Time.get_ticks_msec() - _paused_at <= 600:
+		return
+	_paused_at = Time.get_ticks_msec()
+	if trials:
+		_menu()
+		return
+	match screens.page:
+		&"help", &"shop", &"confirm": _show(_from)
+		&"pause": _choose_page(&"resume")
+		&"menu": get_tree().quit()
+		_: _menu()
 
 
 func _pause() -> void:
@@ -161,12 +300,16 @@ func _pause() -> void:
 	playing = false
 	_paused_at = Time.get_ticks_msec()
 	_release()
-	hud.ask("Pause", "", "Reprendre")
+	if trials:
+		hud.ask("Pause", "", "Reprendre")
+	else:
+		campaign.pause()
+		_show(&"pause")
 
 
 func _toggle(which: StringName) -> void:
 	match which:
-		&"backdrop" when not _blueprint: stage.backdrop.show_plate(stage.backdrop.index + 1)
+		&"backdrop" when not _blueprint: stage.backdrop.show_plate((stage.backdrop.index + 1) % 2)
 		&"light":
 			stage.set_lit(not stage.lit)
 			hud.pace.clear()
@@ -192,11 +335,7 @@ func _notification(what: int) -> void:
 			if is_node_ready():
 				_listen(false)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if playing:
-				_pause()
-			elif Time.get_ticks_msec() - _paused_at > 600:
-				# Android signale parfois deux fois le même appui.
-				get_tree().quit()
+			_back()
 
 
 ## Le son suit l'écran et le téléphone : ni en arrière-plan, ni pendant un appel.
@@ -225,25 +364,53 @@ func _process(delta: float) -> void:
 		while _rest >= World.STEP and playing:
 			_rest -= World.STEP
 			_simulate()
-	sound.tick(delta, &"level", _level.get("music", &"rails"), world, playing)
-	stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
+	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing)
+	if stage.visible:
+		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
+		stage.position = Vector2(kick.x, kick.y - _top)
+		stage.backdrop.position.x = -kick.x      # pas de liseré vide sur les côtés
+		stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
+	if not hud.visible:
+		return
 	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
 		_blueprint.plan.id if _blueprint else Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
+
+
+## Lieu musical : le menu, l'atelier ou le niveau.
+func _place() -> StringName:
+	var page := screens.page
+	if page in [&"help", &"confirm"]:
+		page = _from
+	return &"menu" if page in [&"menu", &"won"] else &"shop" if page in [&"shop", &"done"] else &"level"
 
 
 func _simulate() -> void:
 	if _drag >= 0:
 		world.follow_target(Yard.inverse(_target))
+	else:
+		var way := Vector2(_key(KEY_RIGHT) - _key(KEY_LEFT), _key(KEY_DOWN) - _key(KEY_UP))
+		if way != Vector2.ZERO:
+			way = way.normalized() * 100.0
+			world.follow_target(Vec.new(world.hero.pos.x + way.x, world.hero.pos.y + way.y))
+	if settings.on(&"stick") and world.duel_left <= 0.0:
+		var aim := hud.controls.aim()
+		world.aim_toward(aim.x, aim.y)
 	world.step()
 	stage.capture(world)
 	stage.consume(world)
 	sound.consume(world)
+	jolt.consume(world, _clock)
 	if world.phase == &"playing":
 		return
 	playing = false
 	_release()
 	var won := world.phase == &"levelComplete"
 	sound.finish(won)
+	if not trials:
+		campaign.settle()
+		_show(campaign.phase)
+		screens.shelter()
+		return
 	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
 		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")
 
@@ -253,6 +420,11 @@ func _simulate() -> void:
 func _release() -> void:
 	_drag = -1
 	_presses.clear()
+	hud.controls.release()
+
+
+func _key(code: Key) -> int:
+	return int(Input.is_physical_key_pressed(code))
 
 
 func _scene(at: Vector2) -> Vec:
@@ -260,6 +432,12 @@ func _scene(at: Vector2) -> Vec:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_ESCAPE: _back()
+			KEY_SPACE when playing: world.special()
+			KEY_D when playing: world.start_duel()
+		return
 	if not playing:
 		return
 	if event is InputEventScreenTouch:
@@ -278,11 +456,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if prey:
 					world.mark(prey)
 					return
+			elif hud.controls.grab(event.index, event.position):
+				return
 			_presses[event.index] = [Time.get_ticks_msec(), point]
 			if _drag < 0:
 				_drag = event.index
 				_last = point
 				_target = Yard.project(world.hero.pos)
+			return
+		if hud.controls.finger == event.index:
+			hud.controls.release()
 			return
 		if _presses.has(event.index) and not event.canceled:
 			var press: Array = _presses[event.index]
@@ -293,6 +476,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_presses.erase(event.index)
 		if event.index == _drag:
 			_drag = -1
+	elif event is InputEventScreenDrag and event.index == hud.controls.finger:
+		hud.controls.pull(event.position)
 	elif event is InputEventScreenDrag and event.index == _drag:
 		var point := _scene(event.position)
 		var r := world.hero.radius

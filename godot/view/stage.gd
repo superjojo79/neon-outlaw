@@ -51,7 +51,7 @@ var _props: Array[Dictionary] = []   # couverts assemblés, dans l'ordre du nive
 
 
 ## Habille la scène avec un niveau lu dans un fichier, ou la gare peinte si null.
-func dress(blueprint: Blueprint, detail := 2.7) -> void:
+func dress(blueprint: Blueprint, detail := 2.7, plate := 0) -> void:
 	for prop in _props:
 		for view in _views(prop):
 			view.queue_free()
@@ -78,7 +78,11 @@ func dress(blueprint: Blueprint, detail := 2.7) -> void:
 			views.append_array(_views(prop))
 		_strip(views)
 	else:
+		backdrop.index = plate
 		backdrop.build(null)
+		if plate > 1:
+			spots = []
+			_tone = Vector3(.95, .9, .92)
 	for i in _lanterns.size():
 		var spot: Array = spots[i] if i < spots.size() else [0, 0, 1, 0]
 		_lanterns[i].position = Vector2(spot[0], spot[1])

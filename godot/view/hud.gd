@@ -6,6 +6,8 @@ signal play
 signal toggled(name: StringName)
 signal changed(key: StringName)      # réglage à inverser
 signal turned      # niveau suivant
+signal left        # retour au menu
+signal halted      # bouton pause
 signal tried(what: StringName)      # essai : arme, rang ou ennemi suivant
 
 const TEAL := Color("76ffd8")
@@ -31,6 +33,12 @@ var _name := Label.new()
 var pace := Pace.new()
 var _refresh := 0.0
 var _rate: Button
+var _tools: Array[Button] = []
+var _hold := Button.new()
+var _place_name := Label.new()
+var _gun := Label.new()
+var _chain := Label.new()
+var _duel := Label.new()
 
 
 func _ready() -> void:
@@ -58,26 +66,44 @@ func _ready() -> void:
 	_place(_rival)
 	_label(_name, Vector2(80, 173), 12, Color("ffd9a0"))
 	_place(controls)
-	_label(_status, Vector2(14, 27), 12, Color("cfeee6"))
-	_label(_score, Vector2(236, 9), 20, Color.WHITE)
+	_label(_status, Vector2(14, 26), 13, Color("cfeee6"))
+	_label(_score, Vector2(172, 9), 20, Color.WHITE)
 	_score.size = Vector2(150, 26)
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label(_stats, Vector2(14, 78), 10, Color("ffd9a0"))
-	var x := 386.0
+	_label(_chain, Vector2(172, 34), 15, Color("ffd9a0"))
+	_chain.size = Vector2(150, 20)
+	_chain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label(_place_name, Vector2(14, 44), 13, Color("ffd9a0"))
+	_label(_gun, Vector2(14, 62), 13, Color("a9d8d0"))
+	_label(_duel, Vector2(0, 128), 19, Color("ffcc66"))
+	_duel.size = Vector2(400, 50)
+	_duel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hold.text = "II"
+	_hold.focus_mode = Control.FOCUS_NONE
+	_hold.add_theme_font_size_override(&"font_size", 18)
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		_hold.add_theme_stylebox_override(state, _box(Color("10141f99"), 8, Color("3a6b6b")))
+	_hold.position = Vector2(334, 8)
+	_hold.custom_minimum_size = Vector2(54, 54)
+	_hold.pressed.connect(func() -> void: halted.emit())
+	_place(_hold)
+	_label(_stats, Vector2(14, 128), 10, Color("ffd9a0"))
+	var x := 388.0
 	for item: Array in [["DÉCOR", &"backdrop"], ["LUM", &"light"], ["IPS", &"stats"], ["60 Hz", &"rate"]]:
 		var button := Button.new()
 		button.text = item[0]
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override(&"font_size", 10)
 		button.add_theme_stylebox_override(&"normal", _box(Color("10141f99"), 6, Color("3a6b6b")))
-		var width := 58.0 if item[0] == "DÉCOR" else 42.0
+		var width := 54.0
 		x -= width
-		button.position = Vector2(x, 40)
+		button.position = Vector2(x, 68)
 		x -= 5.0
-		button.custom_minimum_size = Vector2(width, 32)
+		button.custom_minimum_size = Vector2(width, 54)
 		if item[1] == &"rate":
 			_rate = button
 		button.pressed.connect(func() -> void: toggled.emit(item[1]))
+		_tools.append(button)
 		_place(button)
 	_build_panel()
 
@@ -112,7 +138,7 @@ func _build_panel() -> void:
 	_panel.add_theme_stylebox_override(&"panel", style)
 	_panel.custom_minimum_size = Vector2(300, 0)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override(&"separation", 14)
+	stack.add_theme_constant_override(&"separation", 8)
 	_panel.add_child(stack)
 	for label: Label in [_title, _text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -133,7 +159,7 @@ func _build_panel() -> void:
 	_action.add_theme_stylebox_override(&"pressed", _box(TEAL.darkened(.2), 10))
 	_action.pressed.connect(func() -> void: play.emit())
 	stack.add_child(_action)
-	_level.custom_minimum_size = Vector2(0, 44)
+	_level.custom_minimum_size = Vector2(0, 54)
 	_level.focus_mode = Control.FOCUS_NONE
 	_level.add_theme_font_size_override(&"font_size", 14)
 	_level.add_theme_stylebox_override(&"normal", _box(Color("10141f99"), 10, Color("3a6b6b")))
@@ -155,6 +181,10 @@ func _build_panel() -> void:
 		_choices[key] = button
 		choices.add_child(button)
 	stack.add_child(choices)
+	var back := _plain(1.0)
+	back.text = "Menu principal"
+	back.pressed.connect(func() -> void: left.emit())
+	stack.add_child(back)
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -164,7 +194,7 @@ func _build_panel() -> void:
 
 func _plain(share: float) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(0, 38)
+	button.custom_minimum_size = Vector2(0, 54)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_stretch_ratio = share
 	button.clip_text = true
@@ -188,7 +218,24 @@ func show_trials(texts: Dictionary) -> void:
 		_trials[what].text = texts[what]
 
 
+## Terrain d'essai : panneau et mesures. Campagne : le combat seul.
+func mode(trials: bool) -> void:
+	show()
+	for button in _tools:
+		button.visible = trials
+	measuring = trials
+	_stats.visible = trials
+	_place_name.visible = not trials
+	if not trials:
+		_panel.hide()
+
+
+func caption(text: String) -> void:
+	_place_name.text = text
+
+
 func show_settings(settings: Settings) -> void:
+	controls.stick = settings.on(&"stick")
 	for item: Array in [[&"music", "Musique"], [&"effects", "Effets"], [&"haptics", "Vibrations"]]:
 		_choices[item[0]].text = item[1] + (" ✓" if settings.on(item[0]) else " ×")
 
@@ -209,8 +256,9 @@ func dismiss() -> void:
 	_panel.hide()
 
 
-func inset(top: float) -> void:
+func inset(top: float, bottom := 0.0) -> void:
 	_root.offset_top = top
+	_root.offset_bottom = -bottom
 
 
 func update(world: World, delta: float, info: String) -> void:
@@ -218,7 +266,13 @@ func update(world: World, delta: float, info: String) -> void:
 	_life.value = world.hero.hp
 	_life.modulate = PINK if world.hero.hp <= 35.0 else Color.WHITE
 	_status.text = "%d PV   Vague %d/%d" % [int(world.hero.hp), world.wave, world.wave_count]
-	_score.text = str(world.score)
+	_score.text = Screens.number(world.score)
+	_gun.text = Campaign.WEAPONS[world.weapon][0]
+	_chain.text = "série ×%d" % world.combo if world.combo > 1 else ""
+	_duel.visible = world.duel_left > 0.0
+	if _duel.visible:
+		var count := world.marked.size()
+		_duel.text = "%s\n%.1f s" % ["Marquez vos cibles" if count == 0 else "1 cible marquée" if count == 1 else "%d cibles marquées" % count, world.duel_left]
 	_guard.visible = world.max_shield > 0.0
 	_guard.max_value = maxf(1.0, world.max_shield)
 	_guard.value = world.shield
@@ -231,8 +285,9 @@ func update(world: World, delta: float, info: String) -> void:
 	if rival:
 		_rival.max_value = rival.max_hp
 		_rival.value = rival.hp
-		_name.text = "Baron Neon" if rival.type == &"boss" else "Le Marshal"
+		_name.text = "Baron Neon · " + ["Blindage", "Surcharge", "Furie"][rival.phase - 1] if rival.type == &"boss" else "Le Marshal"
 	controls.visible = not _panel.visible
+	_hold.visible = controls.visible
 	controls.show_state(world)
 	_refresh -= delta
 	if _refresh > 0.0:

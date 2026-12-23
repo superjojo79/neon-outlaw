@@ -3,7 +3,7 @@ extends RefCounted
 ## Réglages du joueur, gardés d'une partie à l'autre. Mêmes valeurs de départ que
 ## le jeu d'origine : les vibrations sont à activer.
 
-const START := {music = true, effects = true, haptics = false}
+const START := {music = true, effects = true, haptics = false, shake = true, stick = false}
 
 static var path := "user://reglages.json"
 var _values := START.duplicate()

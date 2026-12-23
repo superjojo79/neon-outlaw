@@ -10,6 +10,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	main.open_trials()
 	await process_frame
 	main.set_process(false)
 	var good := 0

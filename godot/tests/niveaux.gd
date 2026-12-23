@@ -9,6 +9,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	main.open_trials()
 	var good := true
 	for turn in 6:
 		for i in 40:

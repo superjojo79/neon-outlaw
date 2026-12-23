@@ -17,7 +17,30 @@ const PLATES := [
 		lamps = [[20.7, 230, 1.0], [389, 230, 1.0], [54, 235, .8], [356, 235, .8], [77, 239, .6], [333, 239, .6], [94, 241, .45], [316, 241, .45]],
 		window = Vector2(205, 221), engine = Vector2(205, 243),
 	},
+	# Images du premier jeu, en attendant leurs décors : horizon ramené à celui de Yard.
+	{
+		name = "saloon", image = "res://assets/fonds.webp", cell = Rect2(2, 2, 414, 623), top = -4.0, bottom = 696.0,
+		sky = Color("a03345"), soil = Color("2c1521"), lamps = [],
+	},
+	{
+		name = "canyon", image = "res://assets/fonds.webp", cell = Rect2(838, 2, 414, 623), top = -3.0, bottom = 697.0,
+		sky = Color("9c3a65"), soil = Color("281524"), lamps = [],
+	},
+	{
+		name = "citadelle", image = "res://assets/fonds.webp", cell = Rect2(2, 629, 414, 623), top = -24.0, bottom = 676.0,
+		sky = Color("46322d"), soil = Color("261523"), lamps = [],
+	},
+	{
+		name = "relais", image = "res://assets/fonds.webp", cell = Rect2(420, 629, 414, 623), top = -6.0, bottom = 694.0,
+		sky = Color("072e35"), soil = Color("1f1420"), lamps = [],
+	},
+	{
+		name = "toit", image = "res://assets/fonds.webp", cell = Rect2(838, 629, 414, 623), top = 11.0, bottom = 711.0,
+		sky = Color("331839"), soil = Color("211526"), lamps = [],
+	},
 ]
+## Planche de chaque niveau de la campagne.
+const CAMPAIGN := [2, 0, 3, 4, 5, 6]
 const LIT_LAYER := 2
 
 var index := 0
@@ -55,6 +78,11 @@ func show_plate(which: int) -> void:
 		plate = {top = Kit.TOP, bottom = Kit.BOTTOM, sky = built.get_meta(&"sky"), soil = Color("0d070d"), lamps = []}
 	var texture: Texture2D = built.get_texture() if built else load(plate.image)
 	var height: float = plate.bottom - plate.top
+	if plate.has("cell"):
+		var cut := AtlasTexture.new()
+		cut.atlas = texture
+		cut.region = plate.cell
+		texture = cut
 	var scaling := Vector2(400.0 / texture.get_width(), height / texture.get_height())
 	_plate(texture, plate.top, scaling, false)
 	if _bounds.x < plate.top:
@@ -66,7 +94,7 @@ func show_plate(which: int) -> void:
 		_veil(plate.bottom - 30.0, plate.bottom + 90.0, plate.soil, false)
 	for spot: Array in plate.lamps:
 		_lamps.append(_glow(Vector2(spot[0], spot[1]), 58.0 * spot[2], Color(1, .56, .18), .62))
-	if built:
+	if not plate.has("window"):
 		return
 	_lamps.append(_glow(plate.window, 150.0, Color(1, .58, .2), .16))
 	_lamps.append(_glow(plate.engine, 34.0, Color(1, .8, .5), .6))

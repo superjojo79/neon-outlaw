@@ -30,6 +30,7 @@ func _move(from: Vector2, to: Vector2) -> void:
 func _run() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	main.open_trials()
 	for i in 20:
 		await process_frame
 	var ratio := root.get_final_transform()
@@ -47,7 +48,9 @@ func _run() -> void:
 		at.x += 5
 	await _button(at, false)
 	print("SOURIS glisser : x %.0f puis %.0f" % [x, main.world.hero.pos.x])
-	var foe: Body.Foe = main.world.foes[0]
+	while main.playing and not main.world.foes.any(func(f: Body.Foe) -> bool: return f.pos.y > 40.0):
+		await process_frame
+	var foe: Body.Foe = main.world.foes.filter(func(f: Body.Foe) -> bool: return f.pos.y > 40.0)[0]
 	var chest := Yard.project(foe.pos).to_vector() - Vector2(0, 14)
 	chest.y -= main._top
 	await _button(ratio * chest, true)

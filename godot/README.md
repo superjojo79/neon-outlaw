@@ -1,4 +1,4 @@
-# Pilote Godot : niveau 2, « La Ligne des néons »
+# Neon Outlaw sous Godot
 
 Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de ce dossier.
 
@@ -47,7 +47,7 @@ APK : `godot --headless --path . --export-debug pilote-arm64 build/pilote-arm64.
 
 Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
 
-Le panneau de départ choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
+Le panneau du terrain d’essai choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
 
 ## Couverts et balles (0.4.1)
 
@@ -62,8 +62,23 @@ Les plombs d'un même tir s'arrêtent sur l'ennemi que ce tir vient d'abattre. U
 
 `audio/` reprend `src/audio` de la branche `main`. `jukebox.gd` joue les couches d'un morceau ensemble et cale les montées sur le temps. `sound.gd` choisit la musique selon le lieu et la pression, puis associe un bruit ou une vibration à chaque événement. Le champ `musique` d'un niveau prend une clé de `songs.gd` : `red-mesa`, `rails`, `canyon`, `citadel`, `relay` ou `baron`.
 
-Godot ne lit pas l'Opus. Les morceaux de `main` ont donc été convertis en Vorbis (`ffmpeg -c:a libvorbis -q:a 6`). Les bruitages, synthétisés à la volée dans le navigateur, sont rendus en fichiers par `python art/sons.py assets/sons`.
+Godot ne lit pas l'Opus. Les morceaux de `main` ont donc été convertis en Vorbis (`ffmpeg -c:a libvorbis -q:a 6`), sauf les trois Red Mesa, repartis des WAV d’origine (`-q:a 5`). Les originaux sans perte des autres morceaux n’ont pas été retrouvés. Les bruitages, synthétisés à la volée dans le navigateur, sont rendus en fichiers par `python art/sons.py assets/sons`.
 
 Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fichier temporaire relu, copie de l'ancien, puis remplacement.
 
     godot --headless --path . -s tests/son.gd
+
+## Campagne (0.6.0)
+
+![Accueil, récit, combat et atelier](docs/campagne-0.6.0.webp)
+
+`core/campaign.gd` porte les règles de `src/game` : six niveaux, récit, expérience, crédits, améliorations, armes, compétences. Les gains d’un niveau ne comptent que s’il est gagné. `view/screens.gd` dessine les pages, `main.gd` les enchaîne. Le terrain d’essai et ses mesures restent accessibles depuis l’accueil, sans toucher à la campagne.
+
+- Sauvegarde : `user://campagne.json`, version 1, contrôlée à la lecture. Un fichier abîmé laisse la place à la copie précédente (`.bak`). Si l’écriture échoue, un message le dit et la partie continue.
+- Difficulté : `Campaign.PACE` donne, par niveau, les ennemis présents à la fois, le rythme, le total et la taille des vagues. Points de vie et dégâts sont ceux du jeu d’origine. `tests/campagne.gd -- bilan` fait jouer un automate qui achète entre les niveaux.
+- Provisoire : les niveaux 1, 3, 4, 5 et 6 gardent leur image du premier jeu (`assets/fonds.webp`), et leurs barrières sont des caisses.
+- Boutons : au moins 54 unités, soit 48 dp sur un écran large de 360 dp. En fin de combat, ils ne répondent qu’après 0,8 s, pour qu’un appui destiné au jeu ne les touche pas.
+
+    godot --headless --path . -s tests/campagne.gd
+    godot --headless --path . -s tests/campagne.gd -- bilan 15 100
+    godot --path . --resolution 432x936 -s tests/pages.gd -- encoche
