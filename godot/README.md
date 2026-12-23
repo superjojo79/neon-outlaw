@@ -57,3 +57,13 @@ Les plombs d'un même tir s'arrêtent sur l'ennemi que ce tir vient d'abattre. U
 
     godot --headless --path . -s tests/couverts.gd -- 100 4
     godot --headless --path . -s tests/marche.gd -- colosses
+
+## Musique, bruitages et vibrations (0.5.0)
+
+`audio/` reprend `src/audio` de la branche `main`. `jukebox.gd` joue les couches d'un morceau ensemble et cale les montées sur le temps. `sound.gd` choisit la musique selon le lieu et la pression, puis associe un bruit ou une vibration à chaque événement. Le champ `musique` d'un niveau prend une clé de `songs.gd` : `red-mesa`, `rails`, `canyon`, `citadel`, `relay` ou `baron`.
+
+Godot ne lit pas l'Opus. Les morceaux de `main` ont donc été convertis en Vorbis (`ffmpeg -c:a libvorbis -q:a 6`). Les bruitages, synthétisés à la volée dans le navigateur, sont rendus en fichiers par `python art/sons.py assets/sons`.
+
+Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fichier temporaire relu, copie de l'ancien, puis remplacement.
+
+    godot --headless --path . -s tests/son.gd

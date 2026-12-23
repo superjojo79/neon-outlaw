@@ -17,6 +17,10 @@ var _level := Level.STATION
 var world := _fresh()
 var stage := Stage.new()
 var hud := Hud.new()
+var settings := Settings.new()
+var sound := Sound.new(settings)
+var calls := Calls.new()
+var _front := true
 var playing := false
 var _rest := 0.0
 var _clock := 0.0
@@ -32,6 +36,9 @@ var _rate := 60
 func _ready() -> void:
 	add_child(stage)
 	add_child(hud)
+	add_child(sound)
+	hud.show_settings(settings)
+	hud.changed.connect(_change)
 	hud.play.connect(_play)
 	hud.toggled.connect(_toggle)
 	hud.turned.connect(func() -> void: choose(_which + 1))
@@ -103,6 +110,8 @@ func _play() -> void:
 	if world.phase != &"playing":
 		world = _fresh()
 		stage.reset(world)
+	if world.time == 0.0:
+		sound.begin()
 	_rest = 0.0
 	_release()
 	playing = true
@@ -140,6 +149,12 @@ func _show_trials() -> void:
 		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier")})
 
 
+func _change(key: StringName) -> void:
+	settings.toggle(key)
+	sound.refresh()
+	hud.show_settings(settings)
+
+
 func _pause() -> void:
 	if not playing:
 		return
@@ -165,12 +180,17 @@ func _toggle(which: StringName) -> void:
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_APPLICATION_FOCUS_IN when is_node_ready():
+			_listen(true)
 		NOTIFICATION_APPLICATION_RESUMED:
 			# Android recrée la surface : la demande est à refaire.
 			if is_node_ready():
+				_listen(true)
 				get_tree().create_timer(.5).timeout.connect(func() -> void: Cadence.ask(_rate))
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_pause()
+			if is_node_ready():
+				_listen(false)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if playing:
 				_pause()
@@ -179,7 +199,19 @@ func _notification(what: int) -> void:
 				get_tree().quit()
 
 
+## Le son suit l'écran et le téléphone : ni en arrière-plan, ni pendant un appel.
+func _listen(front: bool) -> void:
+	_front = front
+	var heard := _front and not calls.ringing
+	sound.foreground(heard)
+	print("SON %s, morceau à %.2f s" % ["actif" if heard else "arrêté", sound.music.place()])
+
+
 func _process(delta: float) -> void:
+	if calls.changed(delta):
+		if calls.ringing:
+			_pause()
+		_listen(_front)
 	_clock += delta
 	# Une image en jeu, précédée d'une image en jeu : seul cas mesuré.
 	if playing:
@@ -193,6 +225,7 @@ func _process(delta: float) -> void:
 		while _rest >= World.STEP and playing:
 			_rest -= World.STEP
 			_simulate()
+	sound.tick(delta, &"level", _level.get("music", &"rails"), world, playing)
 	stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
 	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
 		_blueprint.plan.id if _blueprint else Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
@@ -204,11 +237,13 @@ func _simulate() -> void:
 	world.step()
 	stage.capture(world)
 	stage.consume(world)
+	sound.consume(world)
 	if world.phase == &"playing":
 		return
 	playing = false
 	_release()
 	var won := world.phase == &"levelComplete"
+	sound.finish(won)
 	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
 		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")
 

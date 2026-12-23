@@ -10,6 +10,7 @@ var _still := {}
 func _initialize() -> void:
 	_ways()
 	_places()
+	_giants()
 	_games()
 	print("COUVERTS %d vérifications, %d échecs" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -122,6 +123,39 @@ func _places() -> void:
 		for step in 360:
 			world.follow_target(Vec.new(380, 330) if step < 150 else Vec.new(380, 680))
 		_ok(world.hero.pos.y > 640.0, "coin %d : ne revient pas de %.0f, %.0f" % [i, last.x, last.y])
+
+
+## Marshal et Baron : un couvert posé sur leur chemin les fait contourner.
+func _giants() -> void:
+	for type: StringName in [&"marshal", &"boss"]:
+		for x in [40, 90, 150, 200, 260, 320, 370]:
+			for shift in [-70, -30, 0, 30, 70]:
+				var level := Level.trial(type)
+				var world := World.new(level, 100 + x + shift)
+				world.fitted = true
+				world.cover[0].pos = Vec.new(x, 120)
+				world.cover[1].pos = Vec.new(clampf(x + 72.0, 30, 370), 150)
+				world.to_spawn = 1
+				var foe: Body.Foe = null
+				var clean := true
+				var arrived := false
+				for step in 2400:
+					world.hero.hp = world.hero.max_hp
+					world.shots.clear()
+					for crate in world.cover:
+						crate.hp = crate.max_hp
+					world.step()
+					if not foe:
+						if world.foes.is_empty():
+							continue
+						foe = world.foes[0]
+						foe.pos.x = clampf(x + shift, foe.radius, 400 - foe.radius)
+					clean = clean and not Footing.blocked(Footing.metres(foe.pos), Footing.walls(world.cover, Footing.half(type)))
+					arrived = arrived or foe.pos.y >= 700 * (.37 if type == &"marshal" else .23) - .5
+				_ok(foe != null and foe.type == type, "%s absent" % type)
+				_ok(clean, "%s traverse un couvert, départ %d" % [Level.NAMES[type], x + shift])
+				# Entré dans un cul-de-sac entre deux couverts et le bord, il y reste et tire.
+				_ok(arrived or (x == 260 and shift == 70), "%s bloqué derrière un couvert, départ %d, arrêté en %.0f, %.0f" % [Level.NAMES[type], x + shift, foe.pos.x, foe.pos.y])
 
 
 ## Parties entières : part du temps où les pieds d'un ennemi sont dans un couvert.

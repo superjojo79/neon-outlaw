@@ -598,12 +598,40 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 
 ## Un ennemi au sol longe les couverts dessinés au lieu d'y entrer.
 func _skirt(foe: Body.Foe, from: Vector2) -> void:
-	if foe.type in [&"drone", &"explosive", &"charger", &"marshal", &"boss"]:
+	if foe.type in [&"drone", &"explosive", &"charger"]:
 		return
 	var goal := Footing.metres(foe.pos)
-	var spot := Footing.slide(from, goal, Footing.walls(cover, Footing.half(foe.type)))
+	var walls := Footing.walls(cover, Footing.half(foe.type))
+	var spot := Footing.slide(from, goal, walls)
+	if foe.type in [&"marshal", &"boss"] and spot.y < goal.y - 1e-4:
+		# Ils avancent tout droit : arrêtés de face, ils font le tour.
+		var side := _way_round(foe, from, spot.y, walls)
+		spot = Footing.slide(from, Vector2(move_toward(from.x, side, foe.speed * 1.6 * _dt * Footing.X), spot.y), walls)
 	if spot != goal:
 		foe.pos = Vec.new(spot.x / Footing.X, spot.y / Footing.Y)
+
+
+## Côté libre le plus proche du groupe de couverts qui barre la route.
+func _way_round(foe: Body.Foe, from: Vector2, line: float, walls: Array[Rect2]) -> float:
+	var group := Rect2()
+	for wall in walls:
+		if from.x > wall.position.x and from.x < wall.end.x and absf(line - wall.position.y) < .05:
+			group = wall
+	if not group.has_area():
+		return from.x
+	for turn in walls.size():
+		for wall in walls:
+			if group.intersects(wall):
+				group = group.merge(wall)
+	var best := from.x
+	var near := INF
+	for side: float in [group.position.x - .01, group.end.x + .01]:
+		if side < foe.radius * Footing.X or side > (config.width - foe.radius) * Footing.X or absf(side - from.x) >= near:
+			continue
+		if absf(Footing.slide(from, Vector2(side, from.y), walls).x - side) < 1e-6:
+			near = absf(side - from.x)
+			best = side
+	return best
 
 
 func _rams(foe: Body.Foe, obstacle: Body) -> bool:

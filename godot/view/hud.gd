@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal play
 signal toggled(name: StringName)
+signal changed(key: StringName)      # réglage à inverser
 signal turned      # niveau suivant
 signal tried(what: StringName)      # essai : arme, rang ou ennemi suivant
 
@@ -23,6 +24,7 @@ var _action := Button.new()
 var _level := Button.new()
 var controls := Controls.new()
 var _trials := {}
+var _choices := {}
 var _guard := ProgressBar.new()
 var _rival := ProgressBar.new()
 var _name := Label.new()
@@ -145,6 +147,14 @@ func _build_panel() -> void:
 		row.add_child(_trial(item[0], item[1]))
 	stack.add_child(row)
 	stack.add_child(_trial(&"foe", 1.0))
+	var choices := HBoxContainer.new()
+	choices.add_theme_constant_override(&"separation", 8)
+	for key: StringName in [&"music", &"effects", &"haptics"]:
+		var button := _plain(1.0)
+		button.pressed.connect(func() -> void: changed.emit(key))
+		_choices[key] = button
+		choices.add_child(button)
+	stack.add_child(choices)
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -152,7 +162,7 @@ func _build_panel() -> void:
 	_place(middle)
 
 
-func _trial(what: StringName, share: float) -> Button:
+func _plain(share: float) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(0, 38)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -162,6 +172,11 @@ func _trial(what: StringName, share: float) -> Button:
 	button.add_theme_font_size_override(&"font_size", 12)
 	for state: StringName in [&"normal", &"hover", &"pressed"]:
 		button.add_theme_stylebox_override(state, _box(Color("1c2a38") if state != &"normal" else Color("10141f99"), 10, Color("6b5a3a")))
+	return button
+
+
+func _trial(what: StringName, share: float) -> Button:
+	var button := _plain(share)
 	button.pressed.connect(func() -> void: tried.emit(what))
 	_trials[what] = button
 	return button
@@ -171,6 +186,11 @@ func _trial(what: StringName, share: float) -> Button:
 func show_trials(texts: Dictionary) -> void:
 	for what: StringName in texts:
 		_trials[what].text = texts[what]
+
+
+func show_settings(settings: Settings) -> void:
+	for item: Array in [[&"music", "Musique"], [&"effects", "Effets"], [&"haptics", "Vibrations"]]:
+		_choices[item[0]].text = item[1] + (" ✓" if settings.on(item[0]) else " ×")
 
 
 func ask(title: String, text: String, action: String) -> void:

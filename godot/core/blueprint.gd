@@ -52,6 +52,7 @@ func read(kits := "res://kits") -> void:
 		_expect(plan[key] is Dictionary, key + " : un objet est attendu")
 	for key: String in ["decor", "couverts"]:
 		_expect(plan[key] is Array, key + " : une liste est attendue")
+	_expect(plan.musique is String and plan.musique not in ["menu", "shop"] and Songs.ALL.has(StringName(plan.musique)), "musique inconnue : %s" % plan.musique)
 	_expect(_number(plan.graine) and _whole(plan.graine), "graine : un entier est attendu")
 	folder = kits.path_join(str(plan.kit))
 	if not FileAccess.file_exists(folder.path_join("kit.json")):
@@ -205,7 +206,7 @@ func _pace(entry: Dictionary, where: String) -> void:
 
 func _build() -> void:
 	var foes: Dictionary = plan.ennemis
-	level = {id = StringName(plan.id), title = plan.titre, act = int(plan.acte), description = plan.description, music = plan.musique,
+	level = {id = StringName(plan.id), title = plan.titre, act = int(plan.acte), description = plan.description, music = StringName(plan.musique),
 		width = 400.0, height = 700.0, seed = int(plan.graine),
 		enemy_hp = float(foes.pv), enemy_damage = float(foes.degats), enemy_speed = foes.vitesse * 700.0 / Yard.RUN,
 		marshal = foes.get("dernier") == "marshal", boss = foes.get("dernier") == "boss", cover = _covers()}
