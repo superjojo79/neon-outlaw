@@ -14,6 +14,8 @@ func _initialize() -> void:
 	_rules()
 	for trace: Dictionary in data.runs:
 		_replay(trace)
+	for trace: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://tests/combat.json")):
+		_battle(trace)
 	print("TESTS %d vérifications, %d échecs, écart maximal %s" % [_checks, _failures, String.num_scientific(_worst)])
 	quit(1 if _failures else 0)
 
@@ -38,7 +40,7 @@ func _same(actual: Variant, expected: Variant, label: String) -> bool:
 
 func _fail(message: String) -> void:
 	_failures += 1
-	if _failures <= 20:
+	if _failures <= 40:
 		print("ÉCHEC ", message)
 
 
@@ -107,6 +109,62 @@ func _replay(trace: Dictionary) -> void:
 				break
 		step += 1
 	_same(step, int(trace.steps), name + " durée")
+	print("%s %s : %d pas, %s, %d éliminations" % ["OK   " if _failures == before else "ÉCART", name, step, world.phase, world.kills])
+
+
+## Combat complet : tous les ennemis, armes, compétences, Duel, impulsion et visée.
+func _battle(trace: Dictionary) -> void:
+	var level := int(trace.level)
+	var rank := int(trace.rank)
+	var style := int(trace.style)
+	var world := World.new(Level.ALL[level], int(trace.seed))
+	world.upgrade({max_hp = trace.hp, damage = rank * 4.0, rate = rank * .5, volley = 1 if rank else 0, armor = rank * .1, speed = rank * 20.0})
+	world.equip(StringName(trace.weapon), {gunslinger = rank, cyber = (rank + style) % 4, deadeye = (rank + level) % 4})
+	var name := "niveau %d %s rang %d style %d" % [level + 1, trace.weapon, rank, style]
+	var before := _failures
+	var cursor := 0
+	var step := 0
+	while step < 5400 and world.phase == &"playing" and cursor < trace.frames.size():
+		world.follow_target(Vec.new(200.0 + (150.0 - 40.0 * style) * sin(step / (40.0 + 9.0 * style)), 560.0 + 60.0 * cos(step / 97.0)))
+		if style == 1 and step % 75 == 0:
+			world.select_target(world.foes[-1].id if not world.foes.is_empty() else -1)
+		if style == 2 and step % 20 == 0:
+			@warning_ignore("integer_division")
+			var turn := step / 20 % 9
+			if turn == 8:
+				world.aim_toward(0.0, 0.0)
+			else:
+				world.aim_toward(sin(turn / 2.0 - 2.0), -cos(turn / 2.0 - 2.0))
+		if step % 330 == 200:
+			world.special()
+		if step % 240 == 120:
+			world.start_duel()
+		if world.duel_left > 0.0 and step % 9 == 0 and not world.foes.is_empty():
+			@warning_ignore("integer_division")
+			var foe := world.foes[step / 9 % world.foes.size()]
+			world.mark_target(Vec.new(foe.pos.x + 3.0, foe.pos.y - 4.0))
+		world.step()
+		var f: Array = trace.frames[cursor]
+		if int(f[0]) == step:
+			cursor += 1
+			var label := "%s pas %d" % [name, step]
+			var held := _failures
+			_same(String(world.phase), f[1], label + " phase")
+			_row([world.score, world.kills, world.combo, world.max_combo, world.xp, world.credits, world.wave, world.to_spawn, world.target_id, world.marked.size()], f[2], label + " bilan")
+			_row([world.hero.pos.x, world.hero.pos.y, world.hero.hp, world.shield, world.special_cooldown, world.duel_left, world.duel_cooldown, world.time], f[3], label + " héros")
+			_table(world.cover.map(func(c: Body) -> Array: return [c.id, c.hp]), f[4], label + " couverts")
+			_table(world.foes.map(func(e: Body.Foe) -> Array: return [e.id, e.pos.x, e.pos.y, e.hp, e.fire_in, e.crouch,
+				["approach", "shelter", "peek", "fire"].find(String(e.cover_phase))]), f[5], label + " ennemis")
+			var shots: Array = []
+			for shot: Body.Shot in world.shots + world.foe_shots:
+				shots.append([shot.id, shot.flight.point.x, shot.flight.point.y, shot.damage])
+			_table(shots, f[6], label + " tirs")
+			_table(world.loot.map(func(p: Body.Loot) -> Array: return [p.id, p.pos.x, p.pos.y]), f[7], label + " butin")
+			if _failures > held:
+				break
+		step += 1
+	if _failures == before:
+		_same(step, int(trace.steps), name + " durée")
 	print("%s %s : %d pas, %s, %d éliminations" % ["OK   " if _failures == before else "ÉCART", name, step, world.phase, world.kills])
 
 
