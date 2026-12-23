@@ -6,10 +6,10 @@ extends Node2D
 
 const PLATES := [
 	{
-		name = "peint", image = "res://assets/gare-peinte.webp", top = -205.0, bottom = 700.0,
+		name = "peint", image = "res://assets/gare-peinte.webp", top = -205.0, bottom = 772.0,
 		sky = Color("04161b"), soil = Color("0d070d"),
-		lamps = [[34, 223, 1.0], [379, 226, 1.0], [76, 237, .7], [345, 237, .7], [102, 245, .45], [322, 245, .45]],
-		window = Vector2(206, 214), engine = Vector2(206, 246),
+		lamps = [[34, 228.5, 1.0], [379, 231, 1.0], [76, 240.5, .7], [345, 240.5, .7], [102, 247.4, .45], [322, 247.4, .45]],
+		window = Vector2(206, 220.7), engine = Vector2(206, 248.2),
 	},
 	{
 		name = "Blender", image = "res://assets/station.webp", top = -240.0, bottom = 780.0,

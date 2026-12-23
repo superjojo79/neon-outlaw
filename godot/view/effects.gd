@@ -57,10 +57,10 @@ func _draw() -> void:
 		_halo(f[0], Vector2.ONE * f[1], Color(f[2], fade * .75))
 		_halo(f[0], Vector2.ONE * f[1] * .36, Color(1, .95, .82, fade))
 	for s: Array in streaks:
-		# [point, direction, longueur de traînée, rayon, couleur, profondeur du sol]
+		# [point, direction, longueur de traînée, rayon, couleur, profondeur, hauteur]
 		var angle: float = s[1].angle()
 		# Lueur portée au sol, sous la balle.
-		_halo(s[0] + Vector2(0, 20.0 * s[5]), Vector2(30, 10) * s[5], Color(s[4], .20))
+		_halo(s[0] + Vector2(0, s[6]), Vector2(30, 10) * s[5], Color(s[4], .20))
 		_halo(s[0], Vector2.ONE * s[3] * 3.6, Color(s[4], .42))
 		_halo(s[0] - s[1] * s[2] * .5, Vector2(s[2] * .5 + s[3], s[3] * .95), Color(s[4], .85), angle)
 		_halo(s[0], Vector2(s[3] * 1.5, s[3] * .85), Color(1, 1, .94, 1), angle)

@@ -282,7 +282,7 @@ func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void
 	var point := Vec.new(start.x + (ray.point.x - start.x) * fraction, start.y + (ray.point.y - start.y) * fraction)
 	target.impact_at = time
 	target.impact_side = clampf((road.project(target.pos).x - point.x) / target.radius, -1.0, 1.0)
-	events.append({type = &"impact", point = point, kind = target.kind,
+	events.append({type = &"impact", point = point, kind = target.kind, target = target,
 		metal = target is Body.Foe and (target as Body.Foe).type == &"robot"})
 
 

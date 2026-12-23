@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 
 func _simulate() -> void:
 	if _drag >= 0:
-		world.follow_target(world.road.inverse(_target))
+		world.follow_target(Yard.inverse(_target))
 	world.step()
 	stage.capture(world)
 	stage.consume(world)
@@ -126,12 +126,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _drag < 0:
 				_drag = event.index
 				_last = point
-				_target = world.road.project(world.hero.pos)
+				_target = Yard.project(world.hero.pos)
 			return
 		if _presses.has(event.index) and not event.canceled:
 			var press: Array = _presses[event.index]
 			if Time.get_ticks_msec() - press[0] <= TAP_TIME and Vec.span(point.x - press[1].x, point.y - press[1].y) <= TAP_SLOP:
-				var foe := world.foe_near(point)
+				var foe := Yard.foe_at(point, world.foes)
 				if foe:
 					world.select_target(-1 if foe.id == world.target_id else foe.id)
 		_presses.erase(event.index)
@@ -140,6 +140,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == _drag:
 		var point := _scene(event.position)
 		var r := world.hero.radius
-		_target = world.road.constrain(Vec.new(clampf(_target.x + point.x - _last.x, r, 400.0 - r),
-			clampf(_target.y + point.y - _last.y, r, 700.0 - r)), r)
+		_target = Yard.constrain(Vec.new(_target.x + point.x - _last.x, _target.y + point.y - _last.y), r)
 		_last = point
