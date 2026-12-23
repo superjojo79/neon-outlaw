@@ -5,6 +5,7 @@ from PIL import Image,ImageFilter
 S=3.6;h=262.;cx=205.;F=730.
 src=np.asarray(Image.open(sys.argv[1] if len(sys.argv)>1 else 'gare-peinte-hd.webp').convert('RGB'),np.float32)
 H,W=src.shape[:2]
+raw=src.copy()
 def samp(a,x,y):
     x=np.clip(x,0,a.shape[1]-1.01);y=np.clip(y,0,a.shape[0]-1.01);i=x.astype(int);j=y.astype(int);u=(x-i)[...,None];v=(y-j)[...,None]
     return (a[j,i]*(1-u)+a[j,i+1]*u)*(1-v)+(a[j+1,i]*(1-u)+a[j+1,i+1]*u)*v
@@ -47,9 +48,23 @@ out=gr*(1-mask[...,None])+t*mask[...,None]
 far=np.exp(-(ys-h)/26)[...,None];side=np.exp(-((xx/S-cx)/120)**2)[...,None]
 out=out*(1.15-.25*np.clip((ys-300)/400,0,1)[...,None])+np.array([14,62,66])*far*(.45+.55*side)
 warm=np.exp(-((ys-292)/22)**2)[...,None]*(np.exp(-(xx/S/75)**2)+np.exp(-((400-xx/S)/75)**2))[...,None];out+=np.array([20,12,4])*warm
-res=src.copy()
+# The painting is 414 x 623. Give it back its proportions about the horizon and
+# paint the missing sky with a moonless copy, folded so no building reappears.
+Q=700/400/(623/414);TOP=-205;FOLD=84
+rows=np.arange(int(TOP*S),H)/S;so=h+(rows-h)*Q
+moon=raw.copy();my,mx=np.mgrid[0:int(FOLD*S),0:W]/S
+w=np.clip((62-np.hypot(mx-270,(my-49)/Q))/22,0,1)[...,None]
+moon[:len(my)]=raw[:len(my)]*(1-w)+np.roll(raw,int(125*S),1)[:len(my)]*w
+fold=np.abs((so+FOLD)%(2*FOLD)-FOLD)
+gx=np.arange(W)[None]/S*np.ones((len(rows),1))
+sky=samp(moon,gx*S,(fold[:,None]*S)*np.ones((1,W)))
+sky*=np.clip(1+so/230,.2,1)[:,None,None]
+base=samp(raw,gx*S,(np.maximum(so,0)[:,None]*S)*np.ones((1,W)))
+b=np.clip(so/10,0,1)[:,None,None];plate=sky*(1-b)+base*b
+res=plate[-H:].copy();src=res.copy()
 # keep the platforms: their edges run from the horizon to the sides of the picture
-lx=np.interp(ys[:,0],[264,268,275,284,293,300],[165,140,95,45,8,-30]);rx=np.interp(ys[:,0],[264,268,275,284,293,300],[245,272,315,360,392,430])
+lx=np.interp(h+(ys[:,0]-h)*Q,[264,268,275,284,293,300],[165,140,95,45,8,-30]);rx=np.interp(h+(ys[:,0]-h)*Q,[264,268,275,284,293,300],[245,272,315,360,392,430])
 a=np.clip((xx/S-lx[:,None])/4,0,1)*np.clip((rx[:,None]-xx/S)/4,0,1)*np.clip((ys-265)/9,0,1);a=a[...,None]
 res[y0:]=src[y0:]*(1-a)+out*a
-im=Image.fromarray(res.clip(0,255).astype(np.uint8));im.save(sys.argv[2] if len(sys.argv)>2 else 'yard.png',quality=93)
+plate[-H:]=res
+im=Image.fromarray(plate.clip(0,255).astype(np.uint8));im.save(sys.argv[2] if len(sys.argv)>2 else 'yard.png',quality=93)
