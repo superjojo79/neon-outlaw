@@ -6,7 +6,7 @@ extends SceneTree
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var origin := args.has("origine")
-	var level: Dictionary = (Blueprint.open("res://niveaux/gare-triage.json").level if args.has("triage") else Level.NEON_LINE if origin else Level.STATION).duplicate()
+	var level: Dictionary = (Blueprint.open("res://niveaux/gare-triage.json").level if args.has("triage") else Blueprint.open("res://niveaux/gare-depot.json").level if args.has("depot") else Level.NEON_LINE if origin else Level.STATION).duplicate()
 	for arg in args.slice(2):
 		if "=" in arg:
 			level[StringName(arg.get_slice("=", 0))] = str_to_var(arg.get_slice("=", 1))

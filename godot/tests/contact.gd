@@ -37,10 +37,23 @@ func _run() -> void:
 			if who == "foe":
 				print("CONTACT   dont %d sur l'ennemi visé, %d vers un ennemi abattu entre-temps" % [r.get("aimed", 0), r.get("gone", 0)])
 			if who == "hero":
-				_failures += int(r.through > 0) + int(r.gap > 8.0)
+				_failures += int(r.through > 0) + int(r.get("light", 0.0) > 4.0)
+	_types(first, count)
 	_crates()
 	print("CONTACT %d échecs" % _failures)
 	quit(1 if _failures else 0)
+
+
+## Chaque type d'ennemi, chaque arme : tirs reçus par Vesper et tirs donnés.
+func _types(first: int, count: int) -> void:
+	for type: StringName in Level.NAMES:
+		for weapon: StringName in Level.WEAPONS:
+			var t := {hero = _tally(), foe = _tally()}
+			for source in range(first, first + maxi(1, count / 3)):
+				_play(source, "va-et-vient", t, Level.trial(type), weapon)
+			print("CONTACT essai %s, %s : reçues %d, traversent %d, écart %.1f dont jour %.1f ; données %d, écart %.1f, passent sans toucher %d : %d déjà abattu, %d portée, %d bord, %d plein corps" % [
+				Level.NAMES[type], Level.WEAPONS[weapon], t.hero.hits, t.hero.through, t.hero.gap, t.hero.get("light", 0.0), t.foe.hits, t.foe.gap, t.foe.through, t.foe.get("abattu", 0), t.foe.get("portée", 0), t.foe.get("bord", 0), t.foe.get("plein corps", 0)])
+			_failures += int(t.hero.through > 0) + int(t.hero.get("light", 0.0) > 4.0) + int(t.foe.hits == 0)
 
 
 func _tally() -> Dictionary:
@@ -70,10 +83,13 @@ func _on(at: Vector2, body: Body) -> bool:
 		if absf(p.x) * size > Yard.height(feet.y, Yard.SOLID[foe.type]) or foe.crouch > .1:
 			return false
 		var cell := _foes.get_width() / 4.0
-		var spot := Vector2(p.x + .5, p.y + .97)
+		var pose: Array = Stage.POSES[foe.type]
+		var frame: int = 12 + foe.phase if foe.type == &"boss" else pose[0]
+		p.y += Yard.height(feet.y, Yard.lift(foe.type)) / size
+		var spot := Vector2(p.x + .5, p.y + pose[1])
 		if spot.y < 0.0 or spot.y >= 1.0:
 			return false
-		return _foes.get_pixelv(Vector2i(int((spot.x + (1.0 if foe.type == &"robot" else 0.0)) * cell), int(spot.y * cell))).a > .5
+		return _foes.get_pixelv(Vector2i(int((spot.x + frame % 4) * cell), int((spot.y + frame / 4) * cell))).a > .5
 	var s := (at - feet) / Yard.width(feet.y, &"hero") + Vector2(.5, .943)
 	if s.x <= 0.0 or s.y <= 0.0 or s.x >= 1.0 or s.y >= 1.0:
 		return false
@@ -90,11 +106,14 @@ func _distance(at: Vector2, body: Body) -> float:
 	return 12.0
 
 
-func _play(source: int, style: String, t: Dictionary) -> void:
-	var world := World.new(Level.STATION, source)
+func _play(source: int, style: String, t: Dictionary, level := Level.STATION, weapon := &"revolver") -> void:
+	var world := World.new(level, source)
 	world.fitted = true
+	world.equip(weapon, {})
 	var over := {}
 	var goals := {}
+	var last := {}
+	var sizes := {}
 	var killed := {}
 	for step in 2400:
 		if world.phase != &"playing":
@@ -110,7 +129,10 @@ func _play(source: int, style: String, t: Dictionary) -> void:
 				var key := Vector2i(event.shot, event.target.id)
 				t[who].hits += 1
 				t[who].late.append(over.get(key, 0))
-				t[who].gap = maxf(t[who].gap, _distance(event.point.to_vector(), event.target))
+				var off := _distance(event.point.to_vector(), event.target)
+				t[who].gap = maxf(t[who].gap, off)
+				# Jour réel entre le bord de la balle dessinée et le dessin.
+				t[who].light = maxf(t[who].get("light", 0.0), off - sizes.get(event.shot, 0.0))
 				t[who].seen += int(over.get(key, 0) >= 3)
 				over.erase(key)
 			else:
@@ -120,6 +142,8 @@ func _play(source: int, style: String, t: Dictionary) -> void:
 						t[kind].crate += int(over[key] >= 3)
 						t[kind].seen += int(over[key] >= 3)
 						over.erase(key)
+		for shot: Body.Shot in world.foe_shots + world.shots:
+			sizes[shot.id] = Yard.drawn_radius(shot.radius, shot.line)
 		for shot in world.foe_shots:
 			if _on(shot.flight.point.to_vector(), world.hero):
 				var key := Vector2i(shot.id, world.hero.id)
@@ -133,15 +157,18 @@ func _play(source: int, style: String, t: Dictionary) -> void:
 				var near := 9.0
 				for foe in world.foes:
 					var feet := Yard.project(foe.pos)
-					var goal := Vector2(feet.x, feet.y - Yard.height(feet.y, Yard.CHEST))
+					var goal := Vector2(feet.x, feet.y - Yard.height(feet.y, Yard.chest_of(foe.type)))
 					var off := absf((goal - shot.flight.point.to_vector()).cross(shot.flight.velocity.to_vector().normalized()))
 					var line := shot.line + shot.sink * goal.distance_to(shot.flight.point.to_vector()) / shot.flight.velocity.to_vector().length()
 					if off + absf(line - feet.y) < near:
 						near = off + absf(line - feet.y)
 						goals[shot.id] = foe.id
 			for foe in world.foes:
+				if foe.id == shot.pierced:
+					continue # la carabine l'a déjà touché et le perfore
 				if foe.pos.y > 0.0 and _on(shot.flight.point.to_vector(), foe):
 					var key := Vector2i(shot.id, foe.id)
+					last[key] = [shot.ttl, (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, Yard.SOLID[foe.type]), step]
 					over[key] = over.get(key, 0) + 1
 	for key: Vector2i in over:
 		if over[key] >= 3 and key.y != world.hero.id:
@@ -151,6 +178,10 @@ func _play(source: int, style: String, t: Dictionary) -> void:
 			var kind := "hero" if key.y == world.hero.id else "foe"
 			t[kind].seen += 1
 			t[kind].through += 1
+			if kind == "foe":
+				# Pourquoi : cible abattue entre-temps, portée épuisée, ou sortie par le bord.
+				var why := "abattu" if killed.has(key.y) else "portée" if last[key][0] <= World.STEP * 1.5 else "bord" if absf(last[key][1]) > .6 else "plein corps"
+				t.foe[why] = t.foe.get(why, 0) + 1
 
 
 ## Vesper derrière une caisse, à plusieurs distances : la caisse prend la balle

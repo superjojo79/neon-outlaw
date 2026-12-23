@@ -5,6 +5,7 @@ extends CanvasLayer
 signal play
 signal toggled(name: StringName)
 signal turned      # niveau suivant
+signal tried(what: StringName)      # essai : arme, rang ou ennemi suivant
 
 const TEAL := Color("76ffd8")
 const PINK := Color("fa728d")
@@ -20,6 +21,11 @@ var _title := Label.new()
 var _text := Label.new()
 var _action := Button.new()
 var _level := Button.new()
+var controls := Controls.new()
+var _trials := {}
+var _guard := ProgressBar.new()
+var _rival := ProgressBar.new()
+var _name := Label.new()
 var pace := Pace.new()
 var _refresh := 0.0
 var _rate: Button
@@ -35,6 +41,21 @@ func _ready() -> void:
 	_life.add_theme_stylebox_override(&"background", _box(Color("10141fcc"), 5, Color("3a6b6b")))
 	_life.add_theme_stylebox_override(&"fill", _box(TEAL, 5))
 	_place(_life)
+	for bar: ProgressBar in [_guard, _rival]:
+		bar.show_percentage = false
+		bar.hide()
+	_guard.position = Vector2(14, 7)
+	_guard.custom_minimum_size = Vector2(150, 5)
+	_guard.add_theme_stylebox_override(&"background", _box(Color("10141f99"), 2))
+	_guard.add_theme_stylebox_override(&"fill", _box(Color("6fb8ff"), 2))
+	_place(_guard)
+	_rival.position = Vector2(80, 152)
+	_rival.custom_minimum_size = Vector2(240, 8)
+	_rival.add_theme_stylebox_override(&"background", _box(Color("10141fcc"), 4, Color("6b3a4a")))
+	_rival.add_theme_stylebox_override(&"fill", _box(Color("ff8f6a"), 4))
+	_place(_rival)
+	_label(_name, Vector2(80, 133), 12, Color("ffd9a0"))
+	_place(controls)
 	_label(_status, Vector2(14, 27), 12, Color("cfeee6"))
 	_label(_score, Vector2(236, 9), 20, Color.WHITE)
 	_score.size = Vector2(150, 26)
@@ -118,11 +139,38 @@ func _build_panel() -> void:
 		_level.add_theme_stylebox_override(state, _box(Color("1c2a38"), 10, Color("3a6b6b")))
 	_level.pressed.connect(func() -> void: turned.emit())
 	stack.add_child(_level)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	for item: Array in [[&"weapon", 1.5], [&"rank", 1.0]]:
+		row.add_child(_trial(item[0], item[1]))
+	stack.add_child(row)
+	stack.add_child(_trial(&"foe", 1.0))
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.add_child(_panel)
 	_place(middle)
+
+
+func _trial(what: StringName, share: float) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(0, 38)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_stretch_ratio = share
+	button.clip_text = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override(&"font_size", 12)
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		button.add_theme_stylebox_override(state, _box(Color("1c2a38") if state != &"normal" else Color("10141f99"), 10, Color("6b5a3a")))
+	button.pressed.connect(func() -> void: tried.emit(what))
+	_trials[what] = button
+	return button
+
+
+## Textes des boutons d'essai.
+func show_trials(texts: Dictionary) -> void:
+	for what: StringName in texts:
+		_trials[what].text = texts[what]
 
 
 func ask(title: String, text: String, action: String) -> void:
@@ -151,6 +199,21 @@ func update(world: World, delta: float, info: String) -> void:
 	_life.modulate = PINK if world.hero.hp <= 35.0 else Color.WHITE
 	_status.text = "%d PV   Vague %d/%d" % [int(world.hero.hp), world.wave, world.wave_count]
 	_score.text = str(world.score)
+	_guard.visible = world.max_shield > 0.0
+	_guard.max_value = maxf(1.0, world.max_shield)
+	_guard.value = world.shield
+	var rival: Body.Foe = null
+	for foe in world.foes:
+		if foe.type in [&"boss", &"marshal"] and foe.pos.y >= 0.0:
+			rival = foe
+	_rival.visible = rival != null
+	_name.visible = rival != null
+	if rival:
+		_rival.max_value = rival.max_hp
+		_rival.value = rival.hp
+		_name.text = "Baron Neon" if rival.type == &"boss" else "Le Marshal"
+	controls.visible = not _panel.visible
+	controls.show_state(world)
 	_refresh -= delta
 	if _refresh > 0.0:
 		return

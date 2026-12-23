@@ -18,14 +18,35 @@ const BACK := 375.0      # pieds d'un ennemi qui apparaît
 const FRONT := 670.0     # pieds au bord avant de la zone de jeu
 const RUN := SIGHT / (BACK - HORIZON) - SIGHT / (FRONT - HORIZON)   # profondeur, en mètres
 const ACROSS := 400.0 / (METRE * (FRONT - HORIZON))                  # largeur, en mètres
-const TALL := {&"hero": 1.8, &"bandit": 1.8, &"robot": 2.2, &"cover": 1.2}
+## Taille réelle, chapeau, casque ou cornes compris, en mètres.
+const TALL := {
+	&"hero": 1.8, &"bandit": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
+	&"drone": .75, &"explosive": 1.0, &"rider": 2.5, &"marshal": 2.1, &"boss": 2.4,
+}
+## Hauteur de vol, sous le corps, en mètres.
+const LIFT := {&"drone": 1.4, &"explosive": .9}
 ## Hauteur dessinée dans la case de la planche, en part de sa largeur.
-const DRAWN := {&"hero": .884, &"bandit": .941, &"robot": .944, &"cover": .883}
+const DRAWN := {
+	&"hero": .884, &"bandit": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
+	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .974, &"boss": .977,
+}
 ## Bout du canon depuis les pieds, en part de la largeur de la case.
-const TIPS := {&"hero": Vector2(.204, -.922), &"bandit": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774)}
+const TIPS := {
+	&"hero": Vector2(.204, -.922), &"dual": Vector2(.198, -.877), &"left": Vector2(-.127, -.877),
+	&"shotgun": Vector2(.275, -.811), &"carbine": Vector2(.307, -.852),
+	&"bandit": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774), &"sniper": Vector2(.447, -.417),
+	&"enforcer": Vector2(-.136, -.810), &"drone": Vector2(0, -.06), &"rider": Vector2(0, -.76), &"marshal": Vector2(.46, -.348),
+	&"boss": Vector2(.002, -.667), &"port": Vector2(-.336, -.889), &"starboard": Vector2(.344, -.898),
+	&"charger": Vector2(0, -.4), &"explosive": Vector2(0, -.4),
+}
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.
-const SOLID := {&"hero": .38, &"bandit": .55, &"robot": .95, &"cover": .53}
+const SOLID := {
+	&"hero": .38, &"bandit": .55, &"robot": .95, &"cover": .53, &"sniper": .5, &"enforcer": .8, &"charger": .65,
+	&"drone": .55, &"explosive": .42, &"rider": .5, &"marshal": .85, &"boss": .9,
+}
+## Hauteur visée sur chaque ennemi, en mètres. CHEST pour les autres.
+const AIMED := {&"enforcer": 1.2, &"charger": .9, &"drone": 1.75, &"explosive": 1.35, &"rider": 1.5, &"marshal": 1.2, &"boss": 1.3}
 ## Corps plein de Vesper dans sa case, pieds à l'origine, en part de la largeur :
 ## tête, buste et bras, manteau, jambes. Ni écharpe, ni bord du chapeau, ni revolver.
 const FLESH: Array[Rect2] = [
@@ -95,12 +116,20 @@ static func depth(v: float) -> float:
 
 
 static func muzzle(feet: Vector2, type: StringName, barrel := &"") -> Vector2:
-	return feet + TIPS.get(barrel, TIPS[type]) * width(feet.y, type)
+	return feet - Vector2(0, height(feet.y, lift(type))) + TIPS.get(barrel, TIPS[type]) * width(feet.y, type)
 
 
-## Hauteur visée. Plus tard, propre à chaque ennemi.
-static func chest_of(_type: StringName) -> float:
-	return CHEST
+static func chest_of(type: StringName) -> float:
+	return AIMED.get(type, CHEST)
+
+
+static func lift(type: StringName) -> float:
+	return LIFT.get(type, 0.0)
+
+
+## Milieu du corps, en mètres au-dessus du sol.
+static func middle(type: StringName) -> float:
+	return lift(type) + TALL[type] * .5
 
 
 static func chest(feet: Vector2) -> Vector2:
@@ -153,7 +182,7 @@ static func foe_at(point: Vec, foes: Array[Body.Foe]) -> Body.Foe:
 			continue
 		var feet := project(foe.pos)
 		var tall := height(feet.y, TALL[foe.type])
-		var gap := Vec.span(feet.x - point.x, feet.y - tall * .5 - point.y)
+		var gap := Vec.span(feet.x - point.x, feet.y - height(feet.y, middle(foe.type)) - point.y)
 		if gap <= 22.0 + tall * .4 and gap < nearest:
 			best = foe
 			nearest = gap

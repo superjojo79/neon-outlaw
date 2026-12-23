@@ -12,6 +12,12 @@ var streaks: Array = []
 var gems: Array = []
 var dots: Array = []
 var target := Vector3.ZERO
+var sights: Array = []       # visée du sniper : départ, bout, temps restant
+var arrows: Array = []       # charge du taureau : place au sol, taille
+var marks: Array = []        # ennemis marqués pendant le Duel
+var shield := Vector4.ZERO   # centre, un mètre à l'écran, part restante
+var _rings: Array = []
+var _beams: Array = []
 var clock := 0.0
 var _flashes: Array = []
 var _sparks: Array = []
@@ -37,7 +43,22 @@ func dust(at: Vector2, k: float) -> void:
 	_puffs.append([at, k, clock])
 
 
+## Onde au sol, en perspective.
+func ring(at: Vector2, reach: float, color: Color, life: float) -> void:
+	_rings.append([at, reach, color, clock, life])
+
+
+func beam(from: Vector2, to: Vector2, color: Color, life: float) -> void:
+	_beams.append([from, to, color, clock, life])
+
+
 func clear() -> void:
+	_rings.clear()
+	_beams.clear()
+	sights.clear()
+	arrows.clear()
+	marks.clear()
+	shield = Vector4.ZERO
 	_flashes.clear()
 	_sparks.clear()
 	_puffs.clear()
@@ -51,6 +72,8 @@ func refresh(now: float) -> void:
 	_flashes = _flashes.filter(func(f: Array) -> bool: return now - f[3] < f[4])
 	_sparks = _sparks.filter(func(s: Array) -> bool: return now - s[3] < s[4])
 	_puffs = _puffs.filter(func(p: Array) -> bool: return now - p[2] < .45)
+	_rings = _rings.filter(func(r: Array) -> bool: return now - r[3] < r[4])
+	_beams = _beams.filter(func(b: Array) -> bool: return now - b[3] < b[4])
 	queue_redraw()
 
 
@@ -93,6 +116,31 @@ func _draw() -> void:
 			draw_rect(Rect2(-r * .7, -r * .24, r * 1.4, r * .48), color)
 		else:
 			draw_colored_polygon(PackedVector2Array([Vector2(0, -r * .8), Vector2(r * .6, 0), Vector2(0, r * .8), Vector2(-r * .6, 0)]), color)
+	for r: Array in _rings:
+		var age: float = (clock - r[3]) / r[4]
+		draw_set_transform(r[0], 0.0, Vector2(1.0, .42))
+		draw_arc(Vector2.ZERO, r[1] * (1.0 - pow(1.0 - age, 3.0)), 0.0, TAU, 64, Color(r[2], 1.0 - age), 9.0 * (1.0 - age) + 1.0, true)
+	draw_set_transform(Vector2.ZERO)
+	for b: Array in _beams:
+		var fade: float = 1.0 - (clock - b[3]) / b[4]
+		draw_line(b[0], b[1], Color(b[2], fade * .5), 6.0 * fade, true)
+		draw_line(b[0], b[1], Color(1, 1, .92, fade), 1.6, true)
+	for s: Array in sights:
+		draw_dashed_line(s[0], s[1], Color(.97, .5, 1, .55 + .3 * sin(clock * 40.0)), 1.6, 7.0)
+	for a: Array in arrows:
+		var pulse: float = .55 + .35 * sin(clock * 35.0)
+		for i in 2:
+			var at: Vector2 = a[0] + Vector2(0, i * a[1] * .28)
+			draw_polyline(PackedVector2Array([at - Vector2(a[1] * .5, a[1] * .2), at, at + Vector2(a[1] * .5, -a[1] * .2)]), Color(1, .76, .4, pulse), 2.6, true)
+	if shield.w > 0.0:
+		draw_set_transform(Vector2(shield.x, shield.y), 0.0, Vector2(.62, 1.05))
+		draw_arc(Vector2.ZERO, shield.z, 0.0, TAU, 48, Color(.45, .75, 1, .25 + .35 * shield.w), 2.0, true)
+	draw_set_transform(Vector2.ZERO)
+	for m: Array in marks:
+		draw_arc(m[0], m[1], 0.0, TAU, 32, Color(1, .8, .4), 2.0, true)
+		for i in 4:
+			var way := Vector2.from_angle(i * PI / 2.0)
+			draw_line(m[0] + way * m[1] * .55, m[0] + way * m[1] * 1.35, Color(1, .8, .4), 2.0, true)
 	draw_set_transform(Vector2.ZERO)
 	if target.z > 0.0:
 		var r := target.z + sin(clock * 7.0) * 1.3

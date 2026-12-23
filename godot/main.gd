@@ -5,10 +5,13 @@ const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
 ## Vide : le niveau écrit dans Level.STATION et la gare peinte.
-const LEVELS := ["", "res://niveaux/gare-triage.json"]
+const LEVELS := ["", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json"]
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0
+var _weapon := 0
+var _rank := 0
+var _trial := -1         # ennemi à l'essai, -1 : le niveau entier
 var _blueprint: Blueprint
 var _level := Level.STATION
 var world := _fresh()
@@ -35,8 +38,11 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	stage.reset(world)
+	stage.warm()
 	Cadence.ask(_rate)
+	hud.tried.connect(_try)
 	hud.offer(_title(_which + 1))
+	_show_trials()
 	hud.ask(_level.title, HELP, "Commencer")
 
 
@@ -55,6 +61,7 @@ func _fit() -> void:
 func _fresh() -> World:
 	var fresh := World.new(_level, _level.get("seed", Level.SEED))
 	fresh.fitted = true
+	fresh.equip(Level.WEAPONS.keys()[_weapon], {gunslinger = _rank, cyber = _rank, deadeye = _rank})
 	return fresh
 
 
@@ -78,13 +85,16 @@ func choose(which: int) -> void:
 			return
 	var began := Time.get_ticks_usec()
 	_which = which
+	_trial = -1
 	_blueprint = blueprint
 	_level = blueprint.level if blueprint else Level.STATION
 	stage.dress(blueprint, clampf(DisplayServer.window_get_size().x / 400.0, 2.7, 3.6))
 	world = _fresh()
 	stage.reset(world)
+	stage.warm()
 	hud.pace.clear()
 	hud.offer(_title(which + 1))
+	_show_trials()
 	_time_load(began)
 	hud.ask(_level.title, HELP, "Commencer")
 
@@ -106,6 +116,28 @@ func _time_load(began: int) -> void:
 	for i in 30:
 		await get_tree().process_frame
 	print("NIVEAU %s : %.0f ms, textures %.1f Mo" % [_level.title, spent, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+
+
+## Terrain d'essai : une arme, un rang de compétences, ou un seul type d'ennemi.
+func _try(what: StringName) -> void:
+	match what:
+		&"weapon": _weapon = (_weapon + 1) % Level.WEAPONS.size()
+		&"rank": _rank = (_rank + 1) % 4
+		&"foe":
+			var next := _trial + 1 if _trial + 1 < Level.NAMES.size() else -1
+			if _which != 0:
+				choose(0)
+			_trial = next
+			_level = Level.trial(Level.NAMES.keys()[next]) if next >= 0 else Level.STATION
+	world = _fresh()
+	stage.reset(world)
+	_show_trials()
+	hud.ask(_level.title, HELP, "Commencer")
+
+
+func _show_trials() -> void:
+	hud.show_trials({weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
+		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier")})
 
 
 func _pause() -> void:
@@ -152,6 +184,8 @@ func _process(delta: float) -> void:
 	# Une image en jeu, précédée d'une image en jeu : seul cas mesuré.
 	if playing:
 		hud.pace.tick(Time.get_ticks_usec())
+		if delta > .1:
+			print("BLOCAGE %.0f ms à %.2f s de jeu, %d ennemis, %d balles" % [delta * 1000.0, world.time, world.foes.size(), world.shots.size() + world.foe_shots.size()])
 	else:
 		hud.pace.rest()
 	if playing:
@@ -196,6 +230,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var point := _scene(event.position)
 		if event.pressed:
+			match hud.controls.under(event.position):
+				&"duel":
+					world.start_duel()
+					return
+				&"special":
+					world.special()
+					return
+			if world.duel_left > 0.0:
+				# Pendant le Duel, toucher un ennemi le marque au lieu de le viser.
+				var prey := Yard.foe_at(point, world.foes)
+				if prey:
+					world.mark(prey)
+					return
 			_presses[event.index] = [Time.get_ticks_msec(), point]
 			if _drag < 0:
 				_drag = event.index

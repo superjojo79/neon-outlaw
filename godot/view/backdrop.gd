@@ -52,7 +52,7 @@ func show_plate(which: int) -> void:
 	_lamps.clear()
 	var plate: Dictionary = PLATES[index]
 	if built:
-		plate = {top = Kit.TOP, bottom = Kit.BOTTOM, sky = Color("04161b"), soil = Color("0d070d"), lamps = []}
+		plate = {top = Kit.TOP, bottom = Kit.BOTTOM, sky = built.get_meta(&"sky"), soil = Color("0d070d"), lamps = []}
 	var texture: Texture2D = built.get_texture() if built else load(plate.image)
 	var height: float = plate.bottom - plate.top
 	var scaling := Vector2(400.0 / texture.get_width(), height / texture.get_height())

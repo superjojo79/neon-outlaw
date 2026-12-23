@@ -32,10 +32,16 @@ static func _shader(blend: StringName) -> Shader:
 	return _shaders[blend]
 
 
+## Un seul matériau, jamais libéré : sinon Godot oublie son shader et le recompile
+## à la première caisse détruite.
 static func premultiplied() -> CanvasItemMaterial:
-	var paint := CanvasItemMaterial.new()
-	paint.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	return paint
+	if not _premultiplied:
+		_premultiplied = CanvasItemMaterial.new()
+		_premultiplied.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	return _premultiplied
+
+
+static var _premultiplied: CanvasItemMaterial
 
 
 func _open(region: Rect2, clear: bool) -> SubViewport:
@@ -101,6 +107,8 @@ func _image(ref: Variant) -> Dictionary:
 
 func scenery() -> SubViewport:
 	var view := _open(Rect2(0.0, TOP, 400.0, BOTTOM - TOP), false)
+	# Teinte du ciel au-dessus de l'image, pour les écrans très allongés.
+	view.set_meta(&"sky", Color("04161b") if _mood.force == 0 else Color("1e0f2b"))
 	var sky := Sprite2D.new()
 	sky.texture = _texture(_mood.ciel)
 	sky.centered = false

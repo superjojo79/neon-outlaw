@@ -14,6 +14,20 @@ const NEON_LINE := {
 }
 ## Le même niveau tel qu'on y joue dans la gare. `cap` : ennemis présents à la fois.
 static var STATION := NEON_LINE.merged({cap = 3, spawn_rate = 0.8, total = 20}, true)
+## Essai d'un seul type d'ennemi dans la gare.
+static func trial(type: StringName) -> Dictionary:
+	var level := STATION.merged({title = "Essai : " + NAMES[type], total = 8, cap = 2, types = [type]}, true)
+	if type in [&"marshal", &"boss"]:
+		level.merge({total = 1, types = [&"bandit"]}, true)
+		level[type] = true
+	return level
+
+
+const NAMES := {
+	&"bandit": "bandit", &"robot": "robot", &"sniper": "sniper", &"marshal": "marshal", &"enforcer": "enforcer", &"charger": "taureau",
+	&"drone": "drone", &"explosive": "mine volante", &"rider": "cavalier", &"boss": "Baron Neon",
+}
+const WEAPONS := {&"revolver": "revolver", &"dual": "deux revolvers", &"shotgun": "fusil à pompe", &"carbine": "carabine"}
 ## La campagne sème le générateur avec le numéro du niveau.
 const SEED := 2
 

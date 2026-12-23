@@ -10,14 +10,14 @@ func _run() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	var good := true
-	for turn in 4:
+	for turn in 6:
 		for i in 40:
 			await process_frame
 		main.hud._level.pressed.emit()
 		for i in 40:
 			await process_frame
 		main.hud._action.pressed.emit()
-		var expected := "Le Triage" if turn % 2 == 0 else "La Ligne des néons"
+		var expected: String = ["Le Triage", "Le Dépôt", "La Ligne des néons"][turn % 3]
 		for i in 90:
 			await process_frame
 		good = good and main.playing and main._level.title == expected and main.world.time > .5

@@ -35,8 +35,16 @@ Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/ech
     godot --path . -s tests/assemblage.gd -- res://niveaux/gare-triage.json apercu.png
     godot --headless --path . -s tests/bilan.gd -- 100 30 cap=4 spawn_rate=1.0
     godot --path . --resolution 480x900 -s tests/souris.gd
+    godot --path . --resolution 480x1000 -s tests/essai.gd
+    godot --path . --resolution 1600x900 -s tests/tailles.gd -- tailles.png
     godot --path . --resolution 540x1200 -s tests/cadence.gd
     godot --path . --resolution 1080x1890 -s tests/echelle.gd -- <dossier>
     python art/metres.py <dossier> planche.png
 
 APK : `godot --headless --path . --export-debug pilote-arm64 build/pilote-arm64.apk`
+
+## Ennemis, armes et essais (0.4.0)
+
+Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Seuls le bandit et le robot ont une marche articulée, les autres sont d'une seule pièce.
+
+Le panneau de départ choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).

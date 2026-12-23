@@ -697,7 +697,8 @@ func _contact(start: Vec, shot: Body.Shot, target: Body) -> float:
 		var tall := Yard.height(feet.y, Yard.TALL[type])
 		if target is Body.Foe:
 			tall *= 1.0 - .26 * smoothstep(0.0, 1.0, (target as Body.Foe).crouch)
-		return when if y <= feet.y and y >= feet.y - tall else INF
+		var low := feet.y - Yard.height(feet.y, Yard.lift(type))
+		return when if y <= low and y >= low - tall else INF
 	var k := road.object_scale(target.pos.y) if target.kind == &"cover" else road.scale(target.pos.y)
 	var reach := target.radius * k * (.65 if target.kind == &"hero" else 1.0)
 	reach = shot.radius * maxf(.77, road.object_scale(shot.pos.y)) + reach
