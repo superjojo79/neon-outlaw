@@ -76,6 +76,13 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Enforcer articulé (0.31.0)
+
+- `python art/enforcer.py assets/syndicate.webp assets/syndicate_n.webp personnages/enforcer`, puis `godot --headless --path . -s art/enforcer_scene.gd`. La scène reprend les gestes du bandit.
+- Ce que le bouclier cache est la moitié gauche retournée. Le pistolet, dessiné seulement de face, est celui du bandit, agrandi et noirci.
+- Le bouclier suit le buste avec peu d'élan (`HEAVY`) ; il ne pare rien de plus qu'avant.
+- `tests/enforcer.gd` ; `-- film <dossier>` écrit les images de `docs/enforcer.mp4`.
+
 ## Marshal articulé (0.30.0)
 
 - `python art/marshal.py assets/syndicate.webp assets/syndicate_n.webp personnages/marshal`, puis `godot --headless --path . -s art/marshal_scene.gd`.

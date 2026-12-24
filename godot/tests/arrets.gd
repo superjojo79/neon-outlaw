@@ -97,10 +97,15 @@ func _cycle(type: StringName, x: float) -> void:
 			var feet := Yard.project(foe.pos).to_vector()
 			var tip := Yard.aimed_muzzle(feet, type, foe.goal)
 			var count := Aiming.fan(foe).size()
-			var heading := 0.0
-			for shot in world.foe_shots.slice(-count):
-				heading += shot.flight.velocity.to_vector().angle() / count
-			_ok(absf(angle_difference(heading, (foe.goal - tip).angle())) < .02, name + " vise son but")
+			var hits := world.events.filter(func(e: Dictionary) -> bool: return e.type == &"hero_hit").size()
+			if hits:
+				# À bout portant, tout ou partie de la salve touche dès l'image du tir : ces balles ne sont plus en vol.
+				_ok(hits + world.foe_shots.size() >= count, name + " : balle perdue à bout portant")
+			else:
+				var heading := 0.0
+				for shot in world.foe_shots.slice(-count):
+					heading += shot.flight.velocity.to_vector().angle() / count
+				_ok(absf(angle_difference(heading, (foe.goal - tip).angle())) < .02, name + " vise son but")
 			if type != &"sniper":
 				_ok(foe.goal.distance_to(Yard.chest(Yard.project(world.hero.pos).to_vector())) < .1, name + " vise Vesper")
 			warned = 0.0

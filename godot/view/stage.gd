@@ -8,6 +8,8 @@ const FALLS := preload("res://assets/falls.webp")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
 ## Rangée de la planche des chutes, et point le plus bas de chaque pose.
+## Armes de poing qui échappent à leur porteur quand il tombe.
+const SIDEARMS := [^"Bandit/Dessin/Pieces/gun", ^"Enforcer/Dessin/Pieces/gun"]
 const FALL_ROWS := {&"bandit": 0, &"sniper": 1, &"enforcer": 2, &"marshal": 3}
 const FALL_FLOOR := [.96, .95, .95, .92, .96, .94, .94, .92, .96, .92, .92, .89, .96, .94, .94, .91]
 ## Case de repos, pieds dans la case, longueur du pas en mètres et ampleur.
@@ -17,7 +19,7 @@ const POSES := {
 	&"robot": [1, .965, 0.0, 0.0], &"bandit": [0, .962, 0.0, 0.0],
 }
 ## Case de tir, pour ceux qui en ont une, et ses pieds.
-const ACTIONS := {&"drone": [10, .601], &"enforcer": [11, .974]}
+const ACTIONS := {&"drone": [10, .601]}
 ## Bascule à la chute, en radians, pour ceux que la planche des chutes ne montre pas.
 const TILTS := {&"drone": .5, &"rider": 1.13, &"charger": 1.5, &"boss": 1.36}
 const FALL_HOLD := 1.94
@@ -447,7 +449,7 @@ func warm() -> void:
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
-	for type: StringName in [&"bandit", &"sniper", &"marshal"]:
+	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer"]:
 		var gunman := Gunman.new(type)
 		gunman.position = at
 		gunman.modulate.a = .01
@@ -515,13 +517,16 @@ func _slip_gun(gunman: Gunman, t: float) -> void:
 	var laid: Actor = gunman.get_meta(&"laid")
 	var gun: Sprite2D = laid.get_meta(&"gun") if laid.has_meta(&"gun") else null
 	if not gun:
-		var held := gunman.get_node_or_null(^"Bandit/Dessin/Pieces/gun") as Sprite2D
+		var held: Sprite2D
+		for path: NodePath in SIDEARMS:
+			held = held if held else gunman.get_node_or_null(path) as Sprite2D
 		if not held:
 			return
 		gun = held.duplicate()
 		gun.visible = true
 		laid.add_child(gun)
 		gun.global_transform = held.global_transform
+		held.self_modulate.a = 0.0
 		laid.set_meta(&"gun", gun)
 		laid.set_meta(&"from", gun.transform)
 	var from: Transform2D = laid.get_meta(&"from")
