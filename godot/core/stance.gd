@@ -5,7 +5,7 @@ extends RefCounted
 ## le buste passe en miroir. Le bout du canon bouge donc, et avec lui le départ des balles.
 ## Places et longueurs en part de la largeur de la case, depuis les pieds.
 
-const TURNED := false                  # réglage du jeu ; à l'essai
+const TURNED := true                   # réglage du jeu ; faux : le canon fixe d'avant
 ## Crosse visant de côté, crosse visant au fond, longueur jusqu'au bout du canon, part de
 ## cette longueur vue quand l'arme pointe vers le fond. Revolver : la main, bras plié.
 const BRACED := {

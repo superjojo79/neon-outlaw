@@ -76,12 +76,12 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
-## Vesper se tourne vers sa cible (0.27.0, à l'essai)
+## Vesper se tourne vers sa cible (0.27.0)
 
-- `core/stance.gd` : `TURNED` l'active, éteint par défaut. Revolver, fusil à pompe et carabine ; les pistolets jumeaux ne changent pas.
+- `core/stance.gd` : `TURNED` l'active depuis la 0.27.1 ; à faux, le canon fixe d'avant revient. Revolver, fusil à pompe et carabine ; les pistolets jumeaux ne changent pas.
 - Aucun dessin nouveau : à gauche, le buste passe en miroir ; l'arme pivote à la crosse et raccourcit vers le fond.
 - Le bout du canon bouge, donc le départ des balles aussi : jusqu'à 1,2 m vers la gauche, 0,4 m vers la droite. Sans cible, le tir garde son couloir d'avant (`World._lane`) ; sinon le niveau 6 devient nettement plus dur.
-- `World.hero_tip` donne ce départ. `tests/visee.gd`, `vesper.gd` et `vue.gd` acceptent `-- tourne` ; `docs/tourne.mp4` compare avant et après.
+- `World.hero_tip` donne ce départ. `tests/visee.gd`, `vesper.gd` et `vue.gd` comparent à ce départ, plus à `Yard.muzzle` ; `docs/tourne.mp4` compare avant et après.
 
 ## Un Duel par arme (0.26.0)
 

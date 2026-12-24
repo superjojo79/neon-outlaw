@@ -32,9 +32,6 @@ lance marche --headless
 lance vesper --headless
 lance bandit --headless
 lance visee --headless
-lance visee --headless -- tourne
-lance vesper --headless -- tourne
-lance vue --headless -- tourne
 lance arrets --headless
 lance arsenal --headless
 lance duel --headless
