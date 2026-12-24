@@ -15,6 +15,7 @@ var fired_at := -INF
 ## Où est parti le dernier tir, à l'écran : un point, ou à défaut un cap depuis la verticale.
 var goal := Vector2.INF
 var bearing := 0.0
+var side := 1.0       # flanc tourné vers le but : 1 à droite, voir Stance
 var sort := &""        # couvert : caisse ou barrière
 ## Silhouette d'un couvert lu dans un fichier, en mètres. Vide : Yard.CRATE.
 var boxes: Array[Rect2] = []

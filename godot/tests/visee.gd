@@ -31,6 +31,7 @@ func _ok(good: bool, label: String) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	Stance.used = Stance.TURNED or args.has("tourne")
 	if args and args[0] == "film":
 		await _film(args[1])
 		quit()

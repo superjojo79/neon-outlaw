@@ -29,6 +29,10 @@ func show(on: bool) -> void:
 		piece.visible = on
 
 
+## Arme épaulée, voir Stance : longueur vue de l'arme ; 0 si elle ne l'est pas.
+var braced := 0.0
+
+
 ## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `wanted` : cap de la
 ## balle, depuis la verticale. `aim` : de 0, pose animée, à 1.
 func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> void:
@@ -41,7 +45,7 @@ func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim
 		_point(chest, muzzle, wanted - axis + climb * recoil, recoil, aim)
 		return
 	# Trop loin pour le bras, l'arme garde sa place et cède un peu de son angle.
-	if _place(chest, muzzle, wanted, recoil, aim)[1].length() > ARM:
+	if braced == 0.0 and _place(chest, muzzle, wanted, recoil, aim)[1].length() > ARM:
 		var good := 0.0
 		var bad := wanted
 		for i in 9:
@@ -84,7 +88,7 @@ func _place(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, a
 	var held := muzzle - (barrel.position + kick * recoil).rotated(turned)
 	# Loin de l'épaule, l'arme fuit un peu vers le fond : elle raccourcit dans son axe.
 	var far := (held - shoulder).length() / (out.length() + up.length())
-	var squash := _along(axis, lerpf(1.0, SQUASH, smoothstep(1.0, 2.0, far)))
+	var squash := _along(axis, lerpf(1.0, SQUASH, smoothstep(1.0, 2.0, far)) if braced == 0.0 else braced)
 	held = muzzle - (squash * (barrel.position + kick * recoil)).rotated(turned)
 	var wrist := (chest * upper.transform * fore.transform * hand.transform).origin.lerp(held, aim)
 	# L'épaule accompagne l'arme : le bras tourne moins et sa coupe reste cachée.

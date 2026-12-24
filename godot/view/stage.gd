@@ -386,7 +386,7 @@ func _middle(foe: Body.Foe) -> Vector2:
 
 
 func _tip(world: World) -> Vector2:
-	return Yard.muzzle(_feet(world.hero.pos), &"hero", world.weapon)
+	return world.hero_tip(world.hero.goal if world.hero.fired_at == world.time else world.hero_goal())
 
 
 func _burst(world: World, body: Body, color: Color, size: float) -> void:
@@ -611,6 +611,7 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	_clock = clock
 	hero.motion.weapon = world.weapon
 	hero.motion.bearing = world.free_bearing()
+	hero.motion.side_to = world.hero.side
 	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty(), world.hero_goal())
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 

@@ -6,6 +6,9 @@ extends Node
 
 const CONTACT := Vector2(.94, .5)   # trajet d'un pied posé, en mètres : de face, de côté
 const HELD := .12                   # l'arme reste sur la balle partie, en secondes
+const FLIP := .12                   # demi-tour du buste, en secondes
+const DRIFT := .40
+const BEND := .30                   # buste tourné au-delà du dessin, en part de l'angle
 const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle du buste
 
 @export var kind := &"hero"          # entrée de Yard.TALL et Yard.DRAWN
@@ -31,6 +34,7 @@ const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle
 @export var feet: Array[Bone2D]
 @export var head: Bone2D
 @export var hat: Bone2D
+@export var scarf: Bone2D
 @export var grips: Array[Grip]
 ## Pour chaque pied : botte à plat, puis talon levé avec sa semelle.
 @export var flat: Array[CanvasItem]
@@ -69,6 +73,10 @@ var bearing := 0.0             # cap de l'arme sans but, depuis la verticale
 var _aim := 0.0
 var _angle := {}               # cap affiché de chaque arme
 var _snap := false
+var side_to := 1.0             # flanc tourné vers le but, donné par la simulation
+var _flip := 1.0               # -1 : buste en miroir
+var _drift := 1.0              # l'écharpe suit le demi-tour en retard
+var _turn := 0.0               # cap affiché de l'arme épaulée
 var _lean := 0.0              # buste penché vers l'arme, de 0 à 1
 var _fired := -INF
 var _hit := -INF
@@ -196,6 +204,13 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 	if facing > 0.0:
 		return
+	if facing < 0.0 and Stance.braced(weapon):
+		_brace(target, elapsed, down)
+		return
+	_flip = 1.0
+	_drift = 1.0
+	if scarf:
+		scarf.scale = Vector2.ONE
 	var tip := Yard.TIPS[&"hero"] * Yard.TALL[kind] * metre / Yard.DRAWN[kind] as Vector2
 	var cap := atan2(target.x - tip.x, tip.y - target.y) if target.is_finite() else bearing
 	# Un pistolet dans chaque main : pencher d'un côté éloignerait l'autre.
@@ -203,6 +218,29 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 	_lean = lerpf(_lean, wanted, 1.0 - exp(-elapsed / .06))
 	pelvis.position.x += TILT.x * metre * _lean
 	(head.get_parent() as Node2D).rotation += TILT.y * _lean
+
+
+## Arme épaulée : le buste fait face au but, en miroir à gauche. Au tir, il y est déjà.
+func _brace(target: Vector2, elapsed: float, down: bool) -> void:
+	var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
+	var wanted := Stance.cap(target, size, bearing)
+	_turn = wanted if _snap else lerpf(_turn, wanted, 1.0 - exp(-elapsed / .05))
+	_flip = side_to if _snap else move_toward(_flip, side_to, elapsed * 2.0 / FLIP)
+	var bust := head.get_parent() as Node2D
+	var flank := _flank()
+	# De profil le temps du demi-tour, le buste paraît plus étroit.
+	bust.scale.x *= flank * lerpf(.55, 1.0, absf(_flip))
+	_drift = move_toward(_drift, side_to, elapsed * 2.0 / DRIFT)
+	if scarf:
+		scarf.transform = Transform2D(0.0, Vector2(flank * signf(_drift + .001) * lerpf(.3, 1.0, absf(_drift)), 1.0), 0.0, scarf.rest.origin)
+	if not down:
+		var over := (_turn * flank - Stance.FULL) * BEND
+		bust.rotation = bust.rotation * flank + flank * clampf(over, -.10, .16) * _aim
+		pelvis.position.x += flank * TILT.x * .35 * metre * Stance.open(_turn, flank) * _aim
+
+
+func _flank() -> float:
+	return 1.0 if _flip >= 0.0 else -1.0
 
 
 func _blend(alpha: float, now: float, elapsed: float, who: Body, down: bool) -> void:
@@ -366,6 +404,9 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		var tip := Yard.TIPS[grip.tip] * size as Vector2
 		var arm: Array = Yard.SWING.get(kind, [])
 		var from := (arm[0] as Vector2) * size if arm else tip
+		var braced := facing < 0.0 and Stance.braced(weapon)
+		if braced:
+			from = Stance.stock(weapon, _turn, _flank()) * size
 		var wanted_angle := atan2(target.x - from.x, from.y - target.y) if target.is_finite() else bearing
 		var angle: float = wanted_angle
 		if _angle.has(grip) and not _snap:
@@ -375,5 +416,14 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		_angle[grip] = angle
 		if arm:
 			tip = from + Vector2(sin(angle), -cos(angle)) * float(arm[1]) * size
-		grip.hold(_in_skeleton(grip.upper.get_parent()), tip + centre, angle, recoil, _aim)
+		var chest := _in_skeleton(grip.upper.get_parent())
+		grip.braced = Stance.length(weapon, _turn, _flank()) if braced else 0.0
+		if braced:
+			tip = from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * grip.braced * size
+		if braced and _flank() < 0.0:
+			# Buste en miroir : le bras se calcule comme à droite, dans l'image retournée.
+			var mirror := Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * centre.x, 0))
+			grip.hold(mirror * chest, mirror * (tip + centre), -angle, recoil, _aim)
+		else:
+			grip.hold(chest, tip + centre, angle, recoil, _aim)
 	_snap = false

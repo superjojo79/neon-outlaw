@@ -448,7 +448,9 @@ func _fire_hero() -> void:
 
 
 func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dictionary, size: float, damage: float) -> void:
-	var at := Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", barrel)
+	var aim := hero_goal()
+	_face(aim)
+	var at := hero_tip(aim, barrel)
 	var tip := Vec.new(at.x, at.y)
 	var old_tip := hero_muzzle(barrel)
 	# Sans cible, tir vers le fond, droit ou dans la direction du stick.
@@ -465,6 +467,10 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 		reach = Vec.span(spot.x - tip.x, tip.y - chest)
 		before = road.project(target.pos)
 		hero.goal = Vector2(spot.x, chest)
+	elif aim.is_finite():
+		angle = atan2(aim.x - tip.x, tip.y - aim.y)
+		reach = Vec.span(aim.x - tip.x, tip.y - aim.y)
+		hero.goal = aim
 	else:
 		hero.goal = Vector2.INF
 	hero.bearing = angle
@@ -473,13 +479,36 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 		old_tip, before, stats.speed, size, damage, stats.ttl)
 
 
+## Bout du canon de Vesper s'il vise `goal`, à l'écran.
+func hero_tip(goal: Vector2, barrel := weapon) -> Vector2:
+	var feet := Yard.project(hero.pos).to_vector()
+	if not Stance.braced(barrel):
+		return Yard.muzzle(feet, &"hero", barrel)
+	return Stance.muzzle(feet, barrel, goal, free_bearing(), hero.side)
+
+
+## Vesper se tourne vers son but.
+func _face(goal: Vector2) -> void:
+	if fitted and Stance.braced(weapon):
+		var feet := Yard.project(hero.pos).to_vector()
+		hero.side = Stance.side(Stance.cap(goal - feet, Yard.width(feet.y, &"hero"), free_bearing()), hero.side)
+
+
 ## Point de l'écran que Vesper vise en ce moment, ou l'infini ; le cap est alors `free_bearing`.
 func hero_goal() -> Vector2:
 	var foe := aimed_foe()
 	if not foe:
-		return Vector2.INF
+		return _lane()
 	var spot := Yard.project(foe.pos).to_vector()
 	return spot - Vector2(0, Yard.height(spot.y, Yard.chest_of(foe.type)))
+
+
+## Sans cible, Vesper tourné tire vers le fond du couloir que suivent ses balles droites
+## quand il ne se tourne pas : les ennemis qui le traversent sont touchés de même.
+func _lane() -> Vector2:
+	if not fitted or not Stance.braced(weapon) or not is_nan(_free_aim):
+		return Vector2.INF
+	return Vector2(Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", weapon).x, Yard.BACK - Yard.height(Yard.BACK, Yard.CHEST))
 
 
 func free_bearing() -> float:
@@ -539,14 +568,13 @@ func _masked(foe: Body.Foe) -> bool:
 func _holds() -> bool:
 	if not fitted or piercing() or cover.is_empty() or not is_nan(_free_aim) or aimed_foe():
 		return false
-	var tip := Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", weapon)
-	return _screened(Vec.new(tip.x, Yard.BACK - Yard.height(Yard.BACK, Yard.CHEST)), Yard.BACK)
+	return _screened(Vec.new(Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", weapon).x, Yard.BACK - Yard.height(Yard.BACK, Yard.CHEST)), Yard.BACK)
 
 
 ## Une caisse arrêterait-elle la balle, du canon au point `goal` posé sur `line` ?
 func _screened(goal: Vec, line: float) -> bool:
 	var feet := Yard.project(hero.pos).to_vector()
-	return _blocked(&"bullet", Yard.muzzle(feet, &"hero", weapon), feet.y, goal, line)
+	return _blocked(&"bullet", hero_tip(goal.to_vector()), feet.y, goal, line)
 
 
 ## La même question pour une balle de `tip`, tirée depuis la ligne au sol `from`.
@@ -1403,6 +1431,7 @@ func _advance_all(real: float) -> void:
 		phase = &"levelComplete"
 	else:
 		_update_spawn()
+		_face(hero_goal())
 		if not dueling:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()

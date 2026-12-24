@@ -23,6 +23,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Stance.used = Stance.TURNED or OS.get_cmdline_user_args().has("tourne")
 	await process_frame
 	var worst := 0.0
 	var last := 0.0
@@ -82,9 +83,9 @@ func _play(source: int, bins: Dictionary, taps: Array) -> void:
 				paths[shot.id] = [mark[0]]
 				var owner: Body = world.hero
 				for foe: Body.Foe in present:
-					if shot.kind != &"bullet" and foe.fired_at == world.time and _tip(foe).distance_to(mark[0]) < _tip(owner).distance_to(mark[0]):
+					if shot.kind != &"bullet" and foe.fired_at == world.time and _tip(foe, world).distance_to(mark[0]) < _tip(owner, world).distance_to(mark[0]):
 						owner = foe
-				var off := _tip(owner).distance_to(mark[0])
+				var off := _tip(owner, world).distance_to(mark[0])
 				_ok(off < .01, "départ au canon dessiné, %s, %.2f unités" % [owner.kind, off])
 			paths[shot.id].append(mark[1])
 			_crossed(shot, mark[1], world, sides)
@@ -111,7 +112,9 @@ func _type(body: Body) -> StringName:
 	return (body as Body.Foe).type if body is Body.Foe else body.kind
 
 
-func _tip(body: Body) -> Vector2:
+func _tip(body: Body, world: World) -> Vector2:
+	if body == world.hero and Stance.braced(world.weapon):
+		return world.hero_tip(body.goal)
 	return Yard.aimed_muzzle(Yard.project(body.pos).to_vector(), _type(body), body.goal)
 
 

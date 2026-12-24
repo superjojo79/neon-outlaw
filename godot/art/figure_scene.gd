@@ -110,6 +110,7 @@ func _initialize() -> void:
 	motion.feet = [_bones.pied_g, _bones.pied_d] as Array[Bone2D]
 	motion.head = _bones.tete
 	motion.hat = _bones.get("chapeau")
+	motion.scarf = _bones.get("echarpe")
 	motion.toes = [_bones.pointe_g, _bones.pointe_d] as Array[Bone2D]
 	motion.flat = [pieces.find_child("foot_l"), pieces.find_child("foot_r")] as Array[CanvasItem]
 	motion.raised = [pieces.find_child("up_l"), pieces.find_child("up_r")] as Array[CanvasItem]
