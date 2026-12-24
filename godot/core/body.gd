@@ -36,6 +36,7 @@ class Shot extends Body:
 	var pierced := -1
 	var critical := false
 	var weapon := &""
+	var origin := Vector2.ZERO      # départ au sol, en mètres
 	var volley := 0          # plombs d'un même tir
 
 

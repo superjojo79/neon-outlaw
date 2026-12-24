@@ -71,12 +71,35 @@ func _run() -> void:
 			var best := maxf(_harm([names[a]], 0), _harm([names[b]], 0))
 			for every in [22, 30, 45]:
 				_ok(_harm([names[a], names[b]], every) <= best * 1.02, "alterner %s et %s ne rapporte rien" % [names[a], names[b]])
+	_distance()
 	await _touch()
 	print("ARSENAL %d vérifications, %d échecs" % [_checks, _failures])
 	for tail: String in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(Settings.path + tail):
 			DirAccess.remove_absolute(Settings.path + tail)
 	quit(1 if _failures else 0)
+
+
+## Le jeu garde ses valeurs ; chaque réglage à l'essai fait ce qu'il annonce.
+func _distance() -> void:
+	_ok(Arms.used == Arms.CHOICE and Arms.CHOICE == &"actuel", "valeurs actuelles par défaut")
+	var harm := {}
+	for used: StringName in Arms.SETS:
+		Arms.used = used
+		harm[used] = {}
+		for weapon: StringName in Level.WEAPONS:
+			for y: float in [60.0, 400.0]:
+				var world := _world([weapon])
+				world.weapon = weapon
+				world.hero.pos = Vec.new(200, 620)
+				for i in 600:
+					world.foes[0].pos = Vec.new(200, y)
+					world.step()
+				var away := Footing.metres(Vec.new(200, y)).distance_to(Footing.metres(world.hero.pos))
+				harm[used][[weapon, y]] = 1e9 - world.foes[0].hp
+				var wanted: float = harm[&"actuel"][[weapon, y]] * Arms.power(weapon, away) if away < Arms.reach(weapon) else 0.0
+				_ok(absf(harm[used][[weapon, y]] - wanted) <= maxf(1.0, wanted * .02), "%s, %s à %.0f m" % [used, weapon, away])
+	Arms.used = Arms.CHOICE
 
 
 ## Le deuxième doigt change d'arme pendant que le premier déplace Vesper.

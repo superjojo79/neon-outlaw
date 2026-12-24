@@ -422,6 +422,7 @@ func _fire_hero() -> void:
 			# Le contact se fait sur le dessin, et non plus à un rayon du centre : sans ce
 			# délai, un plomb à bout de portée s'éteint juste devant sa cible.
 			shot.ttl += .04
+			shot.origin = Footing.metres(hero.pos)
 		shot.critical = critical
 		shot.pierce = int(weapon == &"carbine")
 
@@ -835,6 +836,8 @@ func _advance(shot: Body.Shot) -> Vec:
 	if fitted:
 		shot.line += shot.sink * _dt
 		shot.pos = Yard.inverse(Vec.new(ray.point.x, shot.line))
+		if shot.weapon and Footing.metres(shot.pos).distance_to(shot.origin) > Arms.reach(shot.weapon):
+			shot.ttl = 0.0
 		return start
 	shot.pos = road.inverse(ray.point)
 	return start
@@ -1002,7 +1005,7 @@ func _update_shots(frozen := false) -> void:
 			continue
 		if best:
 			_impact(start, shot, best, best_time)
-			_damage_foe(best, shot.damage)
+			_damage_foe(best, shot.damage * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0))
 			if fitted and best.hp <= 0.0 and best.type != &"explosive":
 				_felled.append([best, shot.volley, time])
 			if shot.pierce > 0:
