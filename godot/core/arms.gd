@@ -6,13 +6,13 @@ extends RefCounted
 ## sont multipliés par `fade`. Une arme absente garde ses valeurs de World.WEAPONS.
 
 const SETS := {
-	# Valeurs en vigueur : rien ne change avec la distance.
+	# Avant la 0.24.0 : rien ne change avec la distance.
 	&"actuel": {},
 	# A : chaque arme a sa portée, la carabine frappe plus fort.
 	&"portees": {
 		&"dual": {reach = 14.0}, &"revolver": {reach = 19.0}, &"carbine": {power = 1.4},
 	},
-	# C : comme A, mais le revolver, arme de départ, porte partout, et la carabine
+	# C, en vigueur : comme A, mais le revolver, arme de départ, porte partout, et la carabine
 	# reste moins forte que les jumeaux de près.
 	&"mesure": {
 		&"dual": {reach = 14.0}, &"carbine": {power = 1.15},
@@ -23,7 +23,7 @@ const SETS := {
 	},
 }
 ## Jeu de réglages du jeu.
-const CHOICE := &"actuel"
+const CHOICE := &"mesure"
 static var used := CHOICE
 
 

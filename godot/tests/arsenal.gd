@@ -80,9 +80,9 @@ func _run() -> void:
 	quit(1 if _failures else 0)
 
 
-## Le jeu garde ses valeurs ; chaque réglage à l'essai fait ce qu'il annonce.
+## Chaque réglage fait ce qu'il annonce.
 func _distance() -> void:
-	_ok(Arms.used == Arms.CHOICE and Arms.CHOICE == &"actuel", "valeurs actuelles par défaut")
+	_ok(Arms.used == Arms.CHOICE, "réglage du jeu par défaut")
 	var harm := {}
 	for used: StringName in Arms.SETS:
 		Arms.used = used

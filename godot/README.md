@@ -79,7 +79,8 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
 ## Bras de Vesper et réglages d'armes (0.23.0)
 
 - Le bras ne dépasse plus `Grip.ARM`. Quand Vesper vise à gauche, son buste penche (`ProceduralMotion.TILT`) ; au-delà, l'arme cède quelques degrés. Le départ des balles ne bouge pas.
-- `core/arms.gd` réunit les portées et la perte de dégâts avec la distance. `CHOICE` choisit le réglage du jeu ; `actuel` ne change rien. Les autres sont à l'essai.
+- `core/arms.gd` réunit les portées et la perte de dégâts avec la distance. `CHOICE` choisit le réglage du jeu : depuis la 0.24.0, `mesure` (jumeaux à 14 m, carabine +15 %) ; `actuel` rend les valeurs d'avant.
+- `Aiming.CLOSE` (0.24.0, à l'essai) fait venir chaque tireur plus près, à sa distance et d'un pas pressé ; le sniper reste loin. `Aiming.APPROACH` l'active, éteint par défaut.
 
 ## Changer d'arme en jeu (0.22.0)
 
