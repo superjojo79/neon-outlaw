@@ -31,6 +31,8 @@ func show(on: bool) -> void:
 
 ## Arme épaulée, voir Stance : longueur vue de l'arme ; 0 si elle ne l'est pas.
 var braced := 0.0
+## Roulis d'un bras tendu : 1 comme sur le dessin, -1 retourné autour du canon.
+var roll := 1.0
 
 
 ## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `wanted` : cap de la
@@ -103,13 +105,14 @@ func _point(chest: Transform2D, muzzle: Vector2, turned: float, recoil: float, a
 	var size := lerpf(1.0, short, aim)
 	var turn := lerp_angle(drawn.get_rotation(), turned, aim)
 	var tip := hand.position + barrel.position + kick * recoil
-	var elbow := drawn.origin.lerp(muzzle - (_along(axis, short) * tip).rotated(turned), aim)
+	var spin := _along(axis + PI / 2.0, lerpf(1.0, roll, aim))
+	var elbow := drawn.origin.lerp(muzzle - (_along(axis, short) * _along(axis + PI / 2.0, roll) * tip).rotated(turned), aim)
 	var shoulder := chest * upper.position
 	var out := fore.rest.origin
 	var way := elbow - shoulder
 	var to_upper := Transform2D(way.angle() - out.angle(), shoulder) * _along(out.angle() + PI / 2.0, maxf(.35, way.length() / out.length()))
 	upper.transform = chest.affine_inverse() * to_upper
-	fore.transform = to_upper.affine_inverse() * Transform2D(turn, elbow) * _along(axis, size)
+	fore.transform = to_upper.affine_inverse() * Transform2D(turn, elbow) * _along(axis, size) * spin
 
 
 ## Étirement de `k` suivant le cap `way`, compté depuis la verticale.

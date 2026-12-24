@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 from pieces import N, U, cut, figure, mask, pack, tidy
@@ -32,6 +33,7 @@ PIECES = [
 UP = [(496, 800), (660, 800), (664, 925), (630, 985), (500, 985), (500, 925)]     # botte à la semelle visible, case 8
 # Pan droit du manteau, là où passait le fusil.
 SIDE = [(540, 200), (642, 205), (662, 262), (684, 330), (694, 400), (704, 470), (560, 470), (500, 400), (500, 300)]
+JACKET = (430, 300, 110, 95)
 BACK = [(345, 390), (560, 390), (640, 560), (680, 770), (640, 780), (600, 800), (560, 780), (500, 800), (440, 780), (400, 800), (350, 770), (335, 600)]
 
 
@@ -39,15 +41,27 @@ def scaled(shape):
     return [scaled(p) if isinstance(p, list) else (p[0] * K, p[1] * K) for p in shape]
 
 
-def dark(rgb, relief, alpha, where, shade=(27, 16, 24)):
+def dark(rgb, relief, alpha, where, shade):
     w = where[..., None]
-    return rgb * (1 - w) + np.array(shade, np.float32) * w, np.where(w > .5, (128, 128, 255), relief).astype(np.float32), np.maximum(alpha, where)
+    return rgb * (1 - w) + np.asarray(shade, np.float32) * w, np.where(w > .5, (128, 128, 255), relief).astype(np.float32), np.maximum(alpha, where)
+
+
+def jacket():
+    """Veste sous la cape : celle qu'il montre au début de sa chute, assombrie par l'ombre du manteau."""
+    sheet = Image.open(Path(sys.argv[1]).parent / 'falls.webp').convert('RGB')
+    cell = sheet.crop((0, 313, 313, 626)).resize((N, N), Image.LANCZOS)
+    x, y, w, h = [int(v * N / 1000) for v in JACKET]
+    patch = np.asarray(cell).astype(np.float32)[y:y + h, x:x + w]
+    rows, cols = np.mgrid[0:N, 0:N]
+    rows, cols = rows % (2 * h), cols % (2 * w)
+    return patch[np.where(rows < h, rows, 2 * h - 1 - rows), np.where(cols < w, cols, 2 * w - 1 - cols)] * .62
 
 
 def bare(art, gun, fore):
     """Le corps sans le fusil ni l'avant-bras."""
     rgb, relief, alpha, _, _ = art
-    rgb, relief, alpha = dark(rgb, relief, alpha, ndimage.gaussian_filter(ndimage.maximum_filter(fore, 13), 2), (20, 11, 18))
+    cloth = jacket()
+    rgb, relief, alpha = dark(rgb, relief, alpha, ndimage.gaussian_filter(ndimage.maximum_filter(fore, 13), 2), cloth)
     wide = ndimage.maximum_filter(gun, 9)
     shift = int(round((980 - 1000) * N / 1000))
     turn = lambda a: np.roll(a[:, ::-1], shift, 1)
@@ -58,7 +72,7 @@ def bare(art, gun, fore):
     out = np.clip(wide - side - body, 0, 1)
     w = side[..., None]
     rgb, relief = rgb * (1 - w) + turn(rgb) * w, np.where(w > .5, other, relief)
-    rgb, relief, alpha = dark(rgb, relief, alpha, body, (20, 11, 18))
+    rgb, relief, alpha = dark(rgb, relief, alpha, body, cloth)
     alpha = np.maximum(alpha * (1 - out), side)
     # Le liseré suit le nouveau bord.
     edge = side * np.clip(1 - ndimage.minimum_filter(alpha, 11), 0, 1)

@@ -44,7 +44,7 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 	motion.facing = 1.0
 	motion.near = 1.25
 	motion.shuffle = .5
-	motion.mirrors = true
+	motion.rolls = true
 	motion.limbs = [pieces.get_node(^"jambe_l"), pieces.get_node(^"jambe_r")] as Array[Node2D]
 
 

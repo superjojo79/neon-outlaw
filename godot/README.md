@@ -79,7 +79,7 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
 ## Tireur d'élite articulé (0.29.0)
 
 - `python art/sniper.py assets/syndicate.webp assets/syndicate_n.webp personnages/sniper`, puis `godot --headless --path . -s art/sniper_scene.gd`.
-- Le fusil et ses deux mains sont une seule pièce, qui pivote devant la poitrine (`Yard.SWING`). Pour viser de l'autre côté, le buste passe en miroir (`ProceduralMotion.mirrors`).
+- Le fusil et ses deux mains sont une seule pièce, qui pivote devant la poitrine (`Yard.SWING`). Pour viser de l'autre côté, elle roule sur son axe (`ProceduralMotion.rolls`) ; le corps ne bascule pas.
 - Son tir part maintenant du canon dessiné, et le trait de visée aussi, même pendant que l'arme se lève.
 - `tests/sniper.gd` ; `-- film <dossier>` écrit les images de `docs/sniper.mp4`.
 
