@@ -63,14 +63,15 @@ Vesper est la scène `personnages/vesper/Vesper.tscn`, avec ses quatre armes, pa
 
 Pourquoi pas `SkeletonModificationStack2D` pour la jambe et le bras : la documentation 4.8 le classe expérimental, et `TwoBoneIK` ne fait que tourner deux os. Essai sur deux os de 100 unités : but atteint sans échelle ; 10 unités trop court pour un but à 210, car il n'étire pas ; 42 et 66 unités d'écart quand le premier os est réduit de moitié en hauteur. Or la jambe raccourcit avec la perspective, et le canon doit tomber juste.
 
-## Bandit articulé (0.20.0)
+## Bandit articulé (0.20.1)
 
 Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit.tscn`, 17 pièces, 28 os, sans dessin nouveau.
 
 - Commun aux deux : `art/pieces.py` (découpe), `art/figure_scene.gd` (atelier des scènes), `personnages/grip.gd`, `personnages/procedural_motion.gd`, `view/gunman.gd`.
 - Propre au bandit : ses contours (`art/bandit.py`), ses os et ses animations (`art/bandit_scene.gd`).
 - `ProceduralMotion` se règle par personnage : `facing` (de dos ou de face), `near` (écart des pieds), `limbs` (la jambe avancée passe devant), `topple` et `droop` (chute sur le flanc, du côté du coup), `crouch` (derrière un couvert).
-- `tests/bandit.gd` vérifie canon, pieds, pause et chute des deux côtés ; `-- film <dossier>` écrit les images de `docs/bandit-comparaison.mp4`.
+- À terre, le corps articulé cède la place en un dixième de seconde à la pose dessinée de `falls.webp` (`LANDING` et `LAID` dans `view/stage.gd`).
+- `tests/bandit.gd` vérifie canon, pieds, pause, chute et raccord des deux côtés ; `-- film <dossier>` écrit les images de `docs/bandit-comparaison.mp4`.
 
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd

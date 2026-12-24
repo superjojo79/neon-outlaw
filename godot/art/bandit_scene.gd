@@ -16,8 +16,8 @@ const PLACES := {
 	"pointe_g": ["tibia_g", 580, 835], "pointe_d": ["tibia_d", 580, 835],
 }
 const PIECES: Array[Array] = [["cape", ""], ["scarf", ""], ["fore_r", "avant_bras_d"],
-	["thigh_l", "cuisse_g"], ["shin_l", "tibia_g"], ["foot_l", "pied_g"], ["up_l", "pointe_g", "up", Vector2(.85, .85)],
-	["thigh_r", "cuisse_d"], ["shin_r", "tibia_d"], ["foot_r", "pied_d"], ["up_r", "pointe_d", "up", Vector2(-.85, .85)],
+	["thigh_l", "cuisse_g"], ["shin_l", "tibia_g"], ["foot_l", "pied_g"], ["up_l", "pointe_g", "up", Vector2(.66, .66)],
+	["thigh_r", "cuisse_d"], ["shin_r", "tibia_d"], ["foot_r", "pied_d"], ["up_r", "pointe_d", "up", Vector2(-.66, .66)],
 	["torso", "torse"], ["fire_body", "torse"], ["upper_l", "bras_g"], ["head", "tete"], ["fore_l", "avant_bras_g"], ["aim_gun", "vise_3"]]
 
 
@@ -30,7 +30,7 @@ func _plan() -> void:
 	gain = 1.35
 	for bone: String in PLACES:
 		bones[bone] = [PLACES[bone][0], PLACES[bone][1] * K, PLACES[bone][2] * K]
-	toes = {"pointe_g": Vector2(580, 950) * K, "pointe_d": Vector2(580, 950) * K}
+	toes = {"pointe_g": Vector2(580, 924) * K, "pointe_d": Vector2(580, 924) * K}
 	grips = {
 		"Repos": [&"revolver", &"bandit", false, ["bras_g", "avant_bras_g", "main_g"], Vector2(262, 540) * K, ["torso", "upper_l", "fore_l"], 0.0, 0.0, 0.0, Vector2.ZERO],
 		"Visee": [&"revolver", &"bandit", true, ["vise_1", "vise_2", "vise_3"], Vector2(289, 132) * K, ["fire_body", "aim_gun"], 0.0, 0.0, -.10, Vector2(4, -34)],

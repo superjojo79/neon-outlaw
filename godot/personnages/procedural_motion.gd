@@ -236,8 +236,8 @@ func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin:
 	if topple > 0.0:
 		# Au sol, la jambe ne porte plus : elle suit le bassin, à demi pliée.
 		var above := (leg == 0) == (side > 0.0)
-		var lay := pelvis.transform * Transform2D(side * (.26 if above else -.04), thighs[leg].rest.origin)
-		var fold := lay * Transform2D(side * (-.62 if above else -.06), shins[leg].rest.origin)
+		var lay := pelvis.transform * Transform2D(side * (.06 if above else -.02), thighs[leg].rest.origin)
+		var fold := lay * Transform2D(side * (-.26 if above else -.03), shins[leg].rest.origin)
 		knee = knee.lerp(fold.origin, topple)
 		ankle = ankle.lerp(fold * feet[leg].rest.origin, topple)
 		ground_at = ground_at.lerp(fold * (feet[leg].rest.origin + Vector2(0, centre.y - ankle_rest.y)), topple)
@@ -285,10 +285,10 @@ func _fall(at: Vector2, k: float, origin: Vector2) -> void:
 func _topple() -> void:
 	var stand := centre.y - pelvis.rest.origin.y
 	var sway := pelvis.position - pelvis.rest.origin
-	var tall := lerpf(lerpf(stand, stand * .62, kneel), .23 * metre, topple)
+	var tall := lerpf(lerpf(stand, stand * .62, kneel), .33 * metre, topple)
 	pelvis.position = Vector2(pelvis.rest.origin.x + sway.x + side * .30 * metre * topple, centre.y - tall + sway.y * (1.0 - topple))
 	pelvis.rotation = lerpf(pelvis.rotation, side * 1.52, topple)
-	pelvis.scale = Vector2(lerpf(1.0, .66, topple), 1.0)
+	pelvis.scale = Vector2(lerpf(1.0, .58, topple), 1.0)
 	for bone in droop:
 		var lay: Vector2 = bone.get_meta(&"lay")
 		bone.rotation = lerpf(bone.rotation, lay.x if side > 0.0 else lay.y, topple)

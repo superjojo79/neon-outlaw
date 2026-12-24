@@ -21,6 +21,10 @@ const ACTIONS := {&"drone": [10, .601], &"enforcer": [11, .974]}
 ## Bascule à la chute, en radians, pour ceux que la planche des chutes ne montre pas.
 const TILTS := {&"drone": .5, &"rider": 1.13, &"charger": 1.5, &"boss": 1.36}
 const FALL_HOLD := 1.94
+## Un corps articulé cède la place à la pose dessinée en touchant le sol, entre ces
+## deux instants ; LAID : milieu du corps couché, en part de la largeur.
+const LANDING := Vector2(.47, .58)
+const LAID := .155
 const FALL_FADE := .42
 const LANTERNS := 8        # lampes du décor qui éclairent les personnages
 const VEIL := .15          # secondes pour poser ou lever le voile du Duel
@@ -174,7 +178,7 @@ func reset(world: World) -> void:
 	for id: int in _shown:
 		_shown[id].queue_free()
 	for actor in _fallen:
-		actor.queue_free()
+		_drop(actor)
 	for wreck in _wrecks.get_children():
 		wreck.queue_free()
 	_shown.clear()
@@ -216,6 +220,12 @@ func capture(world: World) -> void:
 		var now := _feet(item.pos)
 		marks[item.id] = [_marks[item.id][1] if _marks.has(item.id) else now, now]
 	_marks = marks
+
+
+func _drop(actor: Actor) -> void:
+	if actor.has_meta(&"laid"):
+		(actor.get_meta(&"laid") as Actor).queue_free()
+	actor.queue_free()
 
 
 func _dismiss() -> void:
@@ -462,6 +472,8 @@ func _fall(foe: Body.Foe, world: World) -> void:
 		gunman.born = world.time
 		gunman.set_meta(&"foe", foe)
 		gunman.motion.side = 1.0 if foe.impact_side >= 0.0 else -1.0
+		if FALL_ROWS.has(foe.type):
+			gunman.set_meta(&"laid", _lay(foe, gunman.motion.side))
 		_fallen.append(gunman)
 		return
 	var drawn := FALL_ROWS.has(foe.type)
@@ -480,6 +492,25 @@ func _fall(foe: Body.Foe, world: World) -> void:
 	actor.paint.set_shader_parameter(&"ambient", _tone)
 	_actors.add_child(actor)
 	_fallen.append(actor)
+
+
+## Pose à terre dessinée, qui remplace le corps articulé quand il touche le sol.
+func _lay(foe: Body.Foe, side: float) -> Actor:
+	var laid := Actor.new().setup(FALLS, null)
+	laid.position = _feet(foe.pos)
+	laid.modulate.a = 0.0
+	laid.paint.set_shader_parameter(&"rim", Color(Actor.EMBER, .4))
+	laid.paint.set_shader_parameter(&"gain", 1.25)
+	laid.paint.set_shader_parameter(&"ambient", _tone)
+	var size := Yard.width(laid.position.y, foe.type)
+	var frame: int = FALL_ROWS[foe.type] * 4 + 3
+	laid.pose(frame, size, FALL_FLOOR[frame] - .5)
+	laid.body.scale.x *= side
+	laid.body.position.x = side * size * LAID
+	laid.shadow.position.x = laid.body.position.x
+	laid.ground(size * .57, .25)
+	_actors.add_child(laid)
+	return laid
 
 
 # ------------------------------------------------------------- à chaque image
@@ -619,14 +650,18 @@ func _draw_fallen(now: float) -> void:
 		var actor := _fallen[i]
 		var age := now - actor.born
 		if age > FALL_HOLD + FALL_FADE:
-			actor.queue_free()
+			_drop(actor)
 			_fallen.remove_at(i)
 			continue
 		if actor is Gunman:
 			var gunman := actor as Gunman
 			gunman.play(actor.get_meta(&"foe"), 1.0, now, now, true, false)
 			gunman.flare(.32, age, .15)
-			actor.modulate.a = minf(1.0, 1.0 - (age - FALL_HOLD) / FALL_FADE)
+			var left := minf(1.0, 1.0 - (age - FALL_HOLD) / FALL_FADE)
+			var landed := smoothstep(LANDING.x, LANDING.y, age) if actor.has_meta(&"laid") else 0.0
+			actor.modulate.a = left * (1.0 - landed * landed)
+			if landed > 0.0:
+				(actor.get_meta(&"laid") as Actor).modulate.a = left * sqrt(landed)
 			continue
 		var size: float = actor.get_meta(&"size")
 		var side: float = actor.get_meta(&"side")

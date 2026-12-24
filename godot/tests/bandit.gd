@@ -131,13 +131,19 @@ func _check() -> void:
 			stage.capture(world_)
 			stage.render(world_, 1.0, world_.time)
 		_ok(figure.motion.topple > .99 and figure.position.distance_to(at) < .01, "à terre : %.2f" % figure.motion.topple)
+		# La pose dessinée prend la suite : tête et pieds au même endroit, à une main près.
+		var laid: Actor = figure.get_meta(&"laid")
+		_ok(figure.modulate.a == 0.0 and laid.modulate.a == 1.0, "pose dessinée à terre")
+		var unit := Yard.width(at.y, &"bandit")
+		var middle := (figure.motion.head.global_position.x + figure.motion.feet[0].global_position.x) / 2.0 - figure.global_position.x
+		_ok(absf(laid.body.global_position.x - figure.global_position.x - middle) < .12 * unit * figure.get_global_transform().x.length() / figure.scale.x, "raccord : %.2f" % ((laid.body.global_position.x - figure.global_position.x - middle) / unit))
 		_ok((figure.motion.head.global_position.x - figure.global_position.x) * side > 10.0, "tombe du bon côté")
 		for i in 100:
 			world_.time += World.STEP
 			stage.capture(world_)
 			stage.render(world_, 1.0, world_.time)
 		await process_frame
-		_ok(not is_instance_valid(figure) and stage._leaving.is_empty(), "disparaît après la chute")
+		_ok(not is_instance_valid(figure) and not is_instance_valid(laid) and stage._leaving.is_empty(), "disparaît après la chute")
 	stage.queue_free()
 	print("BANDIT %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
 
@@ -188,7 +194,7 @@ func _film(folder: String, every: int) -> void:
 		var feet := Yard.project(foe.pos).to_vector()
 		var zoom := 340.0 / Yard.height(feet.y, 1.8)
 		stage.scale = Vector2(zoom, zoom)
-		stage.position = Vector2(430, 620) - feet * zoom
+		stage.position = Vector2(430 if foe.impact_side > 0.0 or part[3] != "À terre" else 580, 620) - feet * zoom
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
