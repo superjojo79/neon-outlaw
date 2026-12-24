@@ -255,8 +255,8 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
 			actor = Gunman.new(&"hero")
-		elif _type(body) == &"bandit":
-			actor = Gunman.new(&"bandit")
+		elif Gunman.SCENES.has(_type(body)):
+			actor = Gunman.new(_type(body))
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
@@ -447,11 +447,12 @@ func warm() -> void:
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
-	var gunman := Gunman.new(&"bandit")
-	gunman.position = at
-	gunman.modulate.a = .01
-	_actors.add_child(gunman)
-	ghosts.append(gunman)
+	for type: StringName in [&"bandit", &"sniper"]:
+		var gunman := Gunman.new(type)
+		gunman.position = at
+		gunman.modulate.a = .01
+		_actors.add_child(gunman)
+		ghosts.append(gunman)
 	for prop in _props:
 		for view: SubViewport in [prop.get("hurt"), prop.debris.view if prop.has("debris") else null]:
 			if view:
@@ -622,7 +623,8 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		var gunman := figure as Gunman
 		gunman.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
 		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
-		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted, Yard.chest(_feet(world.hero.pos)))
+		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
+			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)))
 		gunman.flare(.32, now - foe.hurt_at, .15)
 		return
 	if not figure is Walker:
@@ -685,6 +687,13 @@ func _draw_crate(crate: Body, now: float) -> void:
 	actor.pose(0 if crate.hp > 30.0 else 1 if crate.hp > 15.0 else 2, size, .485)
 	actor.paint.set_shader_parameter(&"flash", .3 * hurt)
 	actor.ground(size * .55, .28)
+
+
+## Bout du canon tel qu'il est montré, même pendant que l'arme se lève.
+func _shown_tip(actor: Actor, soil: Vector2, foe: Body.Foe, goal: Vector2) -> Vector2:
+	if actor is Gunman:
+		return _actors.get_global_transform().affine_inverse() * (actor as Gunman).motion.barrel()
+	return Yard.aimed_muzzle(soil, foe.type, goal)
 
 
 func _draw_fallen(now: float) -> void:
@@ -762,7 +771,7 @@ func _collect(world: World, alpha: float) -> void:
 		var soil := at
 		at.y -= Yard.height(at.y, Yard.middle(foe.type))
 		if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point:
-			var tip := Yard.muzzle(soil, &"sniper")
+			var tip := _shown_tip(actor, soil, foe, foe.aim_point.to_vector())
 			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])
 		if foe.type == &"charger" and foe.telegraph > 0.0:
 			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
@@ -770,9 +779,7 @@ func _collect(world: World, alpha: float) -> void:
 			effects.marks.append([at, maxf(11.0, tall * .4)])
 		if foe.telegraph > 0.0:
 			# Le signal du tir est au bout du canon.
-			var spark := Yard.aimed_muzzle(soil, foe.type, Yard.chest(_feet(world.hero.pos))) if Aiming.TYPES.has(foe.type) else at
-			if actor is Gunman and foe.fired_at < world.time:
-				spark = _actors.get_global_transform().affine_inverse() * (actor as Gunman).motion.barrel()
+			var spark := _shown_tip(actor, soil, foe, Yard.chest(_feet(world.hero.pos))) if Aiming.TYPES.has(foe.type) else at
 			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))

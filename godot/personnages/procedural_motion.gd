@@ -20,6 +20,9 @@ const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle
 ## De côté, pas chassés : part du pas gardée ; les pieds s'écartent et ne se croisent plus. 1 : pas croisés.
 @export var shuffle := 1.0
 
+## Vu de face, arme tenue à deux mains : le buste passe en miroir pour viser de l'autre côté.
+@export var mirrors := false
+
 ## Pilotés par les animations, de 0 à 1.
 @export var recoil := 0.0
 ## Chute : à genoux, puis à plat ventre, chapeau perdu.
@@ -210,6 +213,8 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 ## droite. Son buste l'accompagne, les pieds restent en place.
 func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 	if facing > 0.0:
+		if mirrors:
+			_switch(target, elapsed, down)
 		return
 	if facing < 0.0 and Stance.braced(weapon):
 		_brace(target, elapsed, down)
@@ -244,6 +249,16 @@ func _brace(target: Vector2, elapsed: float, down: bool) -> void:
 		var over := (_turn * flank - Stance.FULL) * BEND
 		bust.rotation = bust.rotation * flank + flank * clampf(over, -.10, .16) * _aim
 		pelvis.position.x += flank * TILT.x * .35 * metre * Stance.open(_turn, flank) * _aim
+
+
+func _switch(target: Vector2, elapsed: float, down: bool) -> void:
+	var way: Vector2 = target - (Yard.SWING[kind][0] as Vector2) * float(Yard.TALL[kind] * metre / Yard.DRAWN[kind])
+	if not down and target.is_finite() and absf(way.x) > .10 * absf(way.y):
+		side_to = signf(way.x)
+	_flip = side_to if _snap else move_toward(_flip, side_to, elapsed * 2.0 / FLIP)
+	var bust := head.get_parent() as Node2D
+	bust.scale.x *= _flank() * lerpf(.55, 1.0, absf(_flip))
+	bust.rotation *= _flank()
 
 
 func _flank() -> float:
@@ -436,7 +451,7 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		grip.braced = Stance.length(weapon, _turn, _flank()) if braced else 0.0
 		if braced:
 			tip = from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * grip.braced * size
-		if braced and _flank() < 0.0:
+		if (braced or mirrors) and _flank() < 0.0:
 			# Buste en miroir : le bras se calcule comme à droite, dans l'image retournée.
 			var mirror := Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * centre.x, 0))
 			grip.hold(mirror * chest, mirror * (tip + centre), -angle, recoil, _aim)

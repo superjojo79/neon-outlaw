@@ -1,11 +1,12 @@
 class_name Gunman
 extends Actor
-## Personnage articulé à l'écran : Vesper ou un bandit. La scène de `personnages/`
+## Personnage articulé à l'écran : Vesper, un bandit ou un tireur d'élite. La scène de `personnages/`
 ## contient le dessin et les animations, ProceduralMotion les appuis.
 
 const SCENES := {
 	&"hero": preload("res://personnages/vesper/Vesper.tscn"),
 	&"bandit": preload("res://personnages/bandit/Bandit.tscn"),
+	&"sniper": preload("res://personnages/sniper/Sniper.tscn"),
 }
 ## Le panneau de défaite attend la fin de la chute, en secondes.
 const FALL := 1.3
