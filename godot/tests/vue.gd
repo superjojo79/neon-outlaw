@@ -112,7 +112,7 @@ func _type(body: Body) -> StringName:
 
 
 func _tip(body: Body) -> Vector2:
-	return Yard.muzzle(Yard.project(body.pos).to_vector(), _type(body))
+	return Yard.aimed_muzzle(Yard.project(body.pos).to_vector(), _type(body), body.goal)
 
 
 ## Une balle encore en vol n'a traversé aucun corps par le milieu.

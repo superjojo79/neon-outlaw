@@ -7,7 +7,6 @@ const PLACES := {
 	"bassin": ["", 505, 500], "torse": ["bassin", 505, 455], "tete": ["torse", 500, 190],
 	"bras_g": ["torse", 345, 250], "avant_bras_g": ["bras_g", 300, 402], "main_g": ["avant_bras_g", 262, 545],
 	"avant_bras_d": ["torse", 665, 390],
-	"vise_1": ["torse", 400, 250], "vise_2": ["vise_1", 385, 335], "vise_3": ["vise_2", 325, 290],
 	"echarpe": ["torse", 615, 195], "echarpe_h1": ["echarpe", 690, 200], "echarpe_h2": ["echarpe_h1", 780, 212],
 	"echarpe_b1": ["echarpe", 690, 230], "echarpe_b2": ["echarpe_b1", 775, 310],
 	"cape": ["torse", 505, 430], "cape_g1": ["cape", 400, 560], "cape_g2": ["cape_g1", 330, 700], "cape_d1": ["cape", 640, 560], "cape_d2": ["cape_d1", 740, 700],
@@ -18,7 +17,7 @@ const PLACES := {
 const PIECES: Array[Array] = [["cape", ""], ["scarf", ""], ["fore_r", "avant_bras_d"],
 	["thigh_l", "cuisse_g"], ["shin_l", "tibia_g"], ["foot_l", "pied_g"], ["up_l", "pointe_g", "up", Vector2(.66, .66)],
 	["thigh_r", "cuisse_d"], ["shin_r", "tibia_d"], ["foot_r", "pied_d"], ["up_r", "pointe_d", "up", Vector2(-.66, .66)],
-	["torso", "torse"], ["fire_body", "torse"], ["upper_l", "bras_g"], ["head", "tete"], ["fore_l", "avant_bras_g"], ["aim_gun", "vise_3"],
+	["torso", "torse"], ["upper_l", "bras_g"], ["head", "tete"], ["fore_l", "avant_bras_g"],
 	["gun", "avant_bras_g"]]
 
 
@@ -34,7 +33,7 @@ func _plan() -> void:
 	toes = {"pointe_g": Vector2(580, 924) * K, "pointe_d": Vector2(580, 924) * K}
 	grips = {
 		"Repos": [&"revolver", &"bandit", false, ["bras_g", "avant_bras_g", "main_g"], Vector2(262, 540) * K, ["torso", "upper_l", "fore_l"], 0.0, 0.0, 0.0, Vector2.ZERO],
-		"Visee": [&"revolver", &"bandit", true, ["vise_1", "vise_2", "vise_3"], Vector2(289, 132) * K, ["fire_body", "aim_gun"], 0.0, 0.0, -.10, Vector2(4, -34)],
+		"Visee": [&"revolver", &"bandit", true, ["bras_g", "avant_bras_g", "main_g"], Vector2(256, 938), ["torso", "upper_l", "fore_l"], 193.0, .62, .10, Vector2(0, -30)],
 	}
 	order = PIECES
 	grids = {"cape": Vector2i(8, 5), "scarf": Vector2i(8, 5)}

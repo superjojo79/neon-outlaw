@@ -5,7 +5,7 @@ extends Node
 ## mélangé par l'AnimationTree. `step` suit la simulation, `present` l'affichage.
 
 const CONTACT := Vector2(.94, .5)   # trajet d'un pied posé, en mètres : de face, de côté
-const AIM_ARC := .5
+const HELD := .12                   # l'arme reste sur la balle partie, en secondes
 
 @export var kind := &"hero"          # entrée de Yard.TALL et Yard.DRAWN
 @export var metre := 615.0           # unités de dessin par mètre
@@ -58,7 +58,10 @@ var _speed := 0.0
 var _pace := Vector2.ZERO
 var _cap := Vector2(0, 1)
 var _placed := false
+var bearing := 0.0             # cap de l'arme sans but, depuis la verticale
 var _aim := 0.0
+var _angle := {}               # cap affiché de chaque arme
+var _snap := false
 var _fired := -INF
 var _hit := -INF
 var _fallen := false
@@ -173,6 +176,9 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
+	if now - who.fired_at < HELD and now >= who.fired_at:
+		target = who.goal
+		bearing = who.bearing
 	_arm(now, elapsed, armed and not _fallen, (target - body.position) / k)
 
 
@@ -183,6 +189,7 @@ func _blend(alpha: float, now: float, elapsed: float, who: Body, down: bool) -> 
 	if now >= who.fired_at and who.fired_at > _fired:
 		_fired = who.fired_at
 		_aim = 1.0
+		_snap = true
 		tree.set(&"parameters/tir/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	if now >= who.impact_at and who.impact_at > _hit:
 		_hit = who.impact_at
@@ -324,13 +331,26 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	var rests := grips.any(func(g: Grip) -> bool: return g.weapon == weapon and not g.aimed)
 	var wanted := 1.0 if armed or not _fallen and (not rests or now - _fired < (.6 if facing < 0.0 else .2)) else 0.0
 	_aim = move_toward(_aim, wanted, elapsed / .14)
-	var rested := _aim < .5 and rests
+	# Un bras tendu se lève avec les mêmes os que le bras au repos.
+	var rested := rests and (_aim <= 0.0 if Yard.SWING.has(kind) else _aim < .5)
 	for grip in grips:
 		grip.show(false)
 	for grip in grips:
 		if grip.weapon != weapon or grip.aimed == rested:
 			continue
 		grip.show(true)
-		var tip := Yard.TIPS[grip.tip] * (Yard.TALL[kind] * metre / Yard.DRAWN[kind]) as Vector2
-		var angle := clampf(atan2(target.x - tip.x, tip.y - target.y), -AIM_ARC, AIM_ARC) if target.is_finite() else 0.0
-		grip.hold(_in_skeleton(grip.upper.get_parent()), tip + centre, angle, 1.0 - exp(-elapsed / .05), recoil, _aim)
+		var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
+		var tip := Yard.TIPS[grip.tip] * size as Vector2
+		var arm: Array = Yard.SWING.get(kind, [])
+		var from := (arm[0] as Vector2) * size if arm else tip
+		var wanted_angle := atan2(target.x - from.x, from.y - target.y) if target.is_finite() else bearing
+		var angle: float = wanted_angle
+		if _angle.has(grip) and not _snap:
+			# Par le haut pour Vesper, par le bas pour qui lui fait face : jamais à travers le dos.
+			var turn := 0.0 if facing < 0.0 else PI
+			angle = turn + lerpf(wrapf(_angle[grip] - turn, -PI, PI), wrapf(wanted_angle - turn, -PI, PI), 1.0 - exp(-elapsed / .05))
+		_angle[grip] = angle
+		if arm:
+			tip = from + Vector2(sin(angle), -cos(angle)) * float(arm[1]) * size
+		grip.hold(_in_skeleton(grip.upper.get_parent()), tip + centre, angle, recoil, _aim)
+	_snap = false

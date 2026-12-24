@@ -378,7 +378,7 @@ func _tip(world: World) -> Vector2:
 
 func _burst(world: World, body: Body, color: Color, size: float) -> void:
 	var feet := _feet(body.pos)
-	var at := _tip(world) if body == world.hero else Yard.muzzle(feet, _type(body))
+	var at := _tip(world) if body == world.hero else Yard.aimed_muzzle(feet, _type(body), body.goal)
 	if body == world.hero and world.weapon == &"dual":
 		effects.flash(Yard.muzzle(feet, &"hero", &"left"), size, color, .09)
 	var k := maxf(.35, Yard.depth(feet.y))
@@ -591,24 +591,24 @@ func _walk(actor: Actor, step: float) -> float:
 
 
 func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
-	var foe := world.aimed_foe()
 	var hero: Gunman = _shown[world.hero.id]
 	# Après la défaite, la simulation s'arrête : la chute suit l'horloge.
 	var down := world.hero.hp <= 0.0
 	_down = _down + clampf(clock - _clock, 0.0, .1) if down else 0.0
 	_clock = clock
 	hero.motion.weapon = world.weapon
-	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty(), _middle(foe) if foe else Vector2.INF)
+	hero.motion.bearing = world.free_bearing()
+	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty(), world.hero_goal())
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 
 
-func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:
+func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	var figure: Actor = _shown[foe.id]
 	if figure is Gunman:
 		var gunman := figure as Gunman
 		gunman.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
 		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
-		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0)
+		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted, Yard.chest(_feet(world.hero.pos)))
 		gunman.flare(.32, now - foe.hurt_at, .15)
 		return
 	if not figure is Walker:
@@ -755,6 +755,8 @@ func _collect(world: World, alpha: float) -> void:
 		if foe.id in world.marked:
 			effects.marks.append([at, maxf(11.0, tall * .4)])
 		if foe.telegraph > 0.0:
-			effects.dots.append([at, maxf(1.6, tall * .05)])
+			# Le signal du tir est au bout du canon.
+			var spark := Yard.aimed_muzzle(soil, foe.type, Yard.chest(_feet(world.hero.pos))) if Aiming.TYPES.has(foe.type) else at
+			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))

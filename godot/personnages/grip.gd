@@ -8,15 +8,18 @@ extends Node
 @export var aimed := true           # bras de visée ; faux : bras au repos
 @export var kick := Vector2(-8, -42)
 @export var climb := .3             # l'arme se relève au recul, en radians
-@export var sway := 1.0             # part de la visée suivie par l'arme
-@export var tilt := 0.0             # inclinaison de l'arme sur le dessin
+@export var axis := 0.0             # cap du canon sur le dessin, depuis la verticale
+## Bras tendu : l'avant-bras et l'arme sont d'un seul tenant et pivotent à l'épaule,
+## raccourcis de `short` parce qu'ils viennent vers l'œil. 0 : poignet articulé.
+@export var short := 0.0
 @export var upper: Bone2D
 @export var fore: Bone2D
 @export var hand: Bone2D
 @export var barrel: Marker2D
 @export var pieces: Array[CanvasItem]
 
-var _angle := 0.0
+const SQUASH := .72
+const LEAN := 70.0
 
 
 func show(on: bool) -> void:
@@ -24,31 +27,63 @@ func show(on: bool) -> void:
 		piece.visible = on
 
 
-## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `aim` : de 0, pose animée, à 1.
-func hold(chest: Transform2D, muzzle: Vector2, wanted: float, blend: float, recoil: float, aim: float) -> void:
-	_angle = lerp_angle(_angle, wanted, blend)
+## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `wanted` : cap de la
+## balle, depuis la verticale. `aim` : de 0, pose animée, à 1.
+func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> void:
 	# Les animations ne tournent que les os : leur place revient d'abord au repos.
 	for bone: Bone2D in [upper, fore, hand]:
-		bone.position = bone.rest.origin
+		bone.transform = Transform2D(bone.rotation, bone.rest.origin)
 	if aim <= 0.0:
 		return
+	var turned := wanted - axis + climb * recoil
+	var shoulder := chest * upper.position
+	if short > 0.0:
+		_point(chest, muzzle, turned, recoil, aim)
+		return
 	var drawn := chest * upper.transform * fore.transform * hand.transform
-	var turned := (_angle - tilt) * sway + climb * recoil
-	var held := muzzle - (barrel.position + kick * recoil).rotated(turned)
-	var wrist := drawn.origin.lerp(held, aim)
 	var out := fore.rest.origin
 	var up := hand.rest.origin
+	var held := muzzle - (barrel.position + kick * recoil).rotated(turned)
+	# Loin de l'épaule, l'arme fuit un peu vers le fond : elle raccourcit dans son axe.
+	var far := (held - shoulder).length() / (out.length() + up.length())
+	var squash := _along(axis, lerpf(1.0, SQUASH, smoothstep(1.0, 2.0, far)))
+	held = muzzle - (squash * (barrel.position + kick * recoil)).rotated(turned)
+	var wrist := drawn.origin.lerp(held, aim)
 	# L'épaule accompagne l'arme : le bras tourne moins et sa coupe reste cachée.
-	var shoulder := chest * upper.position
-	shoulder += (wrist - (shoulder + out + up)).limit_length(70.0) * .7 * aim
+	# Bras tendu au loin, elle reste en place : c'est la manche qui s'allonge.
+	shoulder += (wrist - (shoulder + out + up)).limit_length(LEAN) * .7 * aim * (1.0 - smoothstep(1.05, 1.5, far))
 	var way := wrist - shoulder
-	var one := out.length()
-	var two := up.length()
-	var far := clampf(way.length(), absf(one - two) + 1.0, one + two - 1.0)
-	var bend := acos(clampf((one * one + far * far - two * two) / (2.0 * one * far), -1.0, 1.0))
+	# Vu de dos, le bras dessiné fuit vers le fond, donc raccourci. Tendu sur le côté,
+	# il reprend sa vraie longueur.
+	var grow := maxf(1.0, way.length() / (out.length() + up.length() - 2.0))
+	var one := out.length() * grow
+	var two := up.length() * grow
+	var gap := clampf(way.length(), absf(one - two) + 1.0, one + two - 1.0)
+	var bend := acos(clampf((one * one + gap * gap - two * two) / (2.0 * one * gap), -1.0, 1.0))
 	var elbow := shoulder + Vector2.from_angle(way.angle() - signf(out.cross(up)) * bend) * one
-	var to_upper := Transform2D((elbow - shoulder).angle() - out.angle(), shoulder)
-	var to_fore := Transform2D((wrist - elbow).angle() - up.angle(), elbow)
+	var to_upper := Transform2D((elbow - shoulder).angle() - out.angle(), shoulder) * _along(out.angle() + PI / 2.0, grow)
+	var to_fore := Transform2D((wrist - elbow).angle() - up.angle(), elbow) * _along(up.angle() + PI / 2.0, grow)
 	upper.transform = chest.affine_inverse() * to_upper
 	fore.transform = to_upper.affine_inverse() * to_fore
-	hand.transform = to_fore.affine_inverse() * Transform2D(lerp_angle(drawn.get_rotation(), turned, aim), wrist)
+	hand.transform = to_fore.affine_inverse() * Transform2D(lerp_angle(drawn.get_rotation(), turned, aim), wrist) * squash
+
+
+func _point(chest: Transform2D, muzzle: Vector2, turned: float, recoil: float, aim: float) -> void:
+	hand.rotation = 0.0
+	var drawn := chest * upper.transform * fore.transform
+	var size := lerpf(1.0, short, aim)
+	var turn := lerp_angle(drawn.get_rotation(), turned, aim)
+	var tip := hand.position + barrel.position + kick * recoil
+	var elbow := drawn.origin.lerp(muzzle - (_along(axis, short) * tip).rotated(turned), aim)
+	var shoulder := chest * upper.position
+	var out := fore.rest.origin
+	var way := elbow - shoulder
+	var to_upper := Transform2D(way.angle() - out.angle(), shoulder) * _along(out.angle() + PI / 2.0, maxf(.35, way.length() / out.length()))
+	upper.transform = chest.affine_inverse() * to_upper
+	fore.transform = to_upper.affine_inverse() * Transform2D(turn, elbow) * _along(axis, size)
+
+
+## Étirement de `k` suivant le cap `way`, compté depuis la verticale.
+static func _along(way: float, k: float) -> Transform2D:
+	var d := Vector2.from_angle(way - PI / 2.0)
+	return Transform2D(Vector2(1.0 + (k - 1.0) * d.x * d.x, (k - 1.0) * d.x * d.y), Vector2((k - 1.0) * d.x * d.y, 1.0 + (k - 1.0) * d.y * d.y), Vector2.ZERO)

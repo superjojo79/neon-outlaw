@@ -65,7 +65,7 @@ Pourquoi pas `SkeletonModificationStack2D` pour la jambe et le bras : la documen
 
 ## Bandit articulé (0.20.2)
 
-Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit.tscn`, 18 pièces, 28 os, sans dessin nouveau.
+Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit.tscn`, 16 pièces, 25 os, sans dessin nouveau.
 
 - Commun aux deux : `art/pieces.py` (découpe), `art/figure_scene.gd` (atelier des scènes), `personnages/grip.gd`, `personnages/procedural_motion.gd`, `view/gunman.gd`.
 - Propre au bandit : ses contours (`art/bandit.py`), ses os et ses animations (`art/bandit_scene.gd`).
@@ -75,6 +75,14 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
 
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
+
+## Visée et arrêts (0.21.0)
+
+- Le canon dessiné suit la balle, sans limite d'angle. `Grip.axis` est le cap du canon sur le dessin, `Body.goal` le but du dernier tir. Le bout du canon de Vesper ne bouge pas : sa balistique est inchangée.
+- Le bras du bandit pivote à l'épaule (`Yard.SWING`) : épaule, canon et but sont alignés.
+- `core/aiming.gd` réunit tous les réglages des tireurs : portée, durée de visée, arrêt après le tir, cadence, écarts d'une salve. Chacun s'arrête, vise la place de Vesper, tire, repart ; le sniper reste. Personne ne tire dans un couvert : il avance jusqu'à dégager sa ligne.
+- Ces règles ne valent que pour les niveaux dessinés (`World.fitted`) : les traces du moteur d'origine sont inchangées.
+- `tests/visee.gd` compare le canon à l'écran au départ réel des balles, `tests/arrets.gd` vérifie les règles ; `docs/visee.mp4` les montre.
 
 ## Ennemis, armes et essais (0.4.0)
 

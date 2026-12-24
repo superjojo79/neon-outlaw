@@ -22,15 +22,15 @@ const BONES := {
 }
 ## Bout de la pointe quand le talon est levé.
 const TOES := {"pointe_g": Vector2(600, 1194), "pointe_d": Vector2(640, 1190)}
-## Bras et armes : arme, canon de Yard.TIPS, visée, os, bout du canon, pièces, inclinaison dessinée,
-## part de la visée suivie, relèvement et recul.
+## Bras et armes : arme, canon de Yard.TIPS, visée, os, bout du canon, pièces, cap du canon dessiné en degrés,
+## bras tendu, relèvement et recul.
 const GRIPS := {
-	"Repos": [&"revolver", &"hero", false, ["bras_d", "avant_bras_d", "main_d"], Vector2(871, 81), ["torso", "arm_l", "fore_l", "arm_r", "fore_r", "gun"], 0.0, 1.0, .3, Vector2(-8, -42)],
-	"Visee": [&"revolver", &"hero", true, ["vise_bras", "vise_avant", "vise_main"], Vector2(858, -7), ["torso", "arm_l", "fore_l", "aim_arm", "aim_fore", "aim_gun"], .26, 1.0, .3, Vector2(-8, -42)],
-	"DoubleDroit": [&"dual", &"dual", true, ["double_d1", "double_d2", "double_d3"], Vector2(852, 88), ["dual_body", "dual_arm_r", "dual_fore_r", "dual_gun_r"], 0.0, 1.0, .25, Vector2(-6, -38)],
-	"DoubleGauche": [&"dual", &"left", true, ["double_g1", "double_g2", "double_g3"], Vector2(468, 87), ["dual_arm_l", "dual_fore_l", "dual_gun_l"], .08, 1.0, -.25, Vector2(6, -38)],
-	"Fusil": [&"shotgun", &"shotgun", true, ["fusil_1", "fusil_2", "fusil_3"], Vector2(996, 170), ["shot_body", "shot_arm", "shot_fore", "shot_gun"], 0.0, .2, -.16, Vector2(34, -20)],
-	"Carabine": [&"carbine", &"carbine", true, ["carabine_1", "carabine_2", "carabine_3"], Vector2(1016, 107), ["carb_body", "carb_arm", "carb_fore", "carb_gun"], 0.0, .2, -.10, Vector2(24, -14)],
+	"Repos": [&"revolver", &"hero", false, ["bras_d", "avant_bras_d", "main_d"], Vector2(871, 81), ["torso", "arm_l", "fore_l", "arm_r", "fore_r", "gun"], 0.0, 0.0, .3, Vector2(-8, -42)],
+	"Visee": [&"revolver", &"hero", true, ["vise_bras", "vise_avant", "vise_main"], Vector2(858, -7), ["torso", "arm_l", "fore_l", "aim_arm", "aim_fore", "aim_gun"], 25.0, 0.0, .3, Vector2(-8, -42)],
+	"DoubleDroit": [&"dual", &"dual", true, ["double_d1", "double_d2", "double_d3"], Vector2(852, 88), ["dual_body", "dual_arm_r", "dual_fore_r", "dual_gun_r"], 0.0, 0.0, .25, Vector2(-6, -38)],
+	"DoubleGauche": [&"dual", &"left", true, ["double_g1", "double_g2", "double_g3"], Vector2(468, 87), ["dual_arm_l", "dual_fore_l", "dual_gun_l"], 8.0, 0.0, -.25, Vector2(6, -38)],
+	"Fusil": [&"shotgun", &"shotgun", true, ["fusil_1", "fusil_2", "fusil_3"], Vector2(996, 170), ["shot_body", "shot_arm", "shot_fore", "shot_gun"], 62.0, 0.0, -.16, Vector2(34, -20)],
+	"Carabine": [&"carbine", &"carbine", true, ["carabine_1", "carabine_2", "carabine_3"], Vector2(1016, 107), ["carb_body", "carb_arm", "carb_fore", "carb_gun"], 62.0, 0.0, -.10, Vector2(24, -14)],
 }
 ## De l'arrière vers l'avant : pièce de pieces.json et os qui la porte. Sans os : maillage.
 const ORDER: Array[Array] = [["thigh_l", "cuisse_g"], ["thigh_r", "cuisse_d"], ["shin_l", "tibia_g"], ["shin_r", "tibia_d"], ["foot_l", "pied_g"], ["foot_r", "pied_d"], ["up_l", "pointe_g"], ["up_r", "pointe_d"],

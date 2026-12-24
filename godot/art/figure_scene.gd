@@ -139,8 +139,8 @@ func _grip(motion: Node, name_: String, made: Array, pieces: Node) -> Grip:
 	grip.upper = _bones[made[3][0]]
 	grip.fore = _bones[made[3][1]]
 	grip.hand = _bones[made[3][2]]
-	grip.tilt = made[6]
-	grip.sway = made[7]
+	grip.axis = deg_to_rad(made[6])
+	grip.short = made[7]
 	grip.climb = made[8]
 	grip.kick = made[9]
 	grip.barrel = Marker2D.new()

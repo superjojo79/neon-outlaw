@@ -33,7 +33,7 @@ func _world() -> World:
 	world.fitted = true
 	world.to_spawn = 0
 	world.foes.clear()
-	world.hero.pos = Vec.new(9000, 600)
+	world.hero.pos = Vec.new(200, 690)
 	return world
 
 
@@ -84,6 +84,7 @@ func _check() -> void:
 		world.time += World.STEP
 		if step % 90 == 89:
 			foe.fired_at = world.time
+			foe.goal = Yard.chest(Yard.project(world.hero.pos).to_vector())
 			shots += 1
 		var fresh := not motion._placed
 		var before := motion.feet_to.duplicate()
@@ -99,7 +100,7 @@ func _check() -> void:
 			var grip: Grip = motion.grips.filter(func(g: Grip) -> bool: return g.aimed)[0]
 			_ok(grip.pieces[-1].visible, "arme levée au tir")
 			var tip := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
-			gap = maxf(gap, tip.distance_to(Yard.muzzle(Yard.project(foe.pos).to_vector(), &"bandit")))
+			gap = maxf(gap, tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), &"bandit", foe.goal)))
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
 	_ok(reach < 2.2, "pied à portée : %.2f m" % reach)

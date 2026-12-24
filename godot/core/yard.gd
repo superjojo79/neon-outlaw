@@ -41,6 +41,9 @@ const TIPS := {
 	&"port_fist": Vector2(-.385, -.341), &"starboard_fist": Vector2(.365, -.341),
 	&"charger": Vector2(0, -.4), &"explosive": Vector2(0, -.4),
 }
+## Bras qui pivote à l'épaule : place de l'épaule, puis longueur jusqu'au bout du canon,
+## en part de la case. Le canon, l'épaule et le but sont alignés.
+const SWING := {&"bandit": [Vector2(-.150, -.690), .31]}
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.
 const SOLID := {
@@ -119,6 +122,16 @@ static func depth(v: float) -> float:
 
 static func muzzle(feet: Vector2, type: StringName, barrel := &"") -> Vector2:
 	return feet - Vector2(0, height(feet.y, lift(type))) + TIPS.get(barrel, TIPS[type]) * width(feet.y, type)
+
+
+## Bout du canon quand l'arme vise `goal`, à l'écran.
+static func aimed_muzzle(feet: Vector2, type: StringName, goal: Vector2, barrel := &"") -> Vector2:
+	if barrel or not SWING.has(type) or not goal.is_finite():
+		return muzzle(feet, type, barrel)
+	var arm: Array = SWING[type]
+	var size := width(feet.y, type)
+	var pivot := feet + (arm[0] as Vector2) * size
+	return pivot + (goal - pivot).normalized() * float(arm[1]) * size
 
 
 static func chest_of(type: StringName) -> float:

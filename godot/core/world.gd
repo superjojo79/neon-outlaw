@@ -423,9 +423,26 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 		angle = atan2(spot.x - tip.x, tip.y - chest)
 		reach = Vec.span(spot.x - tip.x, tip.y - chest)
 		before = road.project(target.pos)
+		hero.goal = Vector2(spot.x, chest)
+	else:
+		hero.goal = Vector2.INF
+	hero.bearing = angle
 	angle += spread
 	_shoot_drawn(shots, &"bullet", hero, tip, Vec.new(tip.x + sin(angle) * reach, tip.y - cos(angle) * reach), line,
 		old_tip, before, stats.speed, size, damage, stats.ttl)
+
+
+## Point de l'écran que Vesper vise en ce moment, ou l'infini ; le cap est alors `free_bearing`.
+func hero_goal() -> Vector2:
+	var foe := aimed_foe()
+	if not foe:
+		return Vector2.INF
+	var spot := Yard.project(foe.pos).to_vector()
+	return spot - Vector2(0, Yard.height(spot.y, Yard.chest_of(foe.type)))
+
+
+func free_bearing() -> float:
+	return 0.0 if is_nan(_free_aim) else _free_aim
 
 
 ## Tir droit de `tip` vers `goal`, posé sur la ligne `line`. La vitesse donne le
@@ -486,11 +503,17 @@ func _holds() -> bool:
 ## Une caisse arrêterait-elle la balle, du canon au point `goal` posé sur `line` ?
 func _screened(goal: Vec, line: float) -> bool:
 	var feet := Yard.project(hero.pos).to_vector()
-	var tip := Yard.muzzle(feet, &"hero", weapon)
+	return _blocked(&"bullet", Yard.muzzle(feet, &"hero", weapon), feet.y, goal, line)
+
+
+## La même question pour une balle de `tip`, tirée depuis la ligne au sol `from`.
+func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: float) -> bool:
+	if cover.is_empty():
+		return false
 	var ghost := Body.Shot.new()
-	ghost.kind = &"bullet"
+	ghost.kind = kind
 	ghost.radius = 5.0
-	ghost.origin_line = feet.y
+	ghost.origin_line = from
 	ghost.goal_line = line
 	ghost.flight = Ballistics.Flight.new()
 	ghost.flight.point = goal
@@ -568,30 +591,28 @@ func _fire_foe(foe: Body.Foe) -> void:
 ## Même salve, depuis le canon dessiné et vers la ligne au sol de Vesper.
 func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 	var feet := Yard.project(foe.pos).to_vector()
-	var at := Yard.muzzle(feet, foe.type)
 	var spot := Yard.project(hero.pos)
 	var line := spot.y
 	var chest := line - Yard.height(line, Yard.CHEST)
-	var behind := foe.type == &"boss" and hero.pos.y < foe.pos.y
-	var heading := atan2(spot.x - at.x, chest - at.y)
-	var angles := _spread(foe, atan2(spot.x - at.x, maxf(20.0, chest - at.y)))
+	foe.goal = Vector2(spot.x, chest)
+	var ground := line
+	if foe.type == &"sniper" and foe.aim_point:
+		# Le tireur d'élite vise l'endroit où était Vesper quand il a visé.
+		ground = foe.aim_line
+		foe.goal = foe.aim_point.to_vector()
+	var at := Yard.aimed_muzzle(feet, foe.type, foe.goal)
+	var heading := atan2(foe.goal.x - at.x, foe.goal.y - at.y)
+	var angles := Aiming.fan(foe)
 	var stats := _shot_stats(foe)
+	var reach := maxf(10.0, at.distance_to(foe.goal))
 	var old_goal := road.project(hero.pos)
+	var old_reach := Vec.span(old_goal.x - old_tip.x, old_goal.y - old_tip.y)
 	for i in angles.size():
-		var angle: float = angles[i] + (heading if behind else 0.0)
+		var angle: float = heading + angles[i]
 		var barrel := _barrel(foe, i, angles.size())
 		if foe.phase == 3 and barrel in [&"port", &"starboard"]:
 			barrel = StringName(barrel + "_fist")
-		var tip := Yard.muzzle(feet, foe.type, barrel)
-		var drop := maxf(10.0, absf(chest - tip.y))
-		var ground := line
-		if foe.type == &"sniper" and foe.aim_point:
-			# Le tireur d'élite vise l'endroit où était Vesper quand il a visé.
-			ground = foe.aim_line
-			angle = atan2(foe.aim_point.x - tip.x, foe.aim_point.y - tip.y)
-			drop = maxf(10.0, absf(foe.aim_point.y - tip.y))
-		var reach := drop / maxf(.2, absf(cos(angle)))
-		var old_reach := absf(old_goal.y - old_tip.y) / maxf(.2, absf(cos(angle)))
+		var tip := Yard.muzzle(feet, foe.type, barrel) if barrel != foe.type else at
 		_shoot_drawn(foe_shots, &"enemyBullet", foe, Vec.new(tip.x, tip.y), Vec.new(tip.x + sin(angle) * reach, tip.y + cos(angle) * reach),
 			ground, old_tip, Vec.new(old_tip.x + sin(angle) * old_reach, old_tip.y + cos(angle) * old_reach), stats[0], stats[1], stats[2], 4.0)
 
@@ -691,6 +712,8 @@ func _update_foe(foe: Body.Foe) -> void:
 	foe.age += _dt
 	var width: float = config.width
 	var boss := foe.kind == &"boss"
+	if fitted:
+		_halt(foe)
 	match foe.type:
 		&"charger":
 			_update_charger(foe)
@@ -708,14 +731,21 @@ func _update_foe(foe: Body.Foe) -> void:
 				var sway := width * (.13 + foe.phase * .04)
 				foe.pos.x = clampf(foe.pos.x + cos(foe.age * (1.3 + foe.phase * .16)) * sway * _dt, foe.radius, width - foe.radius)
 		&"drone":
-			foe.pos.y += foe.vel.y * _dt
+			if not foe.halted:
+				foe.pos.y += foe.vel.y * _dt
 			var wish := foe.origin_x + sin(foe.age * 3.2) * 42.0
 			foe.pos.x = clampf(foe.pos.x + (wish - foe.pos.x) * minf(1.0, _dt * 5.0), foe.radius, width - foe.radius)
 		_:
+			if foe.halted:
+				Tactics.stand(foe, _dt)
+				return _take_aim(foe)
 			Tactics.move_ground(foe, foes, cover, hero, width, _dt)
 			if foe.sheltered:
 				foe.telegraph = 0.0
 				return
+	if fitted:
+		_take_aim(foe)
+		return
 	var sniper := foe.type == &"sniper"
 	if foe.pos.y < foe.radius or (not boss and not sniper and foe.pos.y > hero.pos.y - 35.0):
 		return
@@ -724,15 +754,56 @@ func _update_foe(foe: Body.Foe) -> void:
 	if sniper and fire_in <= charge and foe.telegraph <= 0.0:
 		foe.aim_angle = atan2(hero.pos.x - foe.pos.x, hero.pos.y - foe.pos.y)
 		foe.aim_point = road.project(hero.pos)
-		if fitted:
-			var spot := Yard.project(hero.pos)
-			foe.aim_line = spot.y
-			foe.aim_point = Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.CHEST))
 	foe.fire_in = fire_in
 	foe.telegraph = fire_in if fire_in > 0.0 and fire_in <= charge else 0.0
 	if fire_in <= EPSILON:
 		_fire_foe(foe)
 		foe.fire_in = fire_in + (2.35 - .29 * foe.phase if boss else float(FOES[foe.type].interval))
+
+
+## S'arrête-t-il pour ce pas ? Un tir commencé va jusqu'au bout.
+func _halt(foe: Body.Foe) -> void:
+	var plan: Dictionary = Aiming.TYPES.get(foe.type, {})
+	if not plan or is_inf(plan.reach):
+		return
+	foe.rest = maxf(0.0, foe.rest - _dt)
+	foe.halted = not foe.sheltered and (foe.telegraph > 0.0 or foe.rest > 0.0 or (plan.stays and _in_reach(foe, plan)))
+
+
+## À portée, devant Vesper et sans couvert sur le trajet de la balle.
+func _in_reach(foe: Body.Foe, plan: Dictionary) -> bool:
+	if foe.pos.y < foe.radius or foe.pos.y > hero.pos.y - 35.0:
+		return false
+	if Footing.metres(foe.pos).distance_to(Footing.metres(hero.pos)) > plan.reach + (Aiming.SLACK if foe.halted else 0.0):
+		return false
+	var feet := Yard.project(foe.pos).to_vector()
+	var spot := Yard.project(hero.pos).to_vector()
+	var chest := Yard.chest(spot)
+	return not _blocked(&"enemyBullet", Yard.aimed_muzzle(feet, foe.type, chest), feet.y, Vec.new(chest.x, chest.y), spot.y)
+
+
+## Attente, arme levée, tir. Le tireur d'élite fixe sa ligne dès qu'il vise, et son
+## trait la montre ; les autres suivent Vesper jusqu'au départ du coup.
+func _take_aim(foe: Body.Foe) -> void:
+	var plan: Dictionary = Aiming.TYPES[foe.type]
+	if foe.pos.y < foe.radius:
+		return
+	var fire_in := foe.fire_in - _dt
+	if foe.telegraph <= 0.0 and fire_in <= plan.lead:
+		if not is_inf(plan.reach) and not _in_reach(foe, plan):
+			foe.fire_in = plan.lead
+			return
+		fire_in = maxf(fire_in, plan.lead - _dt)
+		if foe.type == &"sniper":
+			var spot := Yard.project(hero.pos)
+			foe.aim_line = spot.y
+			foe.aim_point = Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.CHEST))
+	foe.fire_in = fire_in
+	foe.telegraph = fire_in if fire_in > EPSILON and fire_in <= plan.lead else 0.0
+	if fire_in <= EPSILON:
+		_fire_foe(foe)
+		foe.fire_in = fire_in + Aiming.every(foe)
+		foe.rest = plan.after
 
 
 func _advance(shot: Body.Shot) -> Vec:
