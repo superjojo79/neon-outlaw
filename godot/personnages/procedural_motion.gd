@@ -41,7 +41,13 @@ const HELD := .12                   # l'arme reste sur la balle partie, en secon
 ## Jambes à ranger l'une devant l'autre ; vide si leur ordre est fixe.
 @export var limbs: Array[Node2D]
 
-var weapon := &"revolver"
+var weapon := &"revolver":
+	set(value):
+		# L'arme prise se lève depuis sa pose dessinée.
+		if value != weapon:
+			_aim = 0.0
+			_angle.clear()
+		weapon = value
 var crouch := 0.0              # accroupi derrière un couvert, en mètres
 var side := 1.0                # flanc sur lequel il tombe : 1 vers la droite
 var spot := Vector2.ZERO       # corps au sol, en mètres

@@ -33,6 +33,7 @@ lance vesper --headless
 lance bandit --headless
 lance visee --headless
 lance arrets --headless
+lance arsenal --headless
 for cadence in 30 60 120; do lance voile "--headless --fixed-fps $cadence" -- $cadence; done
 if [ "${1:-}" = ecran ]; then
   lance niveau '--resolution 480x1000'

@@ -8,7 +8,7 @@ const MUFFLED := 650.0   # pendant le Duel
 
 const BY_EVENT := {
 	&"hero_hit": &"hit", &"special": &"special", &"pickup": &"pickup", &"boss_phase": &"phase",
-	&"duel_start": &"duel", &"critical": &"critical", &"ricochet": &"ricochet", &"explosion": &"blast",
+	&"duel_start": &"duel", &"swap": &"metal", &"critical": &"critical", &"ricochet": &"ricochet", &"explosion": &"blast",
 }
 
 var settings: Settings

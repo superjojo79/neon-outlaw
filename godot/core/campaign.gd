@@ -131,6 +131,7 @@ func outfit(target: World) -> void:
 	for id: String in hero.upgrades:
 		target.upgrade(UPGRADES[StringName(id)][3])
 	target.equip(StringName(hero.weapon), hero.skills)
+	target.carried.assign(WEAPONS.keys().filter(func(id: StringName) -> bool: return String(id) in hero.weapons))
 
 
 func pause() -> void:

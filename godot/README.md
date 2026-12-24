@@ -76,6 +76,14 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Changer d'arme en jeu (0.22.0)
+
+- Le bouton au-dessus de l'onde (touche C) passe à l'arme suivante de `World.carried`, liste de longueur libre ; il disparaît avec une seule arme. Avec le joystick de visée, il passe à gauche, au-dessus du Duel.
+- Aucun tir pendant `World.SWAP` (0,35 s), sans pause. Chaque arme garde sa recharge : alterner ne rapporte pas de dégâts.
+- L'arme choisie en jeu ne change pas celle équipée dans l'arsenal.
+- `tests/arsenal.gd` vérifie l'ordre, le délai, la recharge et le toucher à deux doigts.
+- Les tests avec affichage se lancent l'un après l'autre : le jeu se met en pause quand sa fenêtre perd le focus.
+
 ## Visée et arrêts (0.21.0)
 
 - Le canon dessiné suit la balle, sans limite d'angle. `Grip.axis` est le cap du canon sur le dessin, `Body.goal` le but du dernier tir. Le bout du canon de Vesper ne bouge pas : sa balistique est inchangée.

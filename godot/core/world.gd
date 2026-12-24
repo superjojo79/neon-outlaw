@@ -5,6 +5,8 @@ extends RefCounted
 
 const STEP := 1.0 / 60.0
 const EPSILON := 1e-9
+## Temps mort après un changement d'arme, en secondes.
+const SWAP := .35
 const AUTO_ARC := .45
 const CHOSEN_ARC := 2.0
 const MAX_FOREGROUND := 72.0
@@ -54,6 +56,9 @@ var hero_speed := 260.0
 var hero_volley := 1
 var hero_armor := 0.0
 var weapon := &"revolver"
+## Armes emportées, dans l'ordre où le bouton les parcourt.
+var carried: Array[StringName] = []
+var swap_left := 0.0
 var foes: Array[Body.Foe] = []
 var shots: Array[Body.Shot] = []
 var foe_shots: Array[Body.Shot] = []
@@ -90,6 +95,7 @@ var _spawn_timer := 0.0
 var _volley: Array = []
 var _hero_feet: Vec      # pieds de Vesper au pas précédent, à l'écran
 var _fire_timer := 0.0
+var _stowed := {}        # arme rangée : sa recharge et la date
 var _dt := STEP          # durée du pas en cours, ralentie pendant le Duel
 var _gunslinger := 0
 var _cyber := 0
@@ -310,6 +316,20 @@ func equip(choice: StringName, skills := {}) -> void:
 	shield = clampf(shield + maxf(0.0, max_shield - previous), 0.0, max_shield)
 	duel_duration = [DUEL_DURATION, 3.45, 3.85, 4.25][_deadeye]
 	duel_cooldown_max = DUEL_COOLDOWN - maxi(0, _deadeye - 1) * 2.0
+
+
+## Arme suivante parmi celles emportées. Chacune garde sa recharge, qui continue
+## pendant qu'elle est rangée : alterner ne fait pas tirer plus vite.
+func swap() -> bool:
+	if phase != &"playing" or carried.size() < 2 or swap_left > 0.0:
+		return false
+	_stowed[weapon] = [_fire_timer, time]
+	weapon = carried[(carried.find(weapon) + 1) % carried.size()]
+	var kept: Array = _stowed.get(weapon, [INF, time])
+	_fire_timer = minf(1.0 / shot_rate(), kept[0] + time - kept[1])
+	swap_left = SWAP
+	_early.append({type = &"swap", weapon = weapon})
+	return true
 
 
 func shot_damage() -> float:
@@ -1238,6 +1258,7 @@ func _advance_all(real: float) -> void:
 	if _cyber >= 3 and time >= _regen_at:
 		shield = minf(max_shield, shield + _dt * 7.0)
 	special_cooldown = _settle(special_cooldown - _dt)
+	swap_left = _settle(swap_left - _dt)
 	combo_timer = maxf(0.0, combo_timer - _dt)
 	if combo_timer <= EPSILON:
 		combo = 0
@@ -1287,7 +1308,7 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
-				if _holds():
+				if swap_left > 0.0 or _holds():
 					# Prêt à tirer dès qu'une cible se présente.
 					_fire_timer = interval
 					break
