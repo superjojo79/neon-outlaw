@@ -8,6 +8,10 @@ extends SceneTree
 ## Axe des canons relevé sur les dessins, en degrés depuis la verticale.
 const AXES := {&"hero": 25.0, &"dual": 0.0, &"left": 8.0, &"shotgun": 62.0, &"carbine": 62.0, &"bandit": 193.0}
 const LIMIT := 5.0
+## De près et loin sur le côté, le bras de Vesper est au bout : l'arme cède cet angle.
+const NEAR := 20.0
+## Part des tirs d'une partie qui peut dépasser LIMIT.
+const RARE := .08
 
 var _failures := 0
 var _checks := 0
@@ -92,9 +96,17 @@ func _report(name: String, gaps: Dictionary, judge: bool) -> float:
 		var list: Array = gaps[key]
 		worst = maxf(worst, list.max())
 		line += "  %s %.0f/%.0f" % [key, list.reduce(func(a: float, b: float) -> float: return a + b) / list.size(), list.max()]
+	if gaps.has("tirs"):
+		line += "  plus de 5° : %.0f %%" % (100.0 * gaps.tirs.filter(func(a: float) -> bool: return a > LIMIT).size() / gaps.tirs.size())
 	print(line)
 	if judge:
-		_ok(worst < LIMIT, "%s : %.1f° d'écart" % [name, worst])
+		for key: String in gaps:
+			var list: Array = gaps[key]
+			if key == "tirs":
+				_ok(list.filter(func(a: float) -> bool: return a > LIMIT).size() <= RARE * list.size(), "%s : trop de tirs de travers" % name)
+			else:
+				var most := NEAR if key.begins_with("près") and not name.begins_with("bandit") else LIMIT
+				_ok(list.max() < most, "%s, %s : %.1f° d'écart" % [name, key, list.max()])
 	return worst
 
 
@@ -121,6 +133,12 @@ func _grid(weapon: StringName, judge: bool) -> float:
 					stage.render(world, 1.0, world.time)
 				var key := ("loin " if y < 300.0 else "près ") + ("gauche" if to < x - 45.0 else "droite" if to > x + 45.0 else "centre")
 				gaps.get_or_add(key, []).append(_hero_gap(world, motion, 0))
+				if judge:
+					for grip in motion.grips:
+						if grip.aimed and grip.weapon == weapon:
+							var scale := (grip.upper.get_parent() as Node2D).global_transform.get_scale().y
+							var span := grip.upper.global_position.distance_to(grip.hand.global_position) / scale
+							_ok(span < Grip.ARM * 1.03, "%s : bras de %.0f" % [weapon, span])
 	stage.queue_free()
 	return _report("%s, grille" % Level.WEAPONS[weapon], gaps, judge)
 

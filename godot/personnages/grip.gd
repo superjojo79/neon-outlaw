@@ -18,8 +18,10 @@ extends Node
 @export var barrel: Marker2D
 @export var pieces: Array[CanvasItem]
 
-const SQUASH := .72
+const SQUASH := .6
 const LEAN := 70.0
+## Bras tendu, de l'épaule au poignet, à l'échelle du dessin : il ne s'allonge pas plus.
+const ARM := 390.0
 
 
 func show(on: bool) -> void:
@@ -35,24 +37,29 @@ func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim
 		bone.transform = Transform2D(bone.rotation, bone.rest.origin)
 	if aim <= 0.0:
 		return
-	var turned := wanted - axis + climb * recoil
-	var shoulder := chest * upper.position
 	if short > 0.0:
-		_point(chest, muzzle, turned, recoil, aim)
+		_point(chest, muzzle, wanted - axis + climb * recoil, recoil, aim)
 		return
+	# Trop loin pour le bras, l'arme garde sa place et cède un peu de son angle.
+	if _place(chest, muzzle, wanted, recoil, aim)[1].length() > ARM:
+		var good := 0.0
+		var bad := wanted
+		for i in 9:
+			var middle := (good + bad) / 2.0
+			if _place(chest, muzzle, middle, recoil, aim)[1].length() > ARM:
+				bad = middle
+			else:
+				good = middle
+		wanted = good
+	var placed := _place(chest, muzzle, wanted, recoil, aim)
+	var shoulder: Vector2 = placed[0]
+	var way: Vector2 = placed[1]
+	var squash: Transform2D = placed[2]
+	var wrist := shoulder + way
+	var turned := wanted - axis + climb * recoil
 	var drawn := chest * upper.transform * fore.transform * hand.transform
 	var out := fore.rest.origin
 	var up := hand.rest.origin
-	var held := muzzle - (barrel.position + kick * recoil).rotated(turned)
-	# Loin de l'épaule, l'arme fuit un peu vers le fond : elle raccourcit dans son axe.
-	var far := (held - shoulder).length() / (out.length() + up.length())
-	var squash := _along(axis, lerpf(1.0, SQUASH, smoothstep(1.0, 2.0, far)))
-	held = muzzle - (squash * (barrel.position + kick * recoil)).rotated(turned)
-	var wrist := drawn.origin.lerp(held, aim)
-	# L'épaule accompagne l'arme : le bras tourne moins et sa coupe reste cachée.
-	# Bras tendu au loin, elle reste en place : c'est la manche qui s'allonge.
-	shoulder += (wrist - (shoulder + out + up)).limit_length(LEAN) * .7 * aim * (1.0 - smoothstep(1.05, 1.5, far))
-	var way := wrist - shoulder
 	# Vu de dos, le bras dessiné fuit vers le fond, donc raccourci. Tendu sur le côté,
 	# il reprend sa vraie longueur.
 	var grow := maxf(1.0, way.length() / (out.length() + up.length() - 2.0))
@@ -66,6 +73,24 @@ func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim
 	upper.transform = chest.affine_inverse() * to_upper
 	fore.transform = to_upper.affine_inverse() * to_fore
 	hand.transform = to_fore.affine_inverse() * Transform2D(lerp_angle(drawn.get_rotation(), turned, aim), wrist) * squash
+
+
+## Épaule, trajet jusqu'au poignet et raccourci de l'arme pour un cap donné.
+func _place(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> Array:
+	var turned := wanted - axis + climb * recoil
+	var shoulder := chest * upper.position
+	var out := fore.rest.origin
+	var up := hand.rest.origin
+	var held := muzzle - (barrel.position + kick * recoil).rotated(turned)
+	# Loin de l'épaule, l'arme fuit un peu vers le fond : elle raccourcit dans son axe.
+	var far := (held - shoulder).length() / (out.length() + up.length())
+	var squash := _along(axis, lerpf(1.0, SQUASH, smoothstep(1.0, 2.0, far)))
+	held = muzzle - (squash * (barrel.position + kick * recoil)).rotated(turned)
+	var wrist := (chest * upper.transform * fore.transform * hand.transform).origin.lerp(held, aim)
+	# L'épaule accompagne l'arme : le bras tourne moins et sa coupe reste cachée.
+	# Bras tendu au loin, elle reste en place : c'est la manche qui s'allonge.
+	shoulder += (wrist - (shoulder + out + up)).limit_length(LEAN) * .7 * aim * (1.0 - smoothstep(1.05, 1.5, far))
+	return [shoulder, wrist - shoulder, squash]
 
 
 func _point(chest: Transform2D, muzzle: Vector2, turned: float, recoil: float, aim: float) -> void:

@@ -6,6 +6,7 @@ extends Node
 
 const CONTACT := Vector2(.94, .5)   # trajet d'un pied posé, en mètres : de face, de côté
 const HELD := .12                   # l'arme reste sur la balle partie, en secondes
+const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle du buste
 
 @export var kind := &"hero"          # entrée de Yard.TALL et Yard.DRAWN
 @export var metre := 615.0           # unités de dessin par mètre
@@ -68,6 +69,7 @@ var bearing := 0.0             # cap de l'arme sans but, depuis la verticale
 var _aim := 0.0
 var _angle := {}               # cap affiché de chaque arme
 var _snap := false
+var _lean := 0.0              # buste penché vers l'arme, de 0 à 1
 var _fired := -INF
 var _hit := -INF
 var _fallen := false
@@ -168,6 +170,10 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	var k := unit / metre
 	body.scale = Vector2(k, k)
 	_blend(alpha, now, elapsed, who, down)
+	if now - who.fired_at < HELD and now >= who.fired_at:
+		target = who.goal
+		bearing = who.bearing
+	_tilt((target - body.position) / k, elapsed, down)
 	pelvis.position.y += crouch * metre
 	if topple > 0.0 or facing > 0.0 and kneel > 0.0:
 		_topple()
@@ -182,10 +188,21 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
-	if now - who.fired_at < HELD and now >= who.fired_at:
-		target = who.goal
-		bearing = who.bearing
 	_arm(now, elapsed, armed and not _fallen, (target - body.position) / k)
+
+
+## Vesper vise loin à gauche : le bout du canon ne bouge pas, donc la main part à
+## droite. Son buste l'accompagne, les pieds restent en place.
+func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
+	if facing > 0.0:
+		return
+	var tip := Yard.TIPS[&"hero"] * Yard.TALL[kind] * metre / Yard.DRAWN[kind] as Vector2
+	var cap := atan2(target.x - tip.x, tip.y - target.y) if target.is_finite() else bearing
+	# Un pistolet dans chaque main : pencher d'un côté éloignerait l'autre.
+	var wanted := 0.0 if down or weapon == &"dual" else smoothstep(.1, .9, -cap) * _aim
+	_lean = lerpf(_lean, wanted, 1.0 - exp(-elapsed / .06))
+	pelvis.position.x += TILT.x * metre * _lean
+	(head.get_parent() as Node2D).rotation += TILT.y * _lean
 
 
 func _blend(alpha: float, now: float, elapsed: float, who: Body, down: bool) -> void:
