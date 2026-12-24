@@ -76,6 +76,11 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Deux armes par niveau (0.25.0)
+
+- `Campaign.hero.weapon` et `hero.second` sont les armes emportées, choisies dans l'arsenal. Le terrain d'essai garde les quatre.
+- La carabine (`Campaign.GIFT`) est offerte une fois le premier niveau gagné, et aux campagnes déjà plus loin. Une sauvegarde sans `second` reste lisible.
+
 ## Bras de Vesper et réglages d'armes (0.23.0)
 
 - Le bras ne dépasse plus `Grip.ARM`. Quand Vesper vise à gauche, son buste penche (`ProceduralMotion.TILT`) ; au-delà, l'arme cède quelques degrés. Le départ des balles ne bouge pas.

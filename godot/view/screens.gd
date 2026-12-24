@@ -24,7 +24,7 @@ const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
 	["Tir automatique", "Vesper tire en continu. Sans cible choisie, il vise l’ennemi aligné devant lui. Esquivez les projectiles roses."],
 	["Choix de la cible", "Le réglage Visée propose deux modes. Toucher : touchez un ennemi pour concentrer le tir sur lui, touchez-le encore pour revenir au tir automatique. Joystick : orientez le joystick de droite vers un ennemi, qui reste ciblé quand vous relâchez."],
-	["Changement d’arme", "Touchez le bouton de l’arme, ou C au clavier, pour passer à la suivante parmi celles que Vesper possède. Chaque arme garde sa recharge."],
+	["Changement d’arme", "Touchez le bouton de l’arme, ou C au clavier, pour alterner entre les deux que Vesper emporte, choisies dans l’arsenal. Chaque arme garde sa recharge."],
 	["Onde", "Appuyez sur Onde ou sur Espace pour repousser la menace et effacer les projectiles proches."],
 	["Duel", "Appuyez sur Duel ou sur D pour ralentir l’action. La compétence Œil mort prolonge sa durée. Touchez chaque ennemi une fois pour le marquer. Tous les ennemis marqués subissent un tir critique à la fin du Duel."],
 ]
@@ -182,6 +182,8 @@ func _story() -> void:
 	if campaign.level == 0:
 		_text(stack, "Glissez pour déplacer Vesper. Le tir est automatique. " + ("Le joystick de droite choisit la cible." if settings.on(&"stick")
 			else "Touchez un ennemi pour le prendre pour cible."), TEAL)
+	if campaign.level == 1 and Campaign.GIFT in campaign.hero.weapons:
+		_text(stack, "Vesper a trouvé une carabine. Emportez-la, puis touchez le bouton d’arme en jeu : elle atteint les snipers de loin.", TEAL)
 	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false]])
 
 
@@ -193,7 +195,8 @@ func _shop(title: String, brow: String, action: String, what: StringName) -> voi
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()
 	_text(purse, "%s crédits" % number(hero.credits), AMBER, 16)
-	_text(purse, Campaign.WEAPONS[StringName(hero.weapon)][0], TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_text(purse, " + ".join([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String:
+		return Campaign.WEAPONS[StringName(id)][0])), TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 4)
 	for key: StringName in TABS:
@@ -209,6 +212,8 @@ func _shop(title: String, brow: String, action: String, what: StringName) -> voi
 	for part: Control in [purse, tabs]:
 		top.add_child(part)
 		top.move_child(part, _scroll.get_index())
+	if tab == &"arsenal":
+		_text(stack, "Vesper emporte deux armes. Touchez la 2e pour la passer en premier.", MUTED, 13)
 	for row: Array in campaign.shelf(tab):
 		stack.add_child(_row(row))
 	_foot([[action, what, true]])
