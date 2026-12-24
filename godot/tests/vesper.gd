@@ -1,8 +1,8 @@
 extends SceneTree
-## Vesper articulé. Sans affichage : canon, pieds et pause. Avec « film » : images à
-## 60 par seconde, animation actuelle à gauche et articulée à droite.
+## Vesper. Sans affichage : canon, pieds, pause et chute, pour chaque arme. Avec « film » : images à
+## 60 par seconde, pour une arme.
 ##   godot --headless --path . -s tests/vesper.gd
-##   godot --path . --resolution 960x720 -s tests/vesper.gd -- film <dossier>
+##   godot --path . --resolution 960x720 -s tests/vesper.gd -- film <dossier> revolver|dual|shotgun|carbine
 
 var _failures := 0
 var _checks := 0
@@ -25,7 +25,7 @@ func _run() -> void:
 	if args and args[0] == "chute":
 		await _tumble(args[1])
 	elif args and args[0] == "film":
-		await _film(args[1])
+		await _film(args[1], args[2])
 	else:
 		await _check()
 	quit(1 if _failures else 0)
@@ -49,10 +49,17 @@ func _world() -> World:
 
 
 func _check() -> void:
-	Gunman.jointed = true
+	for weapon: StringName in Level.WEAPONS:
+		await _walk(weapon)
+	await _defeat()
+	print("VESPER %d vérifications, %d échecs" % [_checks, _failures])
+
+
+func _walk(weapon: StringName) -> void:
 	var world := _world()
 	world.hero.hp = 1e6
 	world.hero.max_hp = 1e6
+	world.weapon = weapon
 	var stage := _stage(world)
 	await process_frame
 	var actor: Gunman = stage._shown[world.hero.id]
@@ -84,8 +91,11 @@ func _check() -> void:
 		stage.render(world, 1.0, world.time)
 		if world.hero.fired_at == world.time and step > 60:
 			# Le canon dessiné, dans le repère de la scène de jeu.
-			var tip := stage._actors.get_global_transform().affine_inverse() * motion.muzzle.global_position
-			gap = maxf(gap, tip.distance_to(Yard.muzzle(Yard.project(world.hero.pos).to_vector(), &"hero", &"revolver")))
+			for grip in motion.grips:
+				if grip.weapon == weapon and grip.aimed:
+					_ok(grip.pieces[-1].visible, "arme montrée")
+					var tip := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
+					gap = maxf(gap, tip.distance_to(Yard.muzzle(Yard.project(world.hero.pos).to_vector(), &"hero", grip.tip)))
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
 	_ok(worst_reach < 2.2, "pied à portée : %.2f m" % worst_reach)
@@ -115,17 +125,14 @@ func _check() -> void:
 	_ok(motion.prone > .99, "chute terminée : %.2f" % motion.prone)
 	stage.reset(_world())
 	stage.queue_free()
-	await _defeat()
-	print("VESPER %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
+	print("VESPER %s : %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas" % [Level.WEAPONS[weapon], shots, gap, slip, lifted])
 
 
-## En jeu : la chute se voit avant le panneau, et l'essai ne passe pas en campagne.
+## En jeu : la chute se voit avant le panneau.
 func _defeat() -> void:
-	Gunman.jointed = false
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.open_trials()
-	main._try(&"body")
 	main._play()
 	main.world.hero.hp = 0.0
 	main.world.hero.impact_at = main.world.time
@@ -135,18 +142,15 @@ func _defeat() -> void:
 	_ok(not main.hud._panel.visible, "panneau retardé")
 	await create_timer(1.6).timeout
 	_ok(main.hud._panel.visible and hero.motion.prone > .99, "panneau après la chute : %.2f" % hero.motion.prone)
-	_ok(hero._skin().get_shader_parameter(&"flash") == 0.0, "flash d'impact éteint à terre")
-	main._menu()
-	_ok(not Gunman.jointed, "essai limité au terrain d'essai")
+	_ok(hero.paint.get_shader_parameter(&"flash") == 0.0, "flash d'impact éteint à terre")
 
 
 func _pose(motion: ProceduralMotion) -> Array:
-	return motion.skeleton.get_children().map(func(b: Node2D) -> Transform2D: return b.transform) + [motion.recoil, motion.muzzle.global_transform, motion.feet[0].global_transform]
+	return motion.skeleton.get_children().map(func(b: Node2D) -> Transform2D: return b.transform) + [motion.recoil, motion.grips[0].barrel.global_transform, motion.feet[0].global_transform]
 
 
 ## Planche de la chute : une image toutes les 0,1 s, à 3 fois la taille du jeu.
 func _tumble(file: String) -> void:
-	Gunman.jointed = true
 	var world := _world()
 	var stage := _stage(world)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -177,13 +181,14 @@ const PLAN := [[0.0, 1.6, 0, 0, "Repos"], [1.6, 1.2, 0, -1, "Vers le fond"], [2.
 	[5.4, 1.4, 1, 0, "À droite"], [6.8, 2.2, 0, 0, "Tir"], [9.0, 1.4, 1, 0, "Tir en marche"], [10.4, 1.2, 0, 0, "Touché"], [11.6, 2.0, 0, 0, "À terre"]]
 
 
-func _film(folder: String) -> void:
+func _film(folder: String, weapon: StringName) -> void:
 	var world := _world()
+	world.weapon = weapon
 	var stage := _stage(world)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var title := Label.new()
-	title.add_theme_font_size_override(&"font_size", 26)
-	title.position = Vector2(16, 12)
+	title.add_theme_font_size_override(&"font_size", 22)
+	title.position = Vector2(256, 12)
 	var above := CanvasLayer.new()
 	above.add_child(title)
 	root.add_child(above)
@@ -203,18 +208,16 @@ func _film(folder: String) -> void:
 		if part[4] == "À terre":
 			world.hero.hp = 0.0
 		stage.capture(world)
-		title.text = part[4]
-		for side in 2:
-			Gunman.jointed = side == 1
-			stage.render(world, 1.0, world.time)
-			var feet := Yard.project(world.hero.pos).to_vector()
-			var zoom := 430.0 / Yard.height(feet.y, 1.8)
-			stage.scale = Vector2(zoom, zoom)
-			stage.position = Vector2(480, 640) - feet * zoom
-			await process_frame
-			await RenderingServer.frame_post_draw
-			var image := root.get_texture().get_image()
-			image.convert(Image.FORMAT_RGB8)
-			image.get_region(Rect2i(240, 0, 480, 720)).save_jpg(folder.path_join("%s-%04d.jpg" % ["ab"[side], frame]), .92)
+		title.text = "%s – %s" % [(Level.WEAPONS[weapon] as String).capitalize(), part[4]]
+		stage.render(world, 1.0, world.time)
+		var feet := Yard.project(world.hero.pos).to_vector()
+		var zoom := 430.0 / Yard.height(feet.y, 1.8)
+		stage.scale = Vector2(zoom, zoom)
+		stage.position = Vector2(480, 640) - feet * zoom
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		image.convert(Image.FORMAT_RGB8)
+		image.get_region(Rect2i(240, 0, 480, 720)).save_jpg(folder.path_join("%s-%04d.jpg" % [weapon, frame]), .92)
 		frame += 1
 	print("VESPER film : %d images" % frame)

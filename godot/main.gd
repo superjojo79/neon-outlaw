@@ -24,7 +24,6 @@ var calls := Calls.new()
 var campaign := Campaign.new()
 var screens := Screens.new(campaign, settings)
 var jolt := Jolt.new()
-const FALL := 1.3        # durée de la chute de Vesper articulé, en secondes
 var trials := false      # terrain d'essai plutôt que campagne
 var _from := &"menu"     # page à retrouver en fermant l'atelier ou les commandes
 var _detail := 2.7
@@ -150,11 +149,6 @@ func _time_load(began: int) -> void:
 
 ## Terrain d'essai : une arme, un rang de compétences, ou un seul type d'ennemi.
 func _try(what: StringName) -> void:
-	if what == &"body":
-		# Même partie, autre dessin : la simulation n'en sait rien.
-		Gunman.jointed = not Gunman.jointed
-		_show_trials()
-		return
 	match what:
 		&"weapon": _weapon = (_weapon + 1) % Level.WEAPONS.size()
 		&"rank": _rank = (_rank + 1) % 4
@@ -171,7 +165,7 @@ func _try(what: StringName) -> void:
 
 
 func _show_trials() -> void:
-	hud.show_trials({body = "Vesper au revolver : " + ("articulé (essai)" if Gunman.jointed else "actuel"), weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
+	hud.show_trials({weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
 		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier")})
 
 
@@ -185,7 +179,6 @@ func _change(key: StringName) -> void:
 # ---------------------------------------------------------------- campagne
 
 func _menu() -> void:
-	Gunman.jointed = false      # l'essai ne sort pas du terrain d'essai
 	trials = false
 	playing = false
 	_release()
@@ -416,15 +409,16 @@ func _simulate() -> void:
 	sound.finish(won)
 	if not trials:
 		campaign.settle()
+	if not won:
+		# Laisse voir la chute, sauf s'il est déjà parti ailleurs.
+		var fallen := world
+		await get_tree().create_timer(Gunman.FALL).timeout
+		if world != fallen or playing or screens.page != &"":
+			return
+	if not trials:
 		_show(campaign.phase)
 		screens.shelter()
 		return
-	if not won and Gunman.jointed and world.weapon == &"revolver":
-		# Laisse voir la chute avant le panneau, sauf s'il est déjà parti ailleurs.
-		var fallen := world
-		await get_tree().create_timer(FALL).timeout
-		if world != fallen or playing or not trials:
-			return
 	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
 		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")
 

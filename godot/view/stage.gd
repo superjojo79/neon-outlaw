@@ -2,8 +2,6 @@ class_name Stage
 extends Node2D
 ## Affiche un World. Lit l'état après chaque pas et interpole entre deux pas.
 
-const OUTLAW := preload("res://assets/outlaw.webp")
-const OUTLAW_N := preload("res://assets/outlaw_n.webp")
 const FOES := preload("res://assets/syndicate.webp")
 const FOES_N := preload("res://assets/syndicate_n.webp")
 const FALLS := preload("res://assets/falls.webp")
@@ -22,7 +20,6 @@ const POSES := {
 const ACTIONS := {&"drone": [10, .601], &"enforcer": [11, .974]}
 ## Bascule à la chute, en radians, pour ceux que la planche des chutes ne montre pas.
 const TILTS := {&"drone": .5, &"rider": 1.13, &"charger": 1.5, &"boss": 1.36}
-const ROWS := {&"revolver": 0, &"dual": 4, &"shotgun": 8, &"carbine": 12}
 const FALL_HOLD := 1.94
 const FALL_FADE := .42
 const LANTERNS := 8        # lampes du décor qui éclairent les personnages
@@ -230,15 +227,11 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 		elif body.kind == &"cover":
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
-			actor = (Gunman.new().setup(OUTLAW, OUTLAW_N) as Gunman).dress()
-			actor.paint.set_shader_parameter(&"rim", Color(Actor.TEAL, .8))
-			actor.paint.set_shader_parameter(&"gain", 1.5)
+			actor = Gunman.new()
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
 		actor.paint.set_shader_parameter(&"ambient", Vector3.ONE if not body.boxes.is_empty() else Vector3(.62, .47, .44) if body.kind == &"cover" else _tone)
-		if actor is Gunman:
-			actor.tone(_tone)
 		actor.to = at
 		_actors.add_child(actor)
 		_shown[body.id] = actor
@@ -254,6 +247,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 		return
 	if actor is Gunman:
 		actor.motion.step(body.pos)
+		return
 	var strolled := Yard.stroll(actor.place, body.pos) if actor.place else 0.0
 	actor.place = body.pos.copy()
 	actor.walked += strolled
@@ -508,19 +502,8 @@ func _walk(actor: Actor, step: float) -> float:
 
 
 func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
-	var actor: Gunman = _shown[world.hero.id]
-	var foe := world.aimed_foe() if Gunman.jointed else null
-	if actor.play(world, alpha, now, clock, _middle(foe) if foe else Vector2.INF):
-		return
-	var s := Yard.width(actor.to.y, &"hero") / 49.0
-	var beat := _walk(actor, .85)
-	var kick := maxf(0.0, 1.0 - (now - world.hero.fired_at) / .11)
-	actor.position = actor.from.lerp(actor.to, alpha)
-	actor.pose(ROWS[world.weapon], 49.0 * s, .443)
-	actor.squash(1.0 + .012 * absf(beat) - .012 * kick + .005 * sin(now * 2.4), -actor.lean * .035)
-	actor.paint.set_shader_parameter(&"stride", beat * .05)
-	actor.paint.set_shader_parameter(&"flash", .3 * maxf(0.0, 1.0 - (now - world.hero.impact_at) / .16))
-	actor.ground(17.0 * s)
+	var foe := world.aimed_foe()
+	(_shown[world.hero.id] as Gunman).play(world, alpha, now, clock, _middle(foe) if foe else Vector2.INF)
 
 
 func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:

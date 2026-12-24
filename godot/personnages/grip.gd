@@ -16,6 +16,8 @@ extends Node
 @export var barrel: Marker2D
 @export var pieces: Array[CanvasItem]
 
+var _angle := 0.0
+
 
 func show(on: bool) -> void:
 	for piece in pieces:
@@ -23,11 +25,12 @@ func show(on: bool) -> void:
 
 
 ## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `aim` : de 0, pose animée, à 1.
-func hold(chest: Transform2D, muzzle: Vector2, angle: float, recoil: float, aim: float) -> void:
+func hold(chest: Transform2D, muzzle: Vector2, wanted: float, blend: float, recoil: float, aim: float) -> void:
+	_angle = lerp_angle(_angle, wanted, blend)
 	if aim <= 0.0:
 		return
 	var drawn := chest * upper.transform * fore.transform * hand.transform
-	var turned := (angle - tilt if sway == 1.0 else angle * sway) + climb * recoil
+	var turned := (_angle - tilt) * sway + climb * recoil
 	var held := muzzle - (barrel.position + kick * recoil).rotated(turned)
 	var wrist := drawn.origin.lerp(held, aim)
 	var out := fore.rest.origin

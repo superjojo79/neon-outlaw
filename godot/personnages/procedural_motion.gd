@@ -33,7 +33,6 @@ const AIM_ARC := .5
 @export var shade: Sprite2D
 
 var weapon := &"revolver"
-var muzzle: Marker2D           # canon de la dernière arme montrée
 var spot := Vector2.ZERO       # corps au sol, en mètres
 var feet_to := [Vector3.ZERO, Vector3.ZERO]
 var planted := [true, true]
@@ -49,7 +48,6 @@ var _pace := Vector2.ZERO
 var _cap := Vector2(0, 1)
 var _placed := false
 var _aim := 0.0
-var _angle := 0.0
 var _fired := -INF
 var _hit := -INF
 var _fallen := false
@@ -248,7 +246,7 @@ func _fall(at: Vector2, k: float, origin: Vector2) -> void:
 	if loose > 0.0:
 		var bone := hat.get_parent() as Node2D
 		var on := _in_skeleton(bone) * hat.rest
-		var land := see(at.x + .98, deep - .75, .10 + .55 * sin(PI * loose), k, origin)
+		var land := see(at.x + .85, deep - 1.5, .10 + .55 * sin(PI * loose), k, origin)
 		var there := Transform2D(TAU * .94 * loose, Vector2(.85, lerpf(1.0, .7, loose)), 0.0, on.origin.lerp(land, loose))
 		hat.transform = _in_skeleton(bone).affine_inverse() * there
 
@@ -279,16 +277,17 @@ func _in_skeleton(node: Node) -> Transform2D:
 # ----------------------------------------------------------------------- visée
 
 func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
-	var wanted := 1.0 if armed or now - _fired < .6 and not _fallen else 0.0
+	# Seul le revolver a un bras au repos ; les autres armes restent en joue.
+	var rests := grips.any(func(g: Grip) -> bool: return g.weapon == weapon and not g.aimed)
+	var wanted := 1.0 if armed or not _fallen and (not rests or now - _fired < .6) else 0.0
 	_aim = move_toward(_aim, wanted, elapsed / .14)
-	var rested := _aim < .5 and grips.any(func(g: Grip) -> bool: return g.weapon == weapon and not g.aimed)
+	var rested := _aim < .5 and rests
 	for grip in grips:
-		var on := grip.weapon == weapon and grip.aimed != rested
-		grip.show(on)
-		if not on:
+		grip.show(false)
+	for grip in grips:
+		if grip.weapon != weapon or grip.aimed == rested:
 			continue
-		muzzle = grip.barrel
+		grip.show(true)
 		var tip := Yard.TIPS[grip.tip] * (Yard.TALL.hero * METRE / Yard.DRAWN.hero) as Vector2
 		var angle := clampf(atan2(target.x - tip.x, tip.y - target.y), -AIM_ARC, AIM_ARC) if target.is_finite() else 0.0
-		_angle = lerp_angle(_angle, angle, 1.0 - exp(-elapsed / .05))
-		grip.hold(_in_skeleton(grip.upper.get_parent()), tip + CENTRE, _angle, recoil, _aim)
+		grip.hold(_in_skeleton(grip.upper.get_parent()), tip + CENTRE, angle, 1.0 - exp(-elapsed / .05), recoil, _aim)
