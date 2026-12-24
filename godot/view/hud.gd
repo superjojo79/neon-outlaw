@@ -272,7 +272,7 @@ func update(world: World, delta: float, info: String) -> void:
 	_duel.visible = world.duel_left > 0.0
 	if _duel.visible:
 		var count := world.marked.size()
-		_duel.text = "%s\n%.1f s" % ["Marquez vos cibles" if count == 0 else "1 cible marquée" if count == 1 else "%d cibles marquées" % count, world.duel_left]
+		_duel.text = "%s\n%s · %.1f s" % ["Marquez vos cibles" if count == 0 else "1 cible marquée" if count == 1 else "%d cibles marquées" % count, Showdown.of(world.weapon).name, world.duel_left]
 	_guard.visible = world.max_shield > 0.0
 	_guard.max_value = maxf(1.0, world.max_shield)
 	_guard.value = world.shield

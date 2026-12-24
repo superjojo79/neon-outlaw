@@ -105,6 +105,11 @@ var _shots_fired := 0
 var _duel_extension := 0.0
 var _duel_kills := 0
 var _duel_hits := {}
+## Rafale des pistolets jumeaux : ennemis à abattre et temps restant.
+var chased: Array[int] = []
+var rush_left := 0.0
+## Percée de la carabine : temps restant où ses balles traversent les couverts.
+var pierce_left := 0.0
 var _special_pending := false
 var _free_aim := NAN
 var _early: Array[Dictionary] = []   # événements nés entre deux pas
@@ -337,7 +342,15 @@ func shot_damage() -> float:
 
 
 func shot_rate() -> float:
-	return (hero_rate + (.7 if _gunslinger >= 2 else 0.0)) * WEAPONS[weapon].rate
+	return (hero_rate + (.7 if _gunslinger >= 2 else 0.0)) * WEAPONS[weapon].rate * (Showdown.EFFECTS[&"dual"].rate if rushing() else 1.0)
+
+
+func piercing() -> bool:
+	return pierce_left > 0.0 and weapon == &"carbine"
+
+
+func rushing() -> bool:
+	return rush_left > 0.0 and weapon == &"dual"
 
 
 func shot_count() -> int:
@@ -380,6 +393,11 @@ func _in_arc(foe: Body.Foe) -> bool:
 
 ## Ennemi visé par le prochain tir : le choisi, sinon le plus proche en face.
 func aimed_foe() -> Body.Foe:
+	if rush_left > 0.0:
+		for id in chased:
+			for foe in foes:
+				if foe.id == id and _selectable(foe) and not _masked(foe):
+					return foe
 	if not is_nan(_free_aim):
 		return null
 	for foe in foes:
@@ -423,6 +441,8 @@ func _fire_hero() -> void:
 			# délai, un plomb à bout de portée s'éteint juste devant sa cible.
 			shot.ttl += .04
 			shot.origin = Footing.metres(hero.pos)
+			shot.free = rushing()
+			shot.ghost = piercing()
 		shot.critical = critical
 		shot.pierce = int(weapon == &"carbine")
 
@@ -508,6 +528,8 @@ func _auto_target() -> Body.Foe:
 
 ## Une balle tirée maintenant vers cet ennemi finirait-elle dans une caisse ?
 func _masked(foe: Body.Foe) -> bool:
+	if piercing():
+		return false
 	var spot := Yard.project(foe.pos)
 	return _screened(Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.chest_of(foe.type))), spot.y)
 
@@ -515,7 +537,7 @@ func _masked(foe: Body.Foe) -> bool:
 ## Sans cible, Vesper garde sa balle si une caisse l'arrêterait. La visée au stick
 ## tire toujours : le joueur choisit la direction.
 func _holds() -> bool:
-	if not fitted or cover.is_empty() or not is_nan(_free_aim) or aimed_foe():
+	if not fitted or piercing() or cover.is_empty() or not is_nan(_free_aim) or aimed_foe():
 		return false
 	var tip := Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", weapon)
 	return _screened(Vec.new(tip.x, Yard.BACK - Yard.height(Yard.BACK, Yard.CHEST)), Yard.BACK)
@@ -847,7 +869,7 @@ func _advance(shot: Body.Shot) -> Vec:
 	if fitted:
 		shot.line += shot.sink * _dt
 		shot.pos = Yard.inverse(Vec.new(ray.point.x, shot.line))
-		if shot.weapon and Footing.metres(shot.pos).distance_to(shot.origin) > Arms.reach(shot.weapon):
+		if shot.weapon and not shot.free and Footing.metres(shot.pos).distance_to(shot.origin) > Arms.reach(shot.weapon):
 			shot.ttl = 0.0
 		return start
 	shot.pos = road.inverse(ray.point)
@@ -943,6 +965,8 @@ func _shielded(shot: Body.Shot, line: float) -> bool:
 
 
 func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
+	if shot.ghost:
+		return false
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
@@ -994,7 +1018,7 @@ func _update_shots(frozen := false) -> void:
 		var best: Body.Foe = null
 		var best_time := INF
 		for foe in foes:
-			if foe.hp <= 0.0 or foe.pos.y < 0.0 or foe.id == shot.pierced:
+			if foe.hp <= 0.0 or foe.pos.y < 0.0 or foe.id == shot.pierced or shot.free and chased and foe.id not in chased:
 				continue
 			var when := _contact(start, shot, foe)
 			if when < best_time:
@@ -1199,6 +1223,19 @@ func _resolve_duel() -> void:
 	var damage := _round(maxf(120.0, 8.0 * shot_damage()) * (1.0 + _deadeye * .08))
 	var before := kills
 	var queued := marked.duplicate()
+	if fitted and Showdown.varied and weapon != &"revolver":
+		var effect := Showdown.of(weapon)
+		events.append({type = &"showdown", weapon = weapon, pos = hero.pos.copy()})
+		match weapon:
+			&"dual":
+				chased.assign(queued)
+				rush_left = effect.time if queued else 0.0
+				queued.clear()
+			&"shotgun": _blast(effect)
+			&"carbine":
+				_pierce(effect, queued, damage)
+				pierce_left = effect.time
+		damage = _round(damage * effect.marked)
 	for id in queued:
 		for foe in foes:
 			if foe.id != id or foe.hp <= 0.0:
@@ -1221,6 +1258,45 @@ func _resolve_duel() -> void:
 			_duel_extension = maxf(0.0, _duel_extension - duel_left)
 			return
 	events.append({type = &"duel_end", bonus = maxi(0, _duel_kills - 1) * 50})
+
+
+## Décharge du fusil à pompe, tout autour de Vesper.
+func _blast(effect: Dictionary) -> void:
+	var from := Footing.metres(hero.pos)
+	for crate in cover:
+		if crate.hp > 0.0 and Footing.metres(crate.pos).distance_to(from) <= effect.cover:
+			_damage_cover(crate, crate.hp)
+	for foe in foes.duplicate():
+		if foe.hp <= 0.0 or foe.pos.y < 0.0:
+			continue
+		var gap := Footing.metres(foe.pos) - from
+		if gap.length() > effect.reach:
+			continue
+		_damage_foe(foe, _round(shot_damage() / WEAPONS[weapon].damage * effect.damage))
+		if foe.hp > 0.0 and foe.type not in [&"boss", &"marshal"]:
+			var to: Vector2 = Footing.metres(foe.pos) + gap.normalized() * float(effect.push)
+			foe.pos = Vec.new(clampf(to.x / Footing.X, foe.radius, config.width - foe.radius), maxf(foe.radius, to.y / Footing.Y))
+			foe.telegraph = 0.0
+			foe.fire_in = maxf(foe.fire_in, .8)
+
+
+## Trait de la carabine : ceux qu'il croise, devant ou derrière la cible.
+func _pierce(effect: Dictionary, queued: Array[int], damage: float) -> void:
+	var from := Footing.metres(hero.pos)
+	var struck := {}
+	for id in queued:
+		for target in foes:
+			if target.id != id or target.hp <= 0.0:
+				continue
+			var way := (Footing.metres(target.pos) - from).normalized()
+			events.append({type = &"duel_ray", foe = target})
+			for foe in foes:
+				var gap := Footing.metres(foe.pos) - from
+				if foe.id not in queued and foe.hp > 0.0 and foe.pos.y >= 0.0 and gap.dot(way) > 0.0 and absf(gap.cross(way)) <= effect.width:
+					struck[foe] = true
+	for foe: Body.Foe in struck:
+		_duel_hits[foe.id] = true
+		_damage_foe(foe, _round(damage * effect.through))
 
 
 func _ricochet(origin: Body.Foe, queued: Array[int], damage: float) -> void:
@@ -1273,6 +1349,9 @@ func _advance_all(real: float) -> void:
 		shield = minf(max_shield, shield + _dt * 7.0)
 	special_cooldown = _settle(special_cooldown - _dt)
 	swap_left = _settle(swap_left - _dt)
+	if duel_left <= 0.0:
+		rush_left = _settle(rush_left - _dt) if chased else 0.0
+		pierce_left = _settle(pierce_left - _dt)
 	combo_timer = maxf(0.0, combo_timer - _dt)
 	if combo_timer <= EPSILON:
 		combo = 0
@@ -1289,7 +1368,12 @@ func _advance_all(real: float) -> void:
 	for salvo: Array in _volley:
 		_fire_drawn(salvo[0], salvo[1])
 	_volley.clear()
+	var alive := chased.size() if rushing() else 0
 	_update_shots(dueling)
+	if alive and _deadeye > 0:
+		# Comme pour les tirs critiques, une cible abattue recharge le Duel.
+		alive -= foes.filter(func(foe: Body.Foe) -> bool: return foe.id in chased and foe.hp > 0.0).size()
+		duel_cooldown = maxf(0.0, duel_cooldown - alive * .75)
 	if dueling and duel_left == 0.0 and hero.hp > 0.0:
 		_resolve_duel()
 	for foe in foes:
@@ -1309,6 +1393,7 @@ func _advance_all(real: float) -> void:
 		_damage_hero(config.enemy_damage)
 	foes.assign(foes.filter(func(foe: Body.Foe) -> bool: return foe.hp > 0.0 and (foe.kind == &"boss" or foe.pos.y < config.height + foe.radius)))
 	marked.assign(marked.filter(func(id: int) -> bool: return foes.any(func(foe: Body.Foe) -> bool: return foe.id == id)))
+	chased.assign(chased.filter(func(id: int) -> bool: return foes.any(func(foe: Body.Foe) -> bool: return foe.id == id)))
 	if target_id >= 0 and not foes.any(func(foe: Body.Foe) -> bool: return foe.id == target_id):
 		target_id = -1
 	_update_loot()

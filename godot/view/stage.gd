@@ -319,6 +319,19 @@ func consume(world: World) -> void:
 			&"critical":
 				effects.beam(_tip(world), _middle(event.foe), Color("ffd884"), .22)
 				effects.flash(_middle(event.foe), 40.0, Color("ffd884"), .3)
+			&"showdown":
+				var from := _feet(event.pos)
+				var chest := Yard.chest(from)
+				match event.weapon:
+					&"shotgun":
+						effects.ring(from, Yard.height(from.y, Showdown.EFFECTS[&"shotgun"].reach * .5), Color("ffad5c"), .6)
+						effects.flash(chest, 130.0, Color("ffb060"), .35)
+						effects.sparks(_tip(world), Color("ffc070"), 40, 330.0)
+					&"dual": effects.flash(chest, 80.0, Color("ffd884"), .3)
+			&"duel_ray":
+				# Il continue derrière la cible, jusqu'au bord de l'image.
+				var tip := _tip(world)
+				effects.beam(tip, tip + (_middle(event.foe) - tip).normalized() * 900.0, Color("76ffd8"), .4)
 			&"ricochet":
 				effects.beam(_middle(event.from), _middle(event.foe), Color("9fe8ff"), .25)
 			&"hero_hit":
@@ -752,7 +765,7 @@ func _collect(world: World, alpha: float) -> void:
 			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])
 		if foe.type == &"charger" and foe.telegraph > 0.0:
 			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
-		if foe.id in world.marked:
+		if foe.id in world.marked or world.rush_left > 0.0 and foe.id in world.chased:
 			effects.marks.append([at, maxf(11.0, tall * .4)])
 		if foe.telegraph > 0.0:
 			# Le signal du tir est au bout du canon.

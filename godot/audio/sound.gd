@@ -89,6 +89,8 @@ func consume(world: World) -> void:
 		match event.type:
 			&"impact":
 				_impact(event)
+			&"showdown":
+				board.play({&"shotgun": &"blast", &"carbine": &"critical"}.get(event.weapon, &"dual"), 200.0)
 			&"kill":
 				var heavy: bool = event.foe.type in [&"boss", &"marshal"]
 				board.play(&"blast" if heavy else &"hit", 200.0, &"" if heavy else &"hit")

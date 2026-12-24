@@ -26,7 +26,7 @@ const HELP := [
 	["Choix de la cible", "Le réglage Visée propose deux modes. Toucher : touchez un ennemi pour concentrer le tir sur lui, touchez-le encore pour revenir au tir automatique. Joystick : orientez le joystick de droite vers un ennemi, qui reste ciblé quand vous relâchez."],
 	["Changement d’arme", "Touchez le bouton de l’arme, ou C au clavier, pour alterner entre les deux que Vesper emporte, choisies dans l’arsenal. Chaque arme garde sa recharge."],
 	["Onde", "Appuyez sur Onde ou sur Espace pour repousser la menace et effacer les projectiles proches."],
-	["Duel", "Appuyez sur Duel ou sur D pour ralentir l’action. La compétence Œil mort prolonge sa durée. Touchez chaque ennemi une fois pour le marquer. Tous les ennemis marqués subissent un tir critique à la fin du Duel."],
+	["Duel", "Appuyez sur Duel ou sur D pour ralentir l’action. La compétence Œil mort prolonge sa durée. Touchez chaque ennemi une fois pour le marquer. L’arme en main à la fin décide de l’effet. Revolver : un tir critique par ennemi marqué. Pistolets jumeaux : une rafale sur les ennemis marqués. Fusil à pompe : une décharge qui repousse et brise les couverts proches. Carabine : un trait qui traverse les ennemis alignés, puis 4 secondes de balles qui traversent les couverts."],
 ]
 
 var page := &""

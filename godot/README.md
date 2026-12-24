@@ -76,6 +76,12 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Un Duel par arme (0.26.0)
+
+- `core/showdown.gd` réunit les effets et leurs réglages : Verdict (revolver), Rafale (pistolets jumeaux), Décharge (fusil à pompe), Percée (carabine). L'arme en main à la fin du Duel décide.
+- Le moteur d'origine (`fitted` à faux) garde le Duel d'origine pour toutes les armes.
+- `tests/duel.gd` vérifie les quatre effets ; `docs/duel.mp4` les montre.
+
 ## Deux armes par niveau (0.25.0)
 
 - `Campaign.hero.weapon` et `hero.second` sont les armes emportées, choisies dans l'arsenal. Le terrain d'essai garde les quatre.
