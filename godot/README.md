@@ -6,7 +6,7 @@ Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de c
 - `view/` : affichage interpolé, lumières 2D, interface. Le fond se remplace dans `view/backdrop.gd`.
 - `core/yard.gd` : géométrie de la gare, à l'échelle du décor. Elle sert au dessin, au doigt, aux tirs et aux contacts. Une balle avance tout droit à l'écran et porte sa ligne au sol, du tireur à la profondeur visée. Elle ne touche que ce qui est à sa profondeur, sur la partie pleine du corps.
 - `core/perspective.gd` : géométrie du jeu d'origine. Elle garde l'écartement des ennemis et la comparaison avec TypeScript (`World.fitted = false`).
-- `view/walker.gd` : marche articulée du bandit et du robot, réglée en mètres. Un pied posé ne bouge plus jusqu'à son lever. Les pièces viennent de `art/decoupe.py`, qui écrit aussi `view/cuts.gd`.
+- `view/walker.gd` : marche du robot et des colosses, réglée en mètres. Un pied posé ne bouge plus jusqu'à son lever. Les pièces viennent de `art/decoupe.py`, qui écrit aussi `view/cuts.gd`.
 - `core/pace.gd` : fluidité mesurée à l'horloge sur 20 s de jeu, pauses exclues. Le `delta` de Godot est lissé et cache les à-coups.
 - `view/cadence.gd` : bouton 60/120 Hz par `Surface.setFrameRate`. Android reste libre de refuser.
 - Balles ennemies : le dessin compte. Contact dès que la balle entre dans le corps de Vesper (`Yard.FLESH`), sauf si une caisse doit l'arrêter avant.
@@ -63,9 +63,21 @@ Vesper est la scène `personnages/vesper/Vesper.tscn`, avec ses quatre armes, pa
 
 Pourquoi pas `SkeletonModificationStack2D` pour la jambe et le bras : la documentation 4.8 le classe expérimental, et `TwoBoneIK` ne fait que tourner deux os. Essai sur deux os de 100 unités : but atteint sans échelle ; 10 unités trop court pour un but à 210, car il n'étire pas ; 42 et 66 unités d'écart quand le premier os est réduit de moitié en hauteur. Or la jambe raccourcit avec la perspective, et le canon doit tomber juste.
 
+## Bandit articulé (0.20.0)
+
+Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit.tscn`, 17 pièces, 28 os, sans dessin nouveau.
+
+- Commun aux deux : `art/pieces.py` (découpe), `art/figure_scene.gd` (atelier des scènes), `personnages/grip.gd`, `personnages/procedural_motion.gd`, `view/gunman.gd`.
+- Propre au bandit : ses contours (`art/bandit.py`), ses os et ses animations (`art/bandit_scene.gd`).
+- `ProceduralMotion` se règle par personnage : `facing` (de dos ou de face), `near` (écart des pieds), `limbs` (la jambe avancée passe devant), `topple` et `droop` (chute sur le flanc, du côté du coup), `crouch` (derrière un couvert).
+- `tests/bandit.gd` vérifie canon, pieds, pause et chute des deux côtés ; `-- film <dossier>` écrit les images de `docs/bandit-comparaison.mp4`.
+
+    python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
+    godot --headless --path . -s art/bandit_scene.gd
+
 ## Ennemis, armes et essais (0.4.0)
 
-Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
+Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Le bandit est une scène articulée comme Vesper ; robot, enforcer, marshal et Baron ont une marche calculée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
 
 Le panneau du terrain d’essai choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
 

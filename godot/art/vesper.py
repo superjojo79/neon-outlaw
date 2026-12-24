@@ -8,17 +8,15 @@ devant, chaque pièce est prolongée par sa couleur la plus proche. Les cuisses,
 absentes de la planche, reprennent le tissu du haut des bottes.
 Écrit pieces.webp, pieces_n.webp et pieces.json.
 """
-import json
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 from scipy import ndimage
 
-U = 1252          # unités par case
-S = 2             # pixels de travail par pixel de la planche
-N = 313 * S
+from pieces import N, U, cut, figure, mask, pack, spread
+
 TEAL = np.array([0x72, 0xff, 0xe4], np.float32)
 
 # De l'avant vers l'arrière : un pixel revient à la première pièce qui le contient.
@@ -95,43 +93,10 @@ OTHERS = {
 }
 
 
-def mask(points, soft=1.0):
-    im = Image.new('L', (N, N))
-    for shape in points if points and isinstance(points[0], list) else [points] if points else []:
-        ImageDraw.Draw(im).polygon([(x * N / U, y * N / U) for x, y in shape], fill=255)
-    return np.asarray(im.filter(ImageFilter.GaussianBlur(soft)) if soft else im).astype(np.float32) / 255
-
-
-def spread(image, known):
-    """Prolonge l'image hors de `known` par la couleur connue la plus proche."""
-    near = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
-    full = image[near[0], near[1]]
-    smooth = np.stack([ndimage.gaussian_filter(full[..., i], 2.5) for i in range(3)], -1)
-    return np.where(known[..., None], image, smooth)
-
-
-def load(path, mode, cell=0):
-    sheet = Image.open(path).convert(mode)
-    x, y = int(cell % 4 * 313.5), int(cell // 4 * 313.5)
-    return np.asarray(sheet.crop((x, y, x + 313, y + 313)).resize((N, N), Image.LANCZOS)).astype(np.float32)
-
-
-def figure(cell):
-    ink, relief = load(sys.argv[1], 'RGBA', cell), load(sys.argv[2], 'RGB', cell)
-    alpha = np.clip(ink[..., 3] / 255, 0, 1)
-    rgb = ink[..., :3]
-    # Liseré turquoise discret, posé une fois autour de la silhouette entière.
-    r = .006 * N
-    edge = np.maximum.reduce([ndimage.shift(alpha, s, order=1) for s in ((0, r), (0, -r), (r / 2, 0), (-r, 0))]) * .45
-    whole = alpha + edge * (1 - alpha)
-    colour = np.where(whole[..., None] > .003, (rgb * alpha[..., None] + TEAL / 1.5 * (edge * (1 - alpha))[..., None]) / np.maximum(whole, .003)[..., None], rgb)
-    return rgb, relief, alpha, whole, colour
-
-
 def main():
     out = Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
-    rgb, relief, alpha, whole, colour = figure(0)
+    rgb, relief, alpha, whole, colour = figure(0, TEAL)
 
     left = np.ones((N, N), np.float32)
     owner = {}
@@ -202,44 +167,10 @@ def main():
 
     shift = dict.fromkeys(order, (0, 0))
     for name, (cell, shape, under, move) in OTHERS.items():
-        rgb, relief, alpha, whole, colour = figure(cell)
-        own, fill = mask(shape), mask(under)
-        if name.endswith('body'):
-            gone = mask(SCARF[cell])
-            fill = np.maximum(fill, own * gone * (alpha > .5))
-            own = own * (1 - gone)
-        known = (own > .9) & (alpha > .97)
-        seen = ((own > .02) & ((alpha > .5) | (fill < .5)))[..., None]
-        done[name] = (np.where(seen, colour, spread(rgb, known)), np.maximum(own * whole, fill), np.where(seen & (alpha[..., None] > .5), relief, spread(relief, known)))
+        done[name] = cut(figure(cell, TEAL), shape, under, mask(SCARF[cell]) if name.endswith('body') else None)
         order.append(name)
         shift[name] = move
 
-    # Planche des pièces, marge de 4 pixels.
-    boxes = {}
-    for name in order:
-        ys, xs = np.where(done[name][1] > .01)
-        boxes[name] = [max(0, xs.min() - 4), max(0, ys.min() - 4), min(N, xs.max() + 5), min(N, ys.max() + 5)]
-    wide, x, y, tall, place = 1200, 0, 0, 0, {}
-    for name in sorted(order, key=lambda n: boxes[n][1] - boxes[n][3]):
-        w, h = boxes[name][2] - boxes[name][0], boxes[name][3] - boxes[name][1]
-        if x + w > wide:
-            x, y, tall = 0, y + tall, 0
-        place[name] = (x, y)
-        x, tall = x + w, max(tall, h)
-    sheet, normal = np.zeros((y + tall, wide, 4), np.float32), np.zeros((y + tall, wide, 3), np.float32)
-    normal[:] = (128, 128, 255)
-    data = {}
-    for name in order:
-        x0, y0, x1, y1 = boxes[name]
-        px, py = place[name]
-        c, a, n = done[name]
-        sheet[py:py + y1 - y0, px:px + x1 - x0] = np.dstack([c, a * 255])[y0:y1, x0:x1]
-        normal[py:py + y1 - y0, px:px + x1 - x0] = n[y0:y1, x0:x1]
-        data[name] = {'region': [int(v) for v in (px, py, x1 - x0, y1 - y0)], 'corner': [round(x0 * U / N + shift[name][0], 1), round(y0 * U / N + shift[name][1], 1)]}
-    Image.fromarray(sheet.clip(0, 255).astype('uint8')).save(out / 'pieces.webp', lossless=True, exact=True)
-    Image.fromarray(normal.clip(0, 255).astype('uint8')).save(out / 'pieces_n.webp', lossless=True)
-    (out / 'pieces.json').write_text(json.dumps({'unites': U / N, 'pieces': data}, indent=1), 'utf8')
-    print(sheet.shape)
-
+    pack(done, order, shift, out, 1200)
 
 main()

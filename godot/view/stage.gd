@@ -33,6 +33,9 @@ var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
 var _shown := {}
 var _fallen: Array[Actor] = []
+var _leaving := {}               # articulés retirés du jeu à ce pas, au cas où ils tombent
+var _down := 0.0                 # temps d'horloge depuis la défaite
+var _clock := 0.0
 var _lanterns: Array[PointLight2D] = []
 var _bursts: Array[PointLight2D] = []
 var _burst_ends := PackedFloat64Array()
@@ -176,6 +179,8 @@ func reset(world: World) -> void:
 		wreck.queue_free()
 	_shown.clear()
 	_fallen.clear()
+	_dismiss()
+	_down = 0.0
 	_marks.clear()
 	_veil(false, true)
 	effects.clear()
@@ -188,6 +193,7 @@ func reset(world: World) -> void:
 
 func capture(world: World) -> void:
 	var alive := {}
+	_dismiss()
 	_track(world.hero, world, alive)
 	for foe in world.foes:
 		if foe.pos.y >= 0.0:
@@ -198,7 +204,10 @@ func capture(world: World) -> void:
 		if not alive.has(id):
 			if _shown[id].has_meta(&"prop"):
 				_wreck(_shown[id])
-			_shown[id].queue_free()
+			if _shown[id] is Gunman:
+				_leaving[id] = _shown[id]
+			else:
+				_shown[id].queue_free()
 			_shown.erase(id)
 	var marks := {}
 	for shot: Body.Shot in world.shots + world.foe_shots:
@@ -207,6 +216,12 @@ func capture(world: World) -> void:
 		var now := _feet(item.pos)
 		marks[item.id] = [_marks[item.id][1] if _marks.has(item.id) else now, now]
 	_marks = marks
+
+
+func _dismiss() -> void:
+	for id: int in _leaving:
+		_leaving[id].queue_free()
+	_leaving.clear()
 
 
 func _feet(pos: Vec) -> Vector2:
@@ -227,7 +242,9 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 		elif body.kind == &"cover":
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
-			actor = Gunman.new()
+			actor = Gunman.new(&"hero")
+		elif _type(body) == &"bandit":
+			actor = Gunman.new(&"bandit")
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
@@ -241,7 +258,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	if actor is Walker:
 		var walker := actor as Walker
 		walker.advance(body.pos)
-		if walker.landed >= 0 and (body as Body.Foe).type != &"bandit":
+		if walker.landed >= 0:
 			var foot: Vector3 = walker.feet_to[walker.landed]
 			effects.dust(walker.position + walker._see(foot.x, foot.y, 0.0), Yard.depth(at.y))
 		return
@@ -399,12 +416,17 @@ func warm() -> void:
 		_actors.add_child(actor)
 		actor.pose(0, 60.0, .46)
 		ghosts.append(actor)
-	for type: StringName in [&"bandit", &"robot", &"boss"]:
+	for type: StringName in [&"robot", &"boss"]:
 		var walker := Walker.new().raise(type)
 		walker.position = at
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
+	var gunman := Gunman.new(&"bandit")
+	gunman.position = at
+	gunman.modulate.a = .01
+	_actors.add_child(gunman)
+	ghosts.append(gunman)
 	for prop in _props:
 		for view: SubViewport in [prop.get("hurt"), prop.debris.view if prop.has("debris") else null]:
 			if view:
@@ -434,6 +456,14 @@ func warm() -> void:
 
 
 func _fall(foe: Body.Foe, world: World) -> void:
+	if _leaving.has(foe.id):
+		var gunman: Gunman = _leaving[foe.id]
+		_leaving.erase(foe.id)
+		gunman.born = world.time
+		gunman.set_meta(&"foe", foe)
+		gunman.motion.side = 1.0 if foe.impact_side >= 0.0 else -1.0
+		_fallen.append(gunman)
+		return
 	var drawn := FALL_ROWS.has(foe.type)
 	var actor := Actor.new().setup(FALLS if drawn else FOES, null)
 	actor.position = _feet(foe.pos)
@@ -503,11 +533,26 @@ func _walk(actor: Actor, step: float) -> float:
 
 func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	var foe := world.aimed_foe()
-	(_shown[world.hero.id] as Gunman).play(world, alpha, now, clock, _middle(foe) if foe else Vector2.INF)
+	var hero: Gunman = _shown[world.hero.id]
+	# Après la défaite, la simulation s'arrête : la chute suit l'horloge.
+	var down := world.hero.hp <= 0.0
+	_down = _down + clampf(clock - _clock, 0.0, .1) if down else 0.0
+	_clock = clock
+	hero.motion.weapon = world.weapon
+	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty(), _middle(foe) if foe else Vector2.INF)
+	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 
 
 func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:
-	if not _shown[foe.id] is Walker:
+	var figure: Actor = _shown[foe.id]
+	if figure is Gunman:
+		var gunman := figure as Gunman
+		gunman.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
+		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
+		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0)
+		gunman.flare(.32, now - foe.hurt_at, .15)
+		return
+	if not figure is Walker:
 		_draw_plain(foe, alpha, now)
 		return
 	var actor: Walker = _shown[foe.id]
@@ -576,6 +621,12 @@ func _draw_fallen(now: float) -> void:
 		if age > FALL_HOLD + FALL_FADE:
 			actor.queue_free()
 			_fallen.remove_at(i)
+			continue
+		if actor is Gunman:
+			var gunman := actor as Gunman
+			gunman.play(actor.get_meta(&"foe"), 1.0, now, now, true, false)
+			gunman.flare(.32, age, .15)
+			actor.modulate.a = minf(1.0, 1.0 - (age - FALL_HOLD) / FALL_FADE)
 			continue
 		var size: float = actor.get_meta(&"size")
 		var side: float = actor.get_meta(&"side")

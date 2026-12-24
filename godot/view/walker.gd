@@ -1,6 +1,6 @@
 class_name Walker
 extends Actor
-## Marcheur articulé : bandit, robot, enforcer, marshal ou Baron. Tout se calcule en mètres : `x` en travers, `z` vers
+## Marcheur articulé : robot, enforcer, marshal ou Baron. Tout se calcule en mètres : `x` en travers, `z` vers
 ## l'avant, `h` en hauteur. Un pied posé garde sa place au sol jusqu'à son lever,
 ## le genou s'en déduit, puis la perspective de la gare projette le tout.
 
@@ -14,7 +14,6 @@ const GIANTS_N := preload("res://assets/colosses_n.webp")
 ## side : longueur du pas de côté, en part du pas vers l'avant.
 const GAITS := {
 	&"robot": {metre = 429.0, step = .95, duty = .54, low = .10, bob = .045, lift = .15, swing = .38, sway = .07, roll = .05, elbow = .45},
-	&"bandit": {metre = 523.0, step = 1.3, duty = .36, low = .10, bob = .045, lift = .24, swing = .75, sway = .025, roll = .035, elbow = .7, near = .6},
 	&"enforcer": {metre = 438.6, step = .92, duty = .54, low = .09, bob = .04, lift = .15, swing = .42, sway = .05, roll = .035, elbow = .5, near = .85, sole = 963.0, aside = -25.0, side = .5},
 	&"marshal": {metre = 463.8, step = .92, duty = .52, low = .09, bob = .04, lift = .16, swing = .0, sway = .045, roll = .03, elbow = .0, near = .9, sole = 975.0, flap = .5, side = .5},
 	&"boss": {metre = 407.1, step = 1.0, duty = .54, low = .09, bob = .045, lift = .16, swing = .34, sway = .05, roll = .035, elbow = .4, near = 1.0, sole = 978.0, flap = .5, side = .5},
@@ -24,9 +23,6 @@ const JOINTS := {
 	&"robot": {hip = [Vector2(395, 520), Vector2(605, 520)], knee = [Vector2(355, 665), Vector2(645, 675)],
 		ankle = [Vector2(320, 870), Vector2(670, 870)], shoulder = [Vector2(255, 235), Vector2(750, 240)],
 		elbow = [Vector2(215, 410), Vector2(785, 430)], hand = [Vector2(175, 640), Vector2(830, 650)], neck = Vector2(507, 205), waist = Vector2(505, 470)},
-	&"bandit": {hip = [Vector2(445, 510), Vector2(565, 510)], knee = [Vector2(400, 695), Vector2(597, 695)],
-		ankle = [Vector2(355, 885), Vector2(610, 885)], shoulder = [], elbow = [Vector2(305, 395), Vector2(665, 415)],
-		hand = [Vector2(260, 600), Vector2(675, 580)], neck = Vector2(610, 200), waist = Vector2(510, 450)},
 	&"enforcer": {hip = [Vector2(395, 500), Vector2(625, 500)], knee = [Vector2(355, 655), Vector2(665, 655)],
 		ankle = [Vector2(318, 872), Vector2(702, 872)], shoulder = [], elbow = [Vector2(215, 350)], hand = [Vector2(172, 600)], waist = Vector2(500, 440)},
 	&"marshal": {hip = [Vector2(400, 550), Vector2(608, 550)], knee = [Vector2(378, 742), Vector2(604, 735)],
@@ -37,7 +33,6 @@ const JOINTS := {
 }
 const ORDER := {
 	&"robot": ["thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "pelvis", "upper_l", "upper_r", "torso", "head", "fore_l", "fore_r", "fire"],
-	&"bandit": ["cape", "fire_cape", "scarf", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso", "fore_l", "fore_r", "fire"],
 	&"enforcer": ["pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso", "fore_l", "fire"],
 	&"marshal": ["cape", "pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso"],
 	&"boss": ["cape", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "skirt", "torso", "fore_l", "fore_r"],
@@ -70,7 +65,7 @@ func raise(type: StringName) -> Walker:
 	_joints = JOINTS[type]
 	_look = type
 	_sole = _gait.get("sole", 962.0)
-	var giant := type not in [&"bandit", &"robot"]
+	var giant := type != &"robot"
 	if giant:
 		_cuts = Cuts.GIANTS
 		_grain = 1000.0 / Cuts.GIANT_CELL

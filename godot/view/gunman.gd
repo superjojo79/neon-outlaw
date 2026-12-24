@@ -1,30 +1,33 @@
 class_name Gunman
 extends Actor
-## Vesper à l'écran : la scène articulée `personnages/vesper/Vesper.tscn`.
+## Personnage articulé à l'écran : Vesper ou un bandit. La scène de `personnages/`
+## contient le dessin et les animations, ProceduralMotion les appuis.
 
-const SCENE := preload("res://personnages/vesper/Vesper.tscn")
+const SCENES := {
+	&"hero": preload("res://personnages/vesper/Vesper.tscn"),
+	&"bandit": preload("res://personnages/bandit/Bandit.tscn"),
+}
 ## Le panneau de défaite attend la fin de la chute, en secondes.
 const FALL := 1.3
 
-var figure: Node2D = SCENE.instantiate()
-var motion: ProceduralMotion = figure.get_node(^"Appuis")
+var motion: ProceduralMotion
 var _now := NAN
-var _clock := 0.0
-var _down := 0.0             # temps d'horloge depuis la défaite
 
 
-func _init() -> void:
+func _init(kind: StringName) -> void:
+	var figure: Node2D = SCENES[kind].instantiate()
 	add_child(figure)
+	motion = figure.get_node(^"Appuis")
 	paint = (figure.get_node(^"Dessin/Pieces/torso") as Sprite2D).material
 
 
-func play(world: World, alpha: float, now: float, clock: float, target: Vector2) -> void:
-	# Après la défaite, la simulation s'arrête : la chute suit l'horloge.
-	var down := world.hero.hp <= 0.0
-	var elapsed := clock - _clock if down else now - _now
-	_down = _down + clampf(clock - _clock, 0.0, .1) if down else 0.0
-	_clock = clock
+## `now` : temps de l'animation ; `sim` : temps de la simulation à l'image.
+func play(who: Body, alpha: float, now: float, sim: float, down: bool, armed: bool, target := Vector2.INF) -> void:
+	var elapsed := now - _now
 	_now = now
-	motion.weapon = world.weapon
-	paint.set_shader_parameter(&"flash", .3 * maxf(0.0, 1.0 - (now + _down - world.hero.impact_at) / .16))
-	motion.present(self, alpha, now, clampf(elapsed, 0.0, .1) if is_finite(elapsed) else 0.0, world.hero, not world.foes.is_empty(), target)
+	motion.present(self, alpha, sim, clampf(elapsed, 0.0, .1) if is_finite(elapsed) else 0.0, who, down, armed, target)
+
+
+## Éclat du coup reçu, de 1 à 0 en `length` secondes.
+func flare(strength: float, age: float, length: float) -> void:
+	paint.set_shader_parameter(&"flash", strength * maxf(0.0, 1.0 - age / length))

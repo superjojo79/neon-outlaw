@@ -1,5 +1,5 @@
 extends SceneTree
-## Filme et mesure la marche. Le robot est à gauche, le bandit à droite.
+## Filme et mesure la marche du robot. Le bandit a son propre test, bandit.gd.
 ##   godot --path godot --resolution 720x960 -s tests/marche.gd -- <dossier> [images]
 ## Sans affichage (--headless), donne seulement les mesures.
 
@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 ## Avec le mot « colosses » : enforcer, marshal et Baron.
 func _cast() -> Array:
-	return [&"enforcer", &"marshal", &"boss"] if OS.get_cmdline_user_args().has("colosses") else [&"robot", &"bandit"]
+	return [&"enforcer", &"marshal", &"boss"] if OS.get_cmdline_user_args().has("colosses") else [&"robot"]
 
 
 func _world() -> World:

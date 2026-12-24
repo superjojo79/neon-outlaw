@@ -27,6 +27,9 @@ func show(on: bool) -> void:
 ## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `aim` : de 0, pose animée, à 1.
 func hold(chest: Transform2D, muzzle: Vector2, wanted: float, blend: float, recoil: float, aim: float) -> void:
 	_angle = lerp_angle(_angle, wanted, blend)
+	# Les animations ne tournent que les os : leur place revient d'abord au repos.
+	for bone: Bone2D in [upper, fore, hand]:
+		bone.position = bone.rest.origin
 	if aim <= 0.0:
 		return
 	var drawn := chest * upper.transform * fore.transform * hand.transform
