@@ -771,6 +771,8 @@ func _collect(world: World, alpha: float) -> void:
 		if foe.telegraph > 0.0:
 			# Le signal du tir est au bout du canon.
 			var spark := Yard.aimed_muzzle(soil, foe.type, Yard.chest(_feet(world.hero.pos))) if Aiming.TYPES.has(foe.type) else at
+			if actor is Gunman and foe.fired_at < world.time:
+				spark = _actors.get_global_transform().affine_inverse() * (actor as Gunman).motion.barrel()
 			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))

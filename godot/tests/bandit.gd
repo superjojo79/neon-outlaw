@@ -105,6 +105,16 @@ func _check() -> void:
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
 	_ok(reach < 2.2, "pied à portée : %.2f m" % reach)
 	_ok(lifted > 60, "il fait des pas : %d" % lifted)
+	# De côté, à l'allure du jeu, ses pieds ne se croisent pas.
+	var crossed := 0.0
+	for i in 240:
+		foe.pos = Vec.new(100.0 + (i if i < 120 else 240 - i) * .8, 330)
+		world.time += World.STEP
+		stage.capture(world)
+		stage.render(world, 1.0, world.time)
+		if i % 120 > 30:
+			crossed = maxf(crossed, motion.feet_to[0].x - motion.feet_to[1].x)
+	_ok(crossed < .10, "pieds croisés de %.2f m" % crossed)
 	# Pause : le temps de la simulation ne bouge plus, l'image non plus.
 	var still := motion.feet[0].global_transform
 	var arm := motion.grips[1].barrel.global_transform

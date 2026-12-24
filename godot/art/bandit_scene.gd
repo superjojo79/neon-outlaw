@@ -45,6 +45,7 @@ func _plan() -> void:
 func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 	motion.facing = 1.0
 	motion.near = .42
+	motion.shuffle = .5
 	for arm: Array in [["bras_g", Vector2(-.30, .05)], ["avant_bras_g", Vector2(-1.0, .0)], ["avant_bras_d", Vector2(.05, 1.1)]]:
 		_bones[arm[0]].set_meta(&"lay", arm[1])
 		motion.droop.append(_bones[arm[0]])

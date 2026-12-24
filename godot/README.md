@@ -76,6 +76,11 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Bandit : pas chassés et levée du bras (0.28.0)
+
+- `ProceduralMotion.shuffle` raccourcit le pas de côté et écarte les pieds pour qu'ils ne se croisent plus.
+- Le bras se lève en 0,2 s avec un départ et un arrêt adoucis ; la lueur de visée suit le bout de l'arme montrée.
+
 ## Vesper se tourne vers sa cible (0.27.0)
 
 - `core/stance.gd` : `TURNED` l'active depuis la 0.27.1 ; à faux, le canon fixe d'avant revient. Revolver, fusil à pompe et carabine ; les pistolets jumeaux ne changent pas.

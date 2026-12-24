@@ -17,6 +17,9 @@ const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle
 @export var facing := -1.0           # -1 : vu de dos, 1 : vu de face
 @export var near := .85              # écart des pieds, en part du dessin
 
+## De côté, pas chassés : part du pas gardée ; les pieds s'écartent et ne se croisent plus. 1 : pas croisés.
+@export var shuffle := 1.0
+
 ## Pilotés par les animations, de 0 à 1.
 @export var recoil := 0.0
 ## Chute : à genoux, puis à plat ventre, chapeau perdu.
@@ -112,6 +115,7 @@ func step(pos: Vec) -> void:
 		for leg in 2:
 			feet_to[leg] = Vector3(to.x + _side(leg), to.y, 0.0)
 			_feet_from[leg] = feet_to[leg]
+			planted[leg] = true
 		return
 	var moved := to - spot
 	_spot_from = spot
@@ -124,7 +128,7 @@ func step(pos: Vec) -> void:
 		# Par l'angle : une moyenne de deux caps opposés ne se retournerait jamais.
 		_heading = Vector2.from_angle(lerp_angle(_heading.angle(), moved.angle(), .3))
 	# Plus il va vite, plus le pas s'allonge ; un pied posé ne quitte jamais sa portée.
-	var stride := lerpf(1.0, .7, absf(_heading.x)) * clampf(_speed * .3, .75, 2.4)
+	var stride := lerpf(1.0, .7, absf(_heading.x)) * clampf(_speed * .3, .75, 2.4) * lerpf(1.0, shuffle, absf(_heading.x))
 	var duty := minf(.56, lerpf(CONTACT.x, CONTACT.y, absf(_heading.x)) / (2.0 * stride))
 	_phase = Vector2(_phase.y, _phase.y + moved.length() / (2.0 * stride))
 	for leg in 2:
@@ -136,6 +140,9 @@ func _swing(leg: int, going: bool, stride: float, duty: float) -> void:
 	var foot: Vector3 = feet_to[leg]
 	var here := Vector2(foot.x, foot.y)
 	var home := spot + Vector2(_side(leg), 0.0)
+	if going and shuffle < 1.0:
+		var wide := signf(_side(leg)) * maxf(absf(_side(leg)), stride * duty + .05)
+		home.x = spot.x + lerpf(_side(leg), wide, absf(_heading.x))
 	if not going:
 		# Arrêt : un pied en l'air se pose sous le corps, un pied posé ne bouge plus.
 		if foot.z > 0.0:
@@ -387,11 +394,20 @@ func _in_skeleton(node: Node) -> Transform2D:
 
 # ----------------------------------------------------------------------- visée
 
+## Bout du canon montré, dans le repère global.
+func barrel() -> Vector2:
+	for grip in grips:
+		if grip.weapon == weapon and grip.aimed:
+			return grip.barrel.global_position
+	return Vector2.INF
+
+
 func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	# Seul le revolver a un bras au repos ; les autres armes restent en joue.
 	var rests := grips.any(func(g: Grip) -> bool: return g.weapon == weapon and not g.aimed)
 	var wanted := 1.0 if armed or not _fallen and (not rests or now - _fired < (.6 if facing < 0.0 else .2)) else 0.0
-	_aim = move_toward(_aim, wanted, elapsed / .14)
+	var swings := Yard.SWING.has(kind)
+	_aim = move_toward(_aim, wanted, elapsed / (.20 if swings else .14))
 	# Un bras tendu se lève avec les mêmes os que le bras au repos.
 	var rested := rests and (_aim <= 0.0 if Yard.SWING.has(kind) else _aim < .5)
 	for grip in grips:
@@ -425,5 +441,6 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 			var mirror := Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * centre.x, 0))
 			grip.hold(mirror * chest, mirror * (tip + centre), -angle, recoil, _aim)
 		else:
-			grip.hold(chest, tip + centre, angle, recoil, _aim)
+			# Un bras qui se lève démarre et s'arrête en douceur.
+			grip.hold(chest, tip + centre, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim)
 	_snap = false
