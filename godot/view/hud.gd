@@ -271,6 +271,8 @@ func update(world: World, delta: float, info: String) -> void:
 	_chain.text = "série ×%d" % world.combo if world.combo > 1 else ""
 	_duel.visible = world.duel_left > 0.0
 	if _duel.visible:
+		# Sous les mesures de fluidité quand elles sont affichées.
+		_duel.position.y = 204.0 if _stats.visible else 128.0
 		var count := world.marked.size()
 		_duel.text = "%s\n%s · %.1f s" % ["Marquez vos cibles" if count == 0 else "1 cible marquée" if count == 1 else "%d cibles marquées" % count, Showdown.of(world.weapon).name, world.duel_left]
 	_guard.visible = world.max_shield > 0.0
