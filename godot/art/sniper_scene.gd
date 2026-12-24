@@ -17,6 +17,10 @@ const PIECES: Array[Array] = [["cape", ""],
 	["torso", "torse"], ["fore_l", "avant_bras_g"], ["head", "tete"], ["gun", "fusil"]]
 
 
+## Os qui porte le fusil.
+var _carrier := "avant_bras_g"
+
+
 func _plan() -> void:
 	title = "Sniper"
 	kind = &"sniper"
@@ -84,7 +88,7 @@ func _idle() -> Animation:
 	_wave(anim, "torse", "rotation", 0.0, .010, 1, .2)
 	_wave(anim, "torse", "scale", Vector2(1, 1.004), Vector2(.004, .009), 1, .0)
 	_wave(anim, "tete", "rotation", 0.0, .02, 1, .4)
-	_wave(anim, "avant_bras_g", "rotation", .0, .012, 1, .45)
+	_wave(anim, _carrier, "rotation", .0, .012, 1, .45)
 	_cloth(anim, 0.0, .03, 2)
 	return anim
 
@@ -100,7 +104,7 @@ func _walk(x: float, y: float) -> Animation:
 	_wave(anim, "torse", "scale", Vector2(1, .985 if y > 0.0 else 1.0), Vector2(0, .008), 2, .2)
 	_wave(anim, "tete", "rotation", -x * .05, .03, 1, .22)
 	# Le fusil, tenu à deux mains, suit le buste.
-	_wave(anim, "avant_bras_g", "rotation", 0.0, .025, 1, .08)
+	_wave(anim, _carrier, "rotation", 0.0, .025, 1, .08)
 	_cloth(anim, -x * .16, .06, 1)
 	_wave(anim, "cape", "scale", Vector2(1, 1), Vector2(.0, .05), 2, .3)
 	return anim
@@ -122,7 +126,7 @@ func _hurt() -> Animation:
 	_track(anim, "torse", "rotation", [[0.0, 0.0], [.05, .16], [.16, .06], [.34, 0.0]])
 	_track(anim, "torse", "scale", [[0.0, Vector2.ONE], [.06, Vector2(1.02, .94)], [.18, Vector2(1, .98)], [.34, Vector2.ONE]])
 	_track(anim, "tete", "rotation", [[0.0, 0.0], [.07, -.2], [.18, .05], [.34, 0.0]])
-	_track(anim, "avant_bras_g", "rotation", [[0.0, 0.0], [.08, .16], [.2, .08], [.34, 0.0]])
+	_track(anim, _carrier, "rotation", [[0.0, 0.0], [.08, .16], [.2, .08], [.34, 0.0]])
 	return anim
 
 
@@ -137,7 +141,7 @@ func _fall() -> Animation:
 	_track(anim, "torse", "rotation", [[0.0, 0.0], [.08, -.12], [.28, .12], [.54, -.06], [.64, .04], [.85, .02]])
 	_track(anim, "torse", "scale", [[0.0, Vector2.ONE], [.08, Vector2(1, 1.03)], [.28, Vector2(1.03, .94)], [.54, Vector2.ONE], [.85, Vector2.ONE]])
 	_track(anim, "tete", "rotation", [[0.0, 0.0], [.08, .22], [.28, -.20], [.54, .20], [.66, -.06], [.85, 0.0]])
-	_track(anim, "avant_bras_g", "rotation", [[0.0, 0.0], [.10, .25], [.30, .15], [.56, .30], [.85, .25]])
+	_track(anim, _carrier, "rotation", [[0.0, 0.0], [.10, .25], [.30, .15], [.56, .30], [.85, .25]])
 	_track(anim, "cape", "scale", [[0.0, Vector2.ONE], [.22, Vector2(1.05, .92)], [.40, Vector2(.9, 1.0)], [.60, Vector2(.62, .95)], [.85, Vector2(.62, .95)]])
 	for side: String in ["g", "d"]:
 		var out := 1.0 if side == "g" else -1.0

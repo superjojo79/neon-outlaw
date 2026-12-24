@@ -8,9 +8,9 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## Avec le mot « colosses » : enforcer, marshal et Baron.
+## Avec le mot « colosses » : enforcer et Baron.
 func _cast() -> Array:
-	return [&"enforcer", &"marshal", &"boss"] if OS.get_cmdline_user_args().has("colosses") else [&"robot"]
+	return [&"enforcer", &"boss"] if OS.get_cmdline_user_args().has("colosses") else [&"robot"]
 
 
 func _world() -> World:
@@ -22,7 +22,7 @@ func _world() -> World:
 	for type: StringName in _cast():
 		var foe := Body.Foe.new()
 		var robot := type == &"robot"
-		world._enlist(foe, &"enemy", Vec.new({&"robot": 130.0, &"bandit": 265.0, &"enforcer": 60.0, &"marshal": 200.0, &"boss": 345.0}[type], 0), 19.0 if robot else 16.0, 40.0)
+		world._enlist(foe, &"enemy", Vec.new({&"robot": 130.0, &"bandit": 265.0, &"enforcer": 60.0, &"boss": 345.0}[type], 0), 19.0 if robot else 16.0, 40.0)
 		foe.type = type
 		foe.speed = {&"robot": 75.0, &"bandit": 100.0}.get(type, 55.0)
 		foe.origin_x = foe.pos.x

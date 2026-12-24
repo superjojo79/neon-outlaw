@@ -31,18 +31,28 @@ func show(on: bool) -> void:
 
 ## Arme épaulée, voir Stance : longueur vue de l'arme ; 0 si elle ne l'est pas.
 var braced := 0.0
+## Angle de chaque os : celui que l'animation a donné, et celui que la visée a écrit par-dessus.
+var _played := {}
+var _written := {}
 ## Roulis d'un bras tendu : 1 comme sur le dessin, -1 retourné autour du canon.
 var roll := 1.0
 
 
+## Une animation arrêtée ne réécrit plus l'os : l'angle de visée ne doit pas passer pour le sien.
+func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> void:
+	for bone: Bone2D in [upper, fore, hand]:
+		if not _written.has(bone) or not is_equal_approx(bone.rotation, _written[bone]):
+			_played[bone] = bone.rotation
+		bone.transform = Transform2D(_played[bone], bone.rest.origin)
+	if aim > 0.0:
+		_aim_at(chest, muzzle, wanted, recoil, aim)
+	for bone: Bone2D in [upper, fore, hand]:
+		_written[bone] = bone.rotation
+
+
 ## `chest` : épaule dans le squelette. `muzzle` : bout du canon. `wanted` : cap de la
 ## balle, depuis la verticale. `aim` : de 0, pose animée, à 1.
-func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> void:
-	# Les animations ne tournent que les os : leur place revient d'abord au repos.
-	for bone: Bone2D in [upper, fore, hand]:
-		bone.transform = Transform2D(bone.rotation, bone.rest.origin)
-	if aim <= 0.0:
-		return
+func _aim_at(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> void:
 	if short > 0.0:
 		_point(chest, muzzle, wanted - axis + climb * recoil, recoil, aim)
 		return
@@ -64,6 +74,13 @@ func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim
 	var wrist := shoulder + way
 	var turned := wanted - axis + climb * recoil
 	var drawn := chest * upper.transform * fore.transform * hand.transform
+	var to_fore := bend(chest, shoulder, wrist, upper, fore, hand)
+	hand.transform = to_fore.affine_inverse() * Transform2D(lerp_angle(drawn.get_rotation(), turned, aim), wrist) * squash
+
+
+## Plie un bras de l'épaule au poignet, du côté où il est dessiné. Rend la place de l'avant-bras.
+static func bend(chest: Transform2D, shoulder: Vector2, wrist: Vector2, upper: Bone2D, fore: Bone2D, hand: Bone2D) -> Transform2D:
+	var way := wrist - shoulder
 	var out := fore.rest.origin
 	var up := hand.rest.origin
 	# Vu de dos, le bras dessiné fuit vers le fond, donc raccourci. Tendu sur le côté,
@@ -72,13 +89,13 @@ func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim
 	var one := out.length() * grow
 	var two := up.length() * grow
 	var gap := clampf(way.length(), absf(one - two) + 1.0, one + two - 1.0)
-	var bend := acos(clampf((one * one + gap * gap - two * two) / (2.0 * one * gap), -1.0, 1.0))
-	var elbow := shoulder + Vector2.from_angle(way.angle() - signf(out.cross(up)) * bend) * one
+	var open := acos(clampf((one * one + gap * gap - two * two) / (2.0 * one * gap), -1.0, 1.0))
+	var elbow := shoulder + Vector2.from_angle(way.angle() - signf(out.cross(up)) * open) * one
 	var to_upper := Transform2D((elbow - shoulder).angle() - out.angle(), shoulder) * _along(out.angle() + PI / 2.0, grow)
 	var to_fore := Transform2D((wrist - elbow).angle() - up.angle(), elbow) * _along(up.angle() + PI / 2.0, grow)
 	upper.transform = chest.affine_inverse() * to_upper
 	fore.transform = to_upper.affine_inverse() * to_fore
-	hand.transform = to_fore.affine_inverse() * Transform2D(lerp_angle(drawn.get_rotation(), turned, aim), wrist) * squash
+	return to_fore
 
 
 ## Épaule, trajet jusqu'au poignet et raccourci de l'arme pour un cap donné.

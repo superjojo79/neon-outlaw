@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . -s tests/sniper.gd
 ##   godot --path . --resolution 960x720 -s tests/sniper.gd -- film <dossier> [une image sur n] [gauche]
 
+var type := &"sniper"
 var _failures := 0
 var _checks := 0
 
@@ -40,7 +41,7 @@ func _world() -> World:
 func _sniper(world: World, at: Vec) -> Body.Foe:
 	var foe := Body.Foe.new()
 	world._enlist(foe, &"enemy", at, 16.0, 40.0)
-	foe.type = &"sniper"
+	foe.type = type
 	foe.origin_x = at.x
 	foe.fire_in = 99.0
 	foe.impact_side = -1.0 if OS.get_cmdline_user_args().has("gauche") else 1.0
@@ -100,7 +101,7 @@ func _check() -> void:
 			var grip: Grip = motion.grips.filter(func(g: Grip) -> bool: return g.aimed)[0]
 			_ok(grip.pieces[-1].visible, "arme levée au tir")
 			var tip := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
-			gap = maxf(gap, tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), &"sniper", foe.goal)))
+			gap = maxf(gap, tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), type, foe.goal)))
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
 	_ok(reach < 2.2, "pied à portée : %.2f m" % reach)
@@ -145,7 +146,7 @@ func _check() -> void:
 		# La pose dessinée prend la suite : tête et pieds au même endroit, à une main près.
 		var laid: Actor = figure.get_meta(&"laid")
 		_ok(figure.modulate.a == 0.0 and laid.modulate.a == 1.0, "pose dessinée à terre")
-		var unit := Yard.width(at.y, &"sniper")
+		var unit := Yard.width(at.y, type)
 		var middle := (figure.motion.head.global_position.x + figure.motion.feet[0].global_position.x) / 2.0 - figure.global_position.x
 		_ok(absf(laid.body.global_position.x - figure.global_position.x - middle) < .12 * unit * figure.get_global_transform().x.length() / figure.scale.x, "raccord : %.2f" % ((laid.body.global_position.x - figure.global_position.x - middle) / unit))
 		_ok((figure.motion.head.global_position.x - figure.global_position.x) * side > 10.0, "tombe du bon côté")
@@ -156,7 +157,8 @@ func _check() -> void:
 		await process_frame
 		_ok(not is_instance_valid(figure) and not is_instance_valid(laid) and stage._leaving.is_empty(), "disparaît après la chute")
 	stage.queue_free()
-	print("SNIPER %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
+	_still()
+	print(type.to_upper() + " %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
 
 
 ## Ce que fait le bandit : début, déplacement par pas, légende.
@@ -217,3 +219,17 @@ func _film(folder: String, every: int) -> void:
 		var image := root.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
 		image.get_region(Rect2i(240, 0, 480, 720)).save_jpg(folder.path_join("%04d.jpg" % frame), .92)
+
+
+## Une animation arrêtée laisse l'os tel quel : viser plusieurs fois ne doit pas faire dériver l'arme.
+func _still() -> void:
+	var gunman := Gunman.new(type)
+	root.add_child(gunman)
+	var grip: Grip = gunman.motion.grips.filter(func(g: Grip) -> bool: return g.aimed)[0]
+	var chest := Transform2D.IDENTITY
+	var seen: Array[float] = []
+	for i in 6:
+		grip.hold(chest, Vector2(-200, 300), PI + .8, 0.0, .5)
+		seen.append(grip.upper.rotation)
+	_ok(absf(angle_difference(seen[0], seen[5])) < 1e-4, "l'arme ne dérive pas quand l'animation est arrêtée")
+	gunman.free()

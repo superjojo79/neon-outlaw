@@ -1,6 +1,6 @@
 class_name Walker
 extends Actor
-## Marcheur articulé : robot, enforcer, marshal ou Baron. Tout se calcule en mètres : `x` en travers, `z` vers
+## Marcheur articulé : robot, enforcer ou Baron. Tout se calcule en mètres : `x` en travers, `z` vers
 ## l'avant, `h` en hauteur. Un pied posé garde sa place au sol jusqu'à son lever,
 ## le genou s'en déduit, puis la perspective de la gare projette le tout.
 
@@ -15,7 +15,6 @@ const GIANTS_N := preload("res://assets/colosses_n.webp")
 const GAITS := {
 	&"robot": {metre = 429.0, step = .95, duty = .54, low = .10, bob = .045, lift = .15, swing = .38, sway = .07, roll = .05, elbow = .45},
 	&"enforcer": {metre = 438.6, step = .92, duty = .54, low = .09, bob = .04, lift = .15, swing = .42, sway = .05, roll = .035, elbow = .5, near = .85, sole = 963.0, aside = -25.0, side = .5},
-	&"marshal": {metre = 463.8, step = .92, duty = .52, low = .09, bob = .04, lift = .16, swing = .0, sway = .045, roll = .03, elbow = .0, near = .9, sole = 975.0, flap = .5, side = .5},
 	&"boss": {metre = 407.1, step = 1.0, duty = .54, low = .09, bob = .045, lift = .16, swing = .34, sway = .05, roll = .035, elbow = .4, near = 1.0, sole = 978.0, flap = .5, side = .5},
 }
 ## Articulations au repos, en millièmes de case.
@@ -25,8 +24,6 @@ const JOINTS := {
 		elbow = [Vector2(215, 410), Vector2(785, 430)], hand = [Vector2(175, 640), Vector2(830, 650)], neck = Vector2(507, 205), waist = Vector2(505, 470)},
 	&"enforcer": {hip = [Vector2(395, 500), Vector2(625, 500)], knee = [Vector2(355, 655), Vector2(665, 655)],
 		ankle = [Vector2(318, 872), Vector2(702, 872)], shoulder = [], elbow = [Vector2(215, 350)], hand = [Vector2(172, 600)], waist = Vector2(500, 440)},
-	&"marshal": {hip = [Vector2(400, 550), Vector2(608, 550)], knee = [Vector2(378, 742), Vector2(604, 735)],
-		ankle = [Vector2(368, 890), Vector2(602, 886)], shoulder = [], elbow = [], hand = [], waist = Vector2(500, 500)},
 	&"boss": {hip = [Vector2(455, 505), Vector2(555, 505)], knee = [Vector2(450, 712), Vector2(560, 712)],
 		ankle = [Vector2(424, 882), Vector2(586, 882)], shoulder = [], elbow = [Vector2(185, 385), Vector2(815, 385)],
 		hand = [Vector2(165, 610), Vector2(835, 610)], waist = Vector2(505, 460)},
@@ -34,7 +31,6 @@ const JOINTS := {
 const ORDER := {
 	&"robot": ["thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "pelvis", "upper_l", "upper_r", "torso", "head", "fore_l", "fore_r", "fire"],
 	&"enforcer": ["pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso", "fore_l", "fire"],
-	&"marshal": ["cape", "pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "torso"],
 	&"boss": ["cape", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "skirt", "torso", "fore_l", "fore_r"],
 }
 

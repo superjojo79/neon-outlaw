@@ -9,6 +9,7 @@ const HELD := .12                   # l'arme reste sur la balle partie, en secon
 const FLIP := .12                   # demi-tour du buste, en secondes
 const DRIFT := .40
 const BEND := .30                   # buste tourné au-delà du dessin, en part de l'angle
+const STRETCH := 1.15               # allongement permis à un bras qui suit l'arme
 const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle du buste
 
 @export var kind := &"hero"          # entrée de Yard.TALL et Yard.DRAWN
@@ -22,6 +23,12 @@ const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle
 
 ## Vu de face, arme tenue à deux mains : elle roule sur son axe pour viser de l'autre côté.
 @export var rolls := false
+## Bras qui suivent l'arme `carried` : bras, avant-bras et main de chacun, place de sa main sur
+## elle, et de combien la main peut glisser pour ne pas étirer le bras.
+@export var support: Array[Bone2D]
+@export var support_at: PackedVector2Array
+@export var support_slide: PackedVector2Array
+@export var carried: Bone2D
 
 ## Pilotés par les animations, de 0 à 1.
 @export var recoil := 0.0
@@ -456,4 +463,23 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		else:
 			# Un bras qui se lève démarre et s'arrête en douceur.
 			grip.hold(chest, tip + centre, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim)
+	for i in support_at.size():
+		_support(i)
 	_snap = false
+
+
+func _support(i: int) -> void:
+	var arm: Array[Bone2D] = support.slice(i * 3, i * 3 + 3)
+	for bone in arm:
+		bone.transform = bone.rest
+	var chest := _in_skeleton(arm[0].get_parent())
+	var shoulder := chest * arm[0].position
+	var gun := _in_skeleton(carried)
+	var longest := STRETCH * (arm[1].position.length() + arm[2].position.length())
+	var at := support_at[i]
+	for n in 9:
+		if (gun * at).distance_to(shoulder) <= longest:
+			break
+		at += support_slide[i] / 8.0
+	var fore := Grip.bend(chest, shoulder, gun * at, arm[0], arm[1], arm[2])
+	arm[2].transform = fore.affine_inverse() * gun * Transform2D(0.0, at)

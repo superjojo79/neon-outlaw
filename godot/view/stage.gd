@@ -447,7 +447,7 @@ func warm() -> void:
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
-	for type: StringName in [&"bandit", &"sniper"]:
+	for type: StringName in [&"bandit", &"sniper", &"marshal"]:
 		var gunman := Gunman.new(type)
 		gunman.position = at
 		gunman.modulate.a = .01

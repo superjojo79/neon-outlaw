@@ -76,6 +76,14 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Marshal articulé (0.30.0)
+
+- `python art/marshal.py assets/syndicate.webp assets/syndicate_n.webp personnages/marshal`, puis `godot --headless --path . -s art/marshal_scene.gd`.
+- Ses deux bras partent de l'épaule et suivent le fusil (`ProceduralMotion.support`) ; la main gauche glisse sur le fût pour ne pas étirer le bras.
+- Le ventre que le fusil cachait est composé de lames d'armure prises à sa planche de chute ; le pan droit de la cape est complété par le gauche.
+- Son tir part du canon dessiné. `Grip` garde l'angle donné par l'animation : une animation arrêtée ne fait plus dériver l'arme.
+- `tests/marshal.gd` ; `-- film <dossier>` écrit les images de `docs/marshal.mp4`.
+
 ## Tireur d'élite articulé (0.29.0)
 
 - `python art/sniper.py assets/syndicate.webp assets/syndicate_n.webp personnages/sniper`, puis `godot --headless --path . -s art/sniper_scene.gd`.
