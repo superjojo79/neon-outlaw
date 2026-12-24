@@ -1,6 +1,6 @@
 class_name Walker
 extends Actor
-## Marcheur articulé : robot ou Baron. Tout se calcule en mètres : `x` en travers, `z` vers
+## Marcheur articulé : le Baron. Tout se calcule en mètres : `x` en travers, `z` vers
 ## l'avant, `h` en hauteur. Un pied posé garde sa place au sol jusqu'à son lever,
 ## le genou s'en déduit, puis la perspective de la gare projette le tout.
 
@@ -13,20 +13,15 @@ const GIANTS_N := preload("res://assets/colosses_n.webp")
 ## near : écart des pieds, en part du dessin. sole : bas des semelles. flap : manteau.
 ## side : longueur du pas de côté, en part du pas vers l'avant.
 const GAITS := {
-	&"robot": {metre = 429.0, step = .95, duty = .54, low = .10, bob = .045, lift = .15, swing = .38, sway = .07, roll = .05, elbow = .45},
 	&"boss": {metre = 407.1, step = 1.0, duty = .54, low = .09, bob = .045, lift = .16, swing = .34, sway = .05, roll = .035, elbow = .4, near = 1.0, sole = 978.0, flap = .5, side = .5},
 }
 ## Articulations au repos, en millièmes de case.
 const JOINTS := {
-	&"robot": {hip = [Vector2(395, 520), Vector2(605, 520)], knee = [Vector2(355, 665), Vector2(645, 675)],
-		ankle = [Vector2(320, 870), Vector2(670, 870)], shoulder = [Vector2(255, 235), Vector2(750, 240)],
-		elbow = [Vector2(215, 410), Vector2(785, 430)], hand = [Vector2(175, 640), Vector2(830, 650)], neck = Vector2(507, 205), waist = Vector2(505, 470)},
 	&"boss": {hip = [Vector2(455, 505), Vector2(555, 505)], knee = [Vector2(450, 712), Vector2(560, 712)],
 		ankle = [Vector2(424, 882), Vector2(586, 882)], shoulder = [], elbow = [Vector2(185, 385), Vector2(815, 385)],
 		hand = [Vector2(165, 610), Vector2(835, 610)], waist = Vector2(505, 460)},
 }
 const ORDER := {
-	&"robot": ["thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "pelvis", "upper_l", "upper_r", "torso", "head", "fore_l", "fore_r", "fire"],
 	&"boss": ["cape", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "skirt", "torso", "fore_l", "fore_r"],
 }
 
@@ -278,7 +273,7 @@ func _draw_top(spot: Vector2, sway: float, drop: float, roll: float, beat: float
 	var flap := sin(clock * 5.3 + spot.x * 4.0)
 	if firing and armed:
 		# Le canon dessiné reste exactement au départ des balles.
-		var fixed := Vector2(-500.0 + float(_gait.get("aside", -45.0 if _type == &"robot" else 0.0)), -_sole + float(_gait.low) * metre) * k
+		var fixed := Vector2(-500.0 + float(_gait.get("aside", 0.0)), -_sole + float(_gait.low) * metre) * k
 		_turned("fire", Vector2.ZERO, fixed, 0.0, k)
 		if _parts.has("fire_cape"):
 			_turned("fire_cape", waist, fixed + waist * k, flap * .02, k, 1.0 + .03 * flap)

@@ -7,6 +7,7 @@ const SCENES := {
 	&"hero": preload("res://personnages/vesper/Vesper.tscn"),
 	&"bandit": preload("res://personnages/bandit/Bandit.tscn"),
 	&"sniper": preload("res://personnages/sniper/Sniper.tscn"),
+	&"robot": preload("res://personnages/robot/Robot.tscn"),
 	&"enforcer": preload("res://personnages/enforcer/Enforcer.tscn"),
 	&"marshal": preload("res://personnages/marshal/Marshal.tscn"),
 }

@@ -443,13 +443,13 @@ func warm() -> void:
 		_actors.add_child(actor)
 		actor.pose(0, 60.0, .46)
 		ghosts.append(actor)
-	for type: StringName in [&"robot", &"boss"]:
+	for type: StringName in [&"boss"]:
 		var walker := Walker.new().raise(type)
 		walker.position = at
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
-	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer"]:
+	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer", &"robot"]:
 		var gunman := Gunman.new(type)
 		gunman.position = at
 		gunman.modulate.a = .01

@@ -143,12 +143,14 @@ func _check() -> void:
 			stage.capture(world_)
 			stage.render(world_, 1.0, world_.time)
 		_ok(figure.motion.topple > .99 and figure.position.distance_to(at) < .01, "à terre : %.2f" % figure.motion.topple)
-		# La pose dessinée prend la suite : tête et pieds au même endroit, à une main près.
-		var laid: Actor = figure.get_meta(&"laid")
-		_ok(figure.modulate.a == 0.0 and laid.modulate.a == 1.0, "pose dessinée à terre")
-		var unit := Yard.width(at.y, type)
-		var middle := (figure.motion.head.global_position.x + figure.motion.feet[0].global_position.x) / 2.0 - figure.global_position.x
-		_ok(absf(laid.body.global_position.x - figure.global_position.x - middle) < .12 * unit * figure.get_global_transform().x.length() / figure.scale.x, "raccord : %.2f" % ((laid.body.global_position.x - figure.global_position.x - middle) / unit))
+		# La pose dessinée, s'il en a une, prend la suite : tête et pieds au même endroit, à une main près.
+		var laid: Actor = figure.get_meta(&"laid") if figure.has_meta(&"laid") else null
+		_ok((laid != null) == Stage.FALL_ROWS.has(type), "pose dessinée ou corps articulé")
+		if laid:
+			_ok(figure.modulate.a == 0.0 and laid.modulate.a == 1.0, "pose dessinée à terre")
+			var unit := Yard.width(at.y, type)
+			var middle := (figure.motion.head.global_position.x + figure.motion.feet[0].global_position.x) / 2.0 - figure.global_position.x
+			_ok(absf(laid.body.global_position.x - figure.global_position.x - middle) < .12 * unit * figure.get_global_transform().x.length() / figure.scale.x, "raccord : %.2f" % ((laid.body.global_position.x - figure.global_position.x - middle) / unit))
 		_ok((figure.motion.head.global_position.x - figure.global_position.x) * side > 10.0, "tombe du bon côté")
 		for i in 100:
 			world_.time += World.STEP

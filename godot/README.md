@@ -76,6 +76,13 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Robot articulé (0.32.0)
+
+- `python art/robot.py assets/syndicate.webp assets/syndicate_n.webp personnages/robot`, puis `godot --headless --path . -s art/robot_scene.gd`. La scène reprend les gestes du bandit.
+- Son canon, dessiné seulement de face, est fait du tuyau de son épaule. Coudes et genoux s'ouvrent sur des vérins sombres (`rods`).
+- Il n'a pas de pose dessinée à terre : c'est son corps articulé qui reste au sol.
+- `tests/robot.gd` ; `-- film <dossier>` écrit les images de `docs/robot.mp4`.
+
 ## Enforcer articulé (0.31.0)
 
 - `python art/enforcer.py assets/syndicate.webp assets/syndicate_n.webp personnages/enforcer`, puis `godot --headless --path . -s art/enforcer_scene.gd`. La scène reprend les gestes du bandit.

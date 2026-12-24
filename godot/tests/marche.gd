@@ -1,5 +1,5 @@
 extends SceneTree
-## Filme et mesure la marche du robot. Le bandit a son propre test, bandit.gd.
+## Filme et mesure la marche du Baron. Les ennemis articulés ont chacun leur test.
 ##   godot --path godot --resolution 720x960 -s tests/marche.gd -- <dossier> [images]
 ## Sans affichage (--headless), donne seulement les mesures.
 
@@ -8,9 +8,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## Avec le mot « colosses » : le Baron.
 func _cast() -> Array:
-	return [&"boss"] if OS.get_cmdline_user_args().has("colosses") else [&"robot"]
+	return [&"boss"]
 
 
 func _world() -> World:
@@ -21,10 +20,9 @@ func _world() -> World:
 	world.hero.pos = Vec.new(9000, 600)
 	for type: StringName in _cast():
 		var foe := Body.Foe.new()
-		var robot := type == &"robot"
-		world._enlist(foe, &"enemy", Vec.new({&"robot": 130.0, &"bandit": 265.0, &"boss": 345.0}[type], 0), 19.0 if robot else 16.0, 40.0)
+		world._enlist(foe, &"enemy", Vec.new(130, 0), 16.0, 40.0)
 		foe.type = type
-		foe.speed = {&"robot": 75.0, &"bandit": 100.0}.get(type, 55.0)
+		foe.speed = 55.0
 		foe.origin_x = foe.pos.x
 		foe.fire_in = 99.0
 		world.foes.append(foe)
@@ -77,7 +75,7 @@ func _film() -> void:
 	var frames := int(args[1]) if args.size() > 1 else 360
 	var world := _world()
 	for foe in world.foes:
-		foe.pos.y = 105.0 if foe.type == &"bandit" else 180.0
+		foe.pos.y = 180.0
 	var stage := Stage.new()
 	root.add_child(stage)
 	stage.backdrop.fit(-200.0, 772.0)

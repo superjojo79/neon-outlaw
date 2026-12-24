@@ -34,6 +34,7 @@ lance bandit --headless
 lance sniper --headless
 lance marshal --headless
 lance enforcer --headless
+lance robot --headless
 lance visee --headless
 lance arrets --headless
 lance arsenal --headless
