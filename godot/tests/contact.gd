@@ -3,7 +3,8 @@ extends SceneTree
 ##   godot --headless --path godot -s tests/contact.gd -- <première graine> <nombre>
 ## « traverse » : au moins 3 images sur le corps, sans jamais le toucher.
 
-const HERO := preload("res://assets/outlaw.webp")
+## Contour de référence : la planche dont les pièces de Vesper sont tirées.
+const HERO := "res://art/sources/outlaw.webp"
 const FOES := preload("res://assets/syndicate.webp")
 
 var _hero: Image
@@ -16,7 +17,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_hero = HERO.get_image()
+	_hero = Image.load_from_file(HERO)
 	_foes = FOES.get_image()
 	for image: Image in [_hero, _foes]:
 		if image.is_compressed():

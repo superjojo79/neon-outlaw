@@ -409,6 +409,13 @@ func _simulate() -> void:
 	sound.finish(won)
 	if not trials:
 		campaign.settle()
+	if not won:
+		# Laisse voir la chute, sauf s'il est déjà parti ailleurs.
+		var fallen := world
+		await get_tree().create_timer(Gunman.FALL).timeout
+		if world != fallen or playing or screens.page != &"":
+			return
+	if not trials:
 		_show(campaign.phase)
 		screens.shelter()
 		return

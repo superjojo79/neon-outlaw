@@ -50,7 +50,7 @@ func _run() -> void:
 	var x := 110.0
 	for type: StringName in ORDER:
 		var hero := type == &"hero"
-		var sheet: Texture2D = Stage.OUTLAW if hero else Stage.FOES
+		var sheet: Texture2D = ImageTexture.create_from_image(Image.load_from_file("res://art/sources/outlaw.webp")) if hero else Stage.FOES
 		var cell := sheet.get_width() / 4.0
 		var pose: Array = [0, .944] if hero else Stage.POSES[type]
 		var size: float = Yard.TALL[type] / Yard.DRAWN[type] * METRE

@@ -48,6 +48,21 @@ Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/ech
 
 APK : `godot --headless --path . --export-debug android-arm64 build/neon-outlaw-arm64.apk` (`android-x86_64` pour l’émulateur)
 
+## Vesper articulé (0.19.0)
+
+Vesper est la scène `personnages/vesper/Vesper.tscn`, avec ses quatre armes, partout dans le jeu.
+
+- `art/vesper.py` découpe `art/sources/outlaw.webp` en 38 pièces ; `art/vesper_scene.gd` écrit la scène : 43 os, manteau et écharpe déformés (`Polygon2D`), animations et `AnimationTree`. Seuls le crâne sans chapeau et les cuisses sont complétés par programme.
+- `personnages/grip.gd` : un bras et son arme. Le bout du canon dessiné est `Yard.muzzle`, d'où partent les balles. Une arme de plus = ses pièces dans `OTHERS`, ses os et une ligne de `GRIPS`.
+- `personnages/procedural_motion.gd` garde les appuis au sol, le talon levé et la perspective, chute comprise.
+- L'animation avance avec le temps de la simulation : pause et Duel la suivent. Seule la chute suit l'horloge, la partie étant finie ; l'écran de défaite l'attend (`Gunman.FALL`).
+- `tests/vesper.gd` vérifie canons, pieds, pause et chute ; `-- film <dossier> <arme>` écrit les images à 60 par seconde, `-- chute <image>` une planche de la chute.
+
+    python art/vesper.py art/sources/outlaw.webp art/sources/outlaw_n.webp personnages/vesper
+    godot --headless --path . -s art/vesper_scene.gd
+
+Pourquoi pas `SkeletonModificationStack2D` pour la jambe et le bras : la documentation 4.8 le classe expérimental, et `TwoBoneIK` ne fait que tourner deux os. Essai sur deux os de 100 unités : but atteint sans échelle ; 10 unités trop court pour un but à 210, car il n'étire pas ; 42 et 66 unités d'écart quand le premier os est réduit de moitié en hauteur. Or la jambe raccourcit avec la perspective, et le canon doit tomber juste.
+
 ## Ennemis, armes et essais (0.4.0)
 
 Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.

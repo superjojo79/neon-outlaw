@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hteqj62ohxb3"
-path="res://.godot/imported/outlaw.webp-6b4dc6aa78a261fa606bd1eb7c93d999.ctex"
+uid="uid://bcq76l5t8407q"
+path="res://.godot/imported/pieces_n.webp-9853ab593bdef05ff0ae2db1759217c6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/outlaw.webp"
-dest_files=["res://.godot/imported/outlaw.webp-6b4dc6aa78a261fa606bd1eb7c93d999.ctex"]
+source_file="res://personnages/vesper/pieces_n.webp"
+dest_files=["res://.godot/imported/pieces_n.webp-9853ab593bdef05ff0ae2db1759217c6.ctex"]
 
 [params]
 
