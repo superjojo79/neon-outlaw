@@ -16,11 +16,33 @@ const TYPES := {
 	&"marshal": {reach = INF, lead = .45, after = 0.0, every = 2.15, stays = false},
 	&"boss": {reach = INF, lead = .45, after = 0.0, every = 0.0, stays = false},
 }
+## À l'essai : ils viennent plus près avant de viser, chacun à sa distance, et pressent
+## le pas jusqu'à `rush` mètres par seconde tant qu'ils n'y sont pas. Le sniper reste loin.
+const CLOSE := {
+	&"bandit": {reach = 15.0, rush = 5.5},
+	&"robot": {reach = 12.0, rush = 4.0},
+	&"enforcer": {reach = 11.0, rush = 4.5},
+	&"drone": {reach = 10.0, rush = 6.0},
+	&"rider": {reach = 9.0, rush = 7.0},
+}
+## Réglage du jeu : vrai pour appliquer CLOSE.
+const APPROACH := false
+static var approach := APPROACH
 ## Marge de sortie, en mètres : il n'hésite pas au bord de sa portée.
 const SLACK := 2.0
 ## Écarts d'une salve autour de la visée, en radians. Sans entrée : une seule balle.
 const FAN := {&"robot": [-.05, .05], &"enforcer": [-.22, 0.0, .22], &"rider": [-.16, .16], &"marshal": [-.33, 0.0, .33]}
 const BARON := {1: [-.29, 0.0, .29], 2: [-.4, -.2, 0.0, .2, .4], 3: [-.55, -.36, -.18, 0.0, .18, .36, .55]}
+
+
+## Portée en mètres : INF pour qui ne s'arrête jamais.
+static func reach(type: StringName) -> float:
+	return CLOSE[type].reach if approach and CLOSE.has(type) else TYPES[type].reach
+
+
+## Allure pressée, en mètres par seconde ; 0 : il garde son pas.
+static func rush(type: StringName) -> float:
+	return CLOSE[type].rush if approach and CLOSE.has(type) else 0.0
 
 
 static func fan(foe: Body.Foe) -> Array:

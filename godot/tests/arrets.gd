@@ -16,10 +16,15 @@ func _ok(good: bool, label: String) -> void:
 
 
 func _initialize() -> void:
-	for type: StringName in Aiming.TYPES:
-		if not is_inf(Aiming.TYPES[type].reach):
-			for x: float in [60.0, 200.0, 340.0]:
-				_cycle(type, x)
+	_ok(Aiming.approach == Aiming.APPROACH, "réglage du jeu par défaut")
+	for near in [false, true]:
+		Aiming.approach = near
+		for type: StringName in Aiming.TYPES:
+			if not is_inf(Aiming.reach(type)):
+				for x: float in [60.0, 200.0, 340.0]:
+					_cycle(type, x)
+				_rush(type)
+	Aiming.approach = Aiming.APPROACH
 	for type: StringName in [&"charger", &"explosive"]:
 		var world := _world([])
 		var foe := _foe(world, type, 200.0, 100.0)
@@ -53,6 +58,19 @@ func _foe(world: World, type: StringName, x: float, y: float) -> Body.Foe:
 	return foe
 
 
+## Hors de portée, il presse le pas ; à portée, il reprend le sien.
+func _rush(type: StringName) -> void:
+	for y: float in [20.0, 560.0]:
+		var world := _world([])
+		var foe := _foe(world, type, 200.0, y)
+		foe.fire_in = 9.0
+		var far := Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos)) > Aiming.reach(type)
+		var pace := maxf(70.0, Aiming.rush(type) / Footing.Y if far else 0.0)
+		world.step()
+		var gone := (foe.pos.y - y) / World.STEP
+		_ok(foe.halted or absf(gone - pace) < 1.0, "%s à %.0f avance à %.0f au lieu de %.0f" % [type, y, gone, pace])
+
+
 func _cycle(type: StringName, x: float) -> void:
 	var plan: Dictionary = Aiming.TYPES[type]
 	var world := _world([])
@@ -75,7 +93,7 @@ func _cycle(type: StringName, x: float) -> void:
 		if foe.fired_at == world.time:
 			fired += 1
 			_ok(warned > plan.lead - .05, "%s prévient : %.2f s" % [name, warned])
-			_ok(Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos)) <= plan.reach + Aiming.SLACK, name + " à portée")
+			_ok(Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos)) <= Aiming.reach(type) + Aiming.SLACK, name + " à portée")
 			var feet := Yard.project(foe.pos).to_vector()
 			var tip := Yard.aimed_muzzle(feet, type, foe.goal)
 			var count := Aiming.fan(foe).size()
@@ -102,7 +120,7 @@ func _cycle(type: StringName, x: float) -> void:
 		foe.telegraph = 0.0
 		foe.rest = 0.0
 		foe.fire_in = 9.0
-		var far: bool = Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos)) > plan.reach + Aiming.SLACK
+		var far: bool = Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos)) > Aiming.reach(type) + Aiming.SLACK
 		world.step()
 		_ok(foe.halted != far, name + " repart hors de portée")
 

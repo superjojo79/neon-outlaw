@@ -753,14 +753,17 @@ func _update_foe(foe: Body.Foe) -> void:
 				foe.pos.x = clampf(foe.pos.x + cos(foe.age * (1.3 + foe.phase * .16)) * sway * _dt, foe.radius, width - foe.radius)
 		&"drone":
 			if not foe.halted:
-				foe.pos.y += foe.vel.y * _dt
+				foe.pos.y += _hurry(foe, foe.vel.y) * _dt
 			var wish := foe.origin_x + sin(foe.age * 3.2) * 42.0
 			foe.pos.x = clampf(foe.pos.x + (wish - foe.pos.x) * minf(1.0, _dt * 5.0), foe.radius, width - foe.radius)
 		_:
 			if foe.halted:
 				Tactics.stand(foe, _dt)
 				return _take_aim(foe)
+			var pace := foe.speed
+			foe.speed = _hurry(foe, pace)
 			Tactics.move_ground(foe, foes, cover, hero, width, _dt)
+			foe.speed = pace
 			if foe.sheltered:
 				foe.telegraph = 0.0
 				return
@@ -791,11 +794,19 @@ func _halt(foe: Body.Foe) -> void:
 	foe.halted = not foe.sheltered and (foe.telegraph > 0.0 or foe.rest > 0.0 or (plan.stays and _in_reach(foe, plan)))
 
 
+## Tant que Vesper est hors de portée, le tireur presse le pas jusqu'à `Aiming.rush`.
+func _hurry(foe: Body.Foe, speed: float) -> float:
+	var rush := Aiming.rush(foe.type) if fitted else 0.0
+	if rush <= 0.0 or speed <= 0.0 or Footing.metres(foe.pos).distance_to(Footing.metres(hero.pos)) <= Aiming.reach(foe.type):
+		return speed
+	return maxf(speed, rush / Footing.Y)
+
+
 ## À portée, devant Vesper et sans couvert sur le trajet de la balle.
 func _in_reach(foe: Body.Foe, plan: Dictionary) -> bool:
 	if foe.pos.y < foe.radius or foe.pos.y > hero.pos.y - 35.0:
 		return false
-	if Footing.metres(foe.pos).distance_to(Footing.metres(hero.pos)) > plan.reach + (Aiming.SLACK if foe.halted else 0.0):
+	if Footing.metres(foe.pos).distance_to(Footing.metres(hero.pos)) > Aiming.reach(foe.type) + (Aiming.SLACK if foe.halted else 0.0):
 		return false
 	var feet := Yard.project(foe.pos).to_vector()
 	var spot := Yard.project(hero.pos).to_vector()
