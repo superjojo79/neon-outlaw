@@ -94,7 +94,7 @@ func _walk(weapon: StringName) -> void:
 			# Le canon dessiné, dans le repère de la scène de jeu.
 			for grip in motion.grips:
 				if grip.weapon == weapon and grip.aimed:
-					_ok(grip.pieces[-1].visible, "arme montrée")
+					_ok((motion.turned.gun_front.visible != motion.turned.gun_back.visible) if motion.turned.on else grip.pieces[-1].visible, "arme montrée")
 					var tip := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
 					gap = maxf(gap, tip.distance_to(world.hero_tip(world.hero.goal) if Stance.braced(weapon) else Yard.muzzle(Yard.project(world.hero.pos).to_vector(), &"hero", grip.tip)))
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)

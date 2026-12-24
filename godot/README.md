@@ -76,6 +76,14 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Carabine à deux mains (0.33.0)
+
+- À la carabine, tout le corps de Vesper tourne vers la cible (`personnages/turned.gd`) ; les autres armes gardent leur dessin. `Stance.whole = false` rend l'ancien buste en miroir.
+- `python art/vesper_tourne.py`, après `art/vesper.py`, puis `godot --headless --path . --import` et `-s art/vesper_scene.gd`. Le script enroule le buste et le manteau peints sur un volume et en tire 25 vues, de −60° à 60°, avec leurs normales. Le jeu fond deux vues voisines.
+- L'arme est posée sur la ligne de tir de `Stance`, inchangée ; les bras la rejoignent. Le levier entre deux coups est seulement dessiné : un tir le coupe net.
+- La chute garde le dessin de dos.
+- `tests/carabine.gd` : mêmes tirs aux mêmes instants qu'avec l'ancien dessin, mains sur l'arme ; `-- film <dossier> [avant]` écrit les images de `docs/carabine.mp4`.
+
 ## Robot articulé (0.32.0)
 
 - `python art/robot.py assets/syndicate.webp assets/syndicate_n.webp personnages/robot`, puis `godot --headless --path . -s art/robot_scene.gd`. La scène reprend les gestes du bandit.

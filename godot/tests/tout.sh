@@ -36,6 +36,7 @@ lance marshal --headless
 lance enforcer --headless
 lance robot --headless
 lance visee --headless
+lance carabine --headless
 lance arrets --headless
 lance arsenal --headless
 lance duel --headless

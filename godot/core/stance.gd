@@ -21,10 +21,16 @@ const LEFT := deg_to_rad(-14.0)
 const RIGHT := deg_to_rad(-4.0)
 
 static var used := TURNED
+## Tout le corps tourne et les deux mains tiennent l'arme, voir Turned ; faux : le buste en miroir d'avant.
+static var whole := true
 
 
 static func braced(weapon: StringName) -> bool:
 	return used and BRACED.has(weapon)
+
+
+static func turned(weapon: StringName) -> bool:
+	return whole and used and weapon == &"carbine"
 
 
 ## Cap du but, `goal` compté depuis les pieds, pour une case large de `size`.

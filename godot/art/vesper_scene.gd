@@ -40,6 +40,9 @@ const ORDER: Array[Array] = [["thigh_l", "cuisse_g"], ["thigh_r", "cuisse_d"], [
 	["dual_gun_l", "double_g3"], ["dual_fore_r", "double_d2"], ["dual_gun_r", "double_d3"], ["shot_fore", "fusil_2"], ["shot_gun", "fusil_3"], ["carb_fore", "carabine_2"], ["carb_gun", "carabine_3"]]
 
 
+const LEGS := {"thigh_l": "Jambe_g", "shin_l": "Jambe_g", "foot_l": "Jambe_g", "up_l": "Jambe_g", "thigh_r": "Jambe_d", "shin_r": "Jambe_d", "foot_r": "Jambe_d", "up_r": "Jambe_d"}
+
+
 func _plan() -> void:
 	title = "Vesper"
 	kind = &"hero"
@@ -49,6 +52,7 @@ func _plan() -> void:
 	toes = TOES
 	grips = GRIPS
 	order = ORDER
+	groups = LEGS
 	grids = {"scarf": Vector2i(10, 6)}
 
 
@@ -58,6 +62,129 @@ func _hold(piece: String, at: Vector2) -> Dictionary:
 		return _along(520.0 - at.x, [["echarpe", 0.0], ["echarpe_%s1" % tail, 110.0], ["echarpe_%s2" % tail, 240.0]])
 	var side := "g" if piece == "coat_l" else "d"
 	return _along(at.y, [["bassin", 610.0], ["manteau_%s1" % side, 690.0], ["manteau_%s2" % side, 810.0], ["manteau_%s3" % side, 920.0]])
+
+
+## Vues tournées de la carabine, voir Turned : leur propre planche, rangée entre les pièces.
+func _finish(motion: ProceduralMotion, pieces: Node) -> void:
+	motion.limbs = [pieces.get_node(^"Jambe_g"), pieces.get_node(^"Jambe_d")] as Array[Node2D]
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "tourne.json"))
+	var sheet := CanvasTexture.new()
+	sheet.diffuse_texture = load(folder + "tourne.webp")
+	sheet.normal_texture = load(folder + "tourne_n.webp")
+	var model := pieces.get_node(^"carb_gun") as Sprite2D
+	var turned := Turned.new()
+	turned.name = "Tourne"
+	_add(motion, turned)
+	motion.turned = turned
+	turned.step = data.step
+	turned.last = data.last
+	turned.gun_corner = model.position
+	turned.muzzle = GRIPS.Carabine[4]
+	for spot: Array in data.views.coat.at:
+		turned.coat_at.append(Vector2(spot[0], spot[1]))
+	for spot: Array in data.views.torso.at:
+		turned.chest_at.append(Vector2(spot[0], spot[1]))
+	var place := func(node: Node2D, name_: String, before: String) -> void:
+		node.name = name_
+		node.visible = false
+		_add(pieces, node)
+		pieces.move_child(node, pieces.get_node(before).get_index())
+	var limb := func(name_: String, piece: String, before: String) -> Sprite2D:
+		var made: Dictionary = data.pieces[piece]
+		var sprite := _cut(sheet, Rect2(made.region[0], made.region[1], made.region[2], made.region[3]), model.material)
+		sprite.set_meta(&"corner", Vector2(made.corner[0], made.corner[1]))
+		place.call(sprite, name_, before)
+		return sprite
+	turned.sleeves.append(limb.call("manche_fond", "sleeve_far", "lining"))
+	var under: Sprite2D = limb.call("avant_dessous", "fore_far", "lining")
+	turned.gun_back = _cut(model.texture, model.region_rect, model.material)
+	place.call(turned.gun_back, "carabine_fond", "lining")
+	turned.fores.append(limb.call("avant_fond", "fore_far", "lining"))
+	for i in 2:
+		var coat := _coat(data.views.coat, sheet, model.material)
+		place.call(coat, "manteau_%d" % i, "torso")
+		coat.skeleton = coat.get_path_to(_skeleton)
+		turned.coats.append(coat)
+	for i in 2:
+		var made: Dictionary = data.views.torso
+		var chest := _cut(sheet, Rect2(Vector2.ZERO, Vector2(made.size[0], made.size[1])), model.material)
+		place.call(chest, "buste_%d" % i, "torso")
+		var link := RemoteTransform2D.new()
+		link.name = "vers_buste_%d" % i
+		link.position = Vector2(made.corner[0], made.corner[1]) - _place("torse")
+		link.scale = Vector2(2, 2)
+		_add(_bones.torse, link)
+		link.remote_path = link.get_path_to(chest)
+		turned.chests.append(chest)
+	turned.sleeves.append(limb.call("manche_milieu", "sleeve", "head"))
+	turned.gun_front = _cut(model.texture, model.region_rect, model.material)
+	place.call(turned.gun_front, "carabine_devant", "fore_r")
+	turned.sleeves.append(limb.call("manche_devant", "sleeve", "fore_r"))
+	turned.fores.append(limb.call("avant_devant", "fore", "fore_r"))
+	turned.fores.append(under)
+	for leg: Array in [["foot_r", "pied_d", "pied_g", "Jambe_g"], ["foot_l", "pied_g", "pied_d", "Jambe_d"]]:
+		var from := pieces.find_child(leg[0]) as Sprite2D
+		var sole := _cut(from.texture, from.region_rect, from.material)
+		sole.name = leg[0] + "_autre"
+		sole.visible = false
+		_add(pieces.get_node(leg[3]), sole)
+		var link := RemoteTransform2D.new()
+		link.name = "vers_" + sole.name
+		link.position = from.position - _place(leg[1])
+		link.scale = from.scale
+		_add(_bones[leg[2]], link)
+		link.remote_path = link.get_path_to(sole)
+		turned.soles.append(sole)
+	for name_: String in ["lining", "coat_l", "coat_r", "carb_body", "carb_arm", "carb_fore", "carb_gun"]:
+		turned.hidden.append(pieces.get_node(name_))
+
+
+func _cut(sheet: Texture2D, region: Rect2, paint: Material) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = sheet
+	sprite.centered = false
+	sprite.region_enabled = true
+	sprite.region_rect = region
+	sprite.material = paint
+	sprite.scale = Vector2(2, 2)
+	return sprite
+
+
+## Manteau souple : ses deux pans gardent les os de celui de dos.
+func _coat(made: Dictionary, sheet: Texture2D, paint: Material) -> Polygon2D:
+	const CELLS := Vector2i(8, 9)
+	var mesh := Polygon2D.new()
+	mesh.texture = sheet
+	mesh.material = paint
+	var size := Vector2(made.size[0], made.size[1])
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var weights := {}
+	for j in CELLS.y + 1:
+		for i in CELLS.x + 1:
+			var at := Vector2(i, j) / Vector2(CELLS) * size
+			uvs.append(at)
+			points.append(Vector2(made.corner[0], made.corner[1]) + at * 2.0)
+			var right := smoothstep(560.0, 750.0, points[-1].x)
+			for side: String in ["coat_l", "coat_r"]:
+				var held := _hold(side, points[-1])
+				for bone: String in held:
+					if not weights.has(bone):
+						weights[bone] = PackedFloat32Array()
+						weights[bone].resize((CELLS.x + 1) * (CELLS.y + 1))
+					weights[bone][points.size() - 1] += held[bone] * (right if side == "coat_r" else 1.0 - right)
+	var faces := []
+	for j in CELLS.y:
+		for i in CELLS.x:
+			var a := j * (CELLS.x + 1) + i
+			faces.append(PackedInt32Array([a, a + 1, a + CELLS.x + 2]))
+			faces.append(PackedInt32Array([a, a + CELLS.x + 2, a + CELLS.x + 1]))
+	mesh.polygon = points
+	mesh.uv = uvs
+	mesh.polygons = faces
+	for bone: String in weights:
+		mesh.add_bone(_skeleton.get_path_to(_bones[bone]), weights[bone])
+	return mesh
 
 
 func _clips() -> Dictionary:

@@ -56,6 +56,8 @@ const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle
 @export var shade: Sprite2D
 ## Bras qui retombent au sol ; leur angle est dans la donnée « lay » : tombé à droite, à gauche.
 @export var droop: Array[Bone2D]
+## Corps entier tourné, pour l'arme tenue à deux mains ; vide pour les autres personnages.
+@export var turned: Turned
 ## Jambes à ranger l'une devant l'autre ; vide si leur ordre est fixe.
 @export var limbs: Array[Node2D]
 
@@ -110,6 +112,14 @@ static func ground(pos: Vec) -> Vector2:
 	return Vector2((pos.x - 200.0) * Yard.ACROSS / 400.0, pos.y * Yard.RUN / 700.0)
 
 
+## Place d'un pied sous le corps, tourné avec lui.
+func _home(leg: int) -> Vector2:
+	var out := _side(leg)
+	if turned and turned.on:
+		return Vector2(out * cos(turned.yaw), out * sin(turned.yaw))
+	return Vector2(out, 0.0)
+
+
 func _side(leg: int) -> float:
 	return (feet[leg].rest.origin.x + shins[leg].rest.origin.x + thighs[leg].rest.origin.x + pelvis.rest.origin.x - centre.x) / metre * near
 
@@ -149,7 +159,7 @@ func step(pos: Vec) -> void:
 func _swing(leg: int, going: bool, stride: float, duty: float) -> void:
 	var foot: Vector3 = feet_to[leg]
 	var here := Vector2(foot.x, foot.y)
-	var home := spot + Vector2(_side(leg), 0.0)
+	var home := spot + _home(leg)
 	if going and shuffle < 1.0:
 		var wide := signf(_side(leg)) * maxf(absf(_side(leg)), stride * duty + .05)
 		home.x = spot.x + lerpf(_side(leg), wide, absf(_heading.x))
@@ -209,7 +219,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	shade.position.y = -260.0 * prone
 	for leg in 2:
 		_leg(leg, alpha, elapsed, at, k, body.position)
-	if limbs:
+	if limbs and (facing > 0.0 or turned.on):
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
@@ -223,6 +233,11 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 		if rolls:
 			_roll(target, elapsed, down)
 		return
+	if turned:
+		head.position = head.rest.origin
+		scarf.position = scarf.rest.origin
+		if turned.on and not Stance.turned(weapon):
+			turned.show(false)
 	if facing < 0.0 and Stance.braced(weapon):
 		_brace(target, elapsed, down)
 		return
@@ -247,6 +262,16 @@ func _brace(target: Vector2, elapsed: float, down: bool) -> void:
 	_flip = side_to if _snap else move_toward(_flip, side_to, elapsed * 2.0 / FLIP)
 	var bust := head.get_parent() as Node2D
 	var flank := _flank()
+	if turned:
+		turned.show(Stance.turned(weapon) and (not down or turned.on and not turned.settle(elapsed)))
+		if turned.on:
+			if not down:
+				turned.follow(_turn, side_to, elapsed, _snap)
+				bust.rotation += signf(turned.side) * clampf((_turn * flank - Stance.FULL) * BEND, -.10, .16) * _aim
+			head.position.x = head.rest.origin.x + (28.0 if turned.yaw > 0.0 else -24.0) * sin(turned.yaw)
+			scarf.transform = Transform2D(0.0, Vector2.ONE, 0.0, scarf.rest.origin + Vector2(11.0 * sin(turned.yaw), 0.0))
+			_drift = side_to
+			return
 	# De profil le temps du demi-tour, le buste paraît plus étroit.
 	bust.scale.x *= flank * lerpf(.55, 1.0, absf(_flip))
 	_drift = move_toward(_drift, side_to, elapsed * 2.0 / DRIFT)
@@ -303,6 +328,8 @@ func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin:
 	var knee_rest := hip_rest + shins[leg].rest.origin
 	var ankle_rest := knee_rest + feet[leg].rest.origin
 	var at_hip := pelvis.transform * thighs[leg].rest.origin
+	if turned and turned.on:
+		at_hip.x = pelvis.position.x + (at_hip.x - pelvis.position.x) * cos(turned.yaw)
 	var thigh := (knee_rest.y - hip_rest.y) / metre
 	var shin := (ankle_rest.y - knee_rest.y) / metre
 	var hip_h := (centre.y - at_hip.y) / metre
@@ -339,6 +366,11 @@ func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin:
 	_span(shins[leg], knee_rest, ankle_rest, knee, ankle)
 	var up: bool = _toe[leg] > .5
 	flat[leg].visible = not up
+	if turned:
+		# De trois quarts, les deux bottes pointent du même côté.
+		var other: bool = not up and turned.on and turned.yaw * (1.0 if leg == 0 else -1.0) > .42
+		turned.soles[leg].visible = other
+		flat[leg].visible = not up and not other
 	raised[leg].visible = up
 	# Un pied ne s'étire qu'un peu ; sinon sa pointe décolle.
 	var rest := toes[leg].get_meta(&"end") as Vector2 if up else Vector2(0, centre.y - ankle_rest.y)
@@ -431,6 +463,10 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	var rested := rests and (_aim <= 0.0 if Yard.SWING.has(kind) else _aim < .5)
 	for grip in grips:
 		grip.show(false)
+	if turned and turned.on:
+		_shoulder(now, elapsed, target)
+		_snap = false
+		return
 	for grip in grips:
 		if grip.weapon != weapon or grip.aimed == rested:
 			continue
@@ -466,6 +502,27 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	for i in support_at.size():
 		_support(i)
 	_snap = false
+
+
+## Carabine à deux mains : l'arme est posée sur la ligne de tir, les bras la rejoignent.
+func _shoulder(now: float, elapsed: float, target: Vector2) -> void:
+	var grip: Grip = grips.filter(func(g: Grip) -> bool: return g.weapon == weapon)[0]
+	var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
+	# L'arme passe d'une épaule à l'autre devant lui, donc cachée ; au tir, elle y est déjà.
+	var part := (1.0 if side_to > 0.0 else 0.0) if _snap else (turned.side + 1.0) / 2.0
+	var from := Stance.stock(weapon, _turn, -1.0).lerp(Stance.stock(weapon, _turn, 1.0), part) * size
+	var angle := atan2(target.x - from.x, from.y - target.y) if target.is_finite() else bearing
+	if _angle.has(grip) and not _snap:
+		angle = lerp_angle(_angle[grip], angle, 1.0 - exp(-elapsed / .05))
+	_angle[grip] = angle
+	var length := Stance.length(weapon, _turn, side_to)
+	var tip := from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * length * size
+	turned.work(now, _fired)
+	var bust := head.get_parent() as Bone2D
+	var chest := _in_skeleton(bust) * Transform2D(0.0, -(bust.rest.origin + pelvis.rest.origin))
+	var gun := turned.pose(chest, tip + centre, angle, length, recoil)
+	# Les os du bras de dos suivent l'arme : son bout sert à la lueur du tir.
+	grip.hand.transform = _in_skeleton(grip.fore).affine_inverse() * gun * Transform2D(0.0, turned.muzzle - grip.barrel.position)
 
 
 func _support(i: int) -> void:

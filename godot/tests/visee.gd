@@ -134,7 +134,9 @@ func _grid(weapon: StringName, judge: bool) -> float:
 					stage.render(world, 1.0, world.time)
 				var key := ("loin " if y < 300.0 else "près ") + ("gauche" if to < x - 45.0 else "droite" if to > x + 45.0 else "centre")
 				gaps.get_or_add(key, []).append(_hero_gap(world, motion, 0))
-				if judge:
+				if judge and motion.turned.on:
+					_ok(motion.turned.stretch < 1.4, "%s : bras étiré %.2f fois" % [weapon, motion.turned.stretch])
+				elif judge:
 					for grip in motion.grips:
 						if grip.aimed and grip.weapon == weapon:
 							var scale := (grip.upper.get_parent() as Node2D).global_transform.get_scale().y
