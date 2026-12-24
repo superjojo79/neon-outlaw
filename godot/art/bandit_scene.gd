@@ -18,7 +18,8 @@ const PLACES := {
 const PIECES: Array[Array] = [["cape", ""], ["scarf", ""], ["fore_r", "avant_bras_d"],
 	["thigh_l", "cuisse_g"], ["shin_l", "tibia_g"], ["foot_l", "pied_g"], ["up_l", "pointe_g", "up", Vector2(.66, .66)],
 	["thigh_r", "cuisse_d"], ["shin_r", "tibia_d"], ["foot_r", "pied_d"], ["up_r", "pointe_d", "up", Vector2(-.66, .66)],
-	["torso", "torse"], ["fire_body", "torse"], ["upper_l", "bras_g"], ["head", "tete"], ["fore_l", "avant_bras_g"], ["aim_gun", "vise_3"]]
+	["torso", "torse"], ["fire_body", "torse"], ["upper_l", "bras_g"], ["head", "tete"], ["fore_l", "avant_bras_g"], ["aim_gun", "vise_3"],
+	["gun", "avant_bras_g"]]
 
 
 func _plan() -> void:
@@ -48,6 +49,7 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 	for arm: Array in [["bras_g", Vector2(-.30, .05)], ["avant_bras_g", Vector2(-1.0, .0)], ["avant_bras_d", Vector2(.05, 1.1)]]:
 		_bones[arm[0]].set_meta(&"lay", arm[1])
 		motion.droop.append(_bones[arm[0]])
+	(pieces.get_node(^"gun") as Sprite2D).visible = false      # sorti par Stage quand il tombe
 	motion.limbs = [pieces.get_node(^"jambe_l"), pieces.get_node(^"jambe_r")] as Array[Node2D]
 
 

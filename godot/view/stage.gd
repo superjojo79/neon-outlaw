@@ -25,6 +25,8 @@ const FALL_HOLD := 1.94
 ## deux instants ; LAID : milieu du corps couché, en part de la largeur.
 const LANDING := Vector2(.47, .58)
 const LAID := .155
+## Ramène les bruns de la pose à terre vers ceux du bandit debout.
+const LAID_TINT := Vector3(.93, .80, .80)
 const FALL_FADE := .42
 const LANTERNS := 8        # lampes du décor qui éclairent les personnages
 const VEIL := .15          # secondes pour poser ou lever le voile du Duel
@@ -494,6 +496,31 @@ func _fall(foe: Body.Foe, world: World) -> void:
 	_fallen.append(actor)
 
 
+## Son revolver lui échappe et finit à plat devant lui.
+func _slip_gun(gunman: Gunman, t: float) -> void:
+	var laid: Actor = gunman.get_meta(&"laid")
+	var gun: Sprite2D = laid.get_meta(&"gun") if laid.has_meta(&"gun") else null
+	if not gun:
+		var held := gunman.get_node_or_null(^"Bandit/Dessin/Pieces/gun") as Sprite2D
+		if not held:
+			return
+		gun = held.duplicate()
+		gun.visible = true
+		laid.add_child(gun)
+		gun.global_transform = held.global_transform
+		laid.set_meta(&"gun", gun)
+		laid.set_meta(&"from", gun.transform)
+	var from: Transform2D = laid.get_meta(&"from")
+	var half := gun.region_rect.size / 2.0
+	var size: float = laid.get_meta(&"size")
+	# Le canon est dessiné vers le bas : couché, il pointe du côté le plus proche.
+	var flat := -1.35 if angle_difference(from.get_rotation(), -1.35) < 1.57 and angle_difference(from.get_rotation(), -1.35) > -1.57 else 1.70
+	var middle := (from * half).lerp(Vector2((from * half).x, size * .035), t)
+	var made := Transform2D(lerp_angle(from.get_rotation(), flat, t), from.get_scale(), 0.0, Vector2.ZERO)
+	made.origin = middle - made * half
+	gun.transform = made
+
+
 ## Pose à terre dessinée, qui remplace le corps articulé quand il touche le sol.
 func _lay(foe: Body.Foe, side: float) -> Actor:
 	var laid := Actor.new().setup(FALLS, null)
@@ -501,12 +528,13 @@ func _lay(foe: Body.Foe, side: float) -> Actor:
 	laid.modulate.a = 0.0
 	laid.paint.set_shader_parameter(&"rim", Color(Actor.EMBER, .4))
 	laid.paint.set_shader_parameter(&"gain", 1.25)
-	laid.paint.set_shader_parameter(&"ambient", _tone)
+	laid.paint.set_shader_parameter(&"ambient", _tone * LAID_TINT)
 	var size := Yard.width(laid.position.y, foe.type)
 	var frame: int = FALL_ROWS[foe.type] * 4 + 3
 	laid.pose(frame, size, FALL_FLOOR[frame] - .5)
 	laid.body.scale.x *= side
 	laid.body.position.x = side * size * LAID
+	laid.set_meta(&"size", size)
 	laid.shadow.position.x = laid.body.position.x
 	laid.ground(size * .57, .25)
 	_actors.add_child(laid)
@@ -662,6 +690,7 @@ func _draw_fallen(now: float) -> void:
 			actor.modulate.a = left * (1.0 - landed * landed)
 			if landed > 0.0:
 				(actor.get_meta(&"laid") as Actor).modulate.a = left * sqrt(landed)
+				_slip_gun(gunman, smoothstep(LANDING.x, LANDING.y + .16, age))
 			continue
 		var size: float = actor.get_meta(&"size")
 		var side: float = actor.get_meta(&"side")

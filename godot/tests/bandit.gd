@@ -134,6 +134,7 @@ func _check() -> void:
 		# La pose dessinée prend la suite : tête et pieds au même endroit, à une main près.
 		var laid: Actor = figure.get_meta(&"laid")
 		_ok(figure.modulate.a == 0.0 and laid.modulate.a == 1.0, "pose dessinée à terre")
+		_ok(laid.has_meta(&"gun") and (laid.get_meta(&"gun") as Sprite2D).is_visible_in_tree(), "revolver au sol")
 		var unit := Yard.width(at.y, &"bandit")
 		var middle := (figure.motion.head.global_position.x + figure.motion.feet[0].global_position.x) / 2.0 - figure.global_position.x
 		_ok(absf(laid.body.global_position.x - figure.global_position.x - middle) < .12 * unit * figure.get_global_transform().x.length() / figure.scale.x, "raccord : %.2f" % ((laid.body.global_position.x - figure.global_position.x - middle) / unit))
