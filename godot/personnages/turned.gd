@@ -16,7 +16,7 @@ const AXIS := deg_to_rad(62.0)         # cap du canon dessiné
 const BACK := 26.0                     # recul de l'arme
 const RISE := .09
 const REACH := 225.0                   # avant-bras le plus long, quand l'arme change d'épaule
-const LEVER := Vector2(.10, .42)       # levier ou pompe : départ après le tir, durée
+const LEVER := Vector2(.08, .50)       # levier ou pompe : départ après le tir, durée
 ## Manche et avant-bras dessinés, du haut vers le bas.
 const SLEEVE: Array[Vector2] = [Vector2(482, 392), Vector2(448, 556)]
 const FORE: Array[Vector2] = [Vector2(452, 548), Vector2(420, 715)]
@@ -82,7 +82,8 @@ func work(now: float, fired: float) -> void:
 		_pause = clampf(fired - _fired, .2, .9)
 		_fired = fired
 	var long := minf(LEVER.y, _pause - LEVER.x - .06)
-	lever = sin(PI * clampf((now - _fired - LEVER.x) / maxf(long, .05), 0.0, 1.0))
+	# Le geste marque un temps au plus loin, pour se lire.
+	lever = smoothstep(0.0, .8, sin(PI * clampf((now - _fired - LEVER.x) / maxf(long, .05), 0.0, 1.0)))
 
 
 ## `chest` : buste, `hips` : bassin, écartés de leur repos. `tip` : bout du canon. Rend la place de l'arme.
@@ -103,9 +104,9 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 	var right := clampf((rad_to_deg(yaw) - 14.0) / 14.0, 0.0, 1.0)
 	var over := rad_to_deg(yaw) > FRONT and side > 0.0
 	# L'arme : son bout reste sur la ligne de tir ; le recul et le levier la font céder ensuite.
-	cap -= signf(side) * (RISE * recoil + .15 * crank - .06 * pump)
+	cap -= signf(side) * (RISE * recoil - .26 * pump) + .42 * crank
 	var d := Vector2(sin(cap), -cos(cap))
-	tip -= d * (BACK * recoil + 12.0 * lever)
+	tip -= d * (BACK * recoil + 26.0 * lever)
 	var full: float = made[3] * length
 	var stock := tip - d * full
 	var away := Vector2(sin(AXIS), -cos(AXIS))
@@ -118,12 +119,12 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 	var at_l := chest * Vector2(SPINE - SHOULDER.x * cs, SHOULDER.y + 8.0 * maxf(0.0, -sn))
 	# Main droite au pontet. À gauche, il la porte plus en avant : elle dépasse du menton.
 	var flat := absf(d.x)
-	var grip := stock + d * full * lerpf(lerpf(.04, .20, right), lerpf(.30, .42, minf(1.0, absf(d.x) * 1.6)), left) + Vector2(0, 14)
+	var grip := stock + d * full * lerpf(lerpf(.04, .20, right), lerpf(.56, .42, minf(1.0, absf(d.x) * 1.6)), left) + Vector2(38.0 * left * (1.0 - minf(1.0, absf(d.x) * 1.6)), 14)
 	grip += Vector2(-d.x * 24.0, 46.0) * crank
 	# Main gauche sous le fût.
 	var hold := stock + d * full * lerpf(lerpf(.42, .50, right), lerpf(.64, .70, flat), left) + Vector2(4, 14)
 	# La pompe : la main gauche tire le fût vers elle, puis le renvoie.
-	hold -= d * full * .20 * pump
+	hold -= d * full * .30 * pump
 	var elbow_r := (at_r + Vector2(70, 80)).lerp(grip + Vector2(26, 96), left) + Vector2(4, 12) * lever
 	var elbow_l := (hold + Vector2(-60, 110)).lerp(hold + Vector2(-28, 124), right).lerp(hold + Vector2(lerpf(-58.0, 34.0, flat), lerpf(112.0, 136.0, flat)), left)
 	var facing_left := left > .5

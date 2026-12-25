@@ -76,6 +76,12 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Main droite et rechargement de Vesper (0.37.0)
+
+Entre deux tirs, l'arme bascule nettement et marque un temps : levier à la carabine, pompe au fusil. Le tir
+suivant coupe toujours le geste. Quand Vesper vise presque droit devant du côté gauche, sa main droite
+apparaît entre l'arme et le chapeau, bien à la carabine, à peine au fusil à pompe. `docs/main-droite.png` : 0.34.0 en haut.
+
 ## Enforcer et robot : bras plié (0.36.0)
 
 Leur bras pivotait d'un bloc à l'épaule et l'avant-bras paraissait décroché. Il pivote maintenant au coude
