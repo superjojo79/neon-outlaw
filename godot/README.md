@@ -76,6 +76,14 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Marshal tourné vers sa cible (0.35.0)
+
+Le buste, la tête, les jambes, les bottes et la cape du marshal tournent vers Vesper. La crosse reste
+du côté de son épaule droite et la main gauche soutient le canon. `art/marshal_tourne.py` peint 17 vues,
+`personnages/squared.gd` place les bras et l'arme. Le bout du canon a changé de place (`Yard.SWING`) :
+480 parties simulées au niveau 4 avant et après, 474 gagnées contre 473. Film avant/après : `docs/marshal.mp4`.
+Limites : la tête pivote peu, et le col et le poignet montrent encore de petits raccords sombres.
+
 ## Fusil à pompe à deux mains (0.34.0)
 
 - `Turned` sert aussi au fusil à pompe : même corps tourné, l'arme changée par `guns`. Le départ des plombs reste celui de `Stance`.

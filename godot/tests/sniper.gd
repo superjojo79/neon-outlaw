@@ -99,7 +99,7 @@ func _check() -> void:
 		stage.render(world, 1.0, world.time)
 		if foe.fired_at == world.time:
 			var grip: Grip = motion.grips.filter(func(g: Grip) -> bool: return g.aimed)[0]
-			_ok(grip.pieces[-1].visible, "arme levée au tir")
+			_ok(grip.pieces[-1].visible or motion.turned and motion.turned.on, "arme levée au tir")
 			var tip := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
 			gap = maxf(gap, tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), type, foe.goal)))
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)

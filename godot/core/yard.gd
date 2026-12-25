@@ -44,7 +44,7 @@ const TIPS := {
 ## Bras qui pivote à l'épaule : place de l'épaule, puis longueur jusqu'au bout du canon,
 ## en part de la case. Le canon, l'épaule et le but sont alignés.
 const SWING := {&"bandit": [Vector2(-.150, -.690), .31], &"sniper": [Vector2(0, -.697), .358],
-	&"marshal": [Vector2(-.020, -.597), .356], &"enforcer": [Vector2(-.235, -.738), .38],
+	&"marshal": [Vector2(-.110, -.650), .44], &"enforcer": [Vector2(-.235, -.738), .38],
 	&"robot": [Vector2(-.238, -.735), .39]}
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.

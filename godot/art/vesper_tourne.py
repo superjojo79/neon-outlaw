@@ -168,4 +168,5 @@ def main():
     print('TOURNE', sheet.shape, {k: v['size'] for k, v in info['views'].items()})
 
 
-main()
+if __name__ == '__main__':
+    main()

@@ -49,6 +49,56 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 	motion.support_at = PackedVector2Array([Vector2.ZERO, (Vector2(688, 548) - Vector2(365, 445)) * K])
 	motion.support_slide = PackedVector2Array([Vector2.ZERO, Vector2(-.88, -.476) * 170.0 * K])
 	motion.carried = _bones.fusil
+	_turn(motion, pieces)
+
+
+## Le corps tourné, voir Squared : vues de art/marshal_tourne.py, bras et arme sans os.
+func _turn(motion: ProceduralMotion, pieces: Node) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "tourne.json"))
+	var sheet := CanvasTexture.new()
+	sheet.diffuse_texture = load(folder + "tourne.webp")
+	sheet.normal_texture = load(folder + "tourne_n.webp")
+	var turned := Squared.new()
+	turned.name = "Tourne"
+	_add(motion, turned)
+	motion.turned = turned
+	turned.sheet = sheet
+	turned.step = data.step
+	turned.unit = K
+	turned.cape = _bones.cape
+	for name_: String in ["torso", "head", "thigh_l", "thigh_r", "shin_l", "shin_r", "foot_l", "foot_r"]:
+		var made: Dictionary = data.views[name_]
+		var sprite := pieces.find_child(name_) as Sprite2D
+		var at := PackedVector2Array()
+		for spot: Array in made.at:
+			at.append(Vector2(spot[0], spot[1]))
+		turned.skins.append(sprite)
+		turned.skin_at.append(at)
+		turned.skin_size.append(Vector2(made.size[0], made.size[1]))
+		turned.skin_offset.append((Vector2(made.corner[0], made.corner[1]) - sprite.position) / 2.0)
+	for name_: String in ["arm_l", "fore_l", "arm_r", "fore_r", "gun", "hand_r"]:
+		var from := pieces.get_node(name_) as Sprite2D
+		turned.hidden.append(from)
+		_copy(turned, pieces, name_, from.texture, from.region_rect, from.position, from.material)
+		if name_ == "fore_l":
+			_copy(turned, pieces, "across", from.texture, from.region_rect, from.position, from.material)
+	for name_: String in ["pad_l", "pad_r"]:
+		var made: Dictionary = data.views[name_]
+		_copy(turned, pieces, name_, sheet, Rect2(made.at[0][0], made.at[0][1], made.size[0], made.size[1]), Vector2(made.corner[0], made.corner[1]), (pieces.get_node(^"torso") as Sprite2D).material)
+
+
+func _copy(turned: Squared, pieces: Node, name_: String, sheet: Texture2D, region: Rect2, corner: Vector2, paint: Material) -> void:
+	var sprite := Sprite2D.new()
+	sprite.name = name_ + "_t"
+	sprite.texture = sheet
+	sprite.centered = false
+	sprite.region_enabled = true
+	sprite.region_rect = region
+	sprite.material = paint
+	sprite.visible = false
+	sprite.set_meta(&"corner", corner)
+	_add(pieces, sprite)
+	turned.loose.append(sprite)
 
 
 func _hold(_piece: String, at: Vector2) -> Dictionary:
