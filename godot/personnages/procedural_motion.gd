@@ -504,7 +504,7 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	_snap = false
 
 
-## Carabine à deux mains : l'arme est posée sur la ligne de tir, les bras la rejoignent.
+## Arme à deux mains : l'arme est posée sur la ligne de tir, les bras la rejoignent.
 func _shoulder(now: float, elapsed: float, target: Vector2) -> void:
 	var grip: Grip = grips.filter(func(g: Grip) -> bool: return g.weapon == weapon)[0]
 	var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
@@ -520,7 +520,7 @@ func _shoulder(now: float, elapsed: float, target: Vector2) -> void:
 	turned.work(now, _fired)
 	var bust := head.get_parent() as Bone2D
 	var chest := _in_skeleton(bust) * Transform2D(0.0, -(bust.rest.origin + pelvis.rest.origin))
-	var gun := turned.pose(chest, tip + centre, angle, length, recoil)
+	var gun := turned.pose(weapon, chest, tip + centre, angle, length, recoil)
 	# Les os du bras de dos suivent l'arme : son bout sert à la lueur du tir.
 	grip.hand.transform = _in_skeleton(grip.fore).affine_inverse() * gun * Transform2D(0.0, turned.muzzle - grip.barrel.position)
 

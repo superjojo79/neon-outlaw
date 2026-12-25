@@ -30,7 +30,7 @@ static func braced(weapon: StringName) -> bool:
 
 
 static func turned(weapon: StringName) -> bool:
-	return whole and used and weapon == &"carbine"
+	return whole and used and (weapon == &"carbine" or weapon == &"shotgun")
 
 
 ## Cap du but, `goal` compté depuis les pieds, pour une case large de `size`.

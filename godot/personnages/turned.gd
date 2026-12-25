@@ -1,6 +1,6 @@
 class_name Turned
 extends Node
-## Vesper à la carabine : tout le corps tourne vers le but, l'arme à deux mains. Le buste et
+## Vesper à la carabine ou au fusil à pompe : tout le corps tourne vers le but, l'arme à deux mains. Le buste et
 ## le manteau sont des vues peintes, tous les `step` degrés (art/vesper_tourne.py), fondues
 ## l'une dans l'autre. Les bras vont des épaules à l'arme ; l'arme est placée par Stance.
 ## Longueurs en unités du dessin.
@@ -12,12 +12,11 @@ const FOLLOW := .78                    # part du cap que le corps suit
 const FRONT := 25.0                    # au-delà, à droite, l'arme passe devant lui
 const SPINE := 654.0
 const SHOULDER := Vector2(134, 352)    # demi-largeur et hauteur des épaules
-const LONG := 340.0                    # de la crosse au bout du canon
 const AXIS := deg_to_rad(62.0)         # cap du canon dessiné
 const BACK := 26.0                     # recul de l'arme
 const RISE := .09
 const REACH := 225.0                   # avant-bras le plus long, quand l'arme change d'épaule
-const LEVER := Vector2(.10, .36)       # levier d'armement : départ après le tir, durée
+const LEVER := Vector2(.10, .42)       # levier ou pompe : départ après le tir, durée
 ## Manche et avant-bras dessinés, du haut vers le bas.
 const SLEEVE: Array[Vector2] = [Vector2(482, 392), Vector2(448, 556)]
 const FORE: Array[Vector2] = [Vector2(452, 548), Vector2(420, 715)]
@@ -30,14 +29,16 @@ const FORE: Array[Vector2] = [Vector2(452, 548), Vector2(420, 715)]
 @export var chest_at: PackedVector2Array
 @export var gun_back: Sprite2D
 @export var gun_front: Sprite2D
-@export var gun_corner := Vector2.ZERO
-@export var muzzle := Vector2.ZERO           # bout du canon sur le dessin
+## Par arme : case de la planche, coin et bout du canon sur le dessin, longueur depuis la crosse.
+@export var guns := {}
 @export var sleeves: Array[Sprite2D]         # derrière, entre buste et tête, devant
 @export var fores: Array[Sprite2D]           # derrière sur l'arme, devant, derrière sous l'arme
 @export var soles: Array[Sprite2D]           # bottes de l'autre côté, une par pied
 @export var hidden: Array[CanvasItem]        # pièces du buste de dos
 
 var on := false
+var weapon := &""
+var muzzle := Vector2.ZERO
 var yaw := 0.0                               # cap du corps, en radians
 var side := 1.0                              # épaule qui porte l'arme, en passant par 0
 var lever := 0.0
@@ -85,7 +86,15 @@ func work(now: float, fired: float) -> void:
 
 
 ## `chest` : buste, `hips` : bassin, écartés de leur repos. `tip` : bout du canon. Rend la place de l'arme.
-func pose(chest: Transform2D, tip: Vector2, cap: float, length: float, recoil: float) -> Transform2D:
+func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length: float, recoil: float) -> Transform2D:
+	var made: Array = guns[held]
+	if held != weapon:
+		weapon = held
+		muzzle = made[2]
+		gun_back.region_rect = made[0]
+		gun_front.region_rect = made[0]
+	var pump := lever if held == &"shotgun" else 0.0
+	var crank := lever - pump
 	var cs := cos(yaw)
 	var sn := sin(yaw)
 	_view(coats, coat_at)
@@ -94,25 +103,27 @@ func pose(chest: Transform2D, tip: Vector2, cap: float, length: float, recoil: f
 	var right := clampf((rad_to_deg(yaw) - 14.0) / 14.0, 0.0, 1.0)
 	var over := rad_to_deg(yaw) > FRONT and side > 0.0
 	# L'arme : son bout reste sur la ligne de tir ; le recul et le levier la font céder ensuite.
-	cap -= signf(side) * (RISE * recoil + .07 * lever)
+	cap -= signf(side) * (RISE * recoil + .15 * crank - .06 * pump)
 	var d := Vector2(sin(cap), -cos(cap))
-	tip -= d * (BACK * recoil + 10.0 * lever)
-	var full := LONG * length
+	tip -= d * (BACK * recoil + 12.0 * lever)
+	var full: float = made[3] * length
 	var stock := tip - d * full
 	var away := Vector2(sin(AXIS), -cos(AXIS))
-	var gun := limb(muzzle - away * LONG, muzzle, stock, tip, 1.0, side < 0.0)
+	var gun := limb(muzzle - away * float(made[3]), muzzle, stock, tip, 1.0, side < 0.0)
 	gun_front.visible = over
 	gun_back.visible = not over
 	for sprite: Sprite2D in [gun_back, gun_front]:
-		sprite.transform = gun * Transform2D(0.0, Vector2(2, 2), 0.0, gun_corner)
+		sprite.transform = gun * Transform2D(0.0, Vector2(2, 2), 0.0, made[1])
 	var at_r := chest * Vector2(SPINE + SHOULDER.x * cs, SHOULDER.y + 8.0 * maxf(0.0, sn))
 	var at_l := chest * Vector2(SPINE - SHOULDER.x * cs, SHOULDER.y + 8.0 * maxf(0.0, -sn))
 	# Main droite au pontet. À gauche, il la porte plus en avant : elle dépasse du menton.
-	var grip := stock + d * full * lerpf(lerpf(.04, .20, right), .42, left) + Vector2(0, 14)
-	grip += Vector2(-d.x * 20.0, 34.0) * lever
-	# Main gauche sous le fût.
 	var flat := absf(d.x)
-	var hold := stock + d * full * lerpf(lerpf(.42, .50, right), lerpf(.48, .70, flat), left) + Vector2(4, 14)
+	var grip := stock + d * full * lerpf(lerpf(.04, .20, right), lerpf(.30, .42, minf(1.0, absf(d.x) * 1.6)), left) + Vector2(0, 14)
+	grip += Vector2(-d.x * 24.0, 46.0) * crank
+	# Main gauche sous le fût.
+	var hold := stock + d * full * lerpf(lerpf(.42, .50, right), lerpf(.64, .70, flat), left) + Vector2(4, 14)
+	# La pompe : la main gauche tire le fût vers elle, puis le renvoie.
+	hold -= d * full * .20 * pump
 	var elbow_r := (at_r + Vector2(70, 80)).lerp(grip + Vector2(26, 96), left) + Vector2(4, 12) * lever
 	var elbow_l := (hold + Vector2(-60, 110)).lerp(hold + Vector2(-28, 124), right).lerp(hold + Vector2(lerpf(-58.0, 34.0, flat), lerpf(112.0, 136.0, flat)), left)
 	var facing_left := left > .5
@@ -128,12 +139,12 @@ func pose(chest: Transform2D, tip: Vector2, cap: float, length: float, recoil: f
 	if facing_left:
 		_arm(sleeves[0], SLEEVE, _near(at_r + Vector2(-8, 12), elbow_r), elbow_r, 1.0, true)
 		_arm(fores[0], FORE, elbow_r, grip, 1.0, true)
-		_arm(sleeves[1], SLEEVE, at_l + Vector2(24, -8), elbow_l, 1.35, false)
+		_arm(sleeves[1], SLEEVE, _near(at_l + Vector2(24, -8), elbow_l, 225.0), elbow_l, 1.35, false)
 		_arm(fores[1], FORE, elbow_l + Vector2(6, 4), hold, .95, false)
 	else:
 		_arm(sleeves[0], SLEEVE, _near(at_l.lerp(Vector2(SPINE + 40.0, at_l.y + 44.0), right), elbow_l), elbow_l, 1.0, false)
 		_arm(fores[2], FORE, elbow_l, hold, 1.0, false)
-		_arm(sleeves[2], SLEEVE, at_r + Vector2(-24, -2), elbow_r, 1.12, true)
+		_arm(sleeves[2], SLEEVE, _near(at_r + Vector2(-24, -2), elbow_r, 225.0), elbow_r, 1.12, true)
 		_arm(fores[1], FORE, elbow_r, grip, 1.0, true)
 	return gun
 
@@ -151,9 +162,9 @@ func _view(pair: Array, at: PackedVector2Array) -> void:
 	(pair[1] as CanvasItem).visible = where - first > .02
 
 
-## Le haut du bras le plus loin de l'œil est caché par le buste : il part d'où il peut.
-func _near(shoulder: Vector2, elbow: Vector2) -> Vector2:
-	return elbow + (shoulder - elbow).limit_length(200.0)
+## Le haut du bras est caché par le buste ou l'écharpe : il part d'où il peut sans s'étirer.
+func _near(shoulder: Vector2, elbow: Vector2, most := 200.0) -> Vector2:
+	return elbow + (shoulder - elbow).limit_length(most)
 
 
 func _arm(sprite: Sprite2D, drawn: Array[Vector2], a: Vector2, b: Vector2, wide: float, flip: bool) -> void:

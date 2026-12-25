@@ -78,8 +78,8 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 	motion.turned = turned
 	turned.step = data.step
 	turned.last = data.last
-	turned.gun_corner = model.position
-	turned.muzzle = GRIPS.Carabine[4]
+	var other := pieces.get_node(^"shot_gun") as Sprite2D
+	turned.guns = {&"carbine": [model.region_rect, model.position, GRIPS.Carabine[4], 340.0], &"shotgun": [other.region_rect, other.position, GRIPS.Fusil[4], 298.0]}
 	for spot: Array in data.views.coat.at:
 		turned.coat_at.append(Vector2(spot[0], spot[1]))
 	for spot: Array in data.views.torso.at:
@@ -135,7 +135,7 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 		_add(_bones[leg[2]], link)
 		link.remote_path = link.get_path_to(sole)
 		turned.soles.append(sole)
-	for name_: String in ["lining", "coat_l", "coat_r", "carb_body", "carb_arm", "carb_fore", "carb_gun"]:
+	for name_: String in ["lining", "coat_l", "coat_r", "carb_body", "carb_arm", "carb_fore", "carb_gun", "shot_body", "shot_arm", "shot_fore", "shot_gun"]:
 		turned.hidden.append(pieces.get_node(name_))
 
 

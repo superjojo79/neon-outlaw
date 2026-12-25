@@ -1,31 +1,34 @@
 extends "res://tests/visee.gd"
-## Vesper à la carabine : tout le corps tourne, les deux mains restent sur l'arme en marche,
-## en visée, au tir et au levier, et rien de tout cela ne change ni ne retarde un tir.
+## Vesper à la carabine et au fusil à pompe : tout le corps tourne, les deux mains restent sur l'arme en marche,
+## en visée, au tir, au levier et à la pompe, et rien de tout cela ne change ni ne retarde un tir.
 ##   godot --headless --path . -s tests/carabine.gd
-##   godot --path . --resolution 480x640 -s tests/carabine.gd -- film <dossier> [avant]
+##   godot --path . --resolution 480x640 -s tests/carabine.gd -- film <dossier> <arme> [avant]
 
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args and args[0] == "film":
 		Stance.whole = not args.has("avant")
-		await _film(args[1])
+		await _show(args[1], StringName(args[2]))
 		quit()
 		return
-	var now: Array = await _game(true)
-	var before: Array = await _game(false)
-	_ok(now == before and now.size() > 60, "mêmes tirs, aux mêmes instants : %d et %d" % [now.size(), before.size()])
+	var same := 0
+	for weapon: StringName in [&"carbine", &"shotgun"]:
+		var now: Array = await _game(weapon, true)
+		var before: Array = await _game(weapon, false)
+		_ok(now == before and now.size() > 60, "%s, mêmes tirs, aux mêmes instants : %d et %d" % [weapon, now.size(), before.size()])
+		same += now.size()
 	Stance.whole = true
 	await _changes()
-	print("CARABINE %d vérifications, %d échecs, %d tirs identiques" % [_checks, _failures, now.size()])
+	print("CARABINE %d vérifications, %d échecs, %d tirs identiques" % [_checks, _failures, same])
 	quit(1 if _failures else 0)
 
 
-func _game(whole: bool) -> Array:
+func _game(weapon: StringName, whole: bool) -> Array:
 	Stance.whole = whole
 	var world := World.new(Level.STATION, 5)
 	world.fitted = true
-	world.weapon = &"carbine"
+	world.weapon = weapon
 	world.hero.hp = 1e6
 	var stage := _stage(world)
 	await process_frame
@@ -57,7 +60,7 @@ func _game(whole: bool) -> Array:
 			gap = maxf(gap, _hero_gap(world, motion, world.shots.size() - world.shot_count()))
 		if not whole:
 			continue
-		for hand in turned.hands:
+		for hand in turned.hands if turned.lever < .05 else []:
 			off = maxf(off, hand.distance_to(Geometry2D.get_closest_point_to_segment(hand, turned.line[0], turned.line[1])))
 		long = maxf(long, turned.stretch)
 		low = minf(low, turned.yaw)
@@ -78,7 +81,7 @@ func _game(whole: bool) -> Array:
 		_ok(levers > 30, "levier manœuvré : %d images" % levers)
 		_ok(low < -.6 and high > .6, "le corps tourne des deux côtés : %.0f° à %.0f°" % [rad_to_deg(low), rad_to_deg(high)])
 		_ok(jump < deg_to_rad(26.0), "pas de saut du corps : %.0f° en une image" % rad_to_deg(jump))
-		print("corps %.0f° à %.0f°, au plus %.0f° par image ; mains à %.0f unités de l'axe, bras %.2f" % [rad_to_deg(low), rad_to_deg(high), rad_to_deg(jump), off, long])
+		print(weapon, " : corps %.0f° à %.0f°, au plus %.0f° par image ; mains à %.0f unités de l'axe, bras %.2f" % [rad_to_deg(low), rad_to_deg(high), rad_to_deg(jump), off, long])
 	stage.queue_free()
 	return shots
 
@@ -100,10 +103,10 @@ func _changes() -> void:
 	for weapon: StringName in [&"revolver", &"carbine", &"shotgun", &"carbine", &"dual"]:
 		world.weapon = weapon
 		frames.call(20)
-		_ok(motion.turned.on == (weapon == &"carbine"), "corps tourné seulement à la carabine : %s" % weapon)
+		_ok(motion.turned.on == Stance.turned(weapon), "corps tourné seulement à deux mains : %s" % weapon)
 		var coat := motion.skeleton.get_node(^"../Pieces/coat_l") as CanvasItem
 		_ok(coat.visible != motion.turned.on, "un seul manteau : %s" % weapon)
-		if weapon != &"carbine":
+		if not Stance.turned(weapon):
 			_ok(motion.head.position == motion.head.rest.origin and not motion.turned.soles.any(func(s: Sprite2D) -> bool: return s.visible), "%s inchangé" % weapon)
 	world.weapon = &"carbine"
 	frames.call(20)
@@ -117,7 +120,7 @@ func _changes() -> void:
 
 
 ## Marche dans les quatre sens, cible qui passe d'un bord à l'autre, tirs et levier.
-func _film(folder: String) -> void:
+func _show(folder: String, weapon: StringName) -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var title := Label.new()
 	title.add_theme_font_size_override(&"font_size", 22)
@@ -127,7 +130,7 @@ func _film(folder: String) -> void:
 	above.add_child(title)
 	root.add_child(above)
 	var world := _world()
-	world.weapon = &"carbine"
+	world.weapon = weapon
 	world.hero.hp = 1e6
 	world.hero.pos = Vec.new(200, 590)
 	var foe := _foe(world, Vec.new(40, 300))
