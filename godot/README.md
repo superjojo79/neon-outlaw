@@ -76,6 +76,13 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Enforcer et robot : bras plié (0.36.0)
+
+Leur bras pivotait d'un bloc à l'épaule et l'avant-bras paraissait décroché. Il pivote maintenant au coude
+dessiné, qui reste sous l'épaulière : avant-bras, canon et balle sont alignés (`Yard.SWING`). Le canon tire
+donc de plus bas. 2 880 parties simulées sur les six niveaux, comparées à la 0.34.0 : 2 788 gagnées contre 2 791.
+Films avant/après : `docs/enforcer.mp4`, `docs/robot.mp4`. Leur corps, lui, reste de face.
+
 ## Marshal tourné vers sa cible (0.35.0)
 
 Le buste, la tête, les jambes, les bottes et la cape du marshal tournent vers Vesper. La crosse reste
