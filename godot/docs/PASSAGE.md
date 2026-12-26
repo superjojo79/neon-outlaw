@@ -21,7 +21,7 @@
 | `core/yard.gd`, `core/footing.gd` | passage des mètres à l'écran, tailles, bouts de canon |
 | `view/gunman.gd`, `personnages/procedural_motion.gd` | personnages articulés, vues face, dos, profil |
 | `view/controls.gd`, `view/effects.gd`, `view/stage.gd` | boutons, signaux, dessin |
-| `core/gatling.gd`, `view/cart.gd` | gatling, désactivée |
+| `core/gatling.gd`, `view/cart.gd` | gatling, éteinte par défaut |
 
 ## Commandes, depuis `godot/`
 
@@ -57,9 +57,31 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 
 ## Reste à faire
 
-1. **Essai de la 0.47.0**, premier retour de l'utilisateur (26 décembre) : page de réglages validée ; changer d'arme a maintenant un intérêt ; foncer au fusil à pompe ne domine plus, sur quelques parties ; le combat est devenu « beaucoup plus difficile » (à préciser : bien ou trop ?). Lunette : « beaucoup mieux », validée ; il a eu du mal à la déclencher la première fois (jauge longue à remplir). Ne pas ralentir Vesper vers l'avant sans son accord.
-2. **Gatling sur chariot** (idée de l'utilisateur). Pour l'activer, remplacer `"sniper": 1` par `"gatling": 1` dans la troisième vague de `niveaux/essai-tactique.json`. Elle roule au fond, annonce 1,5 s, balaie une bande rouge 1,5 s, puis son servant recharge 1,9 s à découvert. Une caisse à moins de 4,5 m devant Vesper arrête ses balles. Mesuré avec elle : quatre armes 76 (prudent) et 75 (fonceur), meilleure arme seule 66 et 43. Il manque un vrai dessin, un son, une épave, une ligne d'aide et l'avis de l'utilisateur. Film : `outils/film.sh film_gatling`.
+1. **Essai de la 0.47.0** : lunette, panneau, intérêt de changer d'arme. Le fonceur au fusil à pompe gagne 48 parties sur 100, contre 73 avant. S'il domine encore, ralentir Vesper vers l'avant est une piste, à ne pas appliquer sans l'accord de l'utilisateur.
+2. **Gatling sur chariot** (idée de l'utilisateur), dessinée (planche Gemini, `art/gatling.py`, `view/cart.gd`) : Terrain d'essai, « Gatling (3e vague) : oui ». Éteinte par défaut ; elle prend la place des deux enforcers de la dernière vague (`Gatling.added`). Un passage, deux rafales, les caisses balayées cèdent, l'acier tient. Simulé, quatre armes, 100 parties (sans → avec) : fonceur 78 → 90, mobile 88 → 83, terré 80 → 80. Jumeaux hors de portée depuis le fond (14 m). Manquent : son de rotation et de tir propre, ligne d'aide, avis de l'utilisateur. L'arme de profil se lit mal quand elle plonge presque à la verticale vers Vesper. Film : `outils/film.sh film_gatling`, `docs/gatling.mp4`.
+   « Jauge spéciale : rapide » (même panneau) remplit la jauge six fois plus vite, pour essayer les spéciaux (`Finisher.quick`).
 3. **Bandit au masque à gaz** : monté (branche `claude/project-thread-2rgqna`), Terrain d'essai seulement, voir `core/gas.gd`. Mesuré sur 400 parties : prudent 85 % avec, 84 % sans ; fonceur 75 % et 74 % ; 0,6 grenade par partie prudente. Manquent un son, une ligne d'aide et l'avis de l'utilisateur.
 4. **Vues de dos et de profil** : sniper, enforcer et robot montés sur la même branche (`art/tourne.py`, `art/tourne_scene.gd`). Elles servent aussi en campagne. De profil, la balle part jusqu'à 57 cm du canon (enforcer), 49 (robot), 45 (masqué), 21 (sniper). Restent à juger : corps du sniper sombre la nuit, acier de l'enforcer très clair.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
+
+## Campagne sur carte (branche `claude/project-thread-zpqtej`)
+
+- `core/route.gd` : lieux, règles de difficulté par lieu, composants ; `Route.shipped` = dernier arc livré (1). `view/carte.gd` : dessin.
+- `core/campaign.gd` : sauvegarde v2 (lieux terminés, meilleur score par lieu, composants, choix), reprise de la v1. `decide()` existe, aucun choix écrit.
+- `world.gd` : une seule ligne ajoutée, `lull` (temps en plus entre deux vagues, 1,65 s par défaut).
+- Reste : trophées sans effet, décors du camp et de la prison, équilibrage à la main de l'arc 1, mode infini (issue GitHub).
+
+## Combat tactique dans l'arc 1 (branche `claude/project-thread-7o4mpo`)
+
+Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.0), aucune installation.
+
+- Un lieu passe au combat tactique dès que son fichier le dit (`tactique`) : `niveaux/arc1-*.json` donne alors tout (vagues, abris, entrées, `calme`), sans passer par les règles de `Route`. Le décor est recopié des deux niveaux du saloon, inchangé.
+- `calme` : la vague suivante attend la mort du dernier ennemi, puis ce nombre de secondes.
+- Menaces : bandit (prologue), robot (1.1), bouclier (1.2), arrivées dans le dos et Cole (1.3). Le taureau est retiré de l'arc 1 : il n'a pas de règles tactiques.
+- Cole a des règles provisoires (`Skirmish.MINDS`, `marshal`) ; son vrai combat reste à écrire.
+- Au combat tactique, Vesper emporte toutes les armes possédées. Les arcs 2 et suivants (anciennes sauvegardes) gardent deux armes, Duel et Onde.
+- Mesure d'un lieu : `outils/partie.gd -- revolver 100 next neuf place [maladroit] lieu=1.3` ; armé : `toutes … expert lieu=1.3 armes=revolver,dual,shotgun achats=damage_1`.
+- Armes offertes : table `Campaign.GIFTS` (jumeaux après le prologue, pompe après 1.1, carabine après 1.3, comme avant), libellés `GIFT_LABELS`. Une partie enregistrée les reçoit à la reprise. La boutique ne vend donc plus aucune arme : les prix de `WEAPONS` ne servent plus.
+- Gatling au Terrain d'essai, non corrigée : garder un des deux boucliers ramène le fonceur de 91 à 82 mais fait tomber le joueur prudent de 84 à 68.
+- Reste : les rangs « Œil mort » et une partie de « Réflexes cyber » (Onde) n'ont plus d'effet au combat tactique, à traiter avec la progression et la boutique.

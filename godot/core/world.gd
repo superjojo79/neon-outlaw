@@ -143,6 +143,7 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 	config = level
 	tactic = level.get("tactic", false)
 	if tactic:
+		fitted = true      # ce combat se joue aux tailles réelles
 		ammo = Skirmish.Ammo.new()
 	road = Perspective.new(Perspective.ROUTES[level.get("road", 1)])
 	_rng = Rng.new(source)
@@ -445,6 +446,11 @@ func _update_spawn() -> void:
 		var spawned: int = config.total - to_spawn
 		var next := _rank(spawned)
 		var interval: float = 1.0 / (config.waves[next.x].rate if config.has("waves") else config.spawn_rate)
+		# Vrai temps calme : la vague suivante attend le dernier ennemi, puis `calm` secondes.
+		var calm: float = config.get("calm", 0.0)
+		if calm > 0.0 and spawned > 0 and next.y == 0 and not (foes.is_empty() and arrivals.is_empty()):
+			_spawn_timer = interval - calm
+			return
 		if _spawn_timer + EPSILON < interval:
 			return
 		if foes.size() + arrivals.size() >= int(config.get("cap", 999)):
@@ -461,8 +467,9 @@ func _update_spawn() -> void:
 		if not tactic:
 			_spawn()
 		to_spawn -= 1
-		if to_spawn > 0 and _rank(spawned + 1).y == 0:
-			_spawn_timer -= 1.65
+		if calm == 0.0 and to_spawn > 0 and _rank(spawned + 1).y == 0:
+			# Temps calme entre deux vagues, réglable par lieu de campagne.
+			_spawn_timer -= float(config.get("lull", 1.65))
 
 
 # ----------------------------------------------------------------------- tirs

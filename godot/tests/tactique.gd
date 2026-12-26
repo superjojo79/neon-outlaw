@@ -792,4 +792,46 @@ func _cart() -> void:
 	world.hero.pos = cart.pos.copy()
 	world.step()
 	_ok(cart.hp > 0.0, "le heurter ne le détruit pas")
+	_crossing()
 	_ok(not World.new(Level.NEON_LINE).tactic, "campagne inchangée")
+
+
+## Un seul passage : deux rafales, les caisses balayées cèdent, l'acier tient, puis le chariot sort sans prime.
+func _crossing() -> void:
+	var world := _world(5, true)
+	var crate: Body = world.cover[7]
+	var steel: Body = world.cover.filter(func(c: Body) -> bool: return c.sort == &"steel")[0]
+	world.hero.pos = Skirmish.spot(Footing.metres(crate.pos) + Vector2(0, .7))
+	world.hero.hp = 1000.0
+	Skirmish.announce(world, &"gatling")
+	var volleys := 0
+	var last := &""
+	var first := -1.0
+	var held := 0.0
+	for i in 60 * 30:
+		world.step()
+		world._fire_timer = 0.0
+		if world.foes.is_empty():
+			if last: break
+			continue
+		var state: StringName = world.foes[0].mind.state
+		if state == &"burst" and last != &"burst":
+			volleys += 1
+			if volleys == 1: first = 1000.0 - world.hero.hp
+		if state == &"open" and last == &"burst": held = 1000.0 - world.hero.hp
+		last = state
+	_ok(volleys == 2 and last == &"leave" and world.foes.is_empty(), "un passage, %d rafales, puis il sort" % volleys)
+	_ok(world.kills == 0 and world.credits == 0, "sorti, il ne rapporte rien")
+	_ok(held == 0.0 and crate.hp == 0.0, "la caisse protège la première rafale, puis cède : %.0f PV" % held)
+	_ok(steel.hp > 0.0, "le coffre d'acier tient")
+	var level: Dictionary = Blueprint.open("res://niveaux/essai-tactique.json").level
+	var with := Gatling.added(level)
+	_ok(&"gatling" not in level.waves[-1].order and with.waves[-1].order.count(&"gatling") == 1 and &"enforcer" not in with.waves[-1].order
+			and with.total == with.waves.reduce(func(sum: int, w: Dictionary) -> int: return sum + w.order.size(), 0), "activable à part, à la place des enforcers")
+	var slow := Finisher.new()
+	var fast := Finisher.new()
+	slow.gain(.05)
+	Finisher.quick = true
+	fast.gain(.05)
+	Finisher.quick = false
+	_ok(is_equal_approx(fast.gauge, slow.gauge * Finisher.QUICK), "jauge rapide à la demande seulement")

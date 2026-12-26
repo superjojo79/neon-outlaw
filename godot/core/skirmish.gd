@@ -23,6 +23,8 @@ const MINDS := {
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
 	&"enforcer": {pace = 3.4, near = 4.5, far = 7.5, covers = false, lead = .70, after = .50, shots = 1},
 	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
+	# Cole, en attendant ses règles propres : un duelliste qui tient les abris et encaisse.
+	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
 ## Le sniper reste au loin : il ne se rapproche jamais, ne vient ni de flanc ni dans le dos, change de poste
 ## après ses tirs, et recule si Vesper passe sous `flee` mètres (au plus toutes les `again` secondes).

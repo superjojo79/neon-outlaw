@@ -42,6 +42,7 @@ var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
 var _shown := {}
 var _fallen: Array[Actor] = []
+var _hulks: Array[Node2D] = []      # épaves de chariot, effacées d'elles-mêmes
 var _leaving := {}               # articulés retirés du jeu à ce pas, au cas où ils tombent
 var _down := 0.0                 # temps d'horloge depuis la défaite
 var _clock := 0.0
@@ -180,6 +181,9 @@ func set_lit(value: bool) -> void:
 
 
 func reset(world: World) -> void:
+	for hulk in _hulks:
+		hulk.queue_free()
+	_hulks.clear()
 	for id: int in _shown:
 		_shown[id].queue_free()
 	for actor in _fallen:
@@ -317,6 +321,11 @@ func consume(world: World) -> void:
 				effects.flash(at, 42.0, Color("ffad5c"), .3)
 			&"kill", &"contact":
 				if event.foe.type == &"gatling":
+					var hulk := Cart.wreck(_feet(event.foe.pos))
+					_actors.add_child(hulk)
+					_hulks.append(hulk)
+					var fade := hulk.create_tween()
+					fade.tween_property(hulk, "modulate:a", 0.0, .8).set_delay(2.2)
 					var wreck := _middle(event.foe)
 					effects.flash(wreck, 90.0, Color("ff9a4a"), .5)
 					effects.sparks(wreck, Color("ffc070"), 60, 190.0)
