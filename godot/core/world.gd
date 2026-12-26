@@ -460,7 +460,8 @@ func _update_spawn() -> void:
 			_spawn()
 		to_spawn -= 1
 		if to_spawn > 0 and _rank(spawned + 1).y == 0:
-			_spawn_timer -= 1.65
+			# Temps calme entre deux vagues, réglable par lieu de campagne.
+			_spawn_timer -= float(config.get("lull", 1.65))
 
 
 # ----------------------------------------------------------------------- tirs

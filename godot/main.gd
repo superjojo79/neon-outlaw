@@ -60,6 +60,7 @@ func _ready() -> void:
 	add_child(screens)
 	screens.chosen.connect(_choose_page)
 	screens.wanted.connect(_shop)
+	screens.picked.connect(_pick)
 	hud.left.connect(_menu)
 	hud.halted.connect(_pause)
 	jolt.enabled = settings.on(&"shake")
@@ -253,7 +254,7 @@ func _show(page: StringName) -> void:
 	hud.mode(false)
 	hud.visible = page == &""
 	# Les pages qui couvrent tout n'ont pas besoin du décor derrière elles.
-	stage.visible = page != &"menu"
+	stage.visible = page not in [&"menu", &"map"]
 
 
 func _choose_page(what: StringName) -> void:
@@ -262,6 +263,9 @@ func _choose_page(what: StringName) -> void:
 			_from = screens.page
 			_show(what)
 		&"close": _show(_from)
+		&"map":
+			campaign.to_map()
+			_show(&"map")
 		&"new" when not campaign.saved.is_empty():
 			_from = &"menu"
 			_show(&"confirm")
@@ -270,11 +274,7 @@ func _choose_page(what: StringName) -> void:
 			_tell()
 		&"continue":
 			if campaign.resume_save():
-				if campaign.phase == &"story":
-					_tell()
-				else:
-					_set_scene()
-					_show(campaign.phase)
+				_show(&"map")
 		&"start": _enter()
 		&"resume":
 			campaign.resume()
@@ -289,7 +289,7 @@ func _choose_page(what: StringName) -> void:
 				sound.board.play(&"victory")
 				_show(&"won")
 			else:
-				_tell()
+				_show(&"map")
 		&"menu": _menu()
 		&"prologue": play_prologue()
 		&"trials": open_trials()
@@ -305,8 +305,8 @@ func _tell() -> void:
 
 
 func _set_scene() -> void:
-	_blueprint = Campaign.scene(campaign.level)
-	_level = Campaign.plan(campaign.level)
+	_blueprint = Campaign.decor_of(campaign.place)
+	_level = Campaign.plan_of(campaign.place)
 	stage.dress(_blueprint, _detail, Backdrop.CAMPAIGN[campaign.level])
 	world = World.new(_level, campaign.level + 1)
 	world.fitted = true
@@ -320,9 +320,15 @@ func _enter() -> void:
 		return
 	world = campaign.world
 	stage.reset(world)
-	hud.caption("%d/%d  %s" % [campaign.level + 1, Campaign.STORY.size(), _level.title])
+	var code: String = Route.find(campaign.place).code
+	hud.caption("%s  %s" % ["Quête" if code == "?" else code, _level.title])
 	_show(&"")
 	_play()
+
+
+func _pick(id: String) -> void:
+	if campaign.choose(id):
+		_tell()
 
 
 func _shop(tab: StringName, id: StringName) -> void:
@@ -353,6 +359,7 @@ func _back() -> void:
 	match screens.page:
 		&"help", &"shop", &"confirm": _show(_from)
 		&"pause": _choose_page(&"resume")
+		&"story", &"lost", &"won": _choose_page(&"map")
 		&"menu": get_tree().quit()
 		_: _menu()
 

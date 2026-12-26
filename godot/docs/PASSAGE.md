@@ -71,3 +71,10 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
    Ordre conseillé : sniper, enforcer, robot. Une planche Gemini par ennemi (face, dos, profil droit) : trois images si la première convient. Le profil gauche est le miroir. Les autres ennemis n'apparaissent pas dans le combat tactique.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
+
+## Campagne sur carte (branche `claude/project-thread-zpqtej`)
+
+- `core/route.gd` : lieux, règles de difficulté par lieu, composants ; `Route.shipped` = dernier arc livré (1). `view/carte.gd` : dessin.
+- `core/campaign.gd` : sauvegarde v2 (lieux terminés, meilleur score par lieu, composants, choix), reprise de la v1. `decide()` existe, aucun choix écrit.
+- `world.gd` : une seule ligne ajoutée, `lull` (temps en plus entre deux vagues, 1,65 s par défaut).
+- Reste : trophées sans effet, décors du camp et de la prison, équilibrage à la main de l'arc 1, mode infini (issue GitHub).
