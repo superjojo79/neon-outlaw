@@ -397,6 +397,7 @@ func _specials() -> void:
 	_aid()
 	_snap()
 	_distant()
+	_reach()
 	_volley()
 	_shelters()
 	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
@@ -534,6 +535,17 @@ func _distant() -> void:
 		_ok(advance < 1.5, "sniper %d : il n'avance pas, %.1f m" % [source, advance])
 		_ok(least > 8.0, "sniper %d : il garde ses distances, %.1f m" % [source, least])
 		_ok(fired >= 4 and posts.size() >= 2, "sniper %d : %d tirs de %d postes" % [source, fired, posts.size()])
+
+
+## Où que Vesper se tienne, la vague suivante arrive toujours.
+func _reach() -> void:
+	for type: StringName in Skirmish.MINDS:
+		for y: float in [2.0, 6.0, 9.0, 13.0, 20.0, 25.0]:
+			for x: float in [.8, 2.9, 5.0]:
+				var world := _world(3, true)
+				world.hero.pos = Skirmish.spot(Vector2(x, y))
+				world.time = 20.0
+				_ok(Skirmish.announce(world, type), "%s arrive, Vesper en (%.1f, %.0f)" % [type, x, y])
 
 
 func _snap() -> void:

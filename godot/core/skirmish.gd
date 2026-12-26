@@ -399,6 +399,7 @@ static func announce(world: World, type: StringName) -> bool:
 	var middle := _middle(world)
 	var close_free: bool = world.time >= world.next_close and not world.foes.any(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.mind and (f.mind as Mind).close)
 	var options: Array[Dictionary] = []
+	var last: Array[Dictionary] = []       # Vesper s'est avancé jusqu'au fond : toute porte, même à sa hauteur
 	var spare: Array[Dictionary] = []      # porte, si la téléportation n'a aucune place libre
 	for entry: Dictionary in world.config.entries:
 		if Yard.TALL[type] > entry.tall or world.arrivals.any(func(a: Dictionary) -> bool: return a.entry == entry):
@@ -425,6 +426,8 @@ static func announce(world: World, type: StringName) -> bool:
 				if not clear(world, type, at) or _risky(world, at):
 					continue
 		var close: bool = at.distance_to(me) < CLOSE
+		if entry.kind == &"door" and at.distance_to(me) > 2.5:
+			last.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
 		if ALOOF.has(type) and me.y - at.y < ALOOF[type].enter:
 			if entry.kind == &"door":
 				spare.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
@@ -434,6 +437,8 @@ static func announce(world: World, type: StringName) -> bool:
 		(spare if entry.kind == &"door" and type in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
 	if options.is_empty():
 		options = spare
+	if options.is_empty() and world.foes.is_empty() and world.arrivals.is_empty():
+		options = last
 	if options.is_empty():
 		return false
 	var chosen: Dictionary = options[int(world._rng.between(0.0, options.size() - .001))]
