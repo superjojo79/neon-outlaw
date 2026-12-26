@@ -8,9 +8,12 @@ const TAP_SLOP := 12.0
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
 const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
-const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie d'un coup sec, à gauche ou à droite : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nChevron doré sur la cible : bonne arme. Sinon, l'arme conseillée s'affiche.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nBouton d'arme : ouvre le choix ; touche l'arme voulue, ou glisse dessus.\nPouce gauche : bouger. Balaie d'un coup sec, à gauche ou à droite : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nChevron doré sur la cible : bonne arme. Sinon, l'arme conseillée s'affiche.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
 var _held := {}           # prototype, doigt posé sur un bouton : [bouton, date, place]
 var _trail := {}          # prototype, trajet récent de chaque doigt : [[date, place], …]
+var _wish := &""          # arme choisie dans l'éventail, prise dès que possible
+var _wish_until := 0.0
+var _fan_until := 0.0
 var _spent := {}          # doigts qui doivent ralentir avant une autre esquive
 var _hint_until := 0.0
 var _zoom := 0.0          # lunette, de 0 à 1
@@ -426,8 +429,9 @@ func _process(delta: float) -> void:
 			_simulate()
 	sound.hushed = prologue != null
 	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing)
+	_tend_fan()
 	for index: int in _held.keys():
-		if playing and Time.get_ticks_msec() - _held[index][1] > 110 and not _wandered(index):
+		if playing and _held[index][0] != &"weapon" and Time.get_ticks_msec() - _held[index][1] > 110 and not _wandered(index):
 			var which: StringName = _held[index][0]
 			_held.erase(index)
 			_push(which)
@@ -466,11 +470,62 @@ func _advise() -> void:
 	controls.hint = Vector3(at.x, at.y, 1.0 if good else -1.0 if Finisher.poor(world, foe, world.weapon) else .5)
 
 
+## Éventail des armes. Il se ferme seul après quelques secondes sans choix.
+func _fan(open: bool) -> void:
+	hud.controls.fan = open
+	hud.controls.fan_over = &""
+	world.browsing = open
+	_fan_until = _clock + 4.0
+
+
+func _take(id: StringName) -> void:
+	_wish = id
+	_wish_until = _clock + .6
+	_fan(false)
+
+
+func _tend_fan() -> void:
+	if _wish:
+		if world.swap_to(_wish) or _clock > _wish_until or _wish == world.weapon:
+			_wish = &""
+	if not hud.controls.fan:
+		return
+	if not playing or not world.tactic or world.finish.busy() or world.duel_left > 0.0 or _clock > _fan_until:
+		_fan(false)
+		return
+	var foe := world.aimed_foe()
+	if not foe:
+		var near := Finisher._near(world)
+		foe = near[0] if near else null
+	hud.controls.fan_best = Finisher.needed(world, foe) if foe else &""
+
+
+## Doigt parti du bouton d'arme : il choisit en se levant sur une arme ; très vif, ou au-delà de l'éventail, il esquive.
+func _slide_fan(index: int, at: Vec, screen: Vector2, up: bool) -> void:
+	var held: Array = _held[index]
+	var way := Vector2(at.x - held[2].x, at.y - held[2].y)
+	var over := hud.controls.leaf(screen)
+	hud.controls.fan_over = over
+	var spent := Time.get_ticks_msec() - int(held[1])
+	var side := Skirmish.swipe(way, spent)
+	var outward := side != 0 and (side > 0) != hud.controls.stick
+	if side and (outward or hud.controls.beyond(screen) or up and spent < 170):
+		_held.erase(index)
+		_fan(false)
+		if world.dodge(side):
+			_spent[index] = true
+	elif up:
+		_held.erase(index)
+		if over:
+			_take(over)
+		elif way.length() > 24.0 or held[3]:
+			_fan(false)      # relâché à côté, ou second appui sur le bouton
+
+
 ## Bouton du prototype : il répond au lever, ou après un court appui, pour laisser partir un balayage.
 func _push(which: StringName) -> void:
 	match which:
 		&"special": _start_special()
-		&"weapon": world.swap()
 		&"reload": world.reload()
 
 
@@ -502,8 +557,8 @@ func _swept(index: int, at: Vec) -> int:
 	var side := Skirmish.flick(way)
 	var from: Array = _held[index] if _held.has(index) else _presses.get(index, []) if index != _drag else []
 	if not side and from:
-		var start: Vec = from[2] if from.size() > 2 else from[1]
-		side = Skirmish.swipe(Vector2(at.x - start.x, at.y - start.y), now - (from[1] if from.size() > 2 else from[0]))
+		var start: Vec = from[2] if _held.has(index) else from[1]
+		side = Skirmish.swipe(Vector2(at.x - start.x, at.y - start.y), now - (from[1] if _held.has(index) else from[0]))
 	return side
 
 
@@ -582,6 +637,7 @@ func _release() -> void:
 	_held.clear()
 	_trail.clear()
 	_spent.clear()
+	_fan(false)
 	hud.controls.release()
 
 
@@ -612,8 +668,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_trail[event.index] = [[Time.get_ticks_msec(), point]]
 			_spent.erase(event.index)
 			var button := hud.controls.under(event.position) if world.tactic and world.finish.kind != &"scope" else &""
+			if hud.controls.fan:
+				var leaf := hud.controls.leaf(event.position)
+				if leaf:
+					_take(leaf)
+					return
+				if point.x > 200.0 != hud.controls.stick and button != &"weapon":
+					_fan(false)
+					if not button:
+						# À côté : rien ne change et rien n'est visé, mais le doigt peut encore esquiver.
+						_presses[event.index] = [Time.get_ticks_msec(), point, true]
+						return
 			if button:
-				_held[event.index] = [button, Time.get_ticks_msec(), point]
+				_held[event.index] = [button, Time.get_ticks_msec(), point, hud.controls.fan]
+				if button == &"weapon":
+					_fan(true)
 				return
 			match hud.controls.under(event.position):
 				&"duel":
@@ -646,6 +715,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_spent.erase(event.index)
 		if _held.has(event.index):
 			var held: Array = _held[event.index]
+			if held[0] == &"weapon":
+				if event.canceled:
+					_held.erase(event.index)
+					_fan(false)
+				else:
+					_slide_fan(event.index, point, event.position, true)
+				return
 			_held.erase(event.index)
 			if not event.canceled and hud.controls.under(event.position) == held[0]:
 				_push(held[0])
@@ -666,7 +742,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if Time.get_ticks_msec() - press[0] <= TAP_TIME and Vec.span(point.x - press[1].x, point.y - press[1].y) <= TAP_SLOP:
 				var foe := Yard.foe_at(point, world.foes)
 				if world.tactic:
-					world.designate(point)
+					if press.size() < 3:
+						world.designate(point)
 				elif foe:
 					world.select_target(-1 if foe.id == world.target_id else foe.id)
 		_presses.erase(event.index)
@@ -682,6 +759,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.controls.pull(event.position)
 	elif event is InputEventScreenDrag and world.tactic:
 		# Prototype : n'importe quel doigt esquive d'un balayage, dans les deux sens.
+		if _held.has(event.index) and _held[event.index][0] == &"weapon":
+			_slide_fan(event.index, _scene(event.position), event.position, false)
+			return
 		var side := _swept(event.index, _scene(event.position))
 		if side and world.dodge(side):
 			_spent[event.index] = true

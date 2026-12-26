@@ -66,6 +66,72 @@ func under(at: Vector2) -> StringName:
 	return &""
 
 
+const FAN := [120.0, 153.0, 187.0, 220.0]    # places de l'éventail, en degrés autour du bouton d'arme
+const FAN_FAR := 110.0
+const FAN_SIZE := 28.0
+const SHORT := {&"revolver": "Revolver", &"dual": "Jumeaux", &"shotgun": "Pompe", &"carbine": "Carabine"}
+var fan := false          # éventail ouvert
+var fan_over := &""       # arme sous le doigt qui glisse
+var fan_best := &""       # arme conseillée
+var _open := 0.0
+var _rows := {}           # arme : [chargeur, réserve, vide]
+
+
+func _leaf(i: int) -> Vector2:
+	var way := Vector2.from_angle(-deg_to_rad(FAN[i]))
+	return _spot(&"weapon") + Vector2(-way.x if stick else way.x, way.y) * FAN_FAR
+
+
+## Arme de l'éventail sous le doigt, sinon vide.
+func leaf(at: Vector2) -> StringName:
+	at -= global_position
+	var best := &""
+	var least := FAN_SIZE + 9.0
+	for i in mini(_carried.size(), FAN.size()):
+		if at.distance_to(_leaf(i)) < least:
+			least = at.distance_to(_leaf(i))
+			best = _carried[i]
+	return best
+
+
+## Un trajet qui dépasse l'éventail n'en choisit rien : c'est une esquive.
+func beyond(at: Vector2) -> bool:
+	return (at - global_position).distance_to(_spot(&"weapon")) > FAN_FAR + FAN_SIZE + 14.0
+
+
+func _draw_fan() -> void:
+	var from := _spot(&"weapon")
+	var font := get_theme_default_font()
+	for i in mini(_carried.size(), FAN.size()):
+		var id: StringName = _carried[i]
+		var row: Array = _rows[id]
+		var at := from.lerp(_leaf(i), _open)
+		var held := id == _weapon
+		var over := id == fan_over
+		var size := FAN_SIZE * (1.14 if over else 1.0)
+		var tint := Color("ff5a3c") if row[2] else DUEL if id == fan_best else GUN if held else Color(.75, .82, .86)
+		draw_circle(at, size, Color(.22, .2, .16, .95) if over else Color(.05, .07, .11, .92))
+		draw_arc(at, size, 0.0, TAU, 48, Color(tint, 1.0 if over or held or id == fan_best else .55), 3.0 if over or id == fan_best else 1.8, true)
+		var box: Rect2 = _icons[id]
+		var fit := box.size * (34.0 / maxf(box.size.x, box.size.y))
+		for shift: float in ([-6.0, 6.0] if id == &"dual" else [0.0]):
+			draw_texture_rect_region(SHEET, Rect2(at - fit / 2.0 + Vector2(shift, -5.0), fit), box, Color(1.35, 1.35, 1.35, .35 if row[2] else 1.0))
+		draw_string(font, at + Vector2(-30.0, 22.0), "vide" if row[2] else "%d / %s" % [row[0], row[1]], HORIZONTAL_ALIGNMENT_CENTER, 60.0, 10, tint if row[2] else Color(.93, .9, .82))
+		var name: String = SHORT[id]
+		# Nom vers l'extérieur de l'éventail : au-dessus de la première arme, à côté des autres.
+		var put := at + Vector2(-40.0, -size - 5.0)
+		var side := HORIZONTAL_ALIGNMENT_CENTER
+		if i > 0:
+			side = HORIZONTAL_ALIGNMENT_LEFT if stick else HORIZONTAL_ALIGNMENT_RIGHT
+			put = at + Vector2(size + 6.0 if stick else -size - 86.0, 4.0)
+		draw_string_outline(font, put, name, side, 80.0, 11, 5, Color(.04, .05, .08))
+		draw_string(font, put, name, side, 80.0, 11, tint)
+		if id == fan_best and not row[2]:
+			for k in 2:
+				var top := at + Vector2(size * .72, -size * .72 - k * 5.0)
+				draw_polyline(PackedVector2Array([top + Vector2(-5, 3), top + Vector2(0, -2), top + Vector2(5, 3)]), DUEL, 2.0, true)
+
+
 func _centre() -> Vector2:
 	return Vector2(size.x - 66.0, size.y - 164.0)
 
@@ -109,12 +175,14 @@ func show_state(world: World) -> void:
 		_rounds = str(world.ammo.clip[_weapon])
 		for id: StringName in _carried:
 			_dry[id] = world.ammo.dry(id)
+			_rows[id] = [world.ammo.clip[id], "∞" if world.ammo.stock[id] < 0 else str(world.ammo.stock[id]), _dry[id]]
 		_stock = "∞" if stock < 0 else str(stock)
 		_loading = world.ammo.left / world.ammo.span
 		_few = world.ammo.clip[_weapon] <= Skirmish.AMMO[_weapon].clip * Skirmish.FEW
 		_slow = world.ammo.clip[_weapon] == 0
 		_risky = world.ammo.risky(_weapon)
 		_jam = clampf((world.ammo.jammed.get(_weapon, -INF) - world.time) / Skirmish.HASTE.jam, 0.0, 1.0)
+	_open = move_toward(_open, 1.0 if fan and world.tactic else 0.0, get_process_delta_time() / .09)
 	queue_redraw()
 
 
@@ -177,6 +245,8 @@ func _draw() -> void:
 		draw_circle(_centre(), STICK, Color(.06, .08, .12, .38))
 		draw_arc(_centre(), STICK, 0.0, TAU, 48, Color(PULSE, .45), 2.0, true)
 		draw_circle(_centre() + _pull * (STICK - 20.0), 20.0, Color(PULSE, .75 if finger >= 0 else .4))
+	if _open > 0.0 and _rows:
+		_draw_fan()
 
 
 ## Bouton Recharger : balles du chargeur en grand, réserve dessous. Il rougit quand elles manquent.

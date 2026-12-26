@@ -77,6 +77,16 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Éventail des armes (0.45.0)
+
+Dans le Terrain d'essai seulement ; la campagne garde ses deux armes et son bouton.
+
+- Un appui sur le bouton d'arme ouvre l'éventail (`Controls.FAN`), un second prend l'arme ; appuyer, glisser, relâcher marche aussi. Chaque arme montre chargeur et réserve ; la conseillée est dorée, la vide est grisée et refusée.
+- Toucher à côté, ou de nouveau le bouton, ferme sans rien changer ni désigner. Sans choix, il se ferme en 4 s.
+- Ralenti à 30 %, au plus 1 s (`Skirmish.WHEEL`) ; la réserve revient de 0,1 s par seconde. Vesper ralentit aussi. En ouvrant et fermant sans cesse pendant 10 s, on gagne 0,56 s.
+- L'autre pouce déplace et esquive toujours. Un trajet très vif parti du bouton reste une esquive.
+- `tests/gestes.gd` joue ces gestes avec des doigts simulés, bouton à droite et à gauche.
+
 ## Snipers postés et munitions (0.44.0)
 
 - **Snipers** (`Skirmish.ALOOF`) : ils n'avancent plus, n'arrivent ni de flanc ni dans le dos, changent de poste après deux tirs et reculent sous 10 m. Avant, ils se rapprochaient à chaque changement de place, et contournaient Vesper de près quand ils ne le voyaient plus. Sans vue depuis deux postes, ils tirent sur le bois qui le cache. Toutes les armes à longue portée les atteignent.

@@ -218,8 +218,16 @@ func follow_target(point: Vec) -> void:
 	var gap := Vec.span(dx, dy)
 	if gap == 0.0:
 		return
-	var k := minf(1.0, hero_speed * STEP / gap)
+	var k := minf(1.0, hero_speed * STEP / gap * (float(Skirmish.WHEEL.slow) if eased() else 1.0))
 	move_hero(dx * k, dy * k)
+
+
+var browsing := false        # prototype : l'éventail des armes est ouvert
+var calm: float = Skirmish.WHEEL.full      # ralenti encore disponible
+
+
+func eased() -> bool:
+	return browsing and calm > 0.0 and duel_left <= 0.0
 
 
 func select_target(id: int) -> void:
@@ -483,11 +491,18 @@ func equip(choice: StringName, skills := {}) -> void:
 
 ## Arme suivante parmi celles emportées. Chacune garde sa recharge, qui continue
 ## pendant qu'elle est rangée : alterner ne fait pas tirer plus vite.
-func swap() -> bool:
+## Prend directement cette arme. Faux si elle est déjà en main, absente ou sans cartouche.
+func swap_to(id: StringName) -> bool:
+	if not tactic or id == weapon or id not in carried or ammo.dry(id):
+		return false
+	return swap(id)
+
+
+func swap(to := &"") -> bool:
 	if phase != &"playing" or carried.size() < 2 or swap_left > 0.0 or tactic and (finish.busy() or duel_left > 0.0):
 		return false
 	_stowed[weapon] = [_fire_timer, time]
-	weapon = carried[(carried.find(weapon) + 1) % carried.size()]
+	weapon = to if to else carried[(carried.find(weapon) + 1) % carried.size()]
 	if tactic:
 		while ammo.dry(weapon):
 			weapon = carried[(carried.find(weapon) + 1) % carried.size()]
@@ -1677,6 +1692,12 @@ static func _settle(value: float) -> float:
 func _advance_all(real: float) -> void:
 	var dueling := duel_left > 0.0
 	_dt = real * (Finisher.SCOPE.slow if finish.kind == &"scope" else DUEL_TIME_SCALE) if dueling else real
+	if tactic:
+		if eased():
+			_dt = real * Skirmish.WHEEL.slow
+			calm = _settle(calm - real)
+		elif not browsing:
+			calm = minf(Skirmish.WHEEL.full, calm + real * Skirmish.WHEEL.back)
 	duel_cooldown = _settle(duel_cooldown - real)
 	duel_left = _settle(duel_left - real)
 	time += _dt

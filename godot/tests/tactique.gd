@@ -398,6 +398,7 @@ func _specials() -> void:
 	_snap()
 	_distant()
 	_reach()
+	_wheel()
 	_volley()
 	_shelters()
 	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
@@ -546,6 +547,28 @@ func _reach() -> void:
 				world.hero.pos = Skirmish.spot(Vector2(x, y))
 				world.time = 20.0
 				_ok(Skirmish.announce(world, type), "%s arrive, Vesper en (%.1f, %.0f)" % [type, x, y])
+
+
+## Éventail ouvert : ralenti court, qui ne se renouvelle pas en l'ouvrant et le fermant.
+func _wheel() -> void:
+	var world := _world(3, true)
+	world.browsing = true
+	var real := 0.0
+	var from := world.time
+	while real < 3.0:
+		world.step()
+		real += World.STEP
+	var lost := real - (world.time - from)
+	_ok(absf(lost - .7) < .03, "ouvert 3 s : %.2f s gagnées" % lost)
+	real = 0.0
+	from = world.time
+	while real < 10.0:
+		world.browsing = fmod(real, .4) < .2
+		world.step()
+		real += World.STEP
+	lost = real - (world.time - from)
+	_ok(lost < .7, "ouvert et fermé 10 s : %.2f s gagnées" % lost)
+	print("éventail : %.2f s gagnées en 10 s" % lost)
 
 
 func _snap() -> void:

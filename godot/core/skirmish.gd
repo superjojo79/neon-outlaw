@@ -87,6 +87,10 @@ const STRAIGHT := 1.4        # nettement plus en travers qu'en hauteur
 
 # --------------------------------------------------------------------- armes
 
+## Éventail des armes ouvert : le temps ralentit à `slow`, au plus `full` secondes. Fermé, cette réserve
+## revient de `back` par seconde : l'ouvrir et le fermer sans cesse n'arrête pas le jeu.
+const WHEEL := {slow = .3, full = 1.0, back = .1}
+
 ## stock : balles de réserve. spoil : balles rendues par ennemi abattu.
 ## reload : rechargement demandé au bouton avant d'être à vide. dry : automatique, à vide.
 const AMMO := {

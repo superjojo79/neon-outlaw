@@ -48,9 +48,9 @@ func _stroke(index: int, at: Vector2, way: Vector2, ms: int, rest := 0) -> int:
 		if part >= 1.0:
 			break
 	await process_frame
+	await _finger(index, at + way, false)      # vers l'éventail, l'esquive part au lever
 	if w.dodge_left > 0.0:
 		got = w.dodge_way
-	await _finger(index, at + way, false)
 	return got
 
 
@@ -101,16 +101,14 @@ func _run() -> void:
 		await _pass(50)
 		await _finger(1, spot, false)
 		_ok(w.target_id == foe.id, "toucher à x=%.1f désigne" % x)
-	# Bouton : au lever ou après un court appui, une seule fois.
-	var gun: Vector2 = _main.hud.controls.global_position + _main.hud.controls._spot(&"weapon")
-	for ms: int in [40, 400]:
-		await _calm()
-		var had := w.weapon
-		await _finger(1, gun, true)
-		await _pass(ms)
-		await _finger(1, gun, false)
-		await process_frame
-		_ok(w.weapon != had and w.weapon == w.carried[(w.carried.find(had) + 1) % w.carried.size()], "bouton touché %d ms : une arme plus loin" % ms)
+	# Éventail des armes, bouton à droite puis à gauche (joystick).
+	for stick: bool in [false, true]:
+		if _main.settings.on(&"stick") != stick:
+			_main._change(&"stick")
+		await _pass(60)
+		await _fans("joystick" if stick else "doigt")
+	_main._change(&"stick")
+	await _pass(60)
 	# Lunette : le doigt déjà posé ne tire pas en se levant.
 	await _calm()
 	w._spawn(&"bandit")
@@ -133,3 +131,74 @@ func _run() -> void:
 	_ok(w.finish.kind != &"scope", "viser puis lever tire")
 	print("GESTES %d échecs" % _failed)
 	quit(int(_failed > 0))
+
+
+func _tap(at: Vector2, ms := 40) -> void:
+	await _finger(1, at, true)
+	await _pass(ms)
+	await _finger(1, at, false)
+	await _pass(40)
+
+
+func _fans(mode: String) -> void:
+	var w: World = _main.world
+	var hud: Controls = _main.hud.controls
+	var gun: Vector2 = hud.global_position + hud._spot(&"weapon")
+	var other := Vector2(400, 640) if hud.stick else Vector2(100, 640)
+	var box := Rect2(hud.global_position, hud.size)
+	for id: StringName in w.carried:
+		w.ammo.stock[id] = 9 if w.ammo.stock[id] >= 0 else -1
+	for i in w.carried.size():
+		var at := hud._leaf(i) + hud.global_position
+		_ok(box.grow(-Controls.FAN_SIZE).has_point(at), "%s : place %d dans l'écran" % [mode, i])
+		_ok(hud.leaf(at) == w.carried[i], "%s : place %d reconnue" % [mode, i])
+	for i in w.carried.size():
+		var id: StringName = w.carried[i]
+		var leaf := hud._leaf(i) + hud.global_position
+		for slide: bool in [false, true]:
+			await _calm()
+			w.weapon = w.carried[(i + 1) % w.carried.size()]
+			var had := w.weapon
+			if slide:
+				# Appuyer, glisser, relâcher, pendant que l'autre pouce reste posé.
+				await _finger(5, other, true)
+				await _stroke(1, gun, leaf - gun, 260, 120)
+				await _finger(5, other, false)
+				await _pass(40)
+			else:
+				await _tap(gun)
+				_ok(hud.fan and w.weapon == had, "%s : l'appui ouvre sans changer" % mode)
+				await _tap(leaf)
+			_ok(w.weapon == id and not hud.fan and w.dodge_left <= 0.0, "%s, %s %s : %s" % [mode, "glisser vers" if slide else "toucher", id, w.weapon])
+	# À côté, ou de nouveau sur le bouton : fermé sans changement ni nouvelle cible.
+	for where: Vector2 in [Vector2(150 if hud.stick else 330, 330), gun]:
+		await _calm()
+		var had := w.weapon
+		var aim := w.target_id
+		await _tap(gun)
+		await _tap(where)
+		_ok(not hud.fan and w.weapon == had and w.target_id == aim, "%s : fermé sans changement" % mode)
+	# Arme vide : refusée.
+	await _calm()
+	w.weapon = &"revolver"
+	w.ammo.clip[&"shotgun"] = 0
+	w.ammo.stock[&"shotgun"] = 0
+	await _tap(gun)
+	await _tap(hud._leaf(w.carried.find(&"shotgun")) + hud.global_position)
+	await _pass(700)
+	_ok(w.weapon == &"revolver", "%s : arme vide refusée" % mode)
+	w.ammo.clip[&"shotgun"] = 6
+	w.ammo.stock[&"shotgun"] = 8
+	# Éventail ouvert : l'autre pouce esquive.
+	if not hud.stick:
+		await _calm()
+		await _tap(gun)
+		_ok(await _stroke(2, Vector2(130, 560), Vector2(100, -10), 110) == 1, "esquive éventail ouvert")
+		await _calm()
+		_main._fan(false)
+		await _calm()
+		await _tap(gun)
+		var x := w.hero.pos.x
+		await _stroke(0, Vector2(80, 600), Vector2(90, 0), 600)
+		_ok(w.hero.pos.x > x + 20.0, "déplacement éventail ouvert")
+	_main._fan(false)
