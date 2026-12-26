@@ -64,9 +64,13 @@ static func needed(world: World, foe: Body.Foe) -> StringName:
 	var gap := Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos))
 	if Skirmish.behind(world, foe):
 		return &"revolver"
-	if gap < (8.0 if foe.type == &"enforcer" else 6.5):
-		return &"shotgun"
-	return &"carbine" if gap > (9.0 if foe.type == &"robot" else 13.0) else &"dual"
+	if gap < 11.0 and world.screen(foe).any(func(c: Variant) -> bool: return c is Object and c.get(&"sort") in [&"crate", &"barrier"]):
+		return &"shotgun"      # il déloge
+	match foe.type:
+		&"enforcer": return &"shotgun" if gap < 9.0 else &"carbine"
+		&"sniper": return &"carbine" if gap > 9.0 else &"dual"
+		&"robot": return &"carbine" if gap > 9.0 else &"shotgun"
+	return &"dual" if gap < 13.0 else &"carbine"
 
 
 static func suited(world: World, foe: Body.Foe, weapon: StringName) -> bool:

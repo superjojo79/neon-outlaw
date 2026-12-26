@@ -20,7 +20,7 @@ static var on_swap := &"stop"
 const MINDS := {
 	&"bandit": {pace = 4.6, near = 8.0, far = 17.0, covers = true, lead = .60, after = .25, shots = 2},
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
-	&"enforcer": {pace = 3.4, near = 6.5, far = 10.0, covers = false, lead = .70, after = .50, shots = 1},
+	&"enforcer": {pace = 3.4, near = 4.5, far = 7.5, covers = false, lead = .70, after = .50, shots = 1},
 	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
 }
 ## Le sniper reste au loin : il ne se rapproche jamais, ne vient ni de flanc ni dans le dos, change de poste
@@ -104,10 +104,13 @@ const AMMO := {
 const HASTE := {half = .5, within = 6.0, jam = 2.5}
 const COVERED := .8          # à l'abri, recharge plus courte
 const FEW := .34             # part du chargeur sous laquelle le compteur alerte
-## Points forts et faibles, jamais nuls.
+## Un problème par ennemi : l'arme qui y répond le mieux, et ce que valent les autres, jamais rien.
+## Le bandit va vite et vient en groupe, l'enforcer avance blindé, le sniper reste loin, le robot encaisse.
 const WOUND := {
-	&"robot": {&"dual": .7, &"carbine": 1.35},
-	&"enforcer": {&"shotgun": 1.3},
+	&"bandit": {&"dual": 1.1, &"revolver": .85, &"shotgun": .9, &"carbine": .85},
+	&"robot": {&"carbine": 1.6, &"shotgun": 1.15, &"revolver": .7, &"dual": .5},
+	&"enforcer": {&"shotgun": 1.8, &"carbine": .9, &"revolver": .6, &"dual": .5},
+	&"sniper": {&"carbine": 2.0, &"revolver": .85, &"dual": .8, &"shotgun": .8},
 }
 
 

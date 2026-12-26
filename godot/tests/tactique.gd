@@ -341,7 +341,7 @@ func _specials() -> void:
 	_run(world, 6.0)
 	_ok(absf(world.finish.gauge - 6.0 / Finisher.GAUGE.time) < .01, "elle se remplit lentement avec le temps")
 	var at := Footing.metres(world.hero.pos)
-	for case: Array in [[&"dual", &"bandit", 9.0, true], [&"carbine", &"bandit", 9.0, false], [&"shotgun", &"bandit", 4.0, true], [&"carbine", &"sniper", 18.0, true], [&"revolver", &"bandit", -1.6, true]]:
+	for case: Array in [[&"dual", &"bandit", 9.0, true], [&"carbine", &"bandit", 9.0, false], [&"dual", &"bandit", 4.0, true], [&"shotgun", &"enforcer", 5.0, true], [&"carbine", &"robot", 12.0, true], [&"carbine", &"sniper", 18.0, true], [&"revolver", &"bandit", -1.6, true]]:
 		var prey := _put(world, case[1], at - Vector2(0, case[2]))
 		_ok(Finisher.suited(world, prey, case[0]) == case[3], "bonne arme : %s" % [case])
 		world.weapon = case[0]
