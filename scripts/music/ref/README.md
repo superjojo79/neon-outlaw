@@ -46,4 +46,6 @@ Lu dans l'installation locale : `LICENSE` du dépôt ACE-Step-1.5 (MIT) et `chec
 modèle (`license: mit`). La carte dit que la musique générée peut servir à des fins commerciales et décrit des
 données d'entraînement sous licence, libres de droits ou synthétiques ; ce sont les déclarations de l'éditeur,
 non vérifiées. Le dossier `acestep-v15-turbo` n'a pas de licence séparée. L'encodeur de texte
-`Qwen3-Embedding-0.6B` n'a ni fichier de licence ni carte en local : sa licence n'a pas été vérifiée.
+`Qwen3-Embedding-0.6B` n'a ni fichier de licence ni carte en local. La carte officielle
+(huggingface.co/Qwen/Qwen3-Embedding-0.6B, consultée le 2026-12-26, révision `97b0c61`) indique
+`apache-2.0`, qui permet l'usage commercial. L'identité des poids locaux avec cette révision n'a pas été comparée.
