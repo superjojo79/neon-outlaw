@@ -76,6 +76,24 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Combat tactique, prototype (0.39.0)
+
+Seulement dans le terrain d'essai, bouton « Combat tactique (prototype) » ; la campagne ne change pas.
+Tous les réglages et les règles sont dans `core/skirmish.gd`. Vidéo jouée par un joueur simulé : `docs/combat-tactique.mp4`.
+
+- **Tir** : toucher un ennemi ou un baril le désigne, Vesper tire seul tant qu'il est là. Deux options à l'écran : cible à terre, changement d'arme.
+- **Abri** : près d'une caisse, Vesper se baisse s'il n'a pas de cible ou s'il recharge ; il se découvre pour tirer. La caisse protège de face seulement et finit par céder.
+- **Esquive** : balayage à droite de l'écran. Roulade à découvert, sans tir, protégée une fois toutes les 3 s ; glissade vers un abri proche, avec tir, sans protection.
+- **Munitions** : bouton Recharger, rapide tant qu'il reste une balle, lent à vide, 20 % plus court à l'abri. Deux recharges avec plus de la moitié du chargeur en 6 s enrayent l'arme 2,5 s.
+- **Ennemis** : ils visent, se cachent, changent de place ; deux tireurs au plus à la fois.
+- **Arrivées** : portes de wagon, abris, flancs, téléportation du robot, signalées environ une seconde avant.
+- **Derrière Vesper** : seul le revolver tire, par-dessus l'épaule.
+
+Format de niveau : `"tactique": true`, contact `"explosif"` et liste `entrees` (`sorte` : `porte`, `flanc`, `abri`, `teleportation` ; position ou couvert ; `taille` maximale).
+
+Parties simulées, 120 par équipement : toutes les armes 100 victoires, 76 PV perdus, 29 s ; revolver seul 95 victoires, 82 PV, 36 s.
+Limites : l'écart entre les deux reste faible ; un ennemi arrivé par l'arrière est dessiné de face ; les portes ne s'ouvrent pas à l'image ; roulade et glissade sont des poses simples.
+
 ## Un rôle par arme (0.38.0)
 
 Réglage `roles` de `core/arms.gd`. Dégâts par seconde sur un robot seul, en part du revolver, avant puis après :

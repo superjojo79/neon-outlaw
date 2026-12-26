@@ -1,6 +1,7 @@
 # Note de reprise
 
-- Version 0.38.0 (code 42), branche locale `visee`. Téléphone : 0.37.0 (26/12). Poussé jusqu’à la 0.38.0 sur `claude/project-thread-br4048` ; accord du 26/12 pour les versions stables suivantes (ni main, ni PR, ni téléphone).
+- Version 0.39.0 (code 43), branche locale `visee`. Téléphone : 0.37.0 (26/12). Poussé sur `claude/project-thread-br4048` ; accord du 26/12 pour les versions stables suivantes (ni main, ni PR, ni téléphone).
+- En cours : prototype tactique, `core/skirmish.gd` (réglages et règles), `niveaux/essai-tactique.json`, `tests/tactique.gd`. Seulement si `world.tactic` ; `main.gd` touché pour cela. Suite décidée : attaque spéciale unique qui remplace Duel et Onde, jauge commune ; ordre revolver et fusil à pompe, puis carabine (lunette), puis jumeaux.
 - Fait : carabine et fusil à pompe à deux mains, tout le corps tourné ; pompe et levier entre deux coups.
 - Fait : marshal tourné (`art/marshal_tourne.py`, `personnages/squared.gd`), difficulté du niveau 4 inchangée. Enforcer et robot : bras plié au coude (0.36.0), corps toujours de face. Main droite et rechargement de Vesper retouchés (0.37.0, deux essais chacun, ne pas insister). Armes : réglage `roles` (0.38.0), à essayer sur téléphone. Campagne et boutique : autre chantier (`claude/project-thread-9tzkfb`), ne pas toucher `core/campaign.gd`, `view/screens.gd`, `main.gd`. Prologue : attendre images et texte.
 - Reste : main droite peu lisible au fusil à pompe côté gauche ; tête et chapeau qui se décalent sans tourner ; écharpe toujours à gauche.

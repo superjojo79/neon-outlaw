@@ -31,6 +31,7 @@ lance son --headless
 lance marche --headless
 lance vesper --headless
 lance bandit --headless
+lance tactique --headless
 lance sniper --headless
 lance marshal --headless
 lance enforcer --headless

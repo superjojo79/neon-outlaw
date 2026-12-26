@@ -69,6 +69,8 @@ var weapon := &"revolver":
 			_angle.clear()
 		weapon = value
 var heel := 0.0                # corps entier penché autour des pieds, en radians
+var _sunk := Vector2.ZERO
+var rears := false             # prototype : le revolver tire aussi derrière lui
 var crouch := 0.0              # accroupi derrière un couvert, en mètres
 var side := 1.0                # flanc sur lequel il tombe : 1 vers la droite
 var spot := Vector2.ZERO       # corps au sol, en mètres
@@ -209,7 +211,9 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	if now - who.fired_at < HELD and now >= who.fired_at:
 		target = who.goal
 		bearing = who.bearing
-	_tilt(((target - body.position) / k).rotated(-heel) if target.is_finite() else target, elapsed, down)
+	# Accroupi, Vesper baisse aussi son arme : tout se calcule comme debout, puis descend.
+	_sunk = Vector2(0.0, crouch * metre) if facing < 0.0 else Vector2.ZERO
+	_tilt(((target - body.position) / k).rotated(-heel) - _sunk if target.is_finite() else target, elapsed, down)
 	pelvis.position.y += crouch * metre
 	if topple > 0.0 or facing > 0.0 and kneel > 0.0:
 		_topple()
@@ -224,7 +228,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
-	_arm(now, elapsed, armed and not _fallen, ((target - body.position) / k).rotated(-heel) if target.is_finite() else target)
+	_arm(now, elapsed, armed and not _fallen, ((target - body.position) / k).rotated(-heel) - _sunk if target.is_finite() else target)
 
 
 ## Vesper vise loin à gauche : le bout du canon ne bouge pas, donc la main part à
@@ -246,6 +250,12 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 		return
 	_flip = 1.0
 	_drift = 1.0
+	if rears and weapon == &"revolver" and not down and Yard.rear(target, Yard.TALL[kind] * metre / Yard.DRAWN[kind]):
+		# Par-dessus l'épaule : la tête suit le bras, le buste et les jambes restent.
+		_lean = lerpf(_lean, 0.0, 1.0 - exp(-elapsed / .06))
+		head.position = head.rest.origin + Vector2(26.0, 8.0) * _aim
+		head.rotation += .28 * _aim
+		return
 	if scarf:
 		scarf.scale = Vector2.ONE
 	var tip := Yard.TIPS[&"hero"] * Yard.TALL[kind] * metre / Yard.DRAWN[kind] as Vector2
@@ -492,6 +502,8 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		grip.show(true)
 		var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
 		var tip := Yard.TIPS[grip.tip] * size as Vector2
+		if rears and weapon == &"revolver" and Yard.rear(target, size):
+			tip = Yard.rear_tip(target, size)
 		var arm: Array = Yard.SWING.get(kind, [])
 		var from := (arm[0] as Vector2) * size if arm else tip
 		var braced := facing < 0.0 and Stance.braced(weapon)
@@ -514,10 +526,10 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		if braced and _flank() < 0.0:
 			# Buste en miroir : le bras se calcule comme à droite, dans l'image retournée.
 			var mirror := Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * centre.x, 0))
-			grip.hold(mirror * chest, mirror * (tip + centre), -angle, recoil, _aim)
+			grip.hold(mirror * chest, mirror * (tip + centre + _sunk), -angle, recoil, _aim)
 		else:
 			# Un bras qui se lève démarre et s'arrête en douceur.
-			grip.hold(chest, tip + centre, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim)
+			grip.hold(chest, tip + centre + _sunk, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim)
 	for i in support_at.size():
 		_support(i)
 	_snap = false
@@ -556,7 +568,7 @@ func _shoulder(now: float, elapsed: float, target: Vector2) -> void:
 	turned.work(now, _fired)
 	var bust := head.get_parent() as Bone2D
 	var chest := _in_skeleton(bust) * Transform2D(0.0, -(bust.rest.origin + pelvis.rest.origin))
-	var gun := turned.pose(weapon, chest, tip + centre, angle, length, recoil)
+	var gun := turned.pose(weapon, chest, tip + centre + _sunk, angle, length, recoil)
 	# Les os du bras de dos suivent l'arme : son bout sert à la lueur du tir.
 	grip.hand.transform = _in_skeleton(grip.fore).affine_inverse() * gun * Transform2D(0.0, turned.muzzle - grip.barrel.position)
 

@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_covers()
 	_arms()
 	_dodges()
+	_rears()
 	_foes()
 	_elsewhere()
 	print("TACTIQUE %d vérifications, %d échecs" % [_checks, _failures])
@@ -136,8 +137,43 @@ func _covers() -> void:
 	var foe := _put(world, &"bandit", Footing.metres(world.hero.pos) + Vector2(0.0, -11.0), 90.0)
 	_still(foe)
 	world.select_target(foe.id)
-	_run(world, 1.5)
-	_ok(foe.hp < 90.0 and crate.hp == crate.max_hp, "il tire par-dessus son abri")
+	_run(world, .9)
+	_ok(foe.hp < 90.0 and crate.hp == crate.max_hp and world.ducked == 0.0, "il se découvre pour tirer par-dessus son abri")
+	foe.hp = 1e6
+	world.ammo.clip[&"revolver"] = 6
+	world._fire_foe(foe)
+	_run(world, 1.2)
+	_ok(world.hero.hp < 100.0, "découvert, il peut être touché")
+	world.hero.hp = 100.0
+	world.ammo.clip[&"revolver"] = 3
+	world.ammo.left = 0.0
+	world.target_id = -1
+	_run(world, .5)
+	_ok(world.ducked == 1.0, "sans cible, il se baisse")
+	for i in 3:
+		world._fire_foe(foe)
+		_run(world, 1.2)
+	_ok(world.hero.hp == 100.0 and crate.hp < crate.max_hp, "baissé, l'abri encaisse à sa place")
+	_ok(world.ammo.clip[&"revolver"] < 6, "être à l'abri ne recharge pas")
+	_ok(world.reload() and is_equal_approx(world.ammo.left, Skirmish.AMMO[&"revolver"].reload * Skirmish.COVERED), "au bouton, recharge rapide, plus courte à l'abri")
+	_run(world, 1.0)
+	_ok(world.ammo.clip[&"revolver"] == 6, "chargeur plein")
+	_ok(not world.reload(), "rien à recharger")
+	for at: Vector2 in [Vector2(2.6, .2), Vector2(-1.2, 2.2)]:
+		var side := _put(world, &"bandit", Footing.metres(world.hero.pos) + at)
+		_still(side)
+		world.hero.hp = 100.0
+		world._fire_foe(side)
+		_run(world, .9)
+		_ok(world.hero.hp < 100.0, "l'abri ne protège ni du flanc ni du dos : %s" % at)
+		world.foes.erase(side)
+	world.hero.hp = 100.0
+	var here := world.hero.pos.copy()
+	for i in 60:
+		world.follow_target(Vec.new(here.x + 300.0, here.y))
+		world.step()
+	_ok(world.ducked == 0.0, "s'éloigner suffit à quitter l'abri")
+	world.hero.pos = here
 	foe.max_hp = 1e6
 	foe.hp = 1e6
 	foe.mind = null
@@ -167,10 +203,33 @@ func _arms() -> void:
 	_ok(world.ammo.dry(arm) and world.weapon == &"revolver", "à sec, il reprend le revolver")
 	_ok(world.aimed_foe() == foe, "sans perdre sa cible")
 	Skirmish.on_swap = &"stop"
-	var best := {}
+	# Recharger sans cesse enraye : à la deuxième recharge précoce, et cette arme seule.
+	world = _world(5, true)
+	world.cover.clear()
+	var ammo := world.ammo
+	ammo.clip[&"revolver"] = 5
+	_ok(world.reload(), "première recharge précoce permise")
+	_run(world, 1.0)
+	ammo.clip[&"revolver"] = 5
+	_ok(ammo.risky(&"revolver"), "la deuxième est annoncée")
+	_ok(not world.reload() and ammo.jam(&"revolver") and not ammo.ready(&"revolver"), "elle enraye")
+	world.swap()
+	_run(world, .5)
+	_ok(ammo.ready(world.weapon), "changer d'arme reste une sortie")
+	_run(world, 2.2)
+	_ok(not ammo.jam(&"revolver"), "l'enrayage passe, même rangée")
+	ammo.clip[world.weapon] = 7
+	ammo.hasty.clear()
+	_ok(world.reload() and not ammo.hasty.has(world.weapon), "à la moitié, aucun reproche")
 	for type: StringName in Skirmish.MINDS:
 		for id: StringName in Skirmish.AMMO:
 			_ok(Skirmish.wound(type, id) >= .5, "aucun ennemi invulnérable")
+	for id: StringName in Skirmish.AMMO:
+		ammo = Skirmish.Ammo.new()
+		_ok(Skirmish.AMMO[id].reload < Skirmish.AMMO[id].dry and World.SWAP < Skirmish.AMMO[id].dry, "à vide, plus lent ; changer d'arme reste plus rapide")
+		while ammo.clip[id] > 0:
+			ammo.take(id)
+		_ok(ammo.left == Skirmish.AMMO[id].dry, "à vide, recharge automatique lente : %s" % id)
 
 
 func _dodges() -> void:
@@ -251,6 +310,25 @@ func _dodges() -> void:
 	_ok(hits[&"slide"] < hits[&""], "bas, il est plus dur à toucher : %s" % hits)
 	print("  balles reçues sur 60 : debout %d, en glissade %d" % [hits[&""], hits[&"slide"]])
 	_ok(not World.new(Level.STATION).dodge(1), "pas d'esquive hors du prototype")
+
+
+## Derrière Vesper : le revolver seul, et les deux camps se touchent vraiment.
+func _rears() -> void:
+	for x: float in [-1.7, -.9, .9, 1.7]:
+		for id: StringName in Skirmish.AMMO:
+			var world := _world(5, true)
+			world.cover.clear()
+			world.weapon = id
+			var foe := _put(world, &"bandit", Footing.metres(world.hero.pos) + Vector2(x, 2.0), 1000.0)
+			_still(foe)
+			world.select_target(foe.id)
+			_run(world, 1.5)
+			_ok(Skirmish.behind(world, foe), "il est derrière")
+			_ok((foe.hp < 1000.0) == (id == &"revolver"), "derrière, au %s, x=%.1f : %.0f PV" % [id, x, foe.hp])
+			_ok(world.turned_away() == (id != &"revolver"), "arme incapable signalée")
+			world._fire_foe(foe)
+			_run(world, 1.5)
+			_ok(world.hero.hp < 100.0, "sa balle touche Vesper dans le dos, x=%.1f" % x)
 
 
 ## Des parties entières, Vesper immobile ou mobile : règles tenues du début à la fin.

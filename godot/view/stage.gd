@@ -637,8 +637,9 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	hero.motion.side_to = world.hero.side
 	var low := Skirmish.low(world)
 	hero.motion.heel = low.x
+	hero.motion.rears = world.tactic and low.x == 0.0
 	hero.motion.crouch = .5 if world.dodge_kind == &"roll" else low.y
-	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty(), world.hero_goal())
+	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty() and world.ducked < .5, world.hero_goal())
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 	hero.rotation = low.x
 	if world.dodge_kind == &"roll":
@@ -787,6 +788,13 @@ func _collect(world: World, alpha: float) -> void:
 	effects.target = Vector3.ZERO
 	effects.sights.clear()
 	effects.arrivals.clear()
+	effects.refused = false
+	effects.lamps.clear()
+	if world.tactic:
+		for c in world.cover:
+			if c.sort == &"barrel" and c.hp > 0.0:
+				var soil := _feet(c.pos)
+				effects.lamps.append([soil, Yard.height(soil.y, 1.0)])
 	for a: Dictionary in world.arrivals:
 		var soil := _feet(Skirmish.spot(a.at))
 		effects.arrivals.append([a.kind, soil, Yard.height(soil.y, 1.0), 1.0 - clampf(a.left / a.span, 0.0, 1.0)])
@@ -833,3 +841,4 @@ func _collect(world: World, alpha: float) -> void:
 			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))
+			effects.refused = world.turned_away()

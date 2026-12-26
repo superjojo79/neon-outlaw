@@ -126,6 +126,19 @@ static func muzzle(feet: Vector2, type: StringName, barrel := &"") -> Vector2:
 	return feet - Vector2(0, height(feet.y, lift(type))) + TIPS.get(barrel, TIPS[type]) * width(feet.y, type)
 
 
+## Prototype : Vesper tire derrière lui, au revolver, bras tendu en arrière du côté droit.
+## `goal` est relatif à ses pieds, `size` la largeur de sa case.
+static func rear(goal: Vector2, size: float) -> bool:
+	return goal.is_finite() and goal.y > -.3 * size
+
+
+static func rear_tip(goal: Vector2, size: float) -> Vector2:
+	var pivot := Vector2(.12, -.64) * size
+	var way := goal - pivot
+	var angle := clampf(wrapf(atan2(way.x, -way.y), 0.0, TAU), 1.8, 3.2)
+	return pivot + Vector2(sin(angle), -cos(angle)) * .38 * size
+
+
 ## Bout du canon quand l'arme vise `goal`, à l'écran.
 static func aimed_muzzle(feet: Vector2, type: StringName, goal: Vector2, barrel := &"") -> Vector2:
 	if barrel or not SWING.has(type) or not goal.is_finite():

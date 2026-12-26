@@ -8,7 +8,7 @@ const TAP_SLOP := 12.0
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
 const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
-const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0
@@ -56,14 +56,14 @@ func _ready() -> void:
 	hud.changed.connect(_change)
 	hud.play.connect(_play)
 	hud.toggled.connect(_toggle)
-	hud.turned.connect(func() -> void: choose(_which + 1))
+	hud.turned.connect(func() -> void: choose(_after()))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	stage.reset(world)
 	_detail = clampf(DisplayServer.window_get_size().x / 400.0, 2.7, 3.6)
 	Cadence.ask(_rate)
 	hud.tried.connect(_try)
-	hud.offer(_title(_which + 1))
+	hud.offer(_title(_after()))
 	_show_trials()
 	_menu()
 
@@ -91,6 +91,11 @@ func _fresh() -> World:
 	fresh.equip(Level.WEAPONS.keys()[_weapon], {gunslinger = _rank, cyber = _rank, deadeye = _rank})
 	fresh.carried.assign(Level.WEAPONS.keys())
 	return fresh
+
+
+## « Autre niveau » : le prototype n'y passe pas, il a son bouton.
+func _after() -> int:
+	return (_which + 1) % ARENA if _which < ARENA else 0
 
 
 func _title(which: int) -> String:
@@ -122,7 +127,7 @@ func choose(which: int) -> void:
 	stage.reset(world)
 	stage.warm()
 	hud.pace.clear()
-	hud.offer(_title(which + 1))
+	hud.offer(_title(_after()))
 	_show_trials()
 	_time_load(began)
 	hud.ask(_level.title, _help(), "Commencer")
@@ -463,6 +468,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE when playing: world.special()
 			KEY_D when playing: world.start_duel()
 			KEY_C when playing: world.swap()
+			KEY_R when playing: world.reload()
 			KEY_Q when playing: world.dodge(-1)
 			KEY_E when playing: world.dodge(1)
 		return
@@ -480,6 +486,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				&"weapon":
 					world.swap()
+					return
+				&"reload":
+					world.reload()
 					return
 			if world.duel_left > 0.0:
 				# Pendant le Duel, toucher un ennemi le marque au lieu de le viser.

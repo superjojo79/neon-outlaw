@@ -251,10 +251,10 @@ static func _name(type: String) -> StringName:
 func _entries() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for e: Dictionary in plan.get("entrees", []):
-		var kind: StringName = {"porte": &"door", "abri": &"cover", "teleportation": &"teleport"}.get(e.get("sorte"), &"")
+		var kind: StringName = {"porte": &"door", "flanc": &"flank", "abri": &"cover", "teleportation": &"teleport"}.get(e.get("sorte"), &"")
 		var entry := {kind = kind, tall = float(e.get("taille", 0.0))}
 		_expect(kind != &"" and entry.tall > 0.0, "entrees : sorte inconnue ou taille absente : %s" % e)
-		if kind == &"door":
+		if kind in [&"door", &"flank"]:
 			entry.x = float(e.x)
 			entry.y = Yard.inverse(Vec.new(0.0, Yard.HORIZON + Yard.SIGHT / float(e.z))).y
 		elif kind == &"cover":

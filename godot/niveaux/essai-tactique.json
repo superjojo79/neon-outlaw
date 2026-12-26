@@ -36,9 +36,11 @@
   { "sorte": "porte", "x": 6.8, "z": 30, "taille": 2.6 },
   { "sorte": "abri", "couvert": 0, "taille": 1.9 },
   { "sorte": "abri", "couvert": 6, "taille": 1.9 },
+  { "sorte": "flanc", "x": -4.4, "z": 11.7, "taille": 1.9 },
+  { "sorte": "flanc", "x": 4.4, "z": 11.7, "taille": 1.9 },
   { "sorte": "teleportation", "taille": 2.3 }
  ],
- "ennemis": { "pv": 40, "degats": 8, "vitesse": 3.9, "dernier": null, "max_presents": 4 },
+ "ennemis": { "pv": 40, "degats": 7, "vitesse": 3.9, "dernier": null, "max_presents": 4 },
  "vagues": [
   { "composition": { "bandit": 3 }, "formation": "line", "cadence": 0.9 },
   { "composition": { "bandit": 2, "sniper": 1, "robot": 1 }, "formation": "flanks", "cadence": 0.9 },

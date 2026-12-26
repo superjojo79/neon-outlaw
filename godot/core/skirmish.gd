@@ -30,18 +30,21 @@ const PATIENCE := 1.0        # attente d'un tour de tir, à découvert
 const STAY := 7.0            # jamais plus longtemps à la même place
 const PRESS := 1.2           # chaque changement de place le rapproche d'autant
 const FLOOR := 6.0           # sans jamais venir plus près
-const APART := 1.2           # entre deux ennemis
+const APART := 1.6           # entre deux ennemis
 const LANES := [-2.3, -1.15, 0.0, 1.15, 2.3]
 
 # ------------------------------------------------------------------ arrivées
 
 ## Personne ne surgit de nulle part : chaque ennemi sort d'un des points d'entrée du
 ## niveau (« entrees »), assez grand pour lui, après un signal de `WARN` secondes.
-const WARN := {&"door": .7, &"cover": .8, &"teleport": 1.0}
+const WARN := {&"flank": 1.0, &"door": .7, &"cover": .8, &"teleport": 1.0}
 const TELEPORTS := [&"robot"]    # le seul type qui se téléporte
 const NEAR := [4.2, 5.8]         # arrivée proche, devant Vesper : à portée utile du fusil à pompe
 const CLOSE := 7.0               # en deçà, une arrivée compte comme proche
 const CLOSE_GAP := 7.0           # secondes entre deux arrivées proches, une seule à la fois
+const REAR_ROOM := 1.5           # recul minimal de Vesper pour qu'on arrive derrière lui
+const REAR_LEAD := .3            # visée plus longue de qui tire dans son dos
+const REAR_LANES := [-1.4, -.5, .5, 1.4]
 const DAZE := .5                 # après l'arrivée proche, avant de pouvoir viser
 const CLOSE_RANGE := [3.6, 8.0]  # il reste ensuite à cette distance
 
@@ -54,7 +57,11 @@ const BLAST := 3.0           # rayon de l'explosion
 const EDGE := .4             # part des dégâts au bord
 const HARM := {hero = 38.0, foe = 85.0, cover = 110.0}
 const FUSE := .16            # retard d'un baril touché par l'explosion d'un autre
-const LEAN := Vector2(.95, 1.7)   # Vesper tire par-dessus l'abri qu'il touche : écart, profondeur
+const LEAN := Vector2(.95, 1.5)   # Vesper est à l'abri derrière une caisse : écart, profondeur
+## Il s'y baisse seul, sans cible ou le temps de recharger ; avec une cible il se découvre.
+const DUCK := {sink = .66, pace = 6.0, up = .35}   # abaissement, allure du geste, seuil pour tirer
+const PEEK := 1.55           # découvert, il montre la tête et les épaules : on vise là, en mètres
+const FLANK := 3.0           # Vesper à l'abri : préférence des ennemis pour une place qui le prend de flanc
 
 # ------------------------------------------------------------------- esquive
 
@@ -71,13 +78,18 @@ const STRAIGHT := 1.4        # nettement plus en travers qu'en hauteur
 # --------------------------------------------------------------------- armes
 
 ## stock : balles de réserve. spoil : balles rendues par ennemi abattu.
+## reload : rechargement demandé au bouton avant d'être à vide. dry : automatique, à vide.
 const AMMO := {
-	&"revolver": {clip = 6, stock = -1, reload = 1.1, spoil = 0},
-	&"dual": {clip = 14, stock = 42, reload = 1.6, spoil = 5},
-	&"shotgun": {clip = 6, stock = 18, reload = 1.6, spoil = 2},
-	&"carbine": {clip = 5, stock = 10, reload = 2.0, spoil = 1},
+	&"revolver": {clip = 6, stock = -1, reload = .9, dry = 1.8, spoil = 0},
+	&"dual": {clip = 14, stock = 42, reload = 1.1, dry = 2.2, spoil = 5},
+	&"shotgun": {clip = 6, stock = 18, reload = 1.2, dry = 2.4, spoil = 2},
+	&"carbine": {clip = 5, stock = 10, reload = 1.3, dry = 2.6, spoil = 1},
 }
-const IDLE := .7             # sans tirer si longtemps, il complète son chargeur
+## Recharger trop tôt, avec plus de `half` du chargeur, prévient ; recommencer dans les
+## `within` secondes enraye cette arme pour `jam` secondes. Règle fixe, sans hasard.
+const HASTE := {half = .5, within = 6.0, jam = 2.5}
+const COVERED := .8          # à l'abri, recharge plus courte
+const FEW := .34             # part du chargeur sous laquelle le compteur alerte
 ## Points forts et faibles, jamais nuls.
 const WOUND := {
 	&"robot": {&"dual": .7, &"carbine": 1.35},
@@ -89,7 +101,11 @@ class Ammo:
 	var clip := {}
 	var stock := {}
 	var left := 0.0          # rechargement en cours, pour l'arme en main
-	var idle := 0.0
+	var span := 1.0          # sa durée totale
+	var now := 0.0
+	var sheltered := false
+	var hasty := {}          # date de la dernière recharge trop précoce, par arme
+	var jammed := {}         # fin de l'enrayage, par arme : il court même rangée
 
 	func _init() -> void:
 		for id: StringName in AMMO:
@@ -100,20 +116,43 @@ class Ammo:
 		return clip[id] == 0 and stock[id] == 0
 
 	func ready(id: StringName) -> bool:
-		return left <= 0.0 and clip[id] > 0
+		return left <= 0.0 and clip[id] > 0 and not jam(id)
+
+	func jam(id: StringName) -> bool:
+		return now < jammed.get(id, -INF)
+
+	## Le chargeur est encore trop plein pour recharger sans risque.
+	func early(id: StringName) -> bool:
+		return clip[id] > AMMO[id].clip * HASTE.half
+
+	## Une recharge de plus maintenant enrayerait l'arme.
+	func risky(id: StringName) -> bool:
+		return early(id) and clip[id] < AMMO[id].clip and now - hasty.get(id, -INF) < HASTE.within
+
+	func ask(id: StringName, time: float, covered: bool) -> void:
+		now = time
+		sheltered = covered
+		if jam(id) or clip[id] >= AMMO[id].clip or stock[id] == 0:
+			return
+		if risky(id):
+			jammed[id] = now + HASTE.jam
+			hasty.erase(id)
+			return
+		if early(id):
+			hasty[id] = now
+		load_up(id)
 
 	func take(id: StringName) -> void:
 		clip[id] -= 1
-		idle = 0.0
 		if clip[id] == 0:
 			load_up(id)
 
 	func load_up(id: StringName) -> void:
 		if left <= 0.0 and clip[id] < AMMO[id].clip and stock[id] != 0:
-			left = AMMO[id].reload
+			span = (AMMO[id].reload if clip[id] > 0 else AMMO[id].dry) * (COVERED if sheltered else 1.0)
+			left = span
 
 	func tick(id: StringName, dt: float) -> void:
-		idle += dt
 		if left > 0.0:
 			left = maxf(0.0, left - dt)
 			if left == 0.0:
@@ -122,13 +161,12 @@ class Ammo:
 				clip[id] += got
 				if stock[id] > 0:
 					stock[id] -= got
-		elif clip[id] == 0 or idle > IDLE:
+		elif clip[id] == 0:
 			load_up(id)
 
 	## L'arme rangée garde son chargeur ; le rechargement interrompu est perdu.
 	func put_away() -> void:
 		left = 0.0
-		idle = 0.0
 
 	func gain() -> void:
 		for id: StringName in stock:
@@ -146,6 +184,7 @@ class Mind:
 	var shots := 0
 	var moves := 0
 	var close := false       # arrivé tout près : il y reste
+	var rear := false        # passé derrière Vesper
 
 
 ## Sens d'un balayage : -1, 1, ou 0 si ce n'en est pas un. Un toucher bouge moins de 12.
@@ -156,7 +195,7 @@ static func swipe(way: Vector2, spent: int) -> int:
 ## Corps en glissade : [penché, en radians, abaissé, en mètres], de rien à tout et retour.
 static func low(world: World) -> Vector2:
 	if world.dodge_kind != &"slide":
-		return Vector2.ZERO
+		return Vector2(0.0, DUCK.sink * smoothstep(0.0, 1.0, world.ducked))
 	var part := 1.0 - world.dodge_left / world.dodge_time
 	var full := smoothstep(0.0, 1.0, minf(part, 1.0 - part) / float(SLIDE.ease))
 	return Vector2(-world.dodge_way * float(SLIDE.lean), SLIDE.sink) * full
@@ -178,6 +217,13 @@ static func haven(world: World, way: int) -> Vector2:
 	return best
 
 
+## Ennemi derrière Vesper : le revolver seul l'atteint, par-dessus l'épaule.
+static func behind(world: World, foe: Body.Foe) -> bool:
+	var feet := Yard.project(world.hero.pos)
+	var at := Yard.project(foe.pos)
+	return Yard.rear(Vector2(at.x - feet.x, at.y - Yard.height(at.y, world._chest(foe)) - feet.y), Yard.width(feet.y, &"hero"))
+
+
 static func wound(type: StringName, weapon: StringName) -> float:
 	return WOUND.get(type, {}).get(weapon, 1.0)
 
@@ -191,11 +237,11 @@ static func _middle(world: World) -> float:
 
 
 ## Voit-il Vesper depuis `at` ? L'abri que Vesper touche ne compte pas : ils tirent dessus.
-static func clear(world: World, type: StringName, at: Vector2) -> bool:
+static func clear(world: World, type: StringName, at: Vector2, strict := false) -> bool:
 	var feet := Yard.project(spot(at)).to_vector()
 	var hero := Yard.project(world.hero.pos).to_vector()
-	var chest := Yard.chest(hero)
-	return not world._blocked(&"enemyBullet", Yard.aimed_muzzle(feet, type, chest), feet.y, Vec.new(chest.x, chest.y), hero.y, open(world))
+	var chest := world.hero_chest()
+	return not world._blocked(&"enemyBullet", Yard.aimed_muzzle(feet, type, chest), feet.y, Vec.new(chest.x, chest.y), hero.y, world.cover if strict else open(world))
 
 
 ## Les couverts, sans l'abri que touche Vesper.
@@ -231,9 +277,22 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 		far = CLOSE_RANGE[1]
 	var last := mind.cover
 	var best := INF
+	var own := shelter(world)
 	mind.cover = -1
 	mind.goal = me
 	mind.peek = me
+	if mind.rear:
+		if me.y > hero.y + .6:
+			var lanes := REAR_LANES.filter(func(x: float) -> bool: return absf(middle + x - hero.x) > .8 and absf(middle + x - me.x) > .3)
+			if lanes:
+				mind.goal = Vector2(middle + lanes[int(world._rng.between(0.0, lanes.size() - .001))], me.y)
+				mind.peek = mind.goal
+			mind.state = &"go"
+			mind.left = 2.0
+			mind.shots = 0
+			mind.stay = 0.0
+			return
+		mind.rear = false
 	var spots: Array[Array] = []
 	if plan.covers:
 		for c in world.cover:
@@ -259,6 +318,8 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 		if not clear(world, foe.type, stand):
 			continue
 		var cost: float = place[3] + me.distance_to(hide) + (2.5 if _risky(world, stand) else 0.0) + world._rng.between(0.0, 1.5)
+		if own and not clear(world, foe.type, stand, true):
+			cost += FLANK
 		if cost < best:
 			best = cost
 			mind.cover = place[0]
@@ -302,6 +363,9 @@ static func announce(world: World, type: StringName) -> bool:
 			&"door":
 				if type in TELEPORTS and close_free:
 					continue
+			&"flank":
+				if not close_free or at.y < me.y + REAR_ROOM:
+					continue
 			&"cover":
 				var c := world.cover_at(entry.cover)
 				if not c or _held(world, null, c.id):
@@ -316,7 +380,7 @@ static func announce(world: World, type: StringName) -> bool:
 				if not clear(world, type, at) or _risky(world, at):
 					continue
 		var close: bool = at.distance_to(me) < CLOSE
-		if at.y > me.y - 3.0 or close and not close_free or entry.kind != &"door" and Footing.blocked(at, walls):
+		if entry.kind != &"flank" and at.y > me.y - 3.0 or close and not close_free or entry.kind not in [&"door", &"flank"] and Footing.blocked(at, walls):
 			continue
 		options.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
 	if options.is_empty():
@@ -346,6 +410,14 @@ static func arrive(world: World, dt: float) -> void:
 		mind.goal = a.at
 		mind.peek = a.at
 		match a.kind:
+			&"flank":
+				mind.state = &"enter"
+				mind.left = 3.0
+				mind.rear = true
+				var x := signf(a.at.x - _middle(world)) * 1.4
+				if absf(_middle(world) + x - Footing.metres(world.hero.pos).x) < .8:
+					x *= -.35
+				mind.goal = Vector2(_middle(world) + x, a.at.y)
 			&"door":
 				mind.state = &"enter"
 				mind.left = 4.0
@@ -467,7 +539,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			mind.state = &"rest"
 			mind.left = plan.after
 		return
-	if not clear(world, foe.type, Footing.metres(foe.pos)) or foe.pos.y > world.hero.pos.y - 35.0:
+	if not clear(world, foe.type, Footing.metres(foe.pos)) or not mind.rear and foe.pos.y > world.hero.pos.y - 35.0:
 		if mind.left < PATIENCE - .3:
 			mind.state = &"choose"      # Vesper a bougé : il le contourne
 		return
@@ -476,11 +548,11 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			_turn(mind, plan)
 		return
 	world.next_aim = world.time + STAGGER
-	foe.telegraph = plan.lead
+	foe.telegraph = plan.lead + (REAR_LEAD if mind.rear else 0.0)
 	if foe.type == &"sniper":
 		var at := Yard.project(world.hero.pos)
 		foe.aim_line = at.y
-		foe.aim_point = Vec.new(at.x, at.y - Yard.height(at.y, Yard.CHEST))
+		foe.aim_point = Vec.new(at.x, world.hero_chest().y)
 
 
 static func _stop(foe: Body.Foe) -> void:

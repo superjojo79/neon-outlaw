@@ -4,6 +4,7 @@ extends Node2D
 ## partagent une texture et partent en un même lot de rendu.
 
 const TEAL := Color("76ffd8")
+const EMBER := Color("ff9a4a")
 const PINK := Color("ff5f86")
 const GOLD := Color("ffc287")
 const LOOT := {&"health": Color("ff6b7d"), &"xp": Color("6fe3ff"), &"credits": Color("ffd166")}
@@ -12,6 +13,8 @@ var streaks: Array = []
 var gems: Array = []
 var dots: Array = []
 var guard := Vector4.ZERO     # retour de la protection : place, rayon, part
+var lamps: Array = []         # barils explosifs : [sol, taille d'un mètre]
+var refused := false          # cible derrière Vesper, arme incapable de l'atteindre
 var arrivals: Array = []      # entrée signalée : [sorte, sol, taille d'un mètre, avancement]
 var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
@@ -106,6 +109,13 @@ func _draw() -> void:
 		var fade: float = 1.0 - age / s[4]
 		var at: Vector2 = s[0] + s[1] * age + Vector2(0, 150.0 * age * age)
 		_halo(at, Vector2(3.4, 1.3) * (.4 + fade), Color(s[2], fade), (s[1] + Vector2(0, 300.0 * age)).angle())
+	for l: Array in lamps:
+		var beat := .5 + .5 * sin(clock * 5.0)
+		_halo(l[0] - Vector2(0, l[1] * .55), Vector2(l[1] * .75, l[1] * .85), Color(1, .3, .12, .28 + .22 * beat))
+		draw_set_transform(Vector2.ZERO)
+		var tip: Vector2 = l[0] - Vector2(0, l[1] * 1.3)
+		var r: float = l[1] * .2
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -r), tip + Vector2(r, r * .8), tip + Vector2(-r, r * .8)]), Color(1, .55 + .25 * beat, .15))
 	for a: Array in arrivals:
 		var m: float = a[2]
 		var part: float = a[3]
@@ -119,6 +129,16 @@ func _draw() -> void:
 			&"door":
 				# La porte s'ouvre : une lumière chaude grandit dans l'embrasure.
 				_halo(a[1] - Vector2(0, m * 1.05), Vector2(m * 1.5 * part + 1.0, m * 2.6), Color(1, .72, .38, .85 * part))
+			&"flank":
+				# Il arrive du bord de l'image : flèches au ras de l'écran, à hauteur du corps.
+				var left: bool = a[1].x < 200.0
+				var from := Vector2(10.0 if left else 390.0, a[1].y - m * 1.2)
+				_halo(from, Vector2(m * .8, m * 2.4), Color(1, .3, .25, .3 + .4 * part))
+				draw_set_transform(Vector2.ZERO)
+				for i in 3:
+					var x := from.x + (1.0 if left else -1.0) * i * 11.0
+					var tail := x - (9.0 if left else -9.0)
+					draw_polyline(PackedVector2Array([Vector2(tail, from.y - 11.0), Vector2(x, from.y), Vector2(tail, from.y + 11.0)]), Color(1, .5, .3, clampf(part * 3.0 - i, .15, 1.0)), 3.0, true)
 			&"cover":
 				_halo(a[1] - Vector2(0, m * 1.3), Vector2(m * 1.1, m * .5), Color(1, .45, .3, .35 + .45 * absf(sin(part * 9.0))))
 	for w: Array in warnings:
@@ -171,4 +191,8 @@ func _draw() -> void:
 		for sx: float in [-1.0, 1.0]:
 			for sy: float in [-1.0, 1.0]:
 				var corner := Vector2(target.x + sx * r, target.y + sy * r)
-				draw_polyline(PackedVector2Array([corner - Vector2(sx * r * .42, 0), corner, corner - Vector2(0, sy * r * .42)]), TEAL, 2.0, true)
+				draw_polyline(PackedVector2Array([corner - Vector2(sx * r * .42, 0), corner, corner - Vector2(0, sy * r * .42)]), EMBER if refused else TEAL, 2.0, true)
+		if refused:
+			var font := ThemeDB.fallback_font
+			draw_string_outline(font, Vector2(target.x - 60.0, target.y - r - 6.0), "REVOLVER !", HORIZONTAL_ALIGNMENT_CENTER, 120, 13, 5, Color(.04, .05, .08))
+			draw_string(font, Vector2(target.x - 60.0, target.y - r - 6.0), "REVOLVER !", HORIZONTAL_ALIGNMENT_CENTER, 120, 13, EMBER)
