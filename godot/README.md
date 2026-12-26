@@ -77,15 +77,16 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
-## Un problème par ennemi, et la gatling (0.47.0)
+## Un problème par ennemi, résultat de la lunette (0.47.0)
 
 Terrain d'essai seulement ; la campagne ne change pas.
 
 - `Skirmish.WOUND` : jumeaux contre les bandits, fusil à pompe contre l'enforcer, carabine contre le sniper et le robot, revolver dans le dos. Aucune arme ne descend sous la moitié de ses dégâts. `Finisher.needed` donne le conseil affiché ; à moins de 11 m, un ennemi derrière du bois appelle le fusil à pompe.
 - Chaque vague mêle au moins deux problèmes (`niveaux/essai-tactique.json`).
-- `core/gatling.gd` : le chariot roule au fond, annonce 1,5 s (canons qui tournent, bande rouge au sol), balaie la bande 1,5 s, puis le servant recharge 1,9 s à découvert : la carabine y fait 2,4 fois ses dégâts. Une caisse à moins de 4,5 m devant Vesper arrête ses balles ; elles passent au-dessus des autres.
-- `view/cart.gd` : forme provisoire, tracée en code.
-- Mesure, 100 parties simulées par cas, les quatre armes en suivant le conseil contre la meilleure arme seule (revolver en secours) : prudent 75 contre 66 (revolver), fonceur 74 contre 43 (jumeaux).
+- Mesure, 100 parties simulées par cas (`outils/mesure.sh`), les quatre armes en suivant le conseil contre la meilleure arme seule, revolver en secours : prudent 88 contre 69 (revolver), fonceur 78 contre 49 (jumeaux). Fonceur au fusil à pompe : 48, contre 73 avant.
+- Lunette : la vue reste 1,1 s sur la cible après le coup (`Finisher.ECHO`) et dit tête, corps, manqué et de quel côté, ou arrêté par l'acier. Toucher l'écran l'écourte.
+- Panneau du Terrain d'essai : texte court, « Toutes les commandes » pour le reste, page qui défile, « Commencer » toujours visible (`tests/panneau.gd`).
+- Gatling sur chariot (`core/gatling.gd`, `view/cart.gd`) : prototype désactivé, absent des vagues. Voir `docs/PASSAGE.md`.
 
 ## Bandit de face, de dos et de profil (0.46.0)
 

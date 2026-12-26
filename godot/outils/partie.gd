@@ -1,0 +1,154 @@
+extends SceneTree
+## Joueur automatique du prototype : -- <arme|toutes> <graines> <next|stop>. Mesure victoires, durée, PV, tirs.
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args()
+	Skirmish.on_fall = &"next" if a.size() > 2 and a[2] == "next" else &"stop"
+	Skirmish.on_swap = &"keep"
+	var n := int(a[1])
+	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
+		var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var used := {}; var views := {}
+		for source in n:
+			var w := World.new(Blueprint.open("res://niveaux/essai-tactique.json").level, source + (5000 if "neuf" in a else 0))
+			w.fitted = true
+			w.equip(&"revolver" if id == "toutes" else StringName(id))
+			w.carried.assign(Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
+			var seen := []; var decided := -1; var turning := false; var dodge := 0.0; var pick := 0.0; var way := 1.0; var hold := 0.0; var veiled := 0.0; var replan := 0.0; var spot4 := Vector2.ZERO; var goal4 := Vector2.ZERO; var wish := &""; var wish_at := 0.0; var next2 := Vector2.ZERO
+			while w.phase == &"playing" and w.time < 240.0:
+				pick -= World.STEP
+				if w.walled() and w.foes.size() > 1 and pick <= 0.0: w.target_id = -1
+				if pick <= 0.0 and not w.aimed_foe():
+					pick = .45      # temps de réaction du joueur
+					var best: Body.Foe = null; var gone := INF
+					for f in w.foes:
+						if not w._selectable(f): continue
+						var gap := Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) + (8.0 if w._masked(f) else 0.0)
+						if gap < gone: gone = gap; best = f
+					var done := false
+					for c in w.cover:
+						if c.sort == &"barrel" and Footing.metres(c.pos).distance_to(Footing.metres(w.hero.pos)) > 4.0 and w.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and Footing.metres(f.pos).distance_to(Footing.metres(c.pos)) < 2.0).size() >= 1:
+							w.aim_barrel(c); done = true; barrels += 1; break
+					if best and not done: w.select_target(best.id)
+				if id == "toutes" and "malin" in a:
+					# Pompe de près ; à vide, il change d'arme au lieu de recharger, et revient ensuite.
+					if w.swap_left <= 0.0 and w.aimed_foe():
+						var near2 := Footing.metres(w.aimed_foe().pos).distance_to(Footing.metres(w.hero.pos))
+						var list: Array = [&"revolver"] if Skirmish.behind(w, w.aimed_foe()) else [&"shotgun", &"dual", &"revolver"] if near2 < 6.5 else [&"dual", &"revolver"] if near2 < 13.0 else [&"carbine", &"revolver"]
+						var pick2: StringName = &""
+						for g: StringName in list:
+							if w.ammo.clip[g] > 0: pick2 = g; break
+						if pick2 != &"" and pick2 != w.weapon and (w.ammo.clip[w.weapon] == 0 or list[0] == pick2 and w.time > hold):
+							if w.swap(): swaps += 1; hold = w.time + 1.5
+				elif id == "toutes" and "expert" in a:
+					# Il suit le conseil affiché, .3 s après l'avoir vu ; chargeur vide, il prend la meilleure arme chargée au lieu de recharger.
+					var prey3 := w.aimed_foe()
+					if prey3 and w.swap_left <= 0.0:
+						var want3: StringName = Finisher.needed(w, prey3)
+						if want3 != wish: wish = want3; wish_at = w.time + .3
+						if w.time >= wish_at and w.time > hold:
+							var order3: Array = [want3]
+							var gap3 := Footing.metres(prey3.pos).distance_to(Footing.metres(w.hero.pos))
+							for g: StringName in ([&"dual", &"revolver", &"shotgun", &"carbine"] if gap3 < 13.0 else [&"carbine", &"revolver", &"shotgun"]):
+								if g not in order3: order3.append(g)
+							var best3 := &""
+							for g: StringName in order3:
+								if not w.ammo.dry(g) and w.ammo.jammed.get(g, 0.0) <= w.time: best3 = g; break
+							if best3 and best3 != w.weapon and (best3 == want3 and not w.ammo.dry(want3) or w.ammo.dry(w.weapon)) and w.swap_to(best3): swaps += 1; hold = w.time + .8; used[best3] = used.get(best3, 0) + 1
+				elif id == "toutes" and w.aimed_foe() and w.swap_left <= 0.0 and (w.aimed_foe().id != decided or turning):
+					decided = w.aimed_foe().id
+					var t := w.aimed_foe(); var gap := Footing.metres(t.pos).distance_to(Footing.metres(w.hero.pos))
+					var want := &"revolver" if Skirmish.behind(w, t) else &"shotgun" if gap < 6.5 or w._masked(t) and gap < 11.0 else &"dual" if gap < 12.0 else &"carbine"
+					if w.ammo.dry(want): want = &"revolver"
+					turning = want != w.weapon
+					if turning and w.swap(): swaps += 1
+				# Cible cachée depuis deux secondes : il change de couloir, comme un joueur.
+				if w.aimed_foe() and w._masked(w.aimed_foe()): veiled += World.STEP
+				else: veiled = 0.0
+				if veiled > (4.0 if "place" in a else 2.0) and "fonce" not in a:
+					w.follow_target(Vec.new(200.0 + 130.0 * sin(w.time * .9), w.hero.pos.y))
+				# Gatling : prudent, il court derrière le plus proche abri dès l'annonce ; sinon il roule quand la rafale arrive sur lui.
+				for f in w.foes:
+					if f.type == &"gatling" and Gatling.band(f):
+						var b5 := Gatling.band(f); var me5 := Footing.metres(w.hero.pos)
+						if "fonce" not in a and Skirmish.shelter(w) == null:
+							var near5 := INF; var go5 := Vector2.ZERO
+							for c in w.cover:
+								var q5 := Footing.metres(c.pos) + Vector2(0.0, 1.0)
+								if c.sort != &"barrel" and c.hp > 20.0 and q5.distance_to(me5) < near5: near5 = q5.distance_to(me5); go5 = q5
+							if near5 < 5.0: w.follow_target(Skirmish.spot(go5)); replan = w.time + .3
+						if f.mind.state == &"burst" and Skirmish.shelter(w) == null and absf(lerpf(b5[0], b5[1], b5[2]) - me5.x) < .8 and w.dodge(int(signf(b5[0] - b5[1]))): rolls += 1
+				# Il voit partir la balle et réagit .25 s après, par une esquive ou un pas de côté.
+				for e in w.events:
+					if e.type == &"foe_fire" and e.foe.type != &"gatling": seen.append(w.time + .25)
+				if seen and w.time >= seen[0]:
+					seen.pop_front()
+					way = -1.0 if w.hero.pos.x > 260.0 else 1.0 if w.hero.pos.x < 140.0 else -way
+					if (w._rng.between(0.0, 1.0) < (.6 if "fonce" in a else 1.0)) and w.dodge(int(way)): rolls += 1
+					dodge = .5
+				dodge -= World.STEP
+				if dodge > 0.0: w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y))
+				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a: w.reload()
+				if "ns" not in a and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
+					if w.special(): specials += 1
+				if w.finish.kind == &"scope" and w.duel_left < 3.6:
+					var prey: Body.Foe = null
+					for f in w.foes:
+						if w._selectable(f) and (not prey or f.pos.y < prey.pos.y): prey = f
+					if prey:
+						var skull := Finisher.head(prey)
+						w.finish.sight = Vector2(skull.x, skull.y + (0.0 if w._rng.between(0.0, 1.0) < .7 else skull.z * 2.0)); w.finish.release = true
+				if w.duel_left > 0.0 and w.duel_left < 2.2 - .4 * w.marked.size():
+					for f in w.foes:
+						if w.mark(f): break
+				if "place" in a and dodge <= 0.0 and w.aimed_foe() and not Skirmish.behind(w, w.aimed_foe()):
+					# Prudent : d'abri en abri, il prend celui qui met la cible à la bonne distance de son arme.
+					var me4 := Footing.metres(w.hero.pos); var at4 := Footing.metres(w.aimed_foe().pos)
+					var ideal: float = {&"shotgun": 4.8, &"dual": 9.0, &"revolver": 11.0, &"carbine": 15.0}[w.weapon]
+					if w.time >= replan:
+						replan = w.time + .3
+						var best4 := INF
+						for c in w.cover:
+							if c.sort == &"barrel" or c.hp < 20.0: continue
+							var q4 := Footing.metres(c.pos) + Vector2(0.0, 1.15)
+							if q4.y > 25.0: continue
+							var off4 := q4.distance_to(at4)
+							var note := absf(off4 - ideal) * (1.0 if off4 < ideal else .8) + q4.distance_to(me4) * .35 + (4.0 if at4.y > q4.y - 1.0 else 0.0)
+							if spot4 and q4.distance_to(spot4) < .3: note -= 2.0
+							if note < best4: best4 = note; goal4 = q4
+						if best4 == INF: goal4 = Vector2(me4.x, clampf(at4.y + ideal, 3.0, 24.2))
+						spot4 = goal4
+						var road4 := Skirmish.route(me4, goal4, Footing.walls(w.cover, Footing.HERO), Skirmish._middle(w))
+						next2 = road4[0] if road4 else goal4
+					if me4.distance_to(next2) > .2: w.follow_target(Skirmish.spot(next2))
+				if "fonce" in a and dodge <= 0.0:
+					# Il court sur l'ennemi le plus proche et tourne autour à bout portant.
+					var me := Footing.metres(w.hero.pos); var prey2: Body.Foe = null
+					for f in w.foes:
+						if w._selectable(f) and (not prey2 or Footing.metres(f.pos).distance_to(me) < Footing.metres(prey2.pos).distance_to(me)): prey2 = f
+					if prey2:
+						if w.target_id != prey2.id and not (w.aimed_foe() and Footing.metres(w.aimed_foe().pos).distance_to(me) < 5.0): w.select_target(prey2.id)
+						var goal2 := Footing.metres(prey2.pos) + Vector2(0.0, 3.0)
+						if w.time >= replan:
+							replan = w.time + .15
+							var road2 := Skirmish.route(me, goal2, Footing.walls(w.cover, Footing.HERO), Skirmish._middle(w))
+							next2 = road2[0] if road2 else goal2
+						if me.distance_to(goal2) > .4: w.follow_target(Skirmish.spot(next2))
+				var was6 := {}
+				if "vues" in a:
+					for f in w.foes: was6[f] = Footing.metres(f.pos)
+				var hp := w.hero.hp; var fired := w._shots_fired; var c0 := w.cover.size()
+				w.step()
+				for f: Body.Foe in was6:
+					var by6: Vector2 = Footing.metres(f.pos) - was6[f]
+					if by6.length() > .01:
+						var row6: Array = views.get_or_add(f.type, [0, 0, 0]); row6[1 if absf(by6.x) > absf(by6.y) else 2 if by6.y < 0.0 else 0] += 1
+				lost += maxf(0.0, hp - w.hero.hp); shots += w._shots_fired - fired; broken += c0 - w.cover.size()
+				for e in w.events:
+					if e.type == &"foe_fire": ff += 1
+					elif e.type == &"arrival" and (e.foe.mind as Skirmish.Mind).close: near += 1
+			if w.time >= 239.0:
+				stuck += 1
+				if stuck < 3: print(id, source, w.foes.map(func(f): return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
+			wins += int(w.phase == &"levelComplete"); time += w.time
+		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
+		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "")
+	quit()

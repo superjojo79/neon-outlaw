@@ -1701,6 +1701,8 @@ func _advance_all(real: float) -> void:
 		if eased():
 			_dt = real * Skirmish.WHEEL.slow
 			calm = _settle(calm - real)
+		elif finish.kind == &"echo":
+			_dt = real * Finisher.ECHO.slow
 		elif not browsing:
 			calm = minf(Skirmish.WHEEL.full, calm + real * Skirmish.WHEEL.back)
 	duel_cooldown = _settle(duel_cooldown - real)

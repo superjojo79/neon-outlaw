@@ -370,7 +370,7 @@ func consume(world: World) -> void:
 				var tip := _tip(world)
 				effects.beam(tip, tip + (_middle(event.foe) - tip).normalized() * 900.0, Color("76ffd8"), .4)
 			&"scope_shot":
-				effects.beam(_tip(world), event.at, Color("76ffd8"), .3)
+				effects.beam(_tip(world), event.at, Color("76ffd8"), .9)
 				effects.flash(event.at, 46.0 if event.head else 22.0, Color("ff5f4a") if event.head else Color("9fe8ff"), .35)
 				effects.sparks(event.at, Color("cfe0f0") if event.steel else Color("ff8a6a"), 26 if event.head or event.steel else 10, 160.0)
 			&"ricochet":

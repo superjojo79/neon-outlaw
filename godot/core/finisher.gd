@@ -21,6 +21,8 @@ const BREATH := {load = .75, reach = 6.0, push = 3.0, cover = 4.0, power = 3.0, 
 ## la visée ralentit (`sticky`), suit l'ennemi et glisse vers elle (`draw`, par seconde).
 const SCOPE := {time = 7.0, slow = .10, zoom = 2.8, gain = .20, brisk = 2.2, near = 2.6, sticky = .5, draw = 1.6,
 	body = .6, head = .24, nape = .90, half = .34}
+## Après le coup, la vue reste sur la cible `time` secondes, au ralenti `slow`, pour en lire le résultat. Toucher l'écran y met fin.
+const ECHO := {time = 1.1, slow = .45}
 const TOUCHES := {&"douce": .6, &"normale": 1.0, &"vive": 1.7}   # au choix dans la pause
 static var touch := &"normale"
 ## Rafale : pendant `time`, une paire de balles toutes les `gap` secondes, sans vider les chargeurs.
@@ -38,6 +40,7 @@ var graze := false           # la roulade en cours peut encore rapporter
 var queue: Array[int] = []
 var kept := -1
 var sight := Vector2.ZERO    # lunette : point visé, à l'écran
+var echo := {}                # résultat du dernier coup de lunette : word, sort (&"head", &"body", &"steel", &"miss")
 var release := false         # le doigt vient de se lever
 var _held_foe := -1          # lunette : ennemi suivi, et sa tête à l'écran
 var _held_at := Vector2.ZERO
@@ -252,11 +255,32 @@ func _snipe(world: World) -> void:
 	world.hero.fired_at = world.time
 	world.duel_left = 0.0
 	world.events.append({type = &"scope_shot", at = sight, foe = foe, head = got[1], steel = got[2]})
-	kind = &""
+	kind = &"echo"
+	left = ECHO.time * ECHO.slow
+	echo = {sort = &"steel", word = "ARRÊTÉ PAR L'ACIER"} if got[2] else {sort = &"miss", word = "MANQUÉ" + _astray(world)}
 	if foe:
 		foe.impact_at = world.time
 		_hurt(world, foe, foe.max_hp if got[1] else foe.max_hp * SCOPE.body)
+		echo = {sort = &"head" if got[1] else &"body", word = ("EN PLEINE TÊTE" if got[1] else "TOUCHÉ AU CORPS") + (", À TERRE" if foe.hp <= 0.0 else "")}
 	world.events.append({type = &"duel_end", bonus = 0})
+
+
+## De quel côté le coup est passé de l'ennemi le plus proche de la croix.
+func _astray(world: World) -> String:
+	var best := ""
+	var least := INF
+	for foe: Body.Foe in _near(world):
+		var feet := Yard.project(foe.pos).to_vector()
+		var skull := head(foe)
+		var half := Yard.height(feet.y, SCOPE.half)
+		var side := maxf(0.0, absf(sight.x - feet.x) - half)
+		var high := maxf(0.0, skull.y - skull.z - sight.y)
+		var low := maxf(0.0, sight.y - feet.y)
+		var gap := side + high + low
+		if gap < least:
+			least = gap
+			best = " : TROP HAUT" if high > side else " : TROP BAS" if low > side else " : TROP À GAUCHE" if sight.x < feet.x else " : TROP À DROITE"
+	return best
 
 
 ## Buts des deux mains. La gauche prend l'ennemi le plus à gauche : les bras ne se croisent pas.
@@ -321,6 +345,10 @@ func update(world: World, dt: float) -> void:
 		return
 	var before := left
 	left -= dt
+	if kind == &"echo":
+		if left <= 0.0:
+			kind = &""
+		return
 	if kind == &"breath":
 		if before > BREATH.rest and left <= BREATH.rest:
 			_breathe(world)

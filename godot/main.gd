@@ -8,7 +8,8 @@ const TAP_SLOP := 12.0
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
 const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
-const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nBouton d'arme : ouvre le choix ; touche l'arme voulue, ou glisse dessus.\nPouce gauche : bouger. Balaie d'un coup sec, à gauche ou à droite : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nChevron doré sur la cible : bonne arme. Sinon, l'arme conseillée s'affiche.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus.\nBalaie d'un coup sec, à gauche ou à droite : esquiver.\nChevron blanc près de la cible : bonne arme en main."
+const TACTIC_MORE := "Retouche la cible pour cesser le feu.\nBouton d'arme : ouvre le choix ; touche l'arme voulue, ou glisse dessus.\nPouce gauche : bouger.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
 var _held := {}           # prototype, doigt posé sur un bouton : [bouton, date, place]
 var _trail := {}          # prototype, trajet récent de chaque doigt : [[date, place], …]
 var _wish := &""          # arme choisie dans l'éventail, prise dès que possible
@@ -157,7 +158,7 @@ func choose(which: int) -> void:
 	hud.offer(_title(_after()))
 	_show_trials()
 	_time_load(began)
-	hud.ask(_level.title, _help(), "Commencer")
+	hud.ask(_level.title, _help(), "Commencer", TACTIC_MORE if _level.get("tactic", false) else "")
 
 
 func _play() -> void:
@@ -206,7 +207,7 @@ func _try(what: StringName) -> void:
 	world = _fresh()
 	stage.reset(world)
 	_show_trials()
-	hud.ask(_level.title, _help(), "Commencer")
+	hud.ask(_level.title, _help(), "Commencer", TACTIC_MORE if _level.get("tactic", false) else "")
 
 
 func _help() -> String:
@@ -363,7 +364,7 @@ func _pause() -> void:
 	_paused_at = Time.get_ticks_msec()
 	_release()
 	if trials:
-		hud.ask("Pause", "", "Reprendre")
+		hud.ask("Pause", "", "Reprendre", TACTIC_MORE if _level.get("tactic", false) else "")
 	else:
 		campaign.pause()
 		_show(&"pause")
@@ -564,7 +565,8 @@ func _swept(index: int, at: Vec) -> int:
 
 ## Lunette : le décor grossit autour du point visé. Le cadre ne sort pas de l'image.
 func _scoped(delta: float) -> void:
-	var on := playing and world.finish.kind == &"scope"
+	var aims := world.finish.kind == &"scope"
+	var on := playing and (aims or world.finish.kind == &"echo")
 	_zoom = move_toward(_zoom, 1.0 if on else 0.0, delta / .16)
 	hud.controls.lens = Vector3.ZERO
 	stage.scale = Vector2.ONE
@@ -576,9 +578,12 @@ func _scoped(delta: float) -> void:
 	var corner := Vector2(clampf(size.x / 2.0 - at.x * k, size.x - 400.0 * k, 0.0), size.y * .42 - at.y * k)
 	stage.scale = Vector2(k, k)
 	stage.position = stage.position.lerp(corner, smoothstep(0.0, 1.0, _zoom))
-	var got := world.finish.seen(world) if on else [null, false, false]
+	var got := world.finish.seen(world) if on and aims else [null, false, false]
 	hud.controls.lens = Vector3(stage.position.x + at.x * k, stage.position.y + at.y * k, _zoom)
 	hud.controls.lens_state = &"head" if got[1] else &"body" if got[0] else &"steel" if got[2] else &""
+	hud.controls.lens_word = "" if aims or world.finish.echo.is_empty() else world.finish.echo.word
+	if hud.controls.lens_word:
+		hud.controls.lens_state = world.finish.echo.sort
 
 
 ## Lieu musical : le menu, l'atelier ou le niveau.
@@ -664,6 +669,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var point := _scene(event.position)
+		if event.pressed and world.finish.kind == &"echo":
+			world.finish.left = 0.0      # le résultat est lu : retour au combat
+			return
 		if event.pressed:
 			_trail[event.index] = [[Time.get_ticks_msec(), point]]
 			_spent.erase(event.index)

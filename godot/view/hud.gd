@@ -23,6 +23,12 @@ var _panel := PanelContainer.new()
 var _title := Label.new()
 var _text := Label.new()
 var _action := Button.new()
+var _more := Button.new()       # montre ou cache toutes les commandes
+var _long := ""
+var _short := ""
+var _scroll := ScrollContainer.new()
+var _body := VBoxContainer.new()
+var _rows := VBoxContainer.new()
 var _level := Button.new()
 var controls := Controls.new()
 var _trials := {}
@@ -137,15 +143,23 @@ func _build_panel() -> void:
 	style.set_content_margin_all(24)
 	_panel.add_theme_stylebox_override(&"panel", style)
 	_panel.custom_minimum_size = Vector2(300, 0)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override(&"separation", 8)
-	_panel.add_child(stack)
+	# Titre et bouton d'action restent visibles ; tout le reste défile s'il est trop haut.
+	var stack := _body
+	for box: VBoxContainer in [_rows, stack]:
+		box.add_theme_constant_override(&"separation", 8)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel.add_child(_rows)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 8
+	_scroll.custom_minimum_size.x = 252.0
 	for label: Label in [_title, _text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		# Sans largeur minimale, un texte à la ligne réclame une hauteur démesurée.
 		label.custom_minimum_size.x = 252.0
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		stack.add_child(label)
+		(_rows if label == _title else stack).add_child(label)
+	_rows.add_child(_scroll)
+	_scroll.add_child(stack)
 	_title.add_theme_font_size_override(&"font_size", 25)
 	_title.add_theme_color_override(&"font_color", TEAL)
 	_text.add_theme_font_size_override(&"font_size", 15)
@@ -158,9 +172,17 @@ func _build_panel() -> void:
 	_action.add_theme_color_override(&"font_hover_color", Color("07201c"))
 	_action.add_theme_stylebox_override(&"pressed", _box(TEAL.darkened(.2), 10))
 	_action.pressed.connect(func() -> void: play.emit())
-	stack.add_child(_action)
+	_rows.add_child(_action)
+	for node: Control in [_rows, stack]:
+		node.minimum_size_changed.connect(_settle)
+	_root.resized.connect(_settle)
+	var more := _plain(1.0)
+	more.pressed.connect(func() -> void: _explain(_text.text == _short))
+	_more = more
+	stack.add_child(more)
 	_level.custom_minimum_size = Vector2(0, 54)
 	_level.focus_mode = Control.FOCUS_NONE
+	_level.mouse_filter = Control.MOUSE_FILTER_PASS
 	_level.add_theme_font_size_override(&"font_size", 14)
 	_level.add_theme_stylebox_override(&"normal", _box(Color("10141f99"), 10, Color("3a6b6b")))
 	for state: StringName in [&"hover", &"pressed"]:
@@ -206,6 +228,7 @@ func _plain(share: float) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_stretch_ratio = share
 	button.clip_text = true
+	button.mouse_filter = Control.MOUSE_FILTER_PASS      # le doigt posé dessus peut faire défiler
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override(&"font_size", 12)
 	for state: StringName in [&"normal", &"hover", &"pressed"]:
@@ -249,12 +272,31 @@ func show_settings(settings: Settings) -> void:
 		_choices[item[0]].text = item[1] + (" ✓" if settings.on(item[0]) else " ×")
 
 
-func ask(title: String, text: String, action: String) -> void:
+## `long` : la suite du texte, montrée à la demande.
+func ask(title: String, text: String, action: String, long := "") -> void:
 	_title.text = title
-	_text.text = text
-	_text.visible = not text.is_empty()
+	_short = text
+	_long = long
+	_explain(false)
+	_scroll.set_deferred(&"scroll_vertical", 0)
 	_action.text = action
 	_panel.show()
+
+
+func _explain(all: bool) -> void:
+	_text.text = _short + ("\n" + _long if all else "")
+	_text.visible = not _text.text.is_empty()
+	_more.visible = not _long.is_empty()
+	_more.text = "Masquer les commandes" if all else "Toutes les commandes"
+
+
+## Hauteur du contenu, dans la limite de l'écran.
+func _settle() -> void:
+	var fixed := _rows.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y + 48.0
+	var tall := clampf(_body.get_combined_minimum_size().y, 0.0, maxf(54.0, _root.size.y - 24.0 - fixed))
+	if absf(_scroll.custom_minimum_size.y - tall) > .5:
+		_scroll.custom_minimum_size.y = tall
+		_panel.reset_size.call_deferred()
 
 
 func offer(other: String) -> void:

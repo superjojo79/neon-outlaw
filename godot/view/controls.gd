@@ -23,6 +23,7 @@ var _rounds := ""        # chargeur et réserve, prototype tactique seulement
 var hint := Vector3.ZERO  # cible : place à l'écran, puis 1 bonne arme, .5 une autre serait meilleure, -1 mauvaise
 var hint_gun := &""
 var lens := Vector3.ZERO  # lunette : place à l'écran, ouverture
+var lens_word := ""      # résultat du coup, une fois parti
 var lens_state := &""     # ce que la croix touche
 var _stock := ""
 var _gauge := 0.0        # attaque spéciale du prototype
@@ -211,16 +212,33 @@ func _lens() -> void:
 	draw_arc(at, radius + 700.0, 0.0, TAU, 96, Color(.01, .015, .03, lens.z * .97), 1400.0)
 	draw_arc(at, radius, 0.0, TAU, 96, Color(.35, .42, .5, lens.z), 5.0, true)
 	draw_arc(at, radius - 5.0, 0.0, TAU, 96, Color(0, 0, 0, .55 * lens.z), 8.0, true)
-	var color: Color = {&"head": Color("ff3b30"), &"body": Color("ffb03c"), &"steel": Color("8fa3b8")}.get(lens_state, Color(PULSE, .8))
+	var color: Color = {&"head": Color("ff3b30"), &"body": Color("ffb03c"), &"steel": Color("8fa3b8"), &"miss": Color("e8eef2")}.get(lens_state, Color(PULSE, .8))
 	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		draw_line(at + way * 10.0, at + way * (radius - 10.0), Color(color, .8 * lens.z), 1.2, true)
 		draw_line(at + way * 60.0, at + way * (radius - 10.0), Color(color, .8 * lens.z), 3.0, true)
 	draw_circle(at, 2.2, color)
+	if lens_word:
+		_verdict(at, radius, color)
+		return
 	draw_arc(at, radius + 9.0, -PI / 2.0, -PI / 2.0 + TAU * _active, 96, Color(DUEL, lens.z), 4.0, true)
 	var font := get_theme_default_font()
 	var text: String = {&"head": "TÊTE", &"body": "corps", &"steel": "acier"}.get(lens_state, "")
 	draw_string(font, at + Vector2(-60.0, radius - 26.0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 15, color)
 	draw_string(font, at + Vector2(-150.0, radius + 34.0), "Glisse pour viser, lève le doigt pour tirer", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, Color(.85, .9, .92, lens.z))
+
+
+## Résultat du coup : la marque de l'impact au centre, et un mot sous le verre.
+func _verdict(at: Vector2, radius: float, color: Color) -> void:
+	var ink := Color(color, lens.z)
+	if lens_state == &"miss":
+		draw_arc(at, 9.0, 0.0, TAU, 32, ink, 2.0, true)
+	else:
+		draw_arc(at, 15.0, 0.0, TAU, 32, ink, 4.0, true)
+		for i in 4:
+			var way := Vector2.from_angle(PI / 4.0 + i * PI / 2.0)
+			draw_line(at + way * 15.0, at + way * 27.0, ink, 4.0, true)
+	draw_arc(at, radius + 9.0, 0.0, TAU, 96, ink, 5.0, true)
+	draw_string(get_theme_default_font(), at + Vector2(-200.0, radius + 46.0), lens_word, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 22, ink)
 
 
 func _draw() -> void:

@@ -445,7 +445,24 @@ func _scope() -> void:
 			_ok(world.finish.seen(world)[1], "le doigt amène la croix sur la tête")
 		world.finish.release = true
 		world.step()
-		_ok(absf(prey.hp - 100.0 * case[2]) < .01 and not world.finish.busy() and world.duel_left == 0.0, "%s : %.0f PV" % [case[0], prey.hp])
+		_ok(absf(prey.hp - 100.0 * case[2]) < .01 and world.duel_left == 0.0, "%s : %.0f PV" % [case[0], prey.hp])
+		_ok(world.finish.kind == &"echo" and world.finish.echo.sort == (&"head" if case[1] else &"body"), "résultat montré : %s" % world.finish.echo)
+		_run(world, Finisher.ECHO.time + .1)
+		_ok(not world.finish.busy(), "la vue revient au combat")
+	# Un coup manqué dit de quel côté il est passé.
+	for case: Array in [[Vector2(-1.2, -.9), "GAUCHE"], [Vector2(1.2, -.9), "DROITE"], [Vector2(0, -2.6), "HAUT"], [Vector2(0, .6), "BAS"]]:
+		var world := _world(5, true)
+		world.cover.clear()
+		world.weapon = &"carbine"
+		var prey := _put(world, &"sniper", Footing.metres(world.hero.pos) + Vector2(1.5, -14.0), 100.0)
+		_still(prey)
+		world.finish.gauge = 1.0
+		world.special()
+		var feet := Yard.project(prey.pos).to_vector()
+		world.finish.sight = feet + (case[0] as Vector2) * Yard.height(feet.y, 1.0)
+		world.finish.release = true
+		world.finish.update(world, World.STEP)
+		_ok(prey.hp == 100.0 and world.finish.echo.sort == &"miss" and (world.finish.echo.word as String).ends_with(case[1]), "manqué : %s" % world.finish.echo.word)
 	# L'acier arrête la balle, le bois non ; l'acier ne cède jamais.
 	for sort: StringName in [&"steel", &"crate"]:
 		var world := _world(5, true)
