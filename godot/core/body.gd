@@ -39,6 +39,7 @@ class Shot extends Body:
 	var weapon := &""
 	var free := false              # rafale du Duel : sans limite de portée, pour les seuls marqués
 	var over := -1                 # abri de Vesper, par-dessus lequel il tire
+	var above := -INF               # gatling : passe au-dessus des abris dont la ligne au sol est avant celle-ci
 	var ghost := false             # percée du Duel : traverse les couverts
 	var origin := Vector2.ZERO      # départ au sol, en mètres
 	var volley := 0          # plombs d'un même tir

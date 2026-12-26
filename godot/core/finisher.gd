@@ -67,6 +67,7 @@ static func needed(world: World, foe: Body.Foe) -> StringName:
 	if gap < 11.0 and world.screen(foe).any(func(c: Variant) -> bool: return c is Object and c.get(&"sort") in [&"crate", &"barrier"]):
 		return &"shotgun"      # il déloge
 	match foe.type:
+		&"gatling": return &"carbine" if Gatling.bare(foe) or gap > 14.0 else &"dual" if gap > 6.0 else &"shotgun"
 		&"enforcer": return &"shotgun" if gap < 9.0 else &"carbine"
 		&"sniper": return &"carbine" if gap > 9.0 else &"dual"
 		&"robot": return &"carbine" if gap > 9.0 else &"shotgun"

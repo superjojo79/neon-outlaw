@@ -77,6 +77,16 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Un problème par ennemi, et la gatling (0.47.0)
+
+Terrain d'essai seulement ; la campagne ne change pas.
+
+- `Skirmish.WOUND` : jumeaux contre les bandits, fusil à pompe contre l'enforcer, carabine contre le sniper et le robot, revolver dans le dos. Aucune arme ne descend sous la moitié de ses dégâts. `Finisher.needed` donne le conseil affiché ; à moins de 11 m, un ennemi derrière du bois appelle le fusil à pompe.
+- Chaque vague mêle au moins deux problèmes (`niveaux/essai-tactique.json`).
+- `core/gatling.gd` : le chariot roule au fond, annonce 1,5 s (canons qui tournent, bande rouge au sol), balaie la bande 1,5 s, puis le servant recharge 1,9 s à découvert : la carabine y fait 2,4 fois ses dégâts. Une caisse à moins de 4,5 m devant Vesper arrête ses balles ; elles passent au-dessus des autres.
+- `view/cart.gd` : forme provisoire, tracée en code.
+- Mesure, 100 parties simulées par cas, les quatre armes en suivant le conseil contre la meilleure arme seule (revolver en secours) : prudent 75 contre 66 (revolver), fonceur 74 contre 43 (jumeaux).
+
 ## Bandit de face, de dos et de profil (0.46.0)
 
 - Il se tourne vers sa marche, ou vers Vesper quand il vise ou s'arrête (`Gunman._face`), à 11 radians par seconde, toujours en passant par le profil. Dans la campagne aussi ; aucune règle de tir ne change.

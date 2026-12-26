@@ -44,6 +44,6 @@
  "vagues": [
   { "composition": { "bandit": 2, "enforcer": 1 }, "formation": "line", "cadence": 0.9 },
   { "composition": { "bandit": 2, "sniper": 1, "robot": 1 }, "formation": "flanks", "cadence": 0.9 },
-  { "composition": { "bandit": 2, "enforcer": 2, "sniper": 1 }, "formation": "flanks", "cadence": 0.9 }
+  { "composition": { "bandit": 2, "enforcer": 2, "gatling": 1 }, "formation": "flanks", "cadence": 0.9 }
  ]
 }

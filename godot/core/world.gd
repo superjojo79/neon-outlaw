@@ -36,6 +36,7 @@ const FOES := {
 	&"explosive": {radius = 15.0, hp = .72, speed = 1.22, score = 170, xp = 68, credits = 15, interval = 0.0},
 	&"rider": {radius = 20.0, hp = 1.25, speed = .89, score = 210, xp = 82, credits = 17, interval = 3.2},
 	&"marshal": {radius = 30.0, hp = 3.65, speed = .55, score = 520, xp = 220, credits = 62, interval = 2.15},
+	&"gatling": {radius = 26.0, hp = 2.4, speed = .5, score = 300, xp = 110, credits = 26, interval = 0.0},
 	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
 }
 
@@ -1055,6 +1056,9 @@ func _update_foe(foe: Body.Foe) -> void:
 	foe.age += _dt
 	var width: float = config.width
 	var boss := foe.kind == &"boss"
+	if tactic and foe.type == &"gatling":
+		Gatling.update(self, foe, _dt)
+		return
 	if tactic and Skirmish.MINDS.has(foe.type):
 		Skirmish.update(self, foe, _dt)
 		return
@@ -1278,13 +1282,14 @@ func _shielded(shot: Body.Shot, line: float) -> bool:
 	ghost.kind = shot.kind
 	ghost.radius = shot.radius
 	ghost.origin_line = shot.origin_line
+	ghost.above = shot.above
 	while ghost.line < line:
 		var start := ghost.flight.point.copy()
 		ghost.flight.point.x += shot.flight.velocity.x * STEP
 		ghost.flight.point.y += shot.flight.velocity.y * STEP
 		ghost.line += ghost.sink * STEP
 		for crate in cover:
-			if crate.hp > 0.0 and _contact_crate(start, ghost, crate) != INF:
+			if crate.hp > 0.0 and (ghost.above == -INF or Yard.project(crate.pos).y >= ghost.above) and _contact_crate(start, ghost, crate) != INF:
 				return true
 	return false
 
@@ -1295,7 +1300,7 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
-		if crate.hp <= 0.0 or crate.id == shot.over:
+		if crate.hp <= 0.0 or crate.id == shot.over or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
 			continue
 		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
@@ -1369,7 +1374,7 @@ func _update_shots(frozen := false) -> void:
 			continue
 		if best:
 			_impact(start, shot, best, best_time)
-			_damage_foe(best, shot.damage * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0) * (Skirmish.wound(best.type, shot.weapon) if tactic else 1.0))
+			_damage_foe(best, shot.damage * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0) * (Skirmish.wound(best.type, shot.weapon) * Gatling.armour(best, shot.weapon) if tactic else 1.0))
 			if fitted and best.hp <= 0.0 and best.type != &"explosive":
 				_felled.append([best, shot.volley, time])
 			if shot.pierce > 0:
@@ -1744,7 +1749,7 @@ func _advance_all(real: float) -> void:
 			foe.hp = 0.0
 			_explode(foe)
 			continue
-		if foe.kind == &"boss" or foe.type == &"marshal":
+		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling"]:
 			if foe.contact_ready > time:
 				continue
 			foe.contact_ready = time + .7

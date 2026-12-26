@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_rears()
 	_specials()
 	_foes()
+	_cart()
 	_elsewhere()
 	print("TACTIQUE %d vérifications, %d échecs" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -726,3 +727,52 @@ func _foes() -> void:
 func _elsewhere() -> void:
 	for path: String in ["gare-neons", "gare-triage", "gare-depot", "saloon-couvre-feu"]:
 		_ok(not World.new(Blueprint.open("res://niveaux/%s.json" % path).level).tactic, "campagne inchangée : " + path)
+
+
+## Gatling : elle annonce, blesse à découvert, jamais derrière une caisse, et ne touche que dans la bande.
+func _cart() -> void:
+	for case: String in ["découvert", "abrité", "esquivé"]:
+		var world := _world(5, true)
+		var crate: Body = world.cover[7]
+		world.hero.pos = Skirmish.spot(Vector2(2.9, 18.0) if case != "abrité" else Footing.metres(crate.pos) + Vector2(0, .7))
+		if case != "abrité":
+			world.cover.clear()
+		world.hero.hp = 1000.0
+		_ok(Skirmish.announce(world, &"gatling") and world.foes.is_empty(), "gatling signalée avant d'entrer")
+		_ok(not Skirmish.announce(world, &"gatling"), "une seule à la fois")
+		var warned := 0.0
+		var open := 0.0
+		var early := 0
+		for i in 60 * 8:
+			world.step()
+			world._fire_timer = 0.0
+			if world.foes.is_empty():
+				continue
+			var foe := world.foes[0]
+			match foe.mind.state:
+				&"spin":
+					warned += World.STEP
+					early += world.foe_shots.size()
+				&"burst":
+					if case == "esquivé":
+						world.hero.pos = Skirmish.spot(Vector2(foe.mind.middle + (Gatling.BAND + 1.2) * (1.0 if foe.mind.middle < 2.8 else -1.0), 18.0))
+				&"open": open += World.STEP
+			if foe.mind.state == &"roll" and warned > 0.0:
+				break
+		var lost := 1000.0 - world.hero.hp
+		_ok(warned > 1.3 and early == 0, "rafale annoncée %.1f s, sans tir" % warned)
+		_ok(open > 1.7, "servant à découvert %.1f s" % open)
+		_ok(lost > 8.0 and lost < 35.0 if case == "découvert" else lost == 0.0, "%s : %.0f PV" % [case, lost])
+	var world := _world(5, true)
+	var cart := _put(world, &"gatling", Vector2(2.9, 1.0), 1000.0)
+	Gatling.enter(world, cart)
+	for state: StringName in [&"roll", &"open"]:
+		cart.mind.state = state
+		for id: StringName in Skirmish.AMMO:
+			_ok(Gatling.armour(cart, id) >= .5, "chariot jamais invulnérable")
+	_ok(Finisher.needed(world, cart) == &"carbine", "servant debout : carabine conseillée")
+	world.cover.clear()
+	world.hero.pos = cart.pos.copy()
+	world.step()
+	_ok(cart.hp > 0.0, "le heurter ne le détruit pas")
+	_ok(not World.new(Level.NEON_LINE).tactic, "campagne inchangée")

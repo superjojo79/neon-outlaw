@@ -259,6 +259,8 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor = Gunman.new(&"hero")
 		elif Gunman.SCENES.has(_type(body)):
 			actor = Gunman.new(_type(body))
+		elif _type(body) == &"gatling":
+			actor = Cart.new()
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
@@ -313,7 +315,12 @@ func consume(world: World) -> void:
 				effects.sparks(at, Color("d98d4e"), 26, 150.0)
 				effects.flash(at, 42.0, Color("ffad5c"), .3)
 			&"kill", &"contact":
-				if event.foe.type == &"explosive":
+				if event.foe.type == &"gatling":
+					var wreck := _middle(event.foe)
+					effects.flash(wreck, 90.0, Color("ff9a4a"), .5)
+					effects.sparks(wreck, Color("ffc070"), 60, 190.0)
+					effects.ring(_feet(event.foe.pos), 60.0, Color("ff9a4a"), .5)
+				elif event.foe.type == &"explosive":
 					effects.sparks(_middle(event.foe), Color("ffb060"), 12, 120.0)
 				else:
 					_fall(event.foe, world)
@@ -676,6 +683,9 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 
 func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	var figure: Actor = _shown[foe.id]
+	if figure is Cart:
+		(figure as Cart).roll(foe, alpha, now)
+		return
 	if figure is Gunman:
 		var gunman := figure as Gunman
 		gunman.modulate.a = clampf(foe.age / .15, 0.0, 1.0) if world.tactic else clampf(foe.pos.y / 30.0, 0.0, 1.0)
@@ -824,6 +834,13 @@ func _collect(world: World, alpha: float) -> void:
 		var soil := _feet(Skirmish.spot(a.at))
 		effects.arrivals.append([a.kind, soil, Yard.height(soil.y, 1.0), 1.0 - clampf(a.left / a.span, 0.0, 1.0)])
 	effects.warnings.clear()
+	effects.bands.clear()
+	for foe in world.foes:
+		if foe.type == &"gatling" and Gatling.band(foe):
+			var band := Gatling.band(foe)
+			var deep := Footing.metres(world.hero.pos).y
+			var one := _feet(Skirmish.spot(Vector2(band[0], deep)))
+			effects.bands.append([one, _feet(Skirmish.spot(Vector2(band[1], deep))), band[2], foe.mind.state == &"burst", Yard.height(one.y, 1.0)])
 	var barrel := world.aimed_barrel()
 	if barrel:
 		var foot := _feet(barrel.pos)

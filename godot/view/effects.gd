@@ -16,6 +16,7 @@ var guard := Vector4.ZERO     # retour de la protection : place, rayon, part
 var lamps: Array = []         # barils explosifs : [sol, taille d'un mètre]
 var refused := ""          # cible derrière Vesper, arme incapable de l'atteindre
 var arrivals: Array = []      # entrée signalée : [sorte, sol, taille d'un mètre, avancement]
+var bands: Array = []        # bandes visées par la gatling : [début, fin, part balayée, tir, mètre]
 var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
 var sights: Array = []       # visée du sniper : départ, bout, temps restant
@@ -145,6 +146,20 @@ func _draw() -> void:
 					draw_polyline(PackedVector2Array([Vector2(tail, from.y - 11.0), Vector2(x, from.y), Vector2(tail, from.y + 11.0)]), Color(1, .5, .3, clampf(part * 3.0 - i, .15, 1.0)), 3.0, true)
 			&"cover":
 				_halo(a[1] - Vector2(0, m * 1.3), Vector2(m * 1.1, m * .5), Color(1, .45, .3, .35 + .45 * absf(sin(part * 9.0))))
+	for b: Array in bands:
+		# Bande que la gatling va balayer : hachures au sol, puis le point visé qui la parcourt.
+		var one: Vector2 = b[0]
+		var two: Vector2 = b[1]
+		var deep: float = b[4] * .16
+		var beat := .5 + .5 * sin(clock * 14.0)
+		draw_rect(Rect2(minf(one.x, two.x), one.y - deep, absf(two.x - one.x), deep * 2.0), Color(1, .25, .12, .22 if b[3] else .14 + .14 * beat))
+		for i in 9:
+			var x := lerpf(one.x, two.x, (i + .5) / 9.0)
+			var tip := signf(two.x - one.x) * deep * .7
+			draw_polyline(PackedVector2Array([Vector2(x - tip, one.y - deep), Vector2(x + tip, one.y), Vector2(x - tip, one.y + deep)]), Color(1, .5, .25, .85 if (i + .5) / 9.0 > b[2] else .15), 2.2, true)
+		if b[3]:
+			_halo(one.lerp(two, b[2]), Vector2(26, 12), Color(1, .75, .4, .9))
+			draw_set_transform(Vector2.ZERO)
 	for w: Array in warnings:
 		draw_arc(w[0], w[1], 0.0, TAU, 28, Color(1, .2 + .5 * w[2], .22, .55 + .45 * w[2]), 2.2, true)
 	for d: Array in dots:

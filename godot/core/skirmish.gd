@@ -401,6 +401,8 @@ static func _risky(world: World, at: Vector2) -> bool:
 
 ## Réserve une entrée au prochain ennemi. Faux si aucune ne convient encore.
 static func announce(world: World, type: StringName) -> bool:
+	if type == &"gatling":
+		return Gatling.announce(world)
 	var me := Footing.metres(world.hero.pos)
 	var walls := Footing.walls(world.cover, Footing.half(type))
 	var middle := _middle(world)
@@ -469,6 +471,10 @@ static func arrive(world: World, dt: float) -> void:
 		foe.pos = spot(a.at)
 		foe.origin_x = foe.pos.x
 		foe.vel = Vec.new()
+		if a.type == &"gatling":
+			Gatling.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
 		mind.close = a.close
 		mind.goal = a.at
 		mind.peek = a.at
