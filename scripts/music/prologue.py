@@ -2,7 +2,7 @@
 
 Usage : python scripts/music/prologue.py [--font banque.sf2] [--out DOSSIER] [--only incendie] [--banque-seule]
 Prérequis : ceux de compose.py, et MuseScore General (MIT) pour la trompette et les
-cordes de l'incendie. L'harmonica est la relecture ACE-Step ref/harmonica-ace-b.ogg
+cordes de l'incendie. L'harmonica est la relecture ACE-Step ref/harmonica-base-3.ogg
 (générée par IA). --banque-seule revient à la première version, entièrement FluidR3.
 La partition (score) est séparée du rendu : changer d'instruments ne touche pas aux notes. Chaque fichier dure au moins autant
 que ses cases jouées sans toucher (godot/view/prologue.gd).
@@ -22,7 +22,7 @@ TEMPO = 72
 # Remplacements retenus après comparaison à l'écoute (ambiance, instrument).
 SECOND_FONT = Path('/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
 SECOND = {('incendie', 61), ('incendie', 44)}         # trompette (cuivres) et cordes en trémolo
-TAKE = Path(__file__).resolve().parent / 'ref' / 'harmonica-ace-b.ogg'
+TAKE = Path(__file__).resolve().parent / 'ref' / 'harmonica-base-3.ogg'
 LAST_NOTE_END = 6.7          # fin de la dernière note du solo, en secondes
 TAIL = 2.0
 LOUDNESS = -16.0
