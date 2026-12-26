@@ -278,7 +278,7 @@ func update(world: World, delta: float, info: String) -> void:
 	_score.text = Screens.number(world.score)
 	_gun.text = Campaign.WEAPONS[world.weapon][0]
 	_chain.text = "série ×%d" % world.combo if world.combo > 1 else ""
-	_duel.visible = world.duel_left > 0.0
+	_duel.visible = world.duel_left > 0.0 and world.finish.kind != &"scope"
 	if _duel.visible:
 		# Sous les mesures de fluidité quand elles sont affichées.
 		_duel.position.y = 204.0 if _stats.visible else 128.0

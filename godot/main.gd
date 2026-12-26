@@ -9,6 +9,7 @@ const TAP_SLOP := 12.0
 const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
 const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+var _zoom := 0.0          # lunette, de 0 à 1
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0
@@ -418,6 +419,7 @@ func _process(delta: float) -> void:
 	if stage.visible:
 		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
 		stage.position = Vector2(kick.x, kick.y - _top)
+		_scoped(delta)
 		stage.backdrop.position.x = -kick.x      # pas de liseré vide sur les côtés
 		stage.hold(not playing and world.phase == &"playing")
 		stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
@@ -425,6 +427,25 @@ func _process(delta: float) -> void:
 		return
 	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
 		_blueprint.plan.id if _blueprint else Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
+
+
+## Lunette : le décor grossit autour du point visé. Le cadre ne sort pas de l'image.
+func _scoped(delta: float) -> void:
+	var on := playing and world.finish.kind == &"scope"
+	_zoom = move_toward(_zoom, 1.0 if on else 0.0, delta / .16)
+	hud.controls.lens = Vector3.ZERO
+	stage.scale = Vector2.ONE
+	if _zoom <= 0.0:
+		return
+	var k := lerpf(1.0, Finisher.SCOPE.zoom, smoothstep(0.0, 1.0, _zoom))
+	var size := get_viewport_rect().size
+	var at := world.finish.sight
+	var corner := Vector2(clampf(size.x / 2.0 - at.x * k, size.x - 400.0 * k, 0.0), size.y * .42 - at.y * k)
+	stage.scale = Vector2(k, k)
+	stage.position = stage.position.lerp(corner, smoothstep(0.0, 1.0, _zoom))
+	var got := world.finish.seen(world) if on else [null, false, false]
+	hud.controls.lens = Vector3(stage.position.x + at.x * k, stage.position.y + at.y * k, _zoom)
+	hud.controls.lens_state = &"head" if got[1] else &"body" if got[0] else &"steel" if got[2] else &""
 
 
 ## Lieu musical : le menu, l'atelier ou le niveau.
@@ -520,22 +541,27 @@ func _unhandled_input(event: InputEvent) -> void:
 				&"reload":
 					world.reload()
 					return
-			if world.duel_left > 0.0:
+			if world.duel_left > 0.0 and world.finish.kind != &"scope":
 				# Pendant le Duel, toucher un ennemi le marque au lieu de le viser.
 				var prey := Yard.foe_at(point, world.foes)
 				if prey:
 					world.mark(prey)
 					return
-			elif hud.controls.grab(event.index, event.position):
+			elif world.finish.kind != &"scope" and hud.controls.grab(event.index, event.position):
 				return
 			_presses[event.index] = [Time.get_ticks_msec(), point]
-			if _drag < 0 and not (world.tactic and point.x > 200.0):
+			if _drag < 0 and world.finish.kind != &"scope" and not (world.tactic and point.x > 200.0):
 				_drag = event.index
 				_last = point
 				_target = Yard.project(world.hero.pos)
 			return
 		if hud.controls.finger == event.index:
 			hud.controls.release()
+			return
+		if world.finish.kind == &"scope":
+			# Lunette : lever le doigt tire.
+			world.finish.release = world.finish.release or _presses.has(event.index) and not event.canceled
+			_presses.erase(event.index)
 			return
 		if _presses.has(event.index) and not event.canceled:
 			var press: Array = _presses[event.index]
@@ -548,6 +574,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_presses.erase(event.index)
 		if event.index == _drag:
 			_drag = -1
+	elif event is InputEventScreenDrag and world.finish.kind == &"scope":
+		if _presses.has(event.index):
+			world.finish.pull(event.relative)
 	elif event is InputEventScreenDrag and event.index == hud.controls.finger:
 		hud.controls.pull(event.position)
 	elif event is InputEventScreenDrag and world.tactic and event.index != _drag:

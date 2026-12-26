@@ -29,6 +29,7 @@ const HIDE := [.6, 1.4]      # attente à l'abri, tirée au hasard entre les deu
 const PATIENCE := 1.0        # attente d'un tour de tir, à découvert
 const STAY := 7.0            # jamais plus longtemps à la même place
 const PRESS := 1.2           # chaque changement de place le rapproche d'autant
+const BYPASS := [-1.2, 1.8, 3.5, 5.0, 7.0]   # sans aucune vue sur lui : distances d'approche, ou dans son dos
 const FLOOR := 6.0           # sans jamais venir plus près
 const APART := 1.6           # entre deux ennemis
 const LANES := [-2.3, -1.15, 0.0, 1.15, 2.3]
@@ -50,7 +51,7 @@ const CLOSE_RANGE := [3.6, 8.0]  # il reste ensuite à cette distance
 
 # --------------------------------------------------------------------- décor
 
-const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0}   # résistance
+const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0}   # résistance ; l'acier ne cède jamais
 ## Effet des balles de Vesper sur un abri : le fusil à pompe déloge.
 const WALL := {&"revolver": 1.0, &"dual": .6, &"shotgun": 1.7, &"carbine": 1.2}
 const BLAST := 3.0           # rayon de l'explosion
@@ -175,6 +176,8 @@ class Ammo:
 
 
 class Mind:
+	var path: Array[Vector2] = []   # coins à passer, puis le but
+	var plan_at := -INF
 	var state := &"choose"
 	var cover := -1          # abri choisi, -1 : à découvert
 	var goal := Vector2.ZERO # où il va
@@ -247,6 +250,8 @@ static func clear(world: World, type: StringName, at: Vector2, strict := false) 
 ## Les couverts, sans l'abri que touche Vesper.
 static func open(world: World) -> Array[Body]:
 	var own := shelter(world)
+	if own and own.sort == &"steel" and world.ducked >= .5:
+		return world.cover      # tirer sur l'acier ne mène à rien : il faut le contourner
 	return world.cover.filter(func(c: Body) -> bool: return c != own) if own else world.cover
 
 
@@ -325,6 +330,21 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 			mind.cover = place[0]
 			mind.goal = hide
 			mind.peek = stand
+	if best == INF:
+		# Aucune place ne voit Vesper : il vient le contourner de près, quitte à changer de couloir.
+		for lane: float in LANES:
+			for away: float in BYPASS:
+				var at := Vector2(middle + lane, hero.y - away)
+				if away < 0.0 and (absf(at.x - hero.x) < .9 or at.y > world.config.height * Footing.Y - .3):
+					continue
+				if at.y < .8 or me.distance_to(at) < 1.0 or Footing.blocked(at, walls) or _crowded(world, foe, at):
+					continue
+				var cost := world._rng.between(0.0, 3.0) + (0.0 if clear(world, foe.type, at) else 10.0)
+				if cost < best:
+					best = cost
+					mind.goal = at
+					mind.peek = at
+					mind.rear = away < 0.0
 	mind.state = &"go"
 	mind.left = 6.0
 	mind.shots = 0
@@ -354,6 +374,7 @@ static func announce(world: World, type: StringName) -> bool:
 	var middle := _middle(world)
 	var close_free: bool = world.time >= world.next_close and not world.foes.any(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.mind and (f.mind as Mind).close)
 	var options: Array[Dictionary] = []
+	var spare: Array[Dictionary] = []      # porte, si la téléportation n'a aucune place libre
 	for entry: Dictionary in world.config.entries:
 		if Yard.TALL[type] > entry.tall or world.arrivals.any(func(a: Dictionary) -> bool: return a.entry == entry):
 			continue
@@ -361,8 +382,7 @@ static func announce(world: World, type: StringName) -> bool:
 		var cover := -1
 		match entry.kind:
 			&"door":
-				if type in TELEPORTS and close_free:
-					continue
+				pass
 			&"flank":
 				if not close_free or at.y < me.y + REAR_ROOM:
 					continue
@@ -382,7 +402,9 @@ static func announce(world: World, type: StringName) -> bool:
 		var close: bool = at.distance_to(me) < CLOSE
 		if entry.kind != &"flank" and at.y > me.y - 3.0 or close and not close_free or entry.kind not in [&"door", &"flank"] and Footing.blocked(at, walls):
 			continue
-		options.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
+		(spare if entry.kind == &"door" and type in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
+	if options.is_empty():
+		options = spare
 	if options.is_empty():
 		return false
 	var chosen: Dictionary = options[int(world._rng.between(0.0, options.size() - .001))]
@@ -564,8 +586,18 @@ static func _stop(foe: Body.Foe) -> void:
 static func _walk(world: World, foe: Body.Foe, goal: Vector2, pace: float, dt: float) -> bool:
 	var me := Footing.metres(foe.pos)
 	var walls := Footing.walls(world.cover, Footing.half(foe.type))
-	var way := route(me, goal, walls, _middle(world)) - me
-	if way.length() < .04:
+	var mind: Mind = foe.mind
+	if _sees(me, goal, walls):
+		mind.path = [goal]
+	else:
+		if mind.path.size() > 1 and me.distance_to(mind.path[0]) < .04:
+			mind.path.pop_front()
+		# Le chemin est gardé tant qu'il mène au but ; sinon il est recalculé, sans insister.
+		if (mind.path.is_empty() or mind.path[-1] != goal or not _sees(me, mind.path[0], walls)) and world.time >= mind.plan_at:
+			mind.plan_at = world.time + .25
+			mind.path = route(me, goal, walls, _middle(world))
+	var way := (mind.path[0] if mind.path else goal) - me
+	if me.distance_to(goal) < .04:
 		_stop(foe)
 		return true
 	var to := Footing.slide(me, me + way.limit_length(pace * dt), walls)
@@ -575,22 +607,40 @@ static func _walk(world: World, foe: Body.Foe, goal: Vector2, pace: float, dt: f
 	return false
 
 
-## Prochain point du trajet : le but s'il est en vue, sinon le meilleur coin de couvert.
-static func route(from: Vector2, goal: Vector2, walls: Array[Rect2], middle: float) -> Vector2:
-	if _sees(from, goal, walls):
-		return goal
-	var best := goal
-	var least := INF
+## Plus court chemin par les coins des couverts. Vide s'il n'y en a pas.
+static func route(from: Vector2, goal: Vector2, walls: Array[Rect2], middle: float) -> Array[Vector2]:
+	var at: Array[Vector2] = [from, goal]
 	for wall in walls:
 		var room := wall.grow(.06)
 		for corner: Vector2 in [room.position, room.end, Vector2(room.position.x, room.end.y), Vector2(room.end.x, room.position.y)]:
-			if absf(corner.x - middle) > Blueprint.HALF - .2 or from.distance_to(corner) < .05 or not _sees(from, corner, walls):
-				continue
-			var length := from.distance_to(corner) + corner.distance_to(goal) + (0.0 if _sees(corner, goal, walls) else 2.0)
-			if length < least:
-				least = length
-				best = corner
-	return best
+			if absf(corner.x - middle) <= Blueprint.HALF - .2 and not Footing.blocked(corner, walls):
+				at.append(corner)
+	var far: Array[float] = []
+	var back: Array[int] = []
+	var done: Array[bool] = []
+	for i in at.size():
+		far.append(0.0 if i == 0 else INF)
+		back.append(-1)
+		done.append(false)
+	while true:
+		var here := -1
+		for i in at.size():
+			if not done[i] and far[i] < INF and (here < 0 or far[i] < far[here]):
+				here = i
+		if here < 0 or here == 1:
+			break
+		done[here] = true
+		for i in at.size():
+			var length := far[here] + at[here].distance_to(at[i])
+			if not done[i] and length < far[i] and _sees(at[here], at[i], walls):
+				far[i] = length
+				back[i] = here
+	var path: Array[Vector2] = []
+	var step := 1 if far[1] < INF else 0
+	while step > 0:
+		path.push_front(at[step])
+		step = back[step]
+	return path
 
 
 static func _sees(from: Vector2, goal: Vector2, walls: Array[Rect2]) -> bool:

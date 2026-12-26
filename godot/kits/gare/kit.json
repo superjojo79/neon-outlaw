@@ -182,6 +182,17 @@
     }
    }
   },
+  "coffre": {
+   "type": "volume",
+   "ancre": "centre",
+   "cote": "coffre.png",
+   "module": 1.2,
+   "largeur": 1.2,
+   "hauteur": 1.2,
+   "bout": "coffre.png",
+   "dessus": "coffre.png",
+   "couvert": "caisse"
+  },
   "baril": {
    "type": "dresse",
    "image": "baril.png",

@@ -75,8 +75,10 @@ const HIP := Vector2(-70.0, 285.0)      # descente de l'arme, en unités de dess
 const HAMMER := Vector2(-34.0, 70.0)    # main gauche, depuis le bout du canon le long de l'arme
 const FANNED := .16                     # il se tasse sur ses jambes, en mètres
 var fanning := false
+var second := Vector2.INF               # rafale des jumeaux : but de la main gauche, à l'écran
 var loading := 0.0                      # chargement du souffle, de 0 à 1
 var _fan := 0.0
+var _other := Vector2.INF
 @export var free_arm: Array[Bone2D]     # bras gauche du revolver : bras, avant-bras
 @export var free_sleeve: CanvasItem     # sa manche, à ranger derrière le buste
 var _palm: Bone2D
@@ -240,6 +242,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
+	_other = ((second - body.position) / k).rotated(-heel) - _sunk if second.is_finite() else Vector2.INF
 	_arm(now, elapsed, armed and not _fallen, ((target - body.position) / k).rotated(-heel) - _sunk if target.is_finite() else target)
 
 
@@ -508,10 +511,15 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 			_shoulder(now, elapsed, target)
 		_snap = false
 		return
+	var straight := target
 	for grip in grips:
 		if grip.weapon != weapon or grip.aimed == rested:
 			continue
 		grip.show(true)
+		if grip.tip == &"left" and _other.is_finite():
+			target = _other
+		elif grip.tip == &"dual":
+			target = straight
 		var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
 		var tip := Yard.TIPS[grip.tip] * size as Vector2
 		if rears and weapon == &"revolver" and Yard.rear(target, size):

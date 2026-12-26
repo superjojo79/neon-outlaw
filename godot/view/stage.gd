@@ -355,6 +355,10 @@ func consume(world: World) -> void:
 				# Il continue derrière la cible, jusqu'au bord de l'image.
 				var tip := _tip(world)
 				effects.beam(tip, tip + (_middle(event.foe) - tip).normalized() * 900.0, Color("76ffd8"), .4)
+			&"scope_shot":
+				effects.beam(_tip(world), event.at, Color("76ffd8"), .3)
+				effects.flash(event.at, 46.0 if event.head else 22.0, Color("ff5f4a") if event.head else Color("9fe8ff"), .35)
+				effects.sparks(event.at, Color("cfe0f0") if event.steel else Color("ff8a6a"), 26 if event.head or event.steel else 10, 160.0)
 			&"ricochet":
 				effects.beam(_middle(event.from), _middle(event.foe), Color("9fe8ff"), .25)
 			&"hero_hit":
@@ -589,7 +593,7 @@ func _lay(foe: Body.Foe, side: float) -> Actor:
 func render(world: World, alpha: float, clock: float) -> void:
 	var now := world.time - World.STEP * (1.0 - alpha)
 	backdrop.animate(clock)
-	_veil(world.duel_left > 0.0)
+	_veil(world.duel_left > 0.0 and world.finish.kind != &"scope")
 	_draw_hero(world, alpha, now, clock)
 	for foe in world.foes:
 		if _shown.has(foe.id):
@@ -648,6 +652,7 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	hero.motion.crouch = .5 if world.dodge_kind == &"roll" else low.y
 	hero.motion.fanning = world.tactic and (world.finish.kind == &"verdict" or world.duel_left > 0.0)
 	hero.motion.loading = world.finish.loading()
+	hero.motion.second = world.finish.second
 	if world.finish.loading() > 0.0 and world.finish.loading() < 1.0:
 		# La charge monte au bout du canon.
 		effects.flash(_tip(world), 14.0 + 46.0 * world.finish.loading(), Color("ffb060"), .06)
@@ -800,7 +805,7 @@ func _collect(world: World, alpha: float) -> void:
 	effects.target = Vector3.ZERO
 	effects.sights.clear()
 	effects.arrivals.clear()
-	effects.refused = false
+	effects.refused = ""
 	effects.lamps.clear()
 	if world.tactic:
 		for c in world.cover:
@@ -853,4 +858,4 @@ func _collect(world: World, alpha: float) -> void:
 			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))
-			effects.refused = world.turned_away()
+			effects.refused = "REVOLVER !" if world.turned_away() else "ACIER" if world.walled() else ""
