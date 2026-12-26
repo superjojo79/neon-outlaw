@@ -1754,6 +1754,7 @@ func _advance_all(real: float) -> void:
 			ammo.put_away()
 			swap_left = SWAP
 			events.append({type = &"swap", weapon = weapon})
+			events.append({type = &"dry"})
 	if hero.hp <= 0.0:
 		phase = &"gameOver"
 	elif to_spawn == 0 and foes.is_empty() and arrivals.is_empty():

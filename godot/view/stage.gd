@@ -337,9 +337,9 @@ func consume(world: World) -> void:
 				effects.ring(_feet(event.foe.pos), 120.0, Color("ec93ff"), .6)
 			&"mark_denied":
 				effects.ring(_middle(event.foe), 26.0, Color("ff8f7a"), .3)
-			&"verdict_denied":
+			&"verdict_denied", &"dry":
 				var place := _feet(world.hero.pos)
-				effects.denied.assign([[place - Vector2(0.0, Yard.height(place.y, 2.1)), "TOUS ABRITÉS", effects.clock + 1.2]])
+				effects.denied.assign([[place - Vector2(0.0, Yard.height(place.y, 2.1)), "TOUS ABRITÉS" if event.type == &"verdict_denied" else "PLUS DE CARTOUCHES", effects.clock + 1.4]])
 			&"verdict_stopped":
 				effects.beam(_tip(world), event.at, Color("ffd884"), .22)
 			&"critical":

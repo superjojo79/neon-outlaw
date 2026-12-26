@@ -18,6 +18,7 @@ var _icons := {}
 var _weapon := &""
 var _carried := []
 var _swap := 1.0
+var _dry := {}           # armes sans aucune cartouche
 var _rounds := ""        # chargeur et réserve, prototype tactique seulement
 var hint := Vector3.ZERO  # cible : place à l'écran, puis 1 bonne arme, .5 une autre serait meilleure, -1 mauvaise
 var hint_gun := &""
@@ -106,6 +107,8 @@ func show_state(world: World) -> void:
 	if world.tactic:
 		var stock: int = world.ammo.stock[_weapon]
 		_rounds = str(world.ammo.clip[_weapon])
+		for id: StringName in _carried:
+			_dry[id] = world.ammo.dry(id)
 		_stock = "∞" if stock < 0 else str(stock)
 		_loading = world.ammo.left / world.ammo.span
 		_few = world.ammo.clip[_weapon] <= Skirmish.AMMO[_weapon].clip * Skirmish.FEW
@@ -202,7 +205,7 @@ func _arsenal(at: Vector2) -> void:
 	for shift: float in ([-8.0, 8.0] if _weapon == &"dual" else [0.0]):
 		draw_texture_rect_region(SHEET, Rect2(at - fit / 2.0 + Vector2(shift, -4.0), fit), box, Color(1.35, 1.35, 1.35, 1.0 if _swap >= 1.0 else .5))
 	for i in _carried.size():
-		draw_circle(at + Vector2((i - (_carried.size() - 1) / 2.0) * 7.0, 22.0), 2.2, Color(GUN, 1.0 if _carried[i] == _weapon else .3))
+		draw_circle(at + Vector2((i - (_carried.size() - 1) / 2.0) * 7.0, 22.0), 2.2, Color("ff5a3c") if _rounds and _dry.get(_carried[i], false) else Color(GUN, 1.0 if _carried[i] == _weapon else .3))
 
 
 func _button(at: Vector2, label: String, color: Color, part: float, active: bool, left: int) -> void:

@@ -396,6 +396,7 @@ func _specials() -> void:
 	_scope()
 	_aid()
 	_snap()
+	_distant()
 	_volley()
 	_shelters()
 	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
@@ -484,7 +485,7 @@ func _scope() -> void:
 	print("  ennemi masqué par l'acier : %.1f s au plus" % (worst / 60.0))
 	_ok(worst < 60 * 8, "il ressort de derrière l'acier")
 	# Vesper collé derrière l'acier n'y est jamais tranquille, où qu'il se mette.
-	for type: StringName in [&"bandit", &"robot", &"enforcer", &"sniper"]:
+	for type: StringName in [&"bandit", &"robot", &"enforcer"]:
 		for x: float in [-1.0, -.4, .3, 1.0]:
 			world = _world(5, true)
 			world.cover.assign(world.cover.filter(func(c: Body) -> bool: return c.sort == &"steel"))
@@ -507,6 +508,34 @@ func _scope() -> void:
 
 
 ## Vesper fonce : l'ennemi tout proche s'arrête et tire vite, au lieu de courir sans répondre.
+func _distant() -> void:
+	for source in 6:
+		var world := _world(source, true)
+		world.hero.hp = 1e6
+		var foe := _put(world, &"sniper", Vector2(2.9 + source * .3, 4.0), 1e6)
+		var advance := 0.0
+		var least := INF
+		var posts := {}
+		var fired := 0
+		for i in 60 * 40:
+			# Vesper avance jusqu'au milieu, puis fonce.
+			var want := 22.0 if i < 60 * 15 else 14.0 if i < 60 * 30 else 5.0
+			world.follow_target(Skirmish.spot(Vector2(Footing.metres(world.hero.pos).x, want)))
+			var before := Footing.metres(foe.pos).y
+			world.step()
+			world.hero.hp = 1e6
+			var me := Footing.metres(foe.pos)
+			advance = maxf(advance, me.y - 4.0)
+			if i < 60 * 30:
+				least = minf(least, me.distance_to(Footing.metres(world.hero.pos)))
+			if foe.fired_at == world.time:
+				fired += 1
+				posts[Vector2i(me * 1.0)] = true
+		_ok(advance < 1.5, "sniper %d : il n'avance pas, %.1f m" % [source, advance])
+		_ok(least > 8.0, "sniper %d : il garde ses distances, %.1f m" % [source, least])
+		_ok(fired >= 4 and posts.size() >= 2, "sniper %d : %d tirs de %d postes" % [source, fired, posts.size()])
+
+
 func _snap() -> void:
 	for type: StringName in Skirmish.MINDS:
 		var world := _world(5, true)

@@ -21,8 +21,11 @@ const MINDS := {
 	&"bandit": {pace = 4.6, near = 8.0, far = 17.0, covers = true, lead = .60, after = .25, shots = 2},
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
 	&"enforcer": {pace = 3.4, near = 6.5, far = 10.0, covers = false, lead = .70, after = .50, shots = 1},
-	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 1},
+	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
 }
+## Le sniper reste au loin : il ne se rapproche jamais, ne vient ni de flanc ni dans le dos, change de poste
+## après ses tirs, et recule si Vesper passe sous `flee` mètres (au plus toutes les `again` secondes).
+const ALOOF := {&"sniper": {flee = 10.0, again = 4.0, enter = 12.0}}
 const SHOOTERS := 2          # ennemis qui visent en même temps
 const STAGGER := .35         # écart entre deux débuts de visée
 const HIDE := [.6, 1.4]      # attente à l'abri, tirée au hasard entre les deux
@@ -89,7 +92,7 @@ const STRAIGHT := 1.4        # nettement plus en travers qu'en hauteur
 const AMMO := {
 	&"revolver": {clip = 6, stock = -1, reload = .9, dry = 1.8, spoil = 0},
 	&"dual": {clip = 14, stock = 42, reload = 1.1, dry = 2.2, spoil = 5},
-	&"shotgun": {clip = 6, stock = 18, reload = 1.2, dry = 2.4, spoil = 2},
+	&"shotgun": {clip = 6, stock = 8, reload = 1.2, dry = 2.4, spoil = 1},
 	&"carbine": {clip = 5, stock = 10, reload = 1.3, dry = 2.6, spoil = 1},
 }
 ## Recharger trop tôt, avec plus de `half` du chargeur, prévient ; recommencer dans les
@@ -186,6 +189,8 @@ class Mind:
 	var plan_at := -INF
 	var snap := false        # tir d'instinct en cours
 	var snap_at := -INF
+	var blind := 0          # postes de suite sans vue sur Vesper
+	var flee_at := -INF     # sniper : prochain recul permis
 	var state := &"choose"
 	var cover := -1          # abri choisi, -1 : à découvert
 	var goal := Vector2.ZERO # où il va
@@ -287,8 +292,13 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	var half := Footing.half(foe.type)
 	var walls := Footing.walls(world.cover, half)
 	var middle := _middle(world)
-	var near := maxf(FLOOR, plan.near - mind.moves * PRESS)
-	var far := maxf(near + 3.0, plan.far - mind.moves * PRESS)
+	var aloof := ALOOF.has(foe.type)
+	var press := 0.0 if aloof else mind.moves * PRESS
+	var near := maxf(FLOOR, plan.near - press)
+	var far := maxf(near + 3.0, plan.far - press)
+	if aloof:
+		# Vesper a avancé : le fond du terrain est la seule limite.
+		near = minf(near, maxf(1.0, (hero.y - .8) * .6))
 	if mind.close:
 		near = CLOSE_RANGE[0]
 		far = CLOSE_RANGE[1]
@@ -321,7 +331,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 			for side: float in [base.x - half.x - .3, base.y + half.x + .3]:
 				spots.append([c.id, hide, Vector2(at.x + side, hide.y), 0.0])
 	for lane: float in LANES:
-		for away: float in [near + .5, (near + far) / 2.0, far - .5]:
+		for away: float in ([hero.y - 1.2, hero.y - 3.2, near + .5] if aloof else [near + .5, (near + far) / 2.0, far - .5]):
 			var at := Vector2(middle + lane, hero.y - away)
 			spots.append([-1, at, at, 5.0 if plan.covers else 0.0])
 	for place in spots:
@@ -332,9 +342,11 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 			continue
 		if place[0] < 0 and me.distance_to(stand) < 1.0 or Footing.blocked(hide, walls) or Footing.blocked(stand, walls) or _crowded(world, foe, stand):
 			continue
-		if not clear(world, foe.type, stand):
+		if not aloof and not clear(world, foe.type, stand):
 			continue
 		var cost: float = place[3] + me.distance_to(hide) + (2.5 if _risky(world, stand) else 0.0) + world._rng.between(0.0, 1.5)
+		if aloof:
+			cost += (0.0 if clear(world, foe.type, stand) else 12.0) + 6.0 * maxf(0.0, stand.y - me.y - .5)
 		if own and not clear(world, foe.type, stand, true):
 			cost += FLANK
 		if cost < best:
@@ -342,7 +354,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 			mind.cover = place[0]
 			mind.goal = hide
 			mind.peek = stand
-	if best == INF:
+	if best == INF and not aloof:
 		# Aucune place ne voit Vesper : il vient le contourner de près, quitte à changer de couloir.
 		for lane: float in LANES:
 			for away: float in BYPASS:
@@ -357,6 +369,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 					mind.goal = at
 					mind.peek = at
 					mind.rear = away < 0.0
+	mind.blind = 0 if clear(world, foe.type, mind.peek) else mind.blind + 1
 	mind.state = &"go"
 	mind.left = 6.0
 	mind.shots = 0
@@ -396,7 +409,7 @@ static func announce(world: World, type: StringName) -> bool:
 			&"door":
 				pass
 			&"flank":
-				if not close_free or at.y < me.y + REAR_ROOM:
+				if ALOOF.has(type) or not close_free or at.y < me.y + REAR_ROOM:
 					continue
 			&"cover":
 				var c := world.cover_at(entry.cover)
@@ -412,6 +425,10 @@ static func announce(world: World, type: StringName) -> bool:
 				if not clear(world, type, at) or _risky(world, at):
 					continue
 		var close: bool = at.distance_to(me) < CLOSE
+		if ALOOF.has(type) and me.y - at.y < ALOOF[type].enter:
+			if entry.kind == &"door":
+				spare.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
+			continue
 		if entry.kind != &"flank" and at.y > me.y - 3.0 or close and not close_free or entry.kind not in [&"door", &"flank"] and Footing.blocked(at, walls):
 			continue
 		(spare if entry.kind == &"door" and type in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
@@ -501,6 +518,10 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 		mind.state = &"aim"
 		mind.left = PATIENCE
 		mind.snap = true
+	if ALOOF.has(foe.type) and foe.telegraph <= 0.0 and not mind.snap and mind.state in [&"hide", &"peek", &"back", &"aim"] and world.time >= mind.flee_at \
+			and me.distance_to(Footing.metres(world.hero.pos)) < ALOOF[foe.type].flee:
+		mind.flee_at = world.time + float(ALOOF[foe.type].again)
+		_choose(world, foe)
 	var low := 0.0
 	foe.halted = false
 	foe.sheltered = false
@@ -596,7 +617,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			return
 		else:
 			return
-	if not clear(world, foe.type, Footing.metres(foe.pos)) or not mind.rear and foe.pos.y > world.hero.pos.y - 35.0:
+	if not clear(world, foe.type, Footing.metres(foe.pos)) and not _pounding(world, foe, mind) or not mind.rear and foe.pos.y > world.hero.pos.y - 35.0:
 		if mind.left < PATIENCE - .3:
 			mind.state = &"choose"      # Vesper a bougé : il le contourne
 		return
@@ -610,6 +631,17 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 		var at := Yard.project(world.hero.pos)
 		foe.aim_line = at.y
 		foe.aim_point = Vec.new(at.x, world.hero_chest().y)
+
+
+## Le sniper sans vue depuis deux postes tire sur le bois qui cache Vesper : attendre derrière une caisse ne
+## bloque pas la partie. L'acier, lui, tient.
+static func _pounding(world: World, foe: Body.Foe, mind: Mind) -> bool:
+	if not ALOOF.has(foe.type) or mind.blind < 2:
+		return false
+	var feet := Yard.project(foe.pos).to_vector()
+	var chest := world.hero_chest()
+	return not world._blocked(&"enemyBullet", Yard.aimed_muzzle(feet, foe.type, chest), feet.y, Vec.new(chest.x, chest.y), Yard.project(world.hero.pos).y,
+		world.cover.filter(func(c: Body) -> bool: return c.sort == &"steel"))
 
 
 static func _stop(foe: Body.Foe) -> void:
