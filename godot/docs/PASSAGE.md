@@ -80,5 +80,10 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
    - Le revolver est dessiné dans la main sur les trois vues : le détacher de face et de dos, où il pend vers le bas.
    - De profil, un seul bras, tendu devant le buste : reboucher l'armure derrière lui. Le bras du bouclier manque ; le bouclier peut le cacher.
    - Aucune pose à terre : reteindre sa ligne de `assets/falls.webp`.
+   **Robot : planche reçue** le 26 décembre, `art/sources/robot-planche.png` (face, dos, profil droit, fond vert). La plus fidèle des trois : même dessin et mêmes couleurs que le jeu. À savoir avant de monter :
+   - Elle lui donne un gros revolver, que le robot du jeu n'a pas. Le montrer sur toutes les vues ou sur aucune, sinon il apparaîtrait en se tournant ; choix de l'utilisateur. Avec l'arme, reprendre le bout du canon (`Yard.SWING`, `Yard.TIPS`).
+   - De profil, le bras tendu cache le haut du buste et une partie du foyer : à reboucher.
+   - De dos, le foyer orange ne se voit plus : vérifier de nuit qu'il reste lisible, au besoin par un liseré ou une lueur aux cheminées.
+   - Aucune pose à terre nécessaire : sa chute est animée par le code.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
