@@ -822,6 +822,33 @@ func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: floa
 	return false
 
 
+## Ce qu'une balle du Verdict rencontre avant cet ennemi : [abri, balle, départ, part du trajet],
+## ou rien. L'abri de Vesper ne compte pas : il se découvre pour tirer.
+func screen(foe: Body.Foe) -> Array:
+	var spot := Yard.project(foe.pos)
+	var shot := Body.Shot.new()
+	shot.kind = &"bullet"
+	shot.radius = 5.0
+	shot.origin_line = Yard.project(hero.pos).y
+	shot.goal_line = spot.y
+	shot.flight = Ballistics.Flight.new()
+	shot.flight.point = Vec.new(spot.x, spot.y - Yard.height(spot.y, _chest(foe)))
+	var tip := hero_tip(shot.flight.point.to_vector())
+	var start := Vec.new(tip.x, tip.y)
+	var own := Skirmish.shelter(self)
+	var found := []
+	var nearest := INF
+	for crate in cover:
+		if crate.hp <= 0.0 or crate == own:
+			continue
+		shot.line = Yard.project(crate.pos).y
+		var when := _contact_crate(start, shot, crate)
+		if when < nearest:
+			nearest = when
+			found = [crate, shot, start, when]
+	return found
+
+
 func _shoot(list: Array[Body.Shot], kind: StringName, tip: Vec, angle: float, speed: float,
 		radius: float, damage: float, ttl: float) -> void:
 	var shot := Body.Shot.new()
@@ -1505,6 +1532,9 @@ func mark_target(point: Vec) -> bool:
 
 func mark(target: Body.Foe) -> bool:
 	if phase != &"playing" or duel_left <= 0.0 or finish.kind == &"scope" or not target or not _markable(target) or target.id in marked or tactic and marked.size() >= Finisher.VERDICT.marks:
+		return false
+	if tactic and screen(target):
+		_early.append({type = &"mark_denied", foe = target})
 		return false
 	marked.append(target.id)
 	_early.append({type = &"mark", foe = target})

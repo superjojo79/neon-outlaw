@@ -20,6 +20,8 @@ var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
 var sights: Array = []       # visée du sniper : départ, bout, temps restant
 var arrows: Array = []       # charge du taureau : place au sol, taille
+var denied: Array = []       # [point, texte, fin] : coup spécial refusé
+var sheltered: Array = []    # ennemis que le Verdict ne peut pas atteindre
 var marks: Array = []        # ennemis marqués pendant le Duel
 var shield := Vector4.ZERO   # centre, un mètre à l'écran, part restante
 var _rings: Array = []
@@ -64,6 +66,8 @@ func clear() -> void:
 	sights.clear()
 	arrows.clear()
 	marks.clear()
+	denied.clear()
+	sheltered.clear()
 	shield = Vector4.ZERO
 	_flashes.clear()
 	_sparks.clear()
@@ -186,6 +190,11 @@ func _draw() -> void:
 			var way := Vector2.from_angle(i * PI / 2.0)
 			draw_line(m[0] + way * m[1] * .55, m[0] + way * m[1] * 1.35, Color(1, .8, .4), 2.0, true)
 	draw_set_transform(Vector2.ZERO)
+	for at: Vector2 in sheltered:
+		_tag(at, "ABRITÉ", Color(.72, .78, .82))
+	for d: Array in denied:
+		if clock < d[2]:
+			_tag(d[0], d[1], EMBER)
 	if target.z > 0.0:
 		var r := target.z + sin(clock * 7.0) * 1.3
 		for sx: float in [-1.0, 1.0]:
@@ -193,6 +202,10 @@ func _draw() -> void:
 				var corner := Vector2(target.x + sx * r, target.y + sy * r)
 				draw_polyline(PackedVector2Array([corner - Vector2(sx * r * .42, 0), corner, corner - Vector2(0, sy * r * .42)]), EMBER if refused else TEAL, 2.0, true)
 		if refused:
-			var font := ThemeDB.fallback_font
-			draw_string_outline(font, Vector2(target.x - 60.0, target.y - r - 6.0), refused, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, 5, Color(.04, .05, .08))
-			draw_string(font, Vector2(target.x - 60.0, target.y - r - 6.0), refused, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, EMBER)
+			_tag(Vector2(target.x, target.y - r - 6.0), refused, EMBER)
+
+
+func _tag(at: Vector2, text: String, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	draw_string_outline(font, at - Vector2(70.0, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, 140, 13, 5, Color(.04, .05, .08))
+	draw_string(font, at - Vector2(70.0, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, 140, 13, color)

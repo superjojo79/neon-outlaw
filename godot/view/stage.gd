@@ -335,6 +335,13 @@ func consume(world: World) -> void:
 			&"boss_phase":
 				effects.flash(_middle(event.foe), 120.0, Color("ec93ff"), .5)
 				effects.ring(_feet(event.foe.pos), 120.0, Color("ec93ff"), .6)
+			&"mark_denied":
+				effects.ring(_middle(event.foe), 26.0, Color("ff8f7a"), .3)
+			&"verdict_denied":
+				var place := _feet(world.hero.pos)
+				effects.denied.assign([[place - Vector2(0.0, Yard.height(place.y, 2.1)), "TOUS ABRITÉS", effects.clock + 1.2]])
+			&"verdict_stopped":
+				effects.beam(_tip(world), event.at, Color("ffd884"), .22)
 			&"critical":
 				effects.beam(_tip(world), _middle(event.foe), Color("ffd884"), .22)
 				effects.flash(_middle(event.foe), 40.0, Color("ffd884"), .3)
@@ -822,6 +829,7 @@ func _collect(world: World, alpha: float) -> void:
 		effects.target = Vector3(foot.x, foot.y - Yard.height(foot.y, .5), maxf(13.0, Yard.height(foot.y, .75)))
 	effects.arrows.clear()
 	effects.marks.clear()
+	effects.sheltered.clear()
 	effects.shield = Vector4.ZERO
 	effects.guard = Vector4.ZERO
 	if world.guard_left > 0.0:
@@ -848,6 +856,8 @@ func _collect(world: World, alpha: float) -> void:
 			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
 		if foe.id in world.marked or world.rush_left > 0.0 and foe.id in world.chased:
 			effects.marks.append([at, maxf(11.0, tall * .4)])
+		elif world.tactic and world.duel_left > 0.0 and world.finish.kind != &"scope" and world.screen(foe):
+			effects.sheltered.append(at - Vector2(0.0, tall * .62))
 		if foe.telegraph > 0.0:
 			# Le signal du tir est au bout du canon.
 			if world.tactic:

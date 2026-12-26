@@ -395,6 +395,7 @@ func _specials() -> void:
 	_ok(world.foe_shots.is_empty() and crates > 0 and world.cover.size() <= all - crates, "balles effacées, abris brisés : %d" % crates)
 	_scope()
 	_volley()
+	_shelters()
 	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
 	world = _world(5, true)
 	world.cover.clear()
@@ -522,6 +523,59 @@ func _volley() -> void:
 		_ok(hit == case[2], "%s : %d touchés" % [case, hit])
 		_ok(world.ammo.clip[&"dual"] == clip or case[1] >= 0, "les chargeurs ne se vident pas")
 		_ok(not world.finish.busy() and not world.finish.second.is_finite(), "fin de rafale")
+
+
+## Les abris arrêtent le Verdict : refus lisible, jauge gardée, abri abîmé.
+func _shelters() -> void:
+	for sort: StringName in [&"crate", &"steel"]:
+		var world := _world(5, true)
+		world.cover.assign(world.cover.filter(func(c: Body) -> bool: return c.sort == sort).slice(0, 1))
+		var wall := world.cover[0]
+		var there := Footing.metres(wall.pos)
+		var side := 1.0 if there.x < 3.4 else -1.0
+		world.weapon = &"revolver"
+		world.hero.pos = Skirmish.spot(there + Vector2(1.2 * side, 6.0))
+		var hidden := _put(world, &"bandit", there - Vector2(0.0, 1.2), 1e6)
+		hidden.crouch = 1.0
+		_still(hidden)
+		world.finish.gauge = 1.0
+		_ok(not world.screen(hidden).is_empty(), "%s : il masque" % sort)
+		_ok(not world.special() and world.finish.gauge == 1.0 and world.duel_left == 0.0, "%s : personne à portée, jauge gardée" % sort)
+		world.step()
+		_ok(world.events.any(func(e: Dictionary) -> bool: return e.type == &"verdict_denied"), "%s : le refus se voit" % sort)
+		var bare := _put(world, &"bandit", there + Vector2(3.5 * side, -1.0), 1e6)
+		_still(bare)
+		_ok(world.special() and not world.mark(hidden) and world.marked.is_empty(), "%s : la cible masquée se refuse" % sort)
+		_ok(world.mark(bare), "%s : l'autre se désigne" % sort)
+		var hp := wall.hp
+		_run(world, 1.5)
+		_ok(bare.hp < 1e6 and hidden.hp == 1e6 and wall.hp == hp, "%s : une seule touchée" % sort)
+		# Désigné à découvert, il s'abrite avant le coup.
+		world.finish.gauge = 1.0
+		world.hero.hp = 100.0
+		_ok(world.special() and world.mark(bare), "%s : second Verdict" % sort)
+		bare.pos = hidden.pos.copy()
+		bare.crouch = 1.0
+		hidden.hp = 0.0
+		world.foes.erase(hidden)
+		var life := bare.hp
+		hp = wall.hp
+		_run(world, 1.5)
+		_ok(bare.hp == life, "%s : la balle s'arrête" % sort)
+		_ok(wall.hp == hp if sort == &"steel" else wall.hp < hp, "%s : abri abîmé ou intact, %.0f → %.0f" % [sort, hp, wall.hp])
+		# Tous abrités pendant le ralenti, sans rien désigner : la jauge revient.
+		wall.hp = maxf(wall.hp, 60.0)
+		if wall not in world.cover:
+			world.cover.append(wall)
+		var other := bare.pos.copy()
+		bare.pos = Skirmish.spot(there + Vector2(3.5 * side, -1.0))
+		world.finish.gauge = 1.0
+		_ok(world.special(), "%s : troisième Verdict" % sort)
+		bare.pos = other
+		for i in 60 * 14:
+			if world.duel_left > 0.0:
+				world.step()
+		_ok(world.finish.gauge > .99 and not world.finish.busy() and bare.hp == life, "%s : jauge rendue, %.2f" % [sort, world.finish.gauge])
 
 
 func _foes() -> void:

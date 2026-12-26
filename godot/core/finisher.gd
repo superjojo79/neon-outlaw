@@ -8,6 +8,7 @@ const MADE := [&"revolver", &"shotgun", &"carbine", &"dual"]
 ## Remplissage : `time` secondes sans rien faire ; puis des parts de jauge. kill : ennemi abattu.
 ## suited : en plus, avec la bonne arme. decor : par un baril. late : balle évitée par une roulade.
 const GAUGE := {time = 60.0, kill = .04, suited = .08, decor = .14, late = .10}
+## Un abri arrête le Verdict : une cible masquée se refuse, et la jauge reste pleine si rien ne part.
 ## Verdict : ralenti de `time`, jusqu'à `marks` cibles, puis un tir toutes les `gap` secondes.
 const VERDICT := {time = 2.8, marks = 3, gap = .20, draw = .22, power = 8.0}
 ## Souffle : l'arme se charge `load` secondes, puis l'onde blesse, repousse de `push`, brise les
@@ -73,6 +74,9 @@ func start(world: World) -> bool:
 	if world.weapon == &"revolver":
 		if not world.foes.any(world._selectable):
 			return false
+		if _bare(world).is_empty():
+			world._early.append({type = &"verdict_denied"})
+			return false
 		world.duel_duration = VERDICT.time
 		world.duel_left = VERDICT.time
 		world.marked.clear()
@@ -109,7 +113,7 @@ func start(world: World) -> bool:
 
 ## Une cible vient d'être désignée : à la dernière possible, le ralenti s'arrête.
 func chosen(world: World) -> void:
-	var most := mini(VERDICT.marks, world.foes.filter(world._selectable).size())
+	var most := mini(VERDICT.marks, _bare(world).size())
 	if world.marked.size() >= most:
 		world.duel_left = minf(world.duel_left, .1)
 
@@ -122,8 +126,14 @@ func fan(world: World) -> void:
 	queue.assign(world.marked)
 	world.marked.clear()
 	if queue.is_empty():
-		for foe: Body.Foe in _near(world).slice(0, VERDICT.marks):
+		for foe: Body.Foe in _bare(world).slice(0, VERDICT.marks):
 			queue.append(foe.id)
+	if queue.is_empty():
+		# Tous se sont mis à l'abri pendant le ralenti : rien ne part, rien n'est perdu.
+		gauge = 1.0
+		world.events.append({type = &"verdict_denied"})
+		world.events.append({type = &"duel_end", bonus = 0})
+		return
 	kept = world.target_id
 	kind = &"verdict"
 	left = VERDICT.draw
@@ -139,6 +149,11 @@ static func _near(world: World) -> Array[Body.Foe]:
 			return a.id == world.target_id
 		return Footing.metres(a.pos).distance_to(me) < Footing.metres(b.pos).distance_to(me))
 	return near
+
+
+## Ceux qu'aucun abri ne protège du Verdict.
+static func _bare(world: World) -> Array[Body.Foe]:
+	return _near(world).filter(func(foe: Body.Foe) -> bool: return world.screen(foe).is_empty())
 
 
 ## Le doigt glisse : la visée suit, plus lentement, sans quitter le terrain.
@@ -264,10 +279,17 @@ func update(world: World, dt: float) -> void:
 		var foe := _find(world, queue.pop_front())
 		world.hero.goal = world.hero_goal()
 		world.hero.fired_at = world.time
-		foe.impact_at = world.time
-		var damage: float = maxf(120.0, VERDICT.power * world.shot_damage())
-		world.events.append({type = &"critical", foe = foe, damage = damage})
-		_hurt(world, foe, damage)
+		var stop := world.screen(foe)
+		if stop:
+			# La cible s'est abritée depuis : la balle abîme l'abri comme une balle ordinaire.
+			world._impact(stop[2], stop[1], stop[0], stop[3])
+			world.events.append({type = &"verdict_stopped", at = world.events[-1].point})
+			world._damage_cover(stop[0], world.shot_damage() * Skirmish.WALL.get(world.weapon, 1.0))
+		else:
+			foe.impact_at = world.time
+			var damage: float = maxf(120.0, VERDICT.power * world.shot_damage())
+			world.events.append({type = &"critical", foe = foe, damage = damage})
+			_hurt(world, foe, damage)
 		left = VERDICT.gap
 		_next(world)
 		return
