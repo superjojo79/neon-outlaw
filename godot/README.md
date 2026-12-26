@@ -77,6 +77,14 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Snipers postés et munitions (0.44.0)
+
+- **Snipers** (`Skirmish.ALOOF`) : ils n'avancent plus, n'arrivent ni de flanc ni dans le dos, changent de poste après deux tirs et reculent sous 10 m. Avant, ils se rapprochaient à chaque changement de place, et contournaient Vesper de près quand ils ne le voyaient plus. Sans vue depuis deux postes, ils tirent sur le bois qui le cache. Toutes les armes à longue portée les atteignent.
+- **Fusil à pompe** : 8 cartouches de réserve, 1 rendue par ennemi (18 et 2 avant ; `Skirmish.AMMO`). À sec, « PLUS DE CARTOUCHES », passage au revolver, point rouge sous l'arme ; le bouton saute les armes vides.
+- **Vague bloquée** : quand Vesper tenait le fond du terrain, l'ennemi suivant n'avait plus d'entrée permise et n'arrivait jamais. Les portes restent ouvertes en dernier recours.
+
+Joueur simulé, 100 parties : qui fonce, fusil à pompe 73, jumeaux 80, toutes les armes 62 ; prudent, toutes les armes 79, revolver 80. Foncer rapporte donc encore autant que la prudence. Piste non appliquée : avancer à 60 % de la vitesse ramène le fusil à pompe qui fonce à 60, sans gêner le joueur prudent.
+
 ## Retours du premier essai (0.43.0)
 
 - **Esquive** : n'importe quel doigt, dans les deux sens. Avant, la moitié gauche ne servait qu'au déplacement et les boutons de droite avalaient le geste. Le doigt qui déplace Vesper esquive d'un coup sec (`Skirmish.FLICK`) ; un bouton répond au lever ou après 0,11 s. Test : `tests/gestes.gd`.
