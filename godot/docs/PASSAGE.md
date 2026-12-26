@@ -69,5 +69,11 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
    | enforcer | 64 % | 3 % | 33 % |
 
    Ordre conseillé : sniper, enforcer, robot. Une planche Gemini par ennemi (face, dos, profil droit) : trois images si la première convient. Le profil gauche est le miroir. Les autres ennemis n'apparaissent pas dans le combat tactique.
+   **Sniper : planche reçue**, `art/sources/sniper-planche.png` (face, dos, profil droit, trois vues de la cape et fusil, tous séparés, fond vert). À savoir avant de monter :
+   - Elle change le personnage : cape écrue au lieu de violette, un œil orange au lieu de deux verres turquoise. Refaire aussi la vue de face, sinon il changerait de couleur en se tournant.
+   - De profil, les bras sont dessinés en visée devant le buste, sans fusil : il faut les détacher et reboucher la veste dessous. La cape en cachera une partie.
+   - Aucune pose à terre : reteindre sa ligne de `assets/falls.webp` (voir `art/teinte.py`) ou demander un dessin.
+   - Un liseré jaune entoure les pièces et les trous de la cape : à retirer au détourage.
+   - Vérifier de nuit que la cape claire n'attire pas plus l'œil que Vesper, et au désert qu'elle ne se fond pas dans le sable.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
