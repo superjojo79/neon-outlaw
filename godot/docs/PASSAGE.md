@@ -7,7 +7,7 @@
 - Tout le jeu est dans `godot/` (Godot 4.8, GDScript). Branche de travail : `claude/project-thread-br4048`. `main` est en retard : ne pas y pousser.
 - La campagne avance ailleurs, sur `claude/project-thread-9tzkfb` : éviter `core/campaign.gd`, `view/screens.gd`, `tests/campagne.gd`, `tests/pages.gd`. `main.gd` : seulement les parties `world.tactic` ou Terrain d'essai.
 - Le combat tactique n'existe que dans Terrain d'essai, « Combat tactique ». Tout y dépend de `world.tactic` : la campagne ne doit pas changer.
-- Téléphone : 0.46.0. La 0.47.0 est construite, pas installée.
+- Téléphone : 0.47.0, installée le 26 décembre, pas encore essayée.
 
 ## Fichiers clés du combat
 
