@@ -17,7 +17,12 @@ const BREATH := {load = .75, reach = 6.0, push = 3.0, cover = 4.0, power = 3.0, 
 ## Lunette : ralenti de `time`, image grossie `zoom` fois. Le doigt déplace la visée de `gain` fois
 ## son trajet ; le lever tire, la fin du temps aussi. La balle perce le bois, l'acier l'arrête.
 ## Tête : mortel ; corps : `body` de la vie. `head` : rayon de la tête, `nape` : sa hauteur, en part du corps.
-const SCOPE := {time = 5.0, zoom = 2.6, gain = .55, body = .6, head = .20, nape = .90, half = .34}
+## Un trajet vif va plus vite que `gain`, jusqu'à `brisk` fois. Près d'une tête, à moins de `near` rayons,
+## la visée ralentit (`sticky`), suit l'ennemi et glisse vers elle (`draw`, par seconde).
+const SCOPE := {time = 7.0, slow = .10, zoom = 2.8, gain = .20, brisk = 2.2, near = 2.6, sticky = .5, draw = 1.6,
+	body = .6, head = .24, nape = .90, half = .34}
+const TOUCHES := {&"douce": .6, &"normale": 1.0, &"vive": 1.7}   # au choix dans la pause
+static var touch := &"normale"
 ## Rafale : pendant `time`, une paire de balles toutes les `gap` secondes, sans vider les chargeurs.
 ## Deux ennemis à la fois ; un seul s'il est désigné ou s'il n'en reste qu'un à portée de vue.
 const VOLLEY := {time = 2.4, gap = .13, power = .8}
@@ -34,6 +39,8 @@ var queue: Array[int] = []
 var kept := -1
 var sight := Vector2.ZERO    # lunette : point visé, à l'écran
 var release := false         # le doigt vient de se lever
+var _held_foe := -1          # lunette : ennemi suivi, et sa tête à l'écran
+var _held_at := Vector2.ZERO
 var second := Vector2.INF    # rafale : but de la main gauche
 var chosen_one := -1         # rafale : ennemi désigné avant ou pendant
 
@@ -53,15 +60,27 @@ func gain(part: float) -> void:
 
 
 ## L'arme que cet ennemi demande, là où il est.
-static func suited(world: World, foe: Body.Foe, weapon: StringName) -> bool:
+static func needed(world: World, foe: Body.Foe) -> StringName:
 	var gap := Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos))
 	if Skirmish.behind(world, foe):
-		return weapon == &"revolver"
-	if gap < 6.5:
-		return weapon == &"shotgun"
-	if foe.type == &"robot" or gap > 13.0:
-		return weapon == &"carbine"
-	return weapon == &"shotgun" if foe.type == &"enforcer" else weapon == &"dual"
+		return &"revolver"
+	if gap < (8.0 if foe.type == &"enforcer" else 6.5):
+		return &"shotgun"
+	return &"carbine" if gap > (9.0 if foe.type == &"robot" else 13.0) else &"dual"
+
+
+static func suited(world: World, foe: Body.Foe, weapon: StringName) -> bool:
+	return needed(world, foe) == weapon
+
+
+## L'arme en main perd ici l'essentiel de sa force : trop loin, trop près ou mal placée.
+static func poor(world: World, foe: Body.Foe, weapon: StringName) -> bool:
+	var gap := Footing.metres(foe.pos).distance_to(Footing.metres(world.hero.pos))
+	match weapon:
+		&"shotgun": return gap > 9.0
+		&"dual": return gap > 14.0
+		&"carbine": return gap < 9.0
+	return false
 
 
 func killed(world: World, foe: Body.Foe) -> void:
@@ -91,6 +110,7 @@ func start(world: World) -> bool:
 		# Il part du corps : aller chercher la tête reste l'affaire du joueur.
 		sight = feet - Vector2(0.0, Yard.height(feet.y, world._chest(foe)))
 		release = false
+		_held_foe = -1
 		kind = &"scope"
 		world.duel_duration = SCOPE.time
 		world.duel_left = SCOPE.time
@@ -157,8 +177,9 @@ static func _bare(world: World) -> Array[Body.Foe]:
 
 
 ## Le doigt glisse : la visée suit, plus lentement, sans quitter le terrain.
-func pull(by: Vector2) -> void:
-	sight += by * SCOPE.gain
+## `spent` : durée du trajet, en secondes ; `slack` : frein près d'une tête.
+func pull(by: Vector2, spent := .016, slack := 1.0) -> void:
+	sight += by * SCOPE.gain * TOUCHES[touch] * slack * lerpf(1.0, SCOPE.brisk, smoothstep(200.0, 1000.0, by.length() / maxf(.004, spent)))
 	sight = Vector2(clampf(sight.x, 5.0, 395.0), clampf(sight.y, Yard.BACK - 80.0, 700.0))
 
 
@@ -167,6 +188,37 @@ static func head(foe: Body.Foe) -> Vector3:
 	var feet := Yard.project(foe.pos).to_vector()
 	var tall: float = Yard.height(feet.y, Yard.TALL[foe.type]) * (1.0 - .26 * foe.crouch)
 	return Vector3(feet.x, feet.y - tall * SCOPE.nape, Yard.height(feet.y, SCOPE.head))
+
+
+## Tête la plus proche de la croix, si elle est à portée d'aide : [ennemi, centre et rayon], ou rien.
+func cling(world: World) -> Array:
+	var best := []
+	var least: float = SCOPE.near
+	for foe: Body.Foe in world.foes:
+		if world._selectable(foe):
+			var skull := head(foe)
+			var gap := sight.distance_to(Vector2(skull.x, skull.y)) / skull.z
+			if gap < least:
+				least = gap
+				best = [foe, skull]
+	return best
+
+
+## La croix suit l'ennemi qu'elle couvre et glisse doucement vers sa tête.
+func _steady(world: World) -> void:
+	var got := cling(world)
+	var foe: Body.Foe = got[0] if got else seen(world)[0]
+	if not foe:
+		_held_foe = -1
+		return
+	var skull := head(foe)
+	var at := Vector2(skull.x, skull.y)
+	if foe.id == _held_foe:
+		sight += at - _held_at
+	_held_foe = foe.id
+	_held_at = at
+	if got:
+		sight = sight.move_toward(at, sight.distance_to(at) * float(SCOPE.draw) * World.STEP)
 
 
 ## Ce que la balle toucherait : [ennemi ou null, à la tête, arrêtée par l'acier].
@@ -258,6 +310,7 @@ func update(world: World, dt: float) -> void:
 			gain(dt / GAUGE.time)
 		return
 	if kind == &"scope":
+		_steady(world)
 		if release:
 			_snipe(world)
 		return

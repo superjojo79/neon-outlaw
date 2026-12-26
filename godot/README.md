@@ -77,6 +77,15 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Retours du premier essai (0.43.0)
+
+- **Esquive** : n'importe quel doigt, dans les deux sens. Avant, la moitié gauche ne servait qu'au déplacement et les boutons de droite avalaient le geste. Le doigt qui déplace Vesper esquive d'un coup sec (`Skirmish.FLICK`) ; un bouton répond au lever ou après 0,11 s. Test : `tests/gestes.gd`.
+- **Lunette** : 7 s, ralenti ×0,10, visée 2,75 fois plus lente, plus rapide si le geste est vif ; près d'une tête, elle freine, suit l'ennemi et y glisse. Un doigt posé avant l'ouverture ne tire plus. Pause : douce, normale ou vive.
+- **Conseil d'arme** près de la cible : chevron doré si l'arme convient ; sinon l'arme conseillée, cerclée de rouge si celle en main est mauvaise (`Finisher.needed`, `Finisher.poor`).
+- **Tir d'instinct** (`Skirmish.SNAP`) : à moins de 5 m, un ennemi s'arrête et tire vite, au lieu de courir sans répondre.
+
+Joueur simulé qui fonce, 60 parties, avant puis après : fusil à pompe 56 → 47 victoires et 49 → 90 PV perdus ; jumeaux 54 → 49 et 48 → 88 ; revolver 53 → 16 et 79 → 115. Les mesures précédentes du fusil à pompe (7 sur 120) venaient d'un joueur qui ne s'approchait jamais.
+
 ## Attaque spéciale, prototype (0.42.1)
 
 Dans le combat tactique seulement, un bouton remplace Duel et Onde. Réglages et règles : `core/finisher.gd`. Vidéo, jauge accélérée : `docs/attaque-speciale.mp4` (Verdict, lunette, Rafale).
@@ -84,7 +93,7 @@ Dans le combat tactique seulement, un bouton remplace Duel et Onde. Réglages et
 - **Jauge commune** : 60 s pour se remplir seule ; plus vite avec un ennemi abattu, la bonne arme, un baril ou une balle évitée par la roulade. Elle se vide à chaque usage.
 - **Revolver, Verdict** : ralenti, trois cibles au plus, puis trois coups à la hanche. Sans choix, il prend sa cible et les plus proches. Un abri l'arrête : une cible masquée porte « ABRITÉ » et se refuse ; si toutes le sont, « TOUS ABRITÉS » et la jauge reste pleine. Une cible qui s'abrite après coup fait perdre la balle, qui abîme l'abri comme une balle ordinaire (jamais l'acier).
 - **Fusil à pompe, Souffle** : 0,75 s de chargement, puis une onde de 6 m qui blesse, repousse, brise les abris proches et efface les balles.
-- **Carabine, Lunette** : ralenti de 5 s, image grossie, Vesper immobile. Glisser vise, lever le doigt tire. Tête : mortel ; corps : 60 % de la vie. La balle perce le bois, l'acier l'arrête.
+- **Carabine, Lunette** : ralenti de 7 s, image grossie, Vesper immobile. Glisser vise, lever le doigt tire. Tête : mortel ; corps : 60 % de la vie. La balle perce le bois, l'acier l'arrête.
 - **Jumeaux, Rafale** : 2,4 s de tir sur deux ennemis à la fois ; un seul s'il est désigné ou s'il est le dernier. Les chargeurs ne se vident pas.
 - Baron et Marshal perdent 15 % de leur vie au plus par coup spécial et n'en meurent jamais.
 

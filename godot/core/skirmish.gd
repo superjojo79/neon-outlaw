@@ -30,6 +30,9 @@ const PATIENCE := 1.0        # attente d'un tour de tir, à découvert
 const STAY := 7.0            # jamais plus longtemps à la même place
 const PRESS := 1.2           # chaque changement de place le rapproche d'autant
 const BYPASS := [-1.2, 1.8, 3.5, 5.0, 7.0]   # sans aucune vue sur lui : distances d'approche, ou dans son dos
+## Vesper fonce sur lui : à moins de `near` mètres, il s'arrête et tire d'instinct, visée réduite à `lead`
+## fois la sienne, sans attendre son tour ; `rest` : pause entre deux de ces tirs.
+const SNAP := {near = 5.0, lead = .6, rest = .9, shooters = 3}
 const FLOOR := 6.0           # sans jamais venir plus près
 const APART := 1.6           # entre deux ennemis
 const LANES := [-2.3, -1.15, 0.0, 1.15, 2.3]
@@ -74,6 +77,9 @@ const SLIDE := {pace = 6.0, reach = 3.2, depth = 2.4, lean = .95, sink = .30, ea
 const BREATH := .15          # entre deux esquives
 const SWIPE := 30.0          # balayage : écart minimal en travers, sur un écran large de 400
 const SWIPE_TIME := 300      # en millisecondes au plus
+## Le doigt qui déplace Vesper esquive aussi, d'un coup sec : `far` en travers en moins de `time` ms.
+## Il doit ensuite ralentir, à moins de `rest`, avant d'en refaire un.
+const FLICK := {far = 70.0, time = 120, rest = 18.0}
 const STRAIGHT := 1.4        # nettement plus en travers qu'en hauteur
 
 # --------------------------------------------------------------------- armes
@@ -178,6 +184,8 @@ class Ammo:
 class Mind:
 	var path: Array[Vector2] = []   # coins à passer, puis le but
 	var plan_at := -INF
+	var snap := false        # tir d'instinct en cours
+	var snap_at := -INF
 	var state := &"choose"
 	var cover := -1          # abri choisi, -1 : à découvert
 	var goal := Vector2.ZERO # où il va
@@ -193,6 +201,10 @@ class Mind:
 ## Sens d'un balayage : -1, 1, ou 0 si ce n'en est pas un. Un toucher bouge moins de 12.
 static func swipe(way: Vector2, spent: int) -> int:
 	return int(signf(way.x)) if absf(way.x) >= SWIPE and absf(way.x) >= STRAIGHT * absf(way.y) and spent <= SWIPE_TIME else 0
+
+
+static func flick(way: Vector2) -> int:
+	return int(signf(way.x)) if absf(way.x) >= FLICK.far and absf(way.x) >= STRAIGHT * absf(way.y) else 0
 
 
 ## Corps en glissade : [penché, en radians, abaissé, en mètres], de rien à tout et retour.
@@ -485,6 +497,10 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 		mind.state = &"choose"      # son abri a cédé
 	if mind.state == &"choose":
 		_choose(world, foe)
+	if foe.telegraph <= 0.0 and not mind.close and mind.state in [&"choose", &"go", &"hide", &"peek", &"back", &"aim"] and world.time >= mind.snap_at and _pressed(world, foe):
+		mind.state = &"aim"
+		mind.left = PATIENCE
+		mind.snap = true
 	var low := 0.0
 	foe.halted = false
 	foe.sheltered = false
@@ -537,6 +553,12 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 	foe.cover_side = 0 if mind.cover < 0 else -1 if mind.peek.x < mind.goal.x else 1
 
 
+## Vesper est tout près et rien ne les sépare.
+static func _pressed(world: World, foe: Body.Foe) -> bool:
+	var me := Footing.metres(foe.pos)
+	return me.distance_to(Footing.metres(world.hero.pos)) < SNAP.near and clear(world, foe.type, me)
+
+
 static func _hide(world: World, mind: Mind) -> void:
 	mind.state = &"hide"
 	mind.left = world._rng.between(HIDE[0], HIDE[1])
@@ -560,7 +582,20 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			mind.shots += 1
 			mind.state = &"rest"
 			mind.left = plan.after
+			if mind.snap:
+				mind.snap = false
+				mind.snap_at = world.time + SNAP.rest
 		return
+	if mind.snap:
+		if not _pressed(world, foe):
+			mind.snap = false
+		elif world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.telegraph > 0.0).size() < SNAP.shooters:
+			foe.telegraph = plan.lead * SNAP.lead
+			foe.aim_line = Yard.project(world.hero.pos).y
+			foe.aim_point = Vec.new(Yard.project(world.hero.pos).x, world.hero_chest().y) if foe.type == &"sniper" else null
+			return
+		else:
+			return
 	if not clear(world, foe.type, Footing.metres(foe.pos)) or not mind.rear and foe.pos.y > world.hero.pos.y - 35.0:
 		if mind.left < PATIENCE - .3:
 			mind.state = &"choose"      # Vesper a bougé : il le contourne

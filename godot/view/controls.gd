@@ -19,6 +19,8 @@ var _weapon := &""
 var _carried := []
 var _swap := 1.0
 var _rounds := ""        # chargeur et réserve, prototype tactique seulement
+var hint := Vector3.ZERO  # cible : place à l'écran, puis 1 bonne arme, .5 une autre serait meilleure, -1 mauvaise
+var hint_gun := &""
 var lens := Vector3.ZERO  # lunette : place à l'écran, ouverture
 var lens_state := &""     # ce que la croix touche
 var _stock := ""
@@ -113,6 +115,22 @@ func show_state(world: World) -> void:
 	queue_redraw()
 
 
+## Près de la cible : chevron doré, l'arme convient ; sinon l'arme conseillée, barrée de rouge si celle en main est mauvaise.
+func _advice() -> void:
+	var at := Vector2(hint.x, hint.y)
+	if hint.z >= 1.0:
+		for i in 2:
+			draw_polyline(PackedVector2Array([at + Vector2(-6, 4 - i * 6), at + Vector2(0, -2 - i * 6), at + Vector2(6, 4 - i * 6)]), DUEL, 2.2, true)
+		return
+	var poor := hint.z < 0.0
+	var box: Rect2 = _icons[hint_gun]
+	var fit := box.size * (26.0 / maxf(box.size.x, box.size.y))
+	draw_circle(at, 16.0, Color(.05, .07, .11, .72))
+	draw_arc(at, 16.0, 0.0, TAU, 32, Color("ff6a4d") if poor else Color(.75, .82, .86, .55), 2.0 if poor else 1.2, true)
+	for shift: float in ([-4.0, 4.0] if hint_gun == &"dual" else [0.0]):
+		draw_texture_rect_region(SHEET, Rect2(at - fit / 2.0 + Vector2(shift, 0.0), fit), box, Color(1.5, 1.5, 1.5, 1.0 if poor else .75))
+
+
 ## Verre de la lunette : tout le reste est noir ; la croix rougit sur une tête.
 func _lens() -> void:
 	var at := Vector2(lens.x, lens.y)
@@ -136,6 +154,8 @@ func _draw() -> void:
 	if lens.z > 0.0:
 		_lens()
 		return
+	if hint.z != 0.0:
+		_advice()
 	if _rounds:
 		# Prototype : un seul bouton, son nom suit l'arme en main ; il bat quand il est prêt.
 		var made := _weapon in Finisher.MADE

@@ -1676,7 +1676,7 @@ static func _settle(value: float) -> float:
 
 func _advance_all(real: float) -> void:
 	var dueling := duel_left > 0.0
-	_dt = real * DUEL_TIME_SCALE if dueling else real
+	_dt = real * (Finisher.SCOPE.slow if finish.kind == &"scope" else DUEL_TIME_SCALE) if dueling else real
 	duel_cooldown = _settle(duel_cooldown - real)
 	duel_left = _settle(duel_left - real)
 	time += _dt
