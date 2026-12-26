@@ -17,36 +17,36 @@ const CAPTION := 110.0      # hauteur réservée au texte sous l'image
 ## Textes : [texte, début, fin]. Lueurs, en pixels de la planche d'origine (largeur
 ## `wide`) : [x, y, rayon x, rayon y, couleur, force, amplitude, rythme].
 const PANELS := [
-	{image = "01-maison", time = 8.0, camera = [[0, 1.0, .5, .52], [8, 1.09, .5, .52]],
+	{image = "01-maison", cue = "maison", time = 8.0, camera = [[0, 1.0, .5, .52], [8, 1.09, .5, .52]],
 		text = [["Avant, il y avait cette maison.", 1.2, 99]], dust = 30},
-	{image = "02-famille", time = 8.5, camera = [[0, 1.95, .33, .45], [2, 1.95, .34, .45], [4.6, 1.6, .55, .47], [8.5, 1.02, .5, .5]],
+	{image = "02-famille", cue = "maison", time = 8.5, camera = [[0, 1.95, .33, .45], [2, 1.95, .34, .45], [4.6, 1.6, .55, .47], [8.5, 1.02, .5, .5]],
 		text = [["Et il y avait\nClara et June.", 1.8, 99]], dust = 30,
 		glow = [[390, 398, 55, 65, Color(.31, .98, .92), .35, .25, 2.6], [690, 330, 230, 260, Color(1, .67, .35), .12, .06, .8]]},
-	{image = "03-refus", time = 8.0, camera = [[0, 1.0, .5, .5], [8, 1.05, .5, .5]],
+	{image = "03-refus", cue = "refus", time = 8.0, camera = [[0, 1.0, .5, .5], [8, 1.05, .5, .5]],
 		text = [["Le Baron voulait l’eau et la lumière.\nVesper a dit non.", 1.2, 99]], dust = 14},
-	{image = "04-trahison", time = 8.5, camera = [[0, 1.55, .24, .36], [2.4, 1.55, .24, .36], [6.6, 1.0, .5, .5]],
+	{image = "04-trahison", cue = "trahison", time = 8.5, camera = [[0, 1.55, .24, .36], [2.4, 1.55, .24, .36], [6.6, 1.0, .5, .5]],
 		text = [["Cette nuit-là,\nCole a ouvert la porte.", 5.2, 99]], dust = 14},
-	{image = "05-incendie", time = 8.0, camera = [[0, 1.0, .55, .46], [8, 1.09, .55, .46]],
+	{image = "05-incendie", cue = "incendie", time = 8.0, camera = [[0, 1.0, .55, .46], [8, 1.09, .55, .46]],
 		text = [["Le Syndicat\nlui a tout pris.", 1.2, 99]], embers = 60, haze = 1.0,
 		glow = [[360, 620, 300, 260, Color(1, .55, .16), .16, .1, 10.0]]},
-	{image = "06-flammes", time = 7.0, camera = [[0, 1.0, .5, .45], [1.2, 1.0, .5, .45], [6, 2.05, .39, .57]],
+	{image = "06-flammes", cue = "incendie", time = 7.0, camera = [[0, 1.0, .5, .45], [1.2, 1.0, .5, .45], [6, 2.05, .39, .57]],
 		text = [["Il est entré dans les flammes.", 1.0, 6.2]], embers = 90, haze = 1.0, collapse = true, shake = 4.6,
 		glow = [[265, 760, 150, 230, Color(1, .6, .16), .22, .12, 11.0], [373, 657, 45, 50, Color(.31, .98, .92), .3, .25, 17.0]]},
-	{image = "07-ruines", time = 9.5, camera = [[0, 1.02, .55, .48], [1.5, 1.02, .55, .48], [7.5, 1.28, .53, .55]],
+	{image = "07-ruines", cue = "ruines", time = 9.5, camera = [[0, 1.02, .55, .48], [1.5, 1.02, .55, .48], [7.5, 1.28, .53, .55]],
 		text = [["Il n’en a ramené qu’un foulard.", .8, 4.6], ["Laissé pour mort.\nLe Syndicat est revenu le chercher.", 4.6, 99]], dust = 30},
-	{image = "08-table", wide = 864.0, time = 8.5, camera = [[0, 1.55, .44, .603], [2.2, 1.55, .44, .603], [6.8, 1.0, .523, .5]],
+	{image = "08-table", cue = "syndicat", wide = 864.0, time = 8.5, camera = [[0, 1.55, .44, .603], [2.2, 1.55, .44, .603], [6.8, 1.0, .523, .5]],
 		text = [["Le docteur Sloane\nen a fait son premier soldat.", 3.0, 99]],
 		glow = [[380, 695, 60, 60, Color(.3, .95, 1), .25, .25, 5.0]]},
-	{image = "09-evasion", time = 8.5, camera = [[0, 1.55, .45, .68], [1.6, 1.55, .45, .68], [7, 1.0, .5, .5]],
+	{image = "09-evasion", cue = "syndicat", time = 8.5, camera = [[0, 1.55, .45, .68], [1.6, 1.55, .45, .68], [7, 1.0, .5, .5]],
 		text = [["À moitié terminé,\nil s’est évadé.", 2.0, 99]], dust = 50,
 		glow = [[440, 420, 240, 130, Color(1, .2, .16), .08, .1, 4.0], [478, 960, 55, 60, Color(.31, .86, 1), .2, .3, 23.0]]},
-	{image = "10-camp", time = 8.5, camera = [[0, 1.75, .56, .47], [1.4, 1.75, .56, .47], [6.8, 1.0, .56, .5]],
+	{image = "10-camp", cue = "camp", time = 8.5, camera = [[0, 1.75, .56, .47], [1.4, 1.75, .56, .47], [6.8, 1.0, .56, .5]],
 		text = [["Un vieil homme lui a réappris\nà se battre.", 2.2, 99]], dust = 25,
 		glow = [[356, 810, 110, 80, Color(1, .55, .16), .22, .12, 11.0], [266, 447, 16, 10, Color(.27, 1, .94), .65, .25, 4.0]]},
-	{image = "11-crepuscule", time = 7.0, camera = [[0, 2.1, .78, .8], [1.4, 2.1, .76, .79], [4.2, 1.0, .5, .5], [5, 1.0, .5, .5], [7, 1.45, .47, .36]],
+	{image = "11-crepuscule", cue = "crepuscule", time = 7.0, camera = [[0, 2.1, .78, .8], [1.4, 2.1, .76, .79], [4.2, 1.0, .5, .5], [5, 1.0, .5, .5], [7, 1.45, .47, .36]],
 		text = [], embers = 30,
 		glow = [[390, 430, 290, 260, Color(1, .47, .16), .14, .06, 1.3], [349, 450, 24, 13, Color(.27, 1, .94), .7, .2, 5.0], [620, 1128, 38, 30, Color(1, .59, .2), .6, .3, 11.0]]},
-	{time = 5.5, text = [["Il lui reste un nom : Cole.", 2.0, 99]]},
+	{cue = "nom", time = 5.5, text = [["Il lui reste un nom : Cole.", 2.0, 99]]},
 ]
 
 const HAZE := "shader_type canvas_item;
@@ -60,6 +60,11 @@ void fragment() {
 
 var index := -1
 var still := false
+var _music := true
+var _effects := true
+var _voice: AudioStreamPlayer     # l'ambiance en cours
+var _cue := ""
+var _held := false
 var _root := Control.new()
 var _pages := Control.new()
 var _skip := Button.new()
@@ -70,7 +75,9 @@ var _inset := Vector2.ZERO
 var _over := false
 
 
-func _init(fixed := false, inset := Vector2.ZERO) -> void:
+func _init(fixed := false, inset := Vector2.ZERO, music := true, effects := true) -> void:
+	_music = music
+	_effects = effects
 	still = fixed
 	_inset = inset
 	layer = 10
@@ -114,6 +121,7 @@ func advance() -> void:
 	_page = _build(PANELS[index])
 	_t = 0.0
 	_animate()
+	_score(PANELS[index])
 	var node: Control = _page.node
 	if old:
 		node.modulate.a = 0.0
@@ -129,8 +137,51 @@ func skip() -> void:
 	if _over:
 		return
 	_over = true
+	_release(1.2)
 	finished.emit()
 	queue_free()
+
+
+## Arrière-plan ou appel : le son s'arrête et reprend au même endroit.
+func hold(on: bool) -> void:
+	_held = on
+	for child: Node in get_children():
+		if child is AudioStreamPlayer:
+			child.stream_paused = on
+
+
+## Le joueur avance au toucher : la musique suit les cases, pas une durée fixe.
+## Une ambiance continue tant que les cases la partagent, sinon fondu.
+func _score(panel: Dictionary) -> void:
+	if not _music or panel.cue == _cue:
+		return
+	_release(.8)
+	_cue = panel.cue
+	_voice = _player(_cue, &"Musique")
+	_voice.volume_linear = 0.0
+	_voice.play()
+	_voice.create_tween().tween_property(_voice, "volume_linear", 1.0, .3)
+
+
+func _player(sound: String, bus: StringName) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = load("res://assets/prologue/son/%s.ogg" % sound)
+	player.bus = bus
+	add_child(player)
+	player.stream_paused = _held
+	return player
+
+
+## Fait taire l'ambiance en douceur ; à la fermeture elle survit au prologue.
+func _release(seconds: float) -> void:
+	if not is_instance_valid(_voice):
+		return
+	if _over and get_parent():
+		_voice.reparent(get_parent())
+	var tween := _voice.create_tween()
+	tween.tween_property(_voice, "volume_linear", 0.0, seconds)
+	tween.tween_callback(_voice.queue_free)
+	_voice = null
 
 
 static func _path(panel: Dictionary) -> String:
@@ -144,10 +195,16 @@ func _on_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _over or _page.is_empty():
+	if _over or _held or _page.is_empty():
 		return
+	var before := _t
 	_t += minf(delta, .1)
 	_animate()
+	var panel: Dictionary = PANELS[index]
+	if _effects and panel.has("collapse") and before < panel.shake and _t >= panel.shake:
+		var crash := _player("effondrement", &"Effets")
+		crash.finished.connect(crash.queue_free)
+		crash.play()
 	if _t >= PANELS[index].time:
 		advance()
 

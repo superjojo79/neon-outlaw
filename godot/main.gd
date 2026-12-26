@@ -78,7 +78,7 @@ func play_prologue() -> void:
 	if prologue:
 		return
 	var reduced: bool = DisplayServer.has_method(&"accessibility_should_reduce_animation") and DisplayServer.call(&"accessibility_should_reduce_animation") == 1
-	prologue = Prologue.new(settings.on(&"still") or reduced, _inset)
+	prologue = Prologue.new(settings.on(&"still") or reduced, _inset, settings.on(&"music"), settings.on(&"effects"))
 	prologue.finished.connect(func() -> void:
 		prologue = null
 		if not settings.on(&"prologue_seen"):
@@ -390,6 +390,8 @@ func _listen(front: bool) -> void:
 	_front = front
 	var heard := _front and not calls.ringing
 	sound.foreground(heard)
+	if prologue:
+		prologue.hold(not heard)
 	print("SON %s, morceau à %.2f s" % ["actif" if heard else "arrêté", sound.music.place()])
 
 
@@ -411,6 +413,7 @@ func _process(delta: float) -> void:
 		while _rest >= World.STEP and playing:
 			_rest -= World.STEP
 			_simulate()
+	sound.hushed = prologue != null
 	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing)
 	if stage.visible:
 		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
