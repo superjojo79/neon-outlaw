@@ -37,9 +37,7 @@ Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués 
 
 ## Contenus produits avec des outils d’IA
 
-Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step (par exemple le solo d’harmonica du crépuscule, dans le prologue, relecture d’une mélodie composée pour le jeu). Les planches du bandit de dos et de profil et du bandit au masque à gaz (`godot/art/sources/bandit-planche.png`, `bandit-masque-planche.png`) ont été générées avec Google Gemini par l’auteur du jeu. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
-
-La planche du sniper (`godot/art/sources/sniper-planche.png`) a été fournie par l'auteur du projet le 26 décembre 2026 ; outil de génération à confirmer.
+Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step (par exemple le solo d’harmonica du crépuscule, dans le prologue, relecture d’une mélodie composée pour le jeu). Les planches du bandit de dos et de profil, du bandit au masque à gaz et du sniper (`godot/art/sources/bandit-planche.png`, `bandit-masque-planche.png`, `sniper-planche.png`) ont été générées avec Google Gemini par l’auteur du jeu. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
 
 ## Versions déjà publiées
 
