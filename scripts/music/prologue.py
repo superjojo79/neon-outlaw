@@ -27,7 +27,7 @@ LAST_NOTE_END = 6.7          # fin de la dernière note du solo, en secondes
 TAIL = 2.0
 LOUDNESS = -16.0
 # Ambiance : durée de ses cases, en secondes.
-SECONDS = {'maison': 16.5, 'refus': 8.0, 'trahison': 8.5, 'incendie': 15.0, 'ruines': 9.5,
+SECONDS = {'maison': 16.5, 'refus': 10.0, 'trahison': 8.5, 'incendie': 15.0, 'ruines': 9.5,
            'syndicat': 17.0, 'camp': 8.5, 'crepuscule': 7.0, 'nom': 5.5}
 MUSIC_BOX, BELLS, HARMONICA, NYLON, BASS, TREMOLO, PIZZICATO, TIMPANI = 10, 14, 22, 24, 32, 44, 45, 47
 STRINGS, CHOIR, MUTED_TRUMPET, HORNS, BRASS = 48, 52, 59, 60, 61
@@ -61,9 +61,9 @@ def score(name):
                 p(NYLON, arp, gain=-7, pan=-.3, hall=.25),
                 p(STRINGS, chord('D3 A3 F#4', 8, 4, .4) + chord('D3 A3 D4', 12, 8, .4), gain=-12, hall=.5)]
     if name == 'refus':           # le Baron : un demi-ton qui insiste
-        motif = [Note(2, 1.4, pitch('D4'), .7), Note(3.5, 1, pitch('Eb4'), .75), Note(4.6, 3, pitch('C#4'), .7)]
-        return [p(TREMOLO, chord('D2 A2 D3', 0, 10, .45), gain=-6, hall=.4),
-                p(PIZZICATO, [Note(i, .5, pitch('D3' if i % 4 else 'A2'), .6) for i in range(10)], gain=-5, hall=.3),
+        motif = [Note(2, 1.4, pitch('D4'), .7), Note(3.5, 1, pitch('Eb4'), .75), Note(4.6, 3, pitch('C#4'), .7), Note(8, 1.4, pitch('D4'), .65), Note(9.5, 2.2, pitch('C#4'), .6)]
+        return [p(TREMOLO, chord('D2 A2 D3', 0, 12, .45), gain=-6, hall=.4),
+                p(PIZZICATO, [Note(i, .5, pitch('D3' if i % 4 else 'A2'), .6) for i in range(12)], gain=-5, hall=.3),
                 p(MUTED_TRUMPET, motif, gain=-2, hall=.45),
                 p(TIMPANI, chord('D2', 0, 1, .6) + chord('D2', 8, 1, .5), gain=-6, hall=.5)]
     if name == 'trahison':        # tension, puis le coup sur « Cole a ouvert la porte »
