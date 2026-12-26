@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "id": "essai-tactique",
+ "titre": "Combat tactique",
+ "acte": 1,
+ "description": "Arène du prototype : abris, barils et ennemis qui se protègent.",
+ "tactique": true,
+ "graine": 5,
+ "musique": "rails",
+ "kit": "gare",
+ "ambiance": "nuit-turquoise",
+ "zone": { "avant": 10.5, "apparition": 37.8 },
+ "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3] },
+ "decor": [
+  { "piece": "halle", "x": 0, "z": 125 },
+  { "piece": "wagon", "x": -7, "z": [20, 32] },
+  { "piece": "wagon", "x": -7, "z": [33, 45] },
+  { "piece": "wagon", "x": 7, "z": [24, 36] },
+  { "piece": "wagon", "x": 7, "z": [37, 49] },
+  { "piece": "lampadaire", "x": 4.0, "z": 30 },
+  { "piece": "lampadaire", "x": -4.2, "z": 24 }
+ ],
+ "couverts": [
+  { "piece": "caisse", "x": -1.7, "z": 30.5, "contact": "caisse" },
+  { "piece": "baril", "x": -0.6, "z": 31, "contact": "explosif" },
+  { "piece": "caisse", "x": 1.7, "z": 26.5, "contact": "caisse" },
+  { "piece": "baril", "x": 0.55, "z": 27, "contact": "explosif" },
+  { "piece": "caisse", "x": -1.0, "z": 23, "contact": "caisse" },
+  { "piece": "baril", "x": 2.3, "z": 20.5, "contact": "explosif" },
+  { "piece": "caisse", "x": 0.6, "z": 19.3, "contact": "caisse" },
+  { "piece": "caisse", "x": 1.7, "z": 15.8, "contact": "caisse" },
+  { "piece": "caisse", "x": -1.6, "z": 15.5, "contact": "caisse" }
+ ],
+ "entrees": [
+  { "sorte": "porte", "x": -6.8, "z": 26, "taille": 2.6 },
+  { "sorte": "porte", "x": 6.8, "z": 30, "taille": 2.6 },
+  { "sorte": "abri", "couvert": 0, "taille": 1.9 },
+  { "sorte": "abri", "couvert": 6, "taille": 1.9 },
+  { "sorte": "teleportation", "taille": 2.3 }
+ ],
+ "ennemis": { "pv": 40, "degats": 8, "vitesse": 3.9, "dernier": null, "max_presents": 4 },
+ "vagues": [
+  { "composition": { "bandit": 3 }, "formation": "line", "cadence": 0.9 },
+  { "composition": { "bandit": 2, "sniper": 1, "robot": 1 }, "formation": "flanks", "cadence": 0.9 },
+  { "composition": { "bandit": 2, "enforcer": 1, "sniper": 1, "robot": 1 }, "formation": "flanks", "cadence": 0.9 }
+ ]
+}

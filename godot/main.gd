@@ -6,7 +6,9 @@ const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
-const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json"]
+const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
+const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
+const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0
@@ -123,7 +125,7 @@ func choose(which: int) -> void:
 	hud.offer(_title(which + 1))
 	_show_trials()
 	_time_load(began)
-	hud.ask(_level.title, HELP, "Commencer")
+	hud.ask(_level.title, _help(), "Commencer")
 
 
 func _play() -> void:
@@ -153,6 +155,11 @@ func _try(what: StringName) -> void:
 	match what:
 		&"weapon": _weapon = (_weapon + 1) % Level.WEAPONS.size()
 		&"rank": _rank = (_rank + 1) % 4
+		&"arena":
+			choose(ARENA if _which != ARENA else 0)
+			return
+		&"on_fall": Skirmish.on_fall = &"next" if Skirmish.on_fall == &"stop" else &"stop"
+		&"on_swap": Skirmish.on_swap = &"keep" if Skirmish.on_swap == &"stop" else &"stop"
 		&"foe":
 			var next := _trial + 1 if _trial + 1 < Level.NAMES.size() else -1
 			if _which != 0:
@@ -162,12 +169,19 @@ func _try(what: StringName) -> void:
 	world = _fresh()
 	stage.reset(world)
 	_show_trials()
-	hud.ask(_level.title, HELP, "Commencer")
+	hud.ask(_level.title, _help(), "Commencer")
+
+
+func _help() -> String:
+	return TACTIC if _level.get("tactic", false) else HELP
 
 
 func _show_trials() -> void:
 	hud.show_trials({weapon = "Arme : " + Level.WEAPONS.values()[_weapon], rank = "Rang %d" % _rank,
-		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier")})
+		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier") if not _level.get("tactic", false) else "",
+		arena = "Quitter le combat tactique" if _level.get("tactic", false) else "Combat tactique (prototype)",
+		on_fall = "" if not _level.get("tactic", false) else "Cible à terre :\n" + ("cesser le feu" if Skirmish.on_fall == &"stop" else "la suivante"),
+		on_swap = "" if not _level.get("tactic", false) else "Autre arme :\n" + ("cesser le feu" if Skirmish.on_swap == &"stop" else "garder la cible")})
 
 
 func _change(key: StringName) -> void:
@@ -387,6 +401,8 @@ func _place() -> StringName:
 
 
 func _simulate() -> void:
+	if world.dodge_left > 0.0:
+		_target = Yard.project(world.hero.pos)      # il ne revient pas sur ses pas
 	if _drag >= 0:
 		world.follow_target(Yard.inverse(_target))
 	else:
@@ -447,6 +463,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE when playing: world.special()
 			KEY_D when playing: world.start_duel()
 			KEY_C when playing: world.swap()
+			KEY_Q when playing: world.dodge(-1)
+			KEY_E when playing: world.dodge(1)
 		return
 	if not playing:
 		return
@@ -472,7 +490,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif hud.controls.grab(event.index, event.position):
 				return
 			_presses[event.index] = [Time.get_ticks_msec(), point]
-			if _drag < 0:
+			if _drag < 0 and not (world.tactic and point.x > 200.0):
 				_drag = event.index
 				_last = point
 				_target = Yard.project(world.hero.pos)
@@ -484,13 +502,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			var press: Array = _presses[event.index]
 			if Time.get_ticks_msec() - press[0] <= TAP_TIME and Vec.span(point.x - press[1].x, point.y - press[1].y) <= TAP_SLOP:
 				var foe := Yard.foe_at(point, world.foes)
-				if foe:
+				if world.tactic:
+					world.designate(point)
+				elif foe:
 					world.select_target(-1 if foe.id == world.target_id else foe.id)
 		_presses.erase(event.index)
 		if event.index == _drag:
 			_drag = -1
 	elif event is InputEventScreenDrag and event.index == hud.controls.finger:
 		hud.controls.pull(event.position)
+	elif event is InputEventScreenDrag and world.tactic and event.index != _drag:
+		# Prototype : le pouce droit désigne d'un toucher, esquive d'un balayage.
+		if _presses.has(event.index):
+			var press: Array = _presses[event.index]
+			var at := _scene(event.position)
+			var side := Skirmish.swipe(Vector2(at.x - press[1].x, at.y - press[1].y), Time.get_ticks_msec() - press[0])
+			if side:
+				_presses.erase(event.index)
+				world.dodge(side)
 	elif event is InputEventScreenDrag and event.index == _drag:
 		var point := _scene(event.position)
 		var r := world.hero.radius

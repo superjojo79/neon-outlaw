@@ -110,6 +110,25 @@ var chased: Array[int] = []
 var rush_left := 0.0
 ## Percée de la carabine : temps restant où ses balles traversent les couverts.
 var pierce_left := 0.0
+## Prototype du combat tactique, voir skirmish.gd : faux partout ailleurs.
+var tactic := false
+var ammo: Skirmish.Ammo
+var next_aim := 0.0            # aucun ennemi ne commence à viser avant
+var next_close := 0.0          # ni arrivée proche
+var arrivals: Array[Dictionary] = []   # entrées signalées, voir Skirmish.announce
+var _covers: Array[Body] = []  # couverts dans l'ordre du niveau, debout ou non
+var _decoy: Body.Foe           # le baril choisi pour cible
+var _eager := false            # la cible est tombée : il prendra la suivante
+var _fuses: Array[Array] = []  # barils prêts à sauter : [place, date]
+## Esquive : &"roll" ou &"slide" pendant `dodge_left`.
+var dodge_kind := &""
+var dodge_left := 0.0
+var dodge_time := 1.0
+var dodge_way := 1
+var guard_left := 0.0          # protection de la roulade en cours
+var guard_wait := 0.0          # avant qu'une roulade protège de nouveau
+var _dodge_rest := 0.0
+var _dodge_road := Vector2.ZERO
 var _special_pending := false
 var _free_aim := NAN
 var _early: Array[Dictionary] = []   # événements nés entre deux pas
@@ -117,6 +136,9 @@ var _early: Array[Dictionary] = []   # événements nés entre deux pas
 
 func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 	config = level
+	tactic = level.get("tactic", false)
+	if tactic:
+		ammo = Skirmish.Ammo.new()
 	road = Perspective.new(Perspective.ROUTES[level.get("road", 1)])
 	_rng = Rng.new(source)
 	to_spawn = level.total
@@ -126,16 +148,19 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 	for spot: Variant in level.cover:
 		var crate := Body.new()
 		var barrier := false
+		var barrel := false
 		if spot is Dictionary:
 			barrier = spot.sort == &"barrier"
+			barrel = spot.sort == &"barrel"
 			crate.boxes = spot.boxes
 			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
 		else:
 			barrier = spot.size() > 2 and spot[2] == &"barrier"
-		crate.sort = &"barrier" if barrier else &"crate"
-		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, 85.0 if barrier else 46.0)
+		crate.sort = &"barrier" if barrier else &"barrel" if barrel else &"crate"
+		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, Skirmish.HOLD[crate.sort] if tactic else 85.0 if barrier else 46.0)
 		cover.append(crate)
+	_covers = cover.duplicate()
 
 
 func _enlist(body: Body, kind: StringName, pos: Vec, radius: float, hp: float) -> void:
@@ -182,6 +207,8 @@ func _release_hero() -> void:
 
 
 func follow_target(point: Vec) -> void:
+	if dodge_left > 0.0:
+		return
 	var dx := clampf(point.x, hero.radius, config.width - hero.radius) - hero.pos.x
 	var dy := clampf(point.y, hero.radius, config.height - hero.radius) - hero.pos.y
 	var gap := Vec.span(dx, dy)
@@ -213,17 +240,111 @@ func foe_near(point: Vec) -> Body.Foe:
 	return best
 
 
+## Prototype : le doigt désigne un ennemi ou un baril ; retoucher la cible la relâche.
+func designate(point: Vec) -> void:
+	var foe := Yard.foe_at(point, foes)
+	if foe:
+		_eager = false
+		_decoy = null
+		select_target(-1 if foe.id == target_id else foe.id)
+		return
+	for c in cover:
+		if c.hp <= 0.0 or c.sort != &"barrel":
+			continue
+		var feet := Yard.project(c.pos)
+		if Vec.span(feet.x - point.x, feet.y - Yard.height(feet.y, .5) - point.y) <= 20.0 + Yard.height(feet.y, .5):
+			if _decoy and _decoy.id == c.id:
+				_decoy = null
+			else:
+				aim_barrel(c)
+			return
+
+
+func aim_barrel(barrel: Body) -> void:
+	_eager = false
+	target_id = -1
+	_decoy = Body.Foe.new()
+	_decoy.id = barrel.id
+	_decoy.type = &"barrel"
+	# Un rien derrière sa face : la balle finit dessus et non juste devant.
+	_decoy.pos = Vec.new(barrel.pos.x, barrel.pos.y - .3 / Footing.Y)
+
+
+## Esquive vers la gauche (-1) ou la droite (1).
+func dodge(way: int) -> bool:
+	if not tactic or phase != &"playing" or duel_left > 0.0 or dodge_left > 0.0 or _dodge_rest > 0.0:
+		return false
+	var me := Footing.metres(hero.pos)
+	var haven := Skirmish.haven(self, way)
+	dodge_way = way
+	if haven.is_finite():
+		dodge_kind = &"slide"
+		_dodge_road = haven - me
+		dodge_time = maxf(.2, _dodge_road.length() / float(Skirmish.SLIDE.pace))
+	else:
+		dodge_kind = &"roll"
+		_dodge_road = Vector2(way * float(Skirmish.ROLL.far), 0.0)
+		dodge_time = Skirmish.ROLL.time
+		if guard_wait <= 0.0:
+			guard_left = Skirmish.ROLL.guard
+			guard_wait = Skirmish.ROLL.wait
+	dodge_left = dodge_time
+	_early.append({type = &"dodge", kind = dodge_kind, way = way, guarded = guard_left > 0.0})
+	return true
+
+
+func _update_dodge(dt: float) -> void:
+	guard_left = _settle(guard_left - dt)
+	if guard_wait > 0.0:
+		guard_wait = _settle(guard_wait - dt)
+		if guard_wait == 0.0:
+			events.append({type = &"guard"})
+	_dodge_rest = _settle(_dodge_rest - dt)
+	if dodge_left <= 0.0:
+		return
+	var part := minf(dt, dodge_left) / dodge_time
+	dodge_left = _settle(dodge_left - dt)
+	move_hero(_dodge_road.x * part / Footing.X, _dodge_road.y * part / Footing.Y)
+	if dodge_left == 0.0:
+		dodge_kind = &""
+		_dodge_rest = Skirmish.BREATH
+
+
+## Couvert debout de rang `index` dans le niveau, sinon rien.
+func cover_at(index: int) -> Body:
+	return _covers[index] if index < _covers.size() and _covers[index].hp > 0.0 else null
+
+
+## Le baril visé, sinon rien.
+func aimed_barrel() -> Body:
+	return Tactics._standing(cover, _decoy.id) if _decoy else null
+
+
+## La cible est tombée ou a disparu : il cesse le feu, ou guette la suivante.
+func _retarget() -> void:
+	if _decoy and not aimed_barrel():
+		_decoy = null
+		_eager = Skirmish.on_fall == &"next"
+	if _eager and target_id < 0 and not _decoy:
+		var near := INF
+		for foe in foes:
+			var gap := Footing.metres(foe.pos).distance_to(Footing.metres(hero.pos))
+			if _selectable(foe) and gap < near and not _masked(foe):
+				near = gap
+				target_id = foe.id
+
+
 func _selectable(foe: Body.Foe) -> bool:
 	return foe.hp > 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height
 
 
 # ------------------------------------------------------------------- arrivées
 
-func _spawn() -> void:
+func _spawn(chosen := &"") -> void:
 	var boss: bool = config.get("boss", false) and to_spawn == 1
 	var marshal: bool = config.get("marshal", false) and to_spawn == 1
 	var pool: Array = config.opening if wave == 1 and config.has("opening") else config.get("types", [])
-	var type: StringName = &"boss" if boss else &"marshal" if marshal else _planned() if config.has("waves") else _rng.pick(pool)
+	var type: StringName = chosen if chosen else &"boss" if boss else &"marshal" if marshal else _planned() if config.has("waves") else _rng.pick(pool)
 	var stats: Dictionary = FOES[type]
 	var foe := Body.Foe.new()
 	var speed: float = config.enemy_speed * stats.speed * (1.0 if boss else _rng.between(.9, 1.1))
@@ -282,15 +403,19 @@ func _update_spawn() -> void:
 		var interval: float = 1.0 / (config.waves[next.x].rate if config.has("waves") else config.spawn_rate)
 		if _spawn_timer + EPSILON < interval:
 			return
-		if foes.size() >= int(config.get("cap", 999)):
+		if foes.size() + arrivals.size() >= int(config.get("cap", 999)):
 			# Assez d'ennemis à la fois : le suivant attend qu'une place se libère.
+			_spawn_timer = interval
+			return
+		if tactic and not Skirmish.announce(self, _planned()):
 			_spawn_timer = interval
 			return
 		_spawn_timer -= interval
 		if next.x + 1 != wave:
 			wave = next.x + 1
 			events.append({type = &"wave"})
-		_spawn()
+		if not tactic:
+			_spawn()
 		to_spawn -= 1
 		if to_spawn > 0 and _rank(spawned + 1).y == 0:
 			_spawn_timer -= 1.65
@@ -330,6 +455,14 @@ func swap() -> bool:
 		return false
 	_stowed[weapon] = [_fire_timer, time]
 	weapon = carried[(carried.find(weapon) + 1) % carried.size()]
+	if tactic:
+		while ammo.dry(weapon):
+			weapon = carried[(carried.find(weapon) + 1) % carried.size()]
+		ammo.put_away()
+		if Skirmish.on_swap == &"stop":
+			target_id = -1
+			_decoy = null
+			_eager = false
 	var kept: Array = _stowed.get(weapon, [INF, time])
 	_fire_timer = minf(1.0 / shot_rate(), kept[0] + time - kept[1])
 	swap_left = SWAP
@@ -401,9 +534,9 @@ func aimed_foe() -> Body.Foe:
 	if not is_nan(_free_aim):
 		return null
 	for foe in foes:
-		if foe.id == target_id and _selectable(foe) and _in_arc(foe):
+		if foe.id == target_id and _selectable(foe) and (tactic or _in_arc(foe)):
 			return foe
-	return _auto_target()
+	return _decoy if tactic else _auto_target()
 
 
 func _fire_hero() -> void:
@@ -445,6 +578,11 @@ func _fire_hero() -> void:
 			shot.ghost = piercing()
 		shot.critical = critical
 		shot.pierce = int(weapon == &"carbine")
+		if tactic:
+			var own := Skirmish.shelter(self)
+			shot.over = own.id if own else -1
+	if tactic:
+		ammo.take(weapon)
 
 
 func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dictionary, size: float, damage: float) -> void:
@@ -462,7 +600,7 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 	if target:
 		var spot := Yard.project(target.pos)
 		line = spot.y
-		var chest := line - Yard.height(line, Yard.chest_of(target.type))
+		var chest := line - Yard.height(line, _chest(target))
 		angle = atan2(spot.x - tip.x, tip.y - chest)
 		reach = Vec.span(spot.x - tip.x, tip.y - chest)
 		before = road.project(target.pos)
@@ -482,6 +620,13 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 ## Bout du canon de Vesper s'il vise `goal`, à l'écran.
 func hero_tip(goal: Vector2, barrel := weapon) -> Vector2:
 	var feet := Yard.project(hero.pos).to_vector()
+	var low := Skirmish.low(self)
+	if low:
+		# En glissade, le corps penche et descend : l'arme avec lui.
+		var sunk := Vector2(0.0, Yard.height(feet.y, low.y))
+		var seen := feet + (goal - feet).rotated(-low.x) - sunk if goal.is_finite() else goal
+		var tip := Stance.muzzle(feet, barrel, seen, free_bearing(), hero.side) if Stance.braced(barrel) else Yard.muzzle(feet, &"hero", barrel)
+		return feet + (tip + sunk - feet).rotated(low.x)
 	if not Stance.braced(barrel):
 		return Yard.muzzle(feet, &"hero", barrel)
 	return Stance.muzzle(feet, barrel, goal, free_bearing(), hero.side)
@@ -500,7 +645,12 @@ func hero_goal() -> Vector2:
 	if not foe:
 		return _lane()
 	var spot := Yard.project(foe.pos).to_vector()
-	return spot - Vector2(0, Yard.height(spot.y, Yard.chest_of(foe.type)))
+	return spot - Vector2(0, Yard.height(spot.y, _chest(foe)))
+
+
+## Hauteur visée. Dans le prototype, Vesper suit un ennemi qui se baisse.
+func _chest(foe: Body.Foe) -> float:
+	return Yard.chest_of(foe.type) * (1.0 - .26 * foe.crouch if tactic else 1.0)
 
 
 ## Sans cible, Vesper tourné tire vers le fond du couloir que suivent ses balles droites
@@ -560,7 +710,7 @@ func _masked(foe: Body.Foe) -> bool:
 	if piercing():
 		return false
 	var spot := Yard.project(foe.pos)
-	return _screened(Vec.new(spot.x, spot.y - Yard.height(spot.y, Yard.chest_of(foe.type))), spot.y)
+	return _screened(Vec.new(spot.x, spot.y - Yard.height(spot.y, _chest(foe))), spot.y)
 
 
 ## Sans cible, Vesper garde sa balle si une caisse l'arrêterait. La visée au stick
@@ -574,12 +724,12 @@ func _holds() -> bool:
 ## Une caisse arrêterait-elle la balle, du canon au point `goal` posé sur `line` ?
 func _screened(goal: Vec, line: float) -> bool:
 	var feet := Yard.project(hero.pos).to_vector()
-	return _blocked(&"bullet", hero_tip(goal.to_vector()), feet.y, goal, line)
+	return _blocked(&"bullet", hero_tip(goal.to_vector()), feet.y, goal, line, Skirmish.open(self) if tactic else cover)
 
 
 ## La même question pour une balle de `tip`, tirée depuis la ligne au sol `from`.
-func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: float) -> bool:
-	if cover.is_empty():
+func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: float, among := cover) -> bool:
+	if among.is_empty():
 		return false
 	var ghost := Body.Shot.new()
 	ghost.kind = kind
@@ -588,7 +738,7 @@ func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: floa
 	ghost.goal_line = line
 	ghost.flight = Ballistics.Flight.new()
 	ghost.flight.point = goal
-	for crate in cover:
+	for crate in among:
 		if crate.hp > 0.0:
 			ghost.line = Yard.project(crate.pos).y
 			if _contact_crate(Vec.new(tip.x, tip.y), ghost, crate) != INF:
@@ -783,6 +933,9 @@ func _update_foe(foe: Body.Foe) -> void:
 	foe.age += _dt
 	var width: float = config.width
 	var boss := foe.kind == &"boss"
+	if tactic and Skirmish.MINDS.has(foe.type):
+		Skirmish.update(self, foe, _dt)
+		return
 	if fitted:
 		_halt(foe)
 	match foe.type:
@@ -958,13 +1111,25 @@ func _within(start: Vec, shot: Body.Shot, feet: Vec, target: Body, when: float, 
 ## Contact d'une balle ennemie avec le dessin de Vesper, sur le trajet du pas.
 ## Vesper bouge aussi : le trajet est pris par rapport à ses pieds.
 func _contact_hero(start: Vec, shot: Body.Shot) -> float:
-	if hero.hp <= 0.0:
+	if hero.hp <= 0.0 or guard_left > 0.0:
 		return INF
 	if not fitted:
 		return _contact(start, shot, hero)
 	var feet := Yard.project(hero.pos)
 	var was := _hero_feet if _hero_feet else feet
-	var when := Yard.drawn_time(start.to_vector() - was.to_vector(), shot.flight.point.to_vector() - feet.to_vector(),
+	var one := start.to_vector() - was.to_vector()
+	var two := shot.flight.point.to_vector() - feet.to_vector()
+	var low := Skirmish.low(self)
+	if low:
+		if shot.line > feet.y:
+			# Elle a franchi sa ligne au-dessus de lui : elle file, sans redescendre sur le dessin.
+			shot.ttl = minf(shot.ttl, .04)
+			return INF
+		# La balle est ramenée dans le repère du corps penché.
+		var sunk := Vector2(0.0, Yard.height(feet.y, low.y))
+		one = one.rotated(-low.x) - sunk
+		two = two.rotated(-low.x) - sunk
+	var when := Yard.drawn_time(one, two,
 		Yard.width(feet.y, &"hero"), Yard.drawn_radius(shot.radius, shot.line), Yard.FLESH)
 	return INF if when != INF and _shielded(shot, feet.y) else when
 
@@ -998,7 +1163,7 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
-		if crate.hp <= 0.0:
+		if crate.hp <= 0.0 or crate.id == shot.over:
 			continue
 		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
@@ -1007,15 +1172,17 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	if not target:
 		return false
 	_impact(start, shot, target, nearest)
-	_damage_cover(target, shot.damage)
+	_damage_cover(target, shot.damage * (Skirmish.WALL.get(shot.weapon, 1.0) if tactic else 1.0))
 	shot.ttl = 0.0
 	return true
 
 
-func _damage_cover(target: Body, damage: float) -> void:
+func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
 	target.hp = maxf(0.0, target.hp - damage)
 	if target.hp == 0.0:
 		events.append({type = &"cover_break", pos = target.pos.copy(), radius = target.radius, sort = target.sort})
+		if tactic and target.sort == &"barrel":
+			_fuses.append([target.pos.copy(), time + fuse])
 
 
 func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void:
@@ -1068,7 +1235,7 @@ func _update_shots(frozen := false) -> void:
 			continue
 		if best:
 			_impact(start, shot, best, best_time)
-			_damage_foe(best, shot.damage * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0))
+			_damage_foe(best, shot.damage * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0) * (Skirmish.wound(best.type, shot.weapon) if tactic else 1.0))
 			if fitted and best.hp <= 0.0 and best.type != &"explosive":
 				_felled.append([best, shot.volley, time])
 			if shot.pierce > 0:
@@ -1114,6 +1281,11 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 				events.append({type = &"boss_phase", foe = foe, phase = stage})
 		return
 	kills += 1
+	if tactic:
+		ammo.gain()
+		if foe.id == target_id:
+			target_id = -1
+			_eager = Skirmish.on_fall == &"next"
 	var bonus := 0 if combo < 2 else int(_round(foe.score * minf(combo * .05, .4)))
 	score += foe.score + bonus
 	xp += foe.xp
@@ -1136,6 +1308,8 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 
 
 func _damage_hero(raw: float) -> void:
+	if guard_left > 0.0:
+		return
 	var impact := maxf(0.0, raw - hero_armor)
 	var absorbed := minf(shield, impact)
 	shield -= absorbed
@@ -1389,7 +1563,10 @@ func _advance_all(real: float) -> void:
 	for foe in foes:
 		if foe.hp > 0.0:
 			_update_foe(foe)
-	Spacing.separate(foes, cover, road, config.width, _dt)
+	if tactic:
+		Skirmish.arrive(self, _dt)
+	else:
+		Spacing.separate(foes, cover, road, config.width, _dt)
 	for i in before.size():
 		_skirt(foes[i], before[i])
 	# Les ennemis viennent de se décaler : le tir part du canon à sa vraie place.
@@ -1425,9 +1602,23 @@ func _advance_all(real: float) -> void:
 	if target_id >= 0 and not foes.any(func(foe: Body.Foe) -> bool: return foe.id == target_id):
 		target_id = -1
 	_update_loot()
+	if tactic:
+		_update_dodge(_dt)
+		for fuse in _fuses.duplicate():
+			if time >= fuse[1]:
+				_fuses.erase(fuse)
+				Skirmish.burst(self, fuse[0])
+		_retarget()
+		ammo.tick(weapon, _dt)
+		if ammo.dry(weapon) and carried.has(&"revolver"):
+			_stowed[weapon] = [_fire_timer, time]
+			weapon = &"revolver"
+			ammo.put_away()
+			swap_left = SWAP
+			events.append({type = &"swap", weapon = weapon})
 	if hero.hp <= 0.0:
 		phase = &"gameOver"
-	elif to_spawn == 0 and foes.is_empty():
+	elif to_spawn == 0 and foes.is_empty() and arrivals.is_empty():
 		phase = &"levelComplete"
 	else:
 		_update_spawn()
@@ -1436,7 +1627,7 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
-				if swap_left > 0.0 or _holds():
+				if swap_left > 0.0 or _holds() or tactic and (dodge_kind == &"roll" or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
 					# Prêt à tirer dès qu'une cible se présente.
 					_fire_timer = interval
 					break

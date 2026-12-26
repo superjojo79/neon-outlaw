@@ -18,6 +18,8 @@ var _icons := {}
 var _weapon := &""
 var _carried := []
 var _swap := 1.0
+var _rounds := ""        # chargeur et réserve, prototype tactique seulement
+var _loading := 0.0
 
 const STICK := 56.0       # rayon du joystick de visée
 const DEAD := .28
@@ -86,6 +88,12 @@ func show_state(world: World) -> void:
 	_weapon = world.weapon
 	_carried = world.carried
 	_swap = 1.0 - world.swap_left / World.SWAP
+	_rounds = ""
+	_loading = 0.0
+	if world.tactic:
+		var stock: int = world.ammo.stock[_weapon]
+		_rounds = "%d / %s" % [world.ammo.clip[_weapon], "∞" if stock < 0 else str(stock)]
+		_loading = world.ammo.left / float(Skirmish.AMMO[_weapon].reload)
 	queue_redraw()
 
 
@@ -105,6 +113,15 @@ func _arsenal(at: Vector2) -> void:
 	draw_circle(at, REACH, Color(.06, .08, .12, .62))
 	draw_arc(at, REACH, 0.0, TAU, 48, Color(GUN, .25), 2.0, true)
 	draw_arc(at, REACH, -PI / 2.0, -PI / 2.0 + TAU * clampf(_swap, 0.0, 1.0), 48, Color(GUN, 1.0 if _swap >= 1.0 else .6), 3.0, true)
+	if _rounds:
+		var font := get_theme_default_font()
+		var text := "RECHARGE" if _loading > 0.0 else _rounds
+		var span := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var from := Vector2(clampf(at.x - span / 2.0, 6.0, size.x - span - 6.0), at.y - REACH - 9.0)
+		draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(.04, .05, .08))
+		draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ffcc66") if _loading > 0.0 else Color(1, .92, .88))
+		if _loading > 0.0:
+			draw_arc(at, REACH + 4.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - _loading), 48, Color("ffcc66"), 3.0, true)
 	var box: Rect2 = _icons[_weapon]
 	var fit := box.size * (40.0 / maxf(box.size.x, box.size.y))
 	for shift: float in ([-8.0, 8.0] if _weapon == &"dual" else [0.0]):

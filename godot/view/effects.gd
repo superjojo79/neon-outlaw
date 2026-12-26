@@ -11,6 +11,9 @@ const LOOT := {&"health": Color("ff6b7d"), &"xp": Color("6fe3ff"), &"credits": C
 var streaks: Array = []
 var gems: Array = []
 var dots: Array = []
+var guard := Vector4.ZERO     # retour de la protection : place, rayon, part
+var arrivals: Array = []      # entrée signalée : [sorte, sol, taille d'un mètre, avancement]
+var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
 var sights: Array = []       # visée du sniper : départ, bout, temps restant
 var arrows: Array = []       # charge du taureau : place au sol, taille
@@ -103,6 +106,23 @@ func _draw() -> void:
 		var fade: float = 1.0 - age / s[4]
 		var at: Vector2 = s[0] + s[1] * age + Vector2(0, 150.0 * age * age)
 		_halo(at, Vector2(3.4, 1.3) * (.4 + fade), Color(s[2], fade), (s[1] + Vector2(0, 300.0 * age)).angle())
+	for a: Array in arrivals:
+		var m: float = a[2]
+		var part: float = a[3]
+		match a[0]:
+			&"teleport":
+				for r: float in [1.0, .6]:
+					draw_set_transform(a[1], 0.0, Vector2(1.0, .36))
+					draw_arc(Vector2.ZERO, m * r * lerpf(1.5, .7, part), 0.0, TAU, 40, Color(.77, .5, 1, .4 + .6 * part), 2.5, true)
+				draw_set_transform(Vector2.ZERO)
+				_halo(a[1] - Vector2(0, m * 1.1 * part), Vector2(m * .5, m * 2.2 * part + 1.0), Color(.7, .4, 1, .5 * part))
+			&"door":
+				# La porte s'ouvre : une lumière chaude grandit dans l'embrasure.
+				_halo(a[1] - Vector2(0, m * 1.05), Vector2(m * 1.5 * part + 1.0, m * 2.6), Color(1, .72, .38, .85 * part))
+			&"cover":
+				_halo(a[1] - Vector2(0, m * 1.3), Vector2(m * 1.1, m * .5), Color(1, .45, .3, .35 + .45 * absf(sin(part * 9.0))))
+	for w: Array in warnings:
+		draw_arc(w[0], w[1], 0.0, TAU, 28, Color(1, .2 + .5 * w[2], .22, .55 + .45 * w[2]), 2.2, true)
 	for d: Array in dots:
 		_halo(d[0], Vector2.ONE * d[1] * 3.2, Color(1, .15, .25, .8))
 		_halo(d[0], Vector2.ONE * d[1], Color(1, .9, .7, 1))
@@ -132,6 +152,10 @@ func _draw() -> void:
 		for i in 2:
 			var at: Vector2 = a[0] + Vector2(0, i * a[1] * .28)
 			draw_polyline(PackedVector2Array([at - Vector2(a[1] * .5, a[1] * .2), at, at + Vector2(a[1] * .5, -a[1] * .2)]), Color(1, .76, .4, pulse), 2.6, true)
+	if guard.z > 0.0:
+		draw_set_transform(Vector2(guard.x, guard.y), 0.0, Vector2(1.0, .38))
+		draw_arc(Vector2.ZERO, guard.z, 0.0, TAU, 40, Color(TEAL, .35 + .65 * guard.w), 5.0, true)
+		draw_set_transform(Vector2.ZERO)
 	if shield.w > 0.0:
 		draw_set_transform(Vector2(shield.x, shield.y), 0.0, Vector2(.62, 1.05))
 		draw_arc(Vector2.ZERO, shield.z, 0.0, TAU, 48, Color(.45, .75, 1, .25 + .35 * shield.w), 2.0, true)

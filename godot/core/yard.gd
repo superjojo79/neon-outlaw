@@ -53,7 +53,7 @@ const SOLID := {
 	&"drone": .55, &"explosive": .42, &"rider": .5, &"marshal": .85, &"boss": .9,
 }
 ## Hauteur visée sur chaque ennemi, en mètres. CHEST pour les autres.
-const AIMED := {&"enforcer": 1.2, &"charger": .9, &"drone": 1.75, &"explosive": 1.35, &"rider": 1.5, &"marshal": 1.2, &"boss": 1.3}
+const AIMED := {&"enforcer": 1.2, &"charger": .9, &"drone": 1.75, &"explosive": 1.35, &"rider": 1.5, &"marshal": 1.2, &"boss": 1.3, &"barrel": .5}
 ## Corps plein de Vesper dans sa case, pieds à l'origine, en part de la largeur :
 ## tête, buste et bras, manteau, jambes. Ni écharpe, ni bord du chapeau, ni revolver.
 const FLESH: Array[Rect2] = [

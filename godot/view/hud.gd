@@ -173,6 +173,14 @@ func _build_panel() -> void:
 		row.add_child(_trial(item[0], item[1]))
 	stack.add_child(row)
 	stack.add_child(_trial(&"foe", 1.0))
+	stack.add_child(_trial(&"arena", 1.0))
+	var rules := HBoxContainer.new()
+	rules.add_theme_constant_override(&"separation", 8)
+	for what: StringName in [&"on_fall", &"on_swap"]:
+		var rule := _trial(what, 1.0)
+		rule.add_theme_font_size_override(&"font_size", 11)
+		rules.add_child(rule)
+	stack.add_child(rules)
 	var choices := HBoxContainer.new()
 	choices.add_theme_constant_override(&"separation", 8)
 	for key: StringName in [&"music", &"effects", &"haptics"]:
@@ -216,6 +224,7 @@ func _trial(what: StringName, share: float) -> Button:
 func show_trials(texts: Dictionary) -> void:
 	for what: StringName in texts:
 		_trials[what].text = texts[what]
+		_trials[what].visible = texts[what] != ""
 
 
 ## Terrain d'essai : panneau et mesures. Campagne : le combat seul.

@@ -68,6 +68,7 @@ var weapon := &"revolver":
 			_aim = 0.0
 			_angle.clear()
 		weapon = value
+var heel := 0.0                # corps entier penché autour des pieds, en radians
 var crouch := 0.0              # accroupi derrière un couvert, en mètres
 var side := 1.0                # flanc sur lequel il tombe : 1 vers la droite
 var spot := Vector2.ZERO       # corps au sol, en mètres
@@ -208,7 +209,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	if now - who.fired_at < HELD and now >= who.fired_at:
 		target = who.goal
 		bearing = who.bearing
-	_tilt((target - body.position) / k, elapsed, down)
+	_tilt(((target - body.position) / k).rotated(-heel) if target.is_finite() else target, elapsed, down)
 	pelvis.position.y += crouch * metre
 	if topple > 0.0 or facing > 0.0 and kneel > 0.0:
 		_topple()
@@ -223,7 +224,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
-	_arm(now, elapsed, armed and not _fallen, (target - body.position) / k)
+	_arm(now, elapsed, armed and not _fallen, ((target - body.position) / k).rotated(-heel) if target.is_finite() else target)
 
 
 ## Vesper vise loin à gauche : le bout du canon ne bouge pas, donc la main part à

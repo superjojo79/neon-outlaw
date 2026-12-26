@@ -38,6 +38,7 @@ class Shot extends Body:
 	var critical := false
 	var weapon := &""
 	var free := false              # rafale du Duel : sans limite de portée, pour les seuls marqués
+	var over := -1                 # abri de Vesper, par-dessus lequel il tire
 	var ghost := false             # percée du Duel : traverse les couverts
 	var origin := Vector2.ZERO      # départ au sol, en mètres
 	var volley := 0          # plombs d'un même tir
@@ -68,6 +69,7 @@ class Foe extends Body:
 	var cover_side := 0
 	var crouch := 0.0
 	var move: Tactics.Movement
+	var mind: RefCounted      # prototype tactique, voir skirmish.gd
 	# Baron, tireur d'élite et chargeur.
 	var phase := 1
 	var aim_point: Vec

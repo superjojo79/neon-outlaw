@@ -295,6 +295,18 @@ func consume(world: World) -> void:
 				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
 				effects.sparks(at, color, 7, 95.0 * k)
 				effects.flash(at, 15.0 * k, color, .12)
+			&"dodge":
+				effects.sparks(_feet(world.hero.pos), Color("c9a27a"), 14, 90.0)
+			&"arrival":
+				if event.kind == &"teleport":
+					effects.flash(_middle(event.foe), Yard.height(_feet(event.pos).y, 2.6), Color("c58bff"), .35)
+					effects.sparks(_middle(event.foe), Color("d9b3ff"), 26, 170.0)
+				elif event.kind == &"cover":
+					effects.sparks(_middle(event.foe), Color("c9a27a"), 10, 80.0)
+			&"guard":
+				var foot := _feet(world.hero.pos)
+				effects.ring(foot, Yard.height(foot.y, .8), Color("76ffd8"), .5)
+				effects.flash(Yard.chest(foot), 46.0, Color("76ffd8"), .3)
 			&"cover_break":
 				var at := _feet(event.pos)
 				at.y -= Yard.height(at.y, .6)
@@ -306,10 +318,15 @@ func consume(world: World) -> void:
 				else:
 					_fall(event.foe, world)
 			&"explosion":
-				var at := _middle(event.foe)
-				var reach := Yard.height(_feet(event.pos).y, 1.6)
+				var barrel: bool = event.get("barrel", false)
+				var at := _feet(event.pos)
+				var reach := Yard.height(at.y, 3.0 if barrel else 1.6)
+				if barrel:
+					at.y -= Yard.height(at.y, .6)
+				else:
+					at = _middle(event.foe)
 				effects.flash(at, reach * 2.4, Color("ff9a4a"), .4)
-				effects.sparks(at, Color("ffc070"), 34, 210.0)
+				effects.sparks(at, Color("ffc070"), 60 if barrel else 34, 210.0)
 				effects.ring(_feet(event.pos), reach * 1.6, Color("ff9a4a"), .45)
 			&"special":
 				var from := _feet(event.pos)
@@ -618,15 +635,25 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	hero.motion.weapon = world.weapon
 	hero.motion.bearing = world.free_bearing()
 	hero.motion.side_to = world.hero.side
+	var low := Skirmish.low(world)
+	hero.motion.heel = low.x
+	hero.motion.crouch = .5 if world.dodge_kind == &"roll" else low.y
 	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty(), world.hero_goal())
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
+	hero.rotation = low.x
+	if world.dodge_kind == &"roll":
+		# Un tour complet autour du corps ramassé, du côté du geste.
+		var turn := (1.0 - world.dodge_left / world.dodge_time) * TAU * world.dodge_way
+		var heart := Vector2(0, -Yard.height(hero.position.y, .62))
+		hero.position += heart - heart.rotated(turn)
+		hero.rotation = turn
 
 
 func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	var figure: Actor = _shown[foe.id]
 	if figure is Gunman:
 		var gunman := figure as Gunman
-		gunman.modulate.a = clampf(foe.pos.y / 30.0, 0.0, 1.0)
+		gunman.modulate.a = clampf(foe.age / .15, 0.0, 1.0) if world.tactic else clampf(foe.pos.y / 30.0, 0.0, 1.0)
 		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
 		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
 			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)))
@@ -759,9 +786,23 @@ func _collect(world: World, alpha: float) -> void:
 		effects.gems.append([at - Vector2(0, Yard.height(at.y, .35)), item.kind, item.radius * maxf(.5, Yard.depth(at.y))])
 	effects.target = Vector3.ZERO
 	effects.sights.clear()
+	effects.arrivals.clear()
+	for a: Dictionary in world.arrivals:
+		var soil := _feet(Skirmish.spot(a.at))
+		effects.arrivals.append([a.kind, soil, Yard.height(soil.y, 1.0), 1.0 - clampf(a.left / a.span, 0.0, 1.0)])
+	effects.warnings.clear()
+	var barrel := world.aimed_barrel()
+	if barrel:
+		var foot := _feet(barrel.pos)
+		effects.target = Vector3(foot.x, foot.y - Yard.height(foot.y, .5), maxf(13.0, Yard.height(foot.y, .75)))
 	effects.arrows.clear()
 	effects.marks.clear()
 	effects.shield = Vector4.ZERO
+	effects.guard = Vector4.ZERO
+	if world.guard_left > 0.0:
+		var actor: Actor = _shown[world.hero.id]
+		var soil := actor.from.lerp(actor.to, alpha)
+		effects.guard = Vector4(soil.x, soil.y, Yard.height(soil.y, .6), world.guard_left / float(Skirmish.ROLL.guard))
 	if world.shield > 0.0:
 		var self_actor: Actor = _shown[world.hero.id]
 		var spot := self_actor.from.lerp(self_actor.to, alpha)
@@ -784,6 +825,10 @@ func _collect(world: World, alpha: float) -> void:
 			effects.marks.append([at, maxf(11.0, tall * .4)])
 		if foe.telegraph > 0.0:
 			# Le signal du tir est au bout du canon.
+			if world.tactic:
+				# Prototype : l'anneau se referme jusqu'au départ du coup.
+				var share := clampf(foe.telegraph / float(Skirmish.MINDS[foe.type].lead), 0.0, 1.0)
+				effects.warnings.append([at - Vector2(0, tall * .62), maxf(5.0, tall * (.1 + .22 * share)), 1.0 - share])
 			var spark := _shown_tip(actor, soil, foe, Yard.chest(_feet(world.hero.pos))) if Aiming.TYPES.has(foe.type) else at
 			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
