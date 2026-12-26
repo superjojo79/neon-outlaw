@@ -7,6 +7,7 @@ const STARTS := {"gauche, au bord": Vector2(40, 600), "gauche, milieu": Vector2(
 	"droite, sur Recharger": Vector2(-44, -210), "droite, sur l'arme": Vector2(-44, -134), "droite, sur l'attaque": Vector2(-44, -58)}
 var _main: Node
 var _failed := 0
+var _lost := 0
 
 
 func _ok(good: bool, what: String) -> void:
@@ -25,8 +26,18 @@ func _pass(ms: int) -> void:
 func _calm() -> void:
 	var w: World = _main.world
 	await _finger(3, Vector2(1, 1), false)
+	var since := Time.get_ticks_msec()
 	while w.dodge_left > 0.0 or w._dodge_rest > 0.0 or w.swap_left > 0.0:
+		if not _main.playing:
+			_lost += 1
+			_main._play()          # la fenêtre a perdu le focus : le jeu s'est mis en pause
+		if Time.get_ticks_msec() - since > 5000:
+			_ok(false, "le jeu n'avance plus : %s" % [[w.phase, w.dodge_left, w._dodge_rest, w.swap_left, w.browsing]])
+			break
 		await process_frame
+	if not _main.playing:
+		_lost += 1
+		_main._play()
 	w.hero.pos = Skirmish.spot(Vector2(2.87, 14.0))
 	w.hero.hp = 100.0
 	w.foes.clear()
@@ -129,7 +140,7 @@ func _run() -> void:
 	await _stroke(1, Vector2(200, 600), Vector2(20, -30), 200)
 	await _pass(60)
 	_ok(w.finish.kind != &"scope", "viser puis lever tire")
-	print("GESTES %d échecs" % _failed)
+	print("GESTES %d échecs, %d pauses de focus" % [_failed, _lost])
 	quit(int(_failed > 0))
 
 
