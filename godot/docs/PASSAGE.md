@@ -90,5 +90,6 @@ Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.
 - Cole a des règles provisoires (`Skirmish.MINDS`, `marshal`) ; son vrai combat reste à écrire.
 - Au combat tactique, Vesper emporte toutes les armes possédées. Les arcs 2 et suivants (anciennes sauvegardes) gardent deux armes, Duel et Onde.
 - Mesure d'un lieu : `outils/partie.gd -- revolver 100 next neuf place [maladroit] lieu=1.3` ; armé : `toutes … expert lieu=1.3 armes=revolver,dual,shotgun achats=damage_1`.
+- Armes offertes : table `Campaign.GIFTS` (jumeaux après le prologue, pompe après 1.1, carabine après 1.3, comme avant), libellés `GIFT_LABELS`. Une partie enregistrée les reçoit à la reprise. La boutique ne vend donc plus aucune arme : les prix de `WEAPONS` ne servent plus.
 - Gatling au Terrain d'essai, non corrigée : garder un des deux boucliers ramène le fonceur de 91 à 82 mais fait tomber le joueur prudent de 84 à 68.
 - Reste : les rangs « Œil mort » et une partie de « Réflexes cyber » (Onde) n'ont plus d'effet au combat tactique, à traiter avec la progression et la boutique.

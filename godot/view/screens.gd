@@ -236,7 +236,7 @@ func _story() -> void:
 	_text(stack, spot.text, CREAM, 15)
 	if spot.has("tip"):
 		_text(stack, spot.tip, TEAL)
-	if campaign.place == "2.1" and Campaign.GIFT in campaign.hero.weapons:
+	if campaign.place == "2.1" and "carbine" in campaign.hero.weapons:
 		_text(stack, "Vesper a trouvé une carabine. Emportez-la, puis touchez le bouton d’arme en jeu : elle atteint les snipers de loin.", TEAL)
 	if campaign.replay:
 		_text(stack, "Lieu déjà libéré : moitié des crédits, sans points.", TEAL)
@@ -251,6 +251,8 @@ func _shop(title: String, brow: String, action: String, what: StringName) -> voi
 		var gain := "+%s crédits" % number(campaign.earned.get("credits", 0))
 		if campaign.earned.get("item", &""):
 			gain += " · Trophée : " + Route.ITEMS[campaign.earned.item].name
+		if campaign.earned.get("weapon", ""):
+			gain += " · Nouvelle arme : " + Campaign.WEAPONS[StringName(campaign.earned.weapon)][0]
 		_text(stack, gain, TEAL)
 		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
 	var top := _scroll.get_parent()

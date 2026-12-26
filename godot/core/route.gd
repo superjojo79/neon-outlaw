@@ -27,7 +27,7 @@ const PLACES: Array[Dictionary] = [
 		text = "« Ton bras obéit. Ta tête, pas encore. Montre-moi trois cibles. »"},
 	{id = "1.1", code = "1.1", arc = 1, level = 0, title = "Couvre-feu", spot = Vector2(330, 1120),
 		decor = "res://niveaux/arc1-couvre-feu.json",
-		tip = "Près d’une caisse, Vesper se baisse tant qu’il n’a pas de cible. Recharge avant d’être à vide.",
+		tip = "Bouton d’arme : prends les pistolets jumeaux contre un groupe. Près d’une caisse, Vesper se baisse tant qu’il n’a pas de cible.",
 		text = "Trois ans après, Vesper rentre à Red Mesa. La ville n’a plus le droit de sortir la nuit."},
 	{id = "1.2", code = "1.2", arc = 1, level = 0, title = "Le Dernier Saloon", spot = Vector2(440, 1010),
 		decor = "res://niveaux/arc1-saloon.json",

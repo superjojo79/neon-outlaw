@@ -243,7 +243,7 @@ func _migration() -> void:
 	_put("", JSON.stringify(old))
 	var it := Campaign.new()
 	_ok(it.resume_save() and it.place == "3.1" and it.done == ["P", "1.1", "1.2", "1.3", "2.1", "2.2", "2.3"], "niveaux gagnés devenus lieux")
-	_ok(it.hero.credits == 120 and it.score == 900 and it.hero.weapons == old.hero.weapons and it.hero.second == "revolver", "rien de perdu")
+	_ok(it.hero.credits == 120 and it.score == 900 and it.hero.weapons == ["revolver", "dual", "carbine", "shotgun"] and it.hero.second == "revolver", "rien de perdu")
 	_ok(it.hero.upgrades == ["damage_1"] and it.hero.worn == {torso = "heart", legs = "boots"} and "plating" in it.hero.items, "composants repris")
 	_ok("star" in it.hero.items and "spurs" in it.hero.items, "trophées des lieux couverts")
 	_put("", JSON.stringify(old.merged({level = 5, phase = "won"}, true)))
@@ -261,8 +261,10 @@ func _shop() -> void:
 	_ok(it.take(&"upgrades", &"damage_1") and it.hero.credits == 200, "achat")
 	_ok(not it.take(&"upgrades", &"damage_1"), "pas deux fois")
 	_ok(not it.take(&"upgrades", &"volley_1"), "trop cher")
-	_ok(it.take(&"arsenal", &"dual") and it.hero.weapon == "revolver" and it.hero.credits == 110, "arme achetée, pas équipée")
-	_ok(it.take(&"arsenal", &"dual") and it.hero.weapon == "dual" and it.hero.credits == 110, "arme équipée")
+	_ok(not it.take(&"arsenal", &"dual") and it.shelf(&"arsenal")[1][3] == "Après le prologue", "une arme offerte ne s'achète pas")
+	it.hero.weapons.append("dual")
+	_ok(it.take(&"arsenal", &"dual") and it.take(&"arsenal", &"dual") and it.hero.weapon == "dual" and it.hero.credits == 200, "arme équipée")
+	it.hero.credits = 110
 	_ok(it.take(&"skills", &"cyber") and it.hero.skills.cyber == 1 and it.hero.credits == 60, "compétence")
 	_ok(not it.take(&"skills", &"cyber"), "deuxième rang trop cher")
 	it.hero.credits = 1000
@@ -294,14 +296,23 @@ func _pair() -> void:
 			it.choose(id)
 		_win(it)
 		it.next_level()
-	_ok("carbine" in it.hero.weapons and it.hero.second == "carbine", "carabine offerte")
-	_ok(Campaign.load_save().hero.second == "carbine", "carabine enregistrée")
+	_ok(it.hero.weapons == ["revolver", "dual", "shotgun", "carbine"] and it.hero.second == "carbine", "les trois cadeaux")
+	_ok(Campaign.load_save().hero.weapons == it.hero.weapons, "cadeaux enregistrés")
 	it.take(&"arsenal", &"dual")
-	_ok(it.hero.second == "carbine", "un achat ne remplace pas la seconde arme")
-	it.take(&"arsenal", &"dual")
-	_ok(it.hero.weapon == "revolver" and it.hero.second == "dual", "seconde arme choisie")
+	_ok(it.hero.second == "dual", "seconde arme choisie")
 	it.take(&"arsenal", &"dual")
 	_ok(it.hero.weapon == "dual" and it.hero.second == "revolver", "la seconde passe en premier")
+	# Partie enregistrée avant les cadeaux : ils arrivent à la reprise.
+	var old: Dictionary = it.saved.duplicate(true)
+	old.done = ["P", "1.1"]
+	old.place = "1.2"
+	old.hero.weapons = ["revolver"]
+	old.hero.weapon = "revolver"
+	old.hero.second = ""
+	_ok(Campaign.check(old) == old, "ancienne partie sur la carte acceptée")
+	var back := Campaign.new()
+	back.saved = old
+	_ok(back.resume_save() and back.hero.weapons == ["revolver", "dual", "shotgun"] and back.hero.second == "", "cadeaux rattrapés")
 	it.choose("2.1")
 	it.start_level()
 	_ok(it.world.carried == [&"dual", &"revolver"] and it.hero.weapons.count("carbine") == 1, "paire portée à la gare")
@@ -326,7 +337,7 @@ func _saves() -> void:
 	_ok(Campaign.load_save().is_empty(), "tout abîmé : pas de sauvegarde")
 	for patch: Dictionary in [{place = "9"}, {place = "2.1"}, {done = ["x"]}, {done = ["P", "P"]}, {done = null}, {score = "a"}, {kills = INF}, {hero = null}]:
 		_ok(Campaign.check(good.merged(patch, true)).is_empty(), "refus %s" % patch)
-	for patch: Dictionary in [{weapon = "dual"}, {weapons = ["revolver", "revolver"]}, {weapons = ["dual"], weapon = "dual"}, {weapons = ["revolver", "x"]},
+	for patch: Dictionary in [{weapon = "carbine"}, {weapons = ["revolver", "revolver"]}, {weapons = ["dual"], weapon = "dual"}, {weapons = ["revolver", "x"]},
 			{skills = null}, {skills = {gunslinger = 4, cyber = 0, deadeye = 0}}, {skills = {gunslinger = .5, cyber = 0, deadeye = 0}},
 			{upgrades = ["x"]}, {upgrades = ["damage_1", "damage_1"]}, {upgrades = [3]}, {items = ["x"]}, {worn = {torso = "boots"}}, {worn = {legs = "spurs"}}, {xp = 1000}, {credits = -1}, {level = 0}]:
 		_ok(Campaign.check(good.merged({hero = good.hero.merged(patch, true)}, true)).is_empty(), "refus du héros %s" % patch)

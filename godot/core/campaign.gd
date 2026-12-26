@@ -11,9 +11,13 @@ const WEAPONS := {
 	&"shotgun": ["Fusil à pompe", "Gerbe rapprochée, dégâts lourds.", 160],
 	&"carbine": ["Carabine", "Tirs précis à longue portée.", 220],
 }
-## Arme offerte une fois le premier niveau gagné : le sniper apparaît au suivant.
-const GIFT := "carbine"
-const GIFT_AFTER := "1.3"    # juste avant la gare, où paraissent les tireurs d'élite
+## Armes offertes : lieu gagné -> arme. Tout le réglage est ici. Les jumeaux après le
+## prologue, le pompe avant le bouclier du Dernier Saloon, la carabine avant la gare et
+## ses tireurs d'élite. Une arme offerte ne s'achète pas.
+const GIFTS := {"P": "dual", "1.1": "shotgun", "1.3": "carbine"}
+## Seule offerte à prendre d'office la seconde place (lieux à deux armes).
+const SECOND_GIFT := "carbine"
+const GIFT_LABELS := {"P": "Après le prologue", "1.1": "Après Couvre-feu", "1.3": "Après Cole"}
 const COSTS := [50, 80, 120]
 const SKILLS := {
 	&"gunslinger": ["As du tir", ["+3 dégâts de base.", "+0,7 tir/s.", "Chaque quatrième tir inflige ×1,65 dégâts."]],
@@ -135,6 +139,8 @@ func resume_save() -> bool:
 	done = saved.done.duplicate()
 	best = saved.best.duplicate()
 	hero = saved.hero.duplicate(true)
+	# Partie commencée avant les cadeaux : les lieux déjà gagnés les donnent.
+	_offer(hero, done)
 	score = saved.score
 	kills = saved.kills
 	best_combo = saved.best_combo
@@ -220,19 +226,28 @@ func settle() -> void:
 			if reward and String(reward) not in hero.items:
 				_own(String(reward))
 				earned.item = reward
-			if place == GIFT_AFTER:
-				_offer(hero)
+			earned.weapon = _offer(hero, [place])
 	else:
 		phase = &"lost"
 	save()
 
 
-## La carabine est offerte : emportée d'office si la seconde place est libre.
-static func _offer(who: Dictionary) -> void:
-	if GIFT not in who.weapons:
-		who.weapons.append(GIFT)
-		if who.second == "":
-			who.second = GIFT
+## Donne les armes des lieux `places` qui manquent encore ; rend la dernière donnée.
+static func _offer(who: Dictionary, places: Array) -> String:
+	var given := ""
+	for id: String in GIFTS:
+		var weapon: String = GIFTS[id]
+		if id in places and weapon not in who.weapons:
+			who.weapons.append(weapon)
+			given = weapon
+			if weapon == SECOND_GIFT and who.second == "":
+				who.second = weapon
+	return given
+
+
+static func _gift_place(weapon: String) -> String:
+	var found = GIFTS.find_key(weapon)
+	return "" if found == null else found
 
 
 func retry() -> void:
@@ -324,9 +339,9 @@ func shelf(tab: StringName) -> Array:
 				var item: Array = WEAPONS[id]
 				var owned: bool = String(id) in hero.weapons
 				var worn: bool = hero.weapon == String(id)
-				var gift: bool = String(id) == GIFT and not owned
+				var gift := "" if owned else _gift_place(String(id))
 				rows.append([id, item[0], item[1], "1re arme" if worn else "2e arme" if hero.second == String(id) else "Emporter" if owned
-					else "Après Cole" if gift else "%d cr" % item[2], not worn and not gift and (owned or hero.credits >= item[2])])
+					else GIFT_LABELS[gift] if gift else "%d cr" % item[2], not worn and not gift and (owned or hero.credits >= item[2])])
 		&"skills":
 			for id: StringName in SKILLS:
 				var rank: int = hero.skills[id]
@@ -488,8 +503,7 @@ static func _from_v1(data: Dictionary) -> Dictionary:
 	var others: Array = weapons.filter(func(id: Variant) -> bool: return id != h.get("weapon"))
 	if h.get("second") not in others:
 		h.second = others[-1] if others else ""
-	if GIFT_AFTER in finished:
-		_offer(h)
+	_offer(h, finished)
 	var place_now := Route.next(finished)
 	var result := {version = VERSION, place = place_now if place_now else Route.LAST, done = finished, hero = h,
 		score = data.get("score"), kills = data.get("kills"), best_combo = data.get("best_combo")}
