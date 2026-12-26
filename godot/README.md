@@ -76,6 +76,21 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Un rôle par arme (0.38.0)
+
+Réglage `roles` de `core/arms.gd`. Dégâts par seconde sur un robot seul, en part du revolver, avant puis après :
+
+| Arme | 4 m | 8 m | 12 m | 14 m | 20 m |
+| --- | --- | --- | --- | --- | --- |
+| Revolver | 1 | 1 | 1 | 1 | 1 |
+| Jumeaux | 1,6 | 1,6 | 1,6 | 1,6 | 0 |
+| Fusil à pompe | 2,0 → 1,7 | 2,0 → 1,0 | 2,0 → 1,0 | 1,2 → 0,6 | 0 |
+| Carabine | 1,3 → 0,7 | 1,4 → 0,8 | 1,3 | 1,3 | 1,4 |
+
+720 parties simulées par équipement : fusil à pompe seul, 99 % → 92 % de victoires et 39 → 120 PV perdus ;
+revolver seul inchangé (95 %, 100 PV). Limite : ces joueurs simulés ne gagnent rien de mesurable à changer d'arme,
+ni avant ni après ; seul un essai dira si le geste devient intéressant. La carabine seule reste la plus sûre (98 %).
+
 ## Main droite et rechargement de Vesper (0.37.0)
 
 Entre deux tirs, l'arme bascule nettement et marque un temps : levier à la carabine, pompe au fusil. Le tir
@@ -166,7 +181,7 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 ## Bras de Vesper et réglages d'armes (0.23.0)
 
 - Le bras ne dépasse plus `Grip.ARM`. Quand Vesper vise à gauche, son buste penche (`ProceduralMotion.TILT`) ; au-delà, l'arme cède quelques degrés. Le départ des balles ne bouge pas.
-- `core/arms.gd` réunit les portées et la perte de dégâts avec la distance. `CHOICE` choisit le réglage du jeu : depuis la 0.24.0, `mesure` (jumeaux à 14 m, carabine +15 %) ; `actuel` rend les valeurs d'avant.
+- `core/arms.gd` réunit les portées et la perte de dégâts avec la distance. `CHOICE` choisit le réglage du jeu : depuis la 0.38.0, `roles` ; avant, `mesure` (jumeaux à 14 m, carabine +15 %) ; `actuel` rend les valeurs d'avant.
 - `Aiming.CLOSE` (0.24.0, à l'essai) fait venir chaque tireur plus près, à sa distance et d'un pas pressé ; le sniper reste loin. `Aiming.APPROACH` l'active, éteint par défaut.
 
 ## Changer d'arme en jeu (0.22.0)
