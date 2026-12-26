@@ -6,9 +6,9 @@ func _initialize() -> void:
 	Skirmish.on_swap = &"keep"
 	var n := int(a[1])
 	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
-		var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var used := {}; var views := {}
+		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var used := {}; var views := {}
 		for source in n:
-			var w := World.new(Blueprint.open("res://niveaux/essai-tactique.json").level, source + (5000 if "neuf" in a else 0))
+			var w := World.new(Gatling.added(Blueprint.open("res://niveaux/essai-tactique.json").level) if "gat" in a else Blueprint.open("res://niveaux/essai-tactique.json").level, source + (5000 if "neuf" in a else 0))
 			w.fitted = true
 			w.equip(&"revolver" if id == "toutes" else StringName(id))
 			w.carried.assign(Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
@@ -67,15 +67,15 @@ func _initialize() -> void:
 					w.follow_target(Vec.new(200.0 + 130.0 * sin(w.time * .9), w.hero.pos.y))
 				# Gatling : prudent, il court derrière le plus proche abri dès l'annonce ; sinon il roule quand la rafale arrive sur lui.
 				for f in w.foes:
-					if f.type == &"gatling" and Gatling.band(f):
+					if f.type == &"gatling" and Gatling.band(f) and "ng" not in a:
 						var b5 := Gatling.band(f); var me5 := Footing.metres(w.hero.pos)
-						if "fonce" not in a and Skirmish.shelter(w) == null:
+						if "fonce" not in a and "terre" not in a and Skirmish.shelter(w) == null:
 							var near5 := INF; var go5 := Vector2.ZERO
 							for c in w.cover:
 								var q5 := Footing.metres(c.pos) + Vector2(0.0, 1.0)
 								if c.sort != &"barrel" and c.hp > 20.0 and q5.distance_to(me5) < near5: near5 = q5.distance_to(me5); go5 = q5
 							if near5 < 5.0: w.follow_target(Skirmish.spot(go5)); replan = w.time + .3
-						if f.mind.state == &"burst" and Skirmish.shelter(w) == null and absf(lerpf(b5[0], b5[1], b5[2]) - me5.x) < .8 and w.dodge(int(signf(b5[0] - b5[1]))): rolls += 1
+						if f.mind.state == &"burst" and Skirmish.shelter(w) == null and absf(lerpf(b5[0], b5[1], b5[2]) - me5.x) < .8 and (f.id % 5 < 3 or "fonce" not in a) and w.dodge(int(signf(b5[0] - b5[1]))): rolls += 1
 				# Il voit partir la balle et réagit .25 s après, par une esquive ou un pas de côté.
 				for e in w.events:
 					if e.type == &"foe_fire" and e.foe.type != &"gatling": seen.append(w.time + .25)
@@ -85,6 +85,15 @@ func _initialize() -> void:
 					if (w._rng.between(0.0, 1.0) < (.6 if "fonce" in a else 1.0)) and w.dodge(int(way)): rolls += 1
 					dodge = .5
 				dodge -= World.STEP
+				if "terre" in a and Skirmish.shelter(w) == null and dodge <= 0.0:
+					# Terré : il gagne l'abri le plus proche et n'en bouge que si celui-ci cède.
+					var me7 := Footing.metres(w.hero.pos); var near7 := INF; var go7 := Vector2.ZERO
+					for c in w.cover:
+						var q7 := Footing.metres(c.pos) + Vector2(0.0, 1.0)
+						if c.sort != &"barrel" and c.hp > 20.0 and q7.distance_to(me7) < near7: near7 = q7.distance_to(me7); go7 = q7
+					if near7 < INF:
+						var road7 := Skirmish.route(me7, go7, Footing.walls(w.cover, Footing.HERO), Skirmish._middle(w))
+						w.follow_target(Skirmish.spot(road7[0] if road7 else go7))
 				if dodge > 0.0: w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y))
 				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a: w.reload()
 				if "ns" not in a and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
@@ -136,7 +145,13 @@ func _initialize() -> void:
 				if "vues" in a:
 					for f in w.foes: was6[f] = Footing.metres(f.pos)
 				var hp := w.hero.hp; var fired := w._shots_fired; var c0 := w.cover.size()
+				var there := w.foes.any(func(f: Body.Foe) -> bool: return f.type == &"gatling")
+				var crates := w.cover.filter(func(c: Body) -> bool: return c.sort == &"crate" and c.hp > 0.0).size()
 				w.step()
+				for e in w.events:
+					if e.type == &"arrival" and e.foe.type == &"gatling": cart[0] += 1; cart[4] += crates
+					elif e.type == &"kill" and e.foe.type == &"gatling": cart[1] += 1
+					elif e.type == &"hero_hit" and there and e.damage + e.absorbed == 4.0: cart[2] += 1; cart[3] += 4.0
 				for f: Body.Foe in was6:
 					var by6: Vector2 = Footing.metres(f.pos) - was6[f]
 					if by6.length() > .01:
@@ -149,6 +164,7 @@ func _initialize() -> void:
 				stuck += 1
 				if stuck < 3: print(id, source, w.foes.map(func(f): return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
 			wins += int(w.phase == &"levelComplete"); time += w.time
+		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
 		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "")
 	quit()

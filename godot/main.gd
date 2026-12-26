@@ -114,7 +114,7 @@ func _fit() -> void:
 
 
 func _fresh() -> World:
-	var fresh := World.new(_level, _level.get("seed", Level.SEED))
+	var fresh := World.new(Gatling.added(_level) if Gatling.on and _level.get("tactic", false) else _level, _level.get("seed", Level.SEED))
 	fresh.fitted = true
 	fresh.equip(Level.WEAPONS.keys()[_weapon], {gunslinger = _rank, cyber = _rank, deadeye = _rank})
 	fresh.carried.assign(Level.WEAPONS.keys())
@@ -198,6 +198,8 @@ func _try(what: StringName) -> void:
 			_show_trials()
 			return
 		&"on_swap": Skirmish.on_swap = &"keep" if Skirmish.on_swap == &"stop" else &"stop"
+		&"gatling": Gatling.on = not Gatling.on
+		&"gauge": Finisher.quick = not Finisher.quick
 		&"foe":
 			var next := _trial + 1 if _trial + 1 < Level.NAMES.size() else -1
 			if _which != 0:
@@ -220,6 +222,8 @@ func _show_trials() -> void:
 		arena = "Quitter le combat tactique" if _level.get("tactic", false) else "Combat tactique (prototype)",
 		on_fall = "" if not _level.get("tactic", false) else "Cible à terre :\n" + ("cesser le feu" if Skirmish.on_fall == &"stop" else "la suivante"),
 		touch = "" if not _level.get("tactic", false) else "Lunette :\n" + Finisher.touch,
+		gatling = "" if not _level.get("tactic", false) else "Gatling (3e vague) :\n" + ("oui" if Gatling.on else "non"),
+		gauge = "" if not _level.get("tactic", false) else "Jauge spéciale :\n" + ("rapide" if Finisher.quick else "normale"),
 		on_swap = "" if not _level.get("tactic", false) else "Autre arme :\n" + ("cesser le feu" if Skirmish.on_swap == &"stop" else "garder la cible")})
 
 

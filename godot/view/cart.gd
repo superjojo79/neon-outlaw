@@ -22,7 +22,8 @@ func roll(which: Body.Foe, alpha: float, clock: float) -> void:
 	now = clock
 	position = from.lerp(to, alpha)
 	m = Yard.height(position.y, 1.0)
-	modulate.a = clampf(foe.age / .5, 0.0, 1.0)
+	var out: Gatling.Crew = foe.mind
+	modulate.a = clampf(foe.age / .5, 0.0, 1.0) * (clampf((Gatling.DOOR - absf(Footing.metres(foe.pos).x - 200.0 * Footing.X)) / .8, 0.0, 1.0) if out.state == &"leave" else 1.0)
 	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
 	self_modulate = Color(.78 + hurt, .72 + hurt * .8, .80 + hurt * .6)
 	queue_redraw()

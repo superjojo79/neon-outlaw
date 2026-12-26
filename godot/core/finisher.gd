@@ -5,6 +5,9 @@ extends RefCounted
 
 const NAMES := {&"revolver": "VERDICT", &"shotgun": "SOUFFLE", &"carbine": "LUNETTE", &"dual": "RAFALE"}
 const MADE := [&"revolver", &"shotgun", &"carbine", &"dual"]
+## Terrain d'essai seulement : la jauge se remplit `QUICK` fois plus vite, pour essayer les spéciaux.
+static var quick := false
+const QUICK := 6.0
 ## Remplissage : `time` secondes sans rien faire ; puis des parts de jauge. kill : ennemi abattu.
 ## suited : en plus, avec la bonne arme. decor : par un baril. late : balle évitée par une roulade.
 const GAUGE := {time = 60.0, kill = .04, suited = .08, decor = .14, late = .10}
@@ -59,7 +62,7 @@ func loading() -> float:
 
 func gain(part: float) -> void:
 	if not busy():
-		gauge = minf(1.0, gauge + part)
+		gauge = minf(1.0, gauge + part * (QUICK if quick else 1.0))
 
 
 ## L'arme que cet ennemi demande, là où il est.
