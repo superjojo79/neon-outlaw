@@ -19,7 +19,8 @@ const CHAPTERS := preload("res://assets/chapitres.webp")
 const COVER := preload("res://assets/vesper.webp")
 
 const TABS := {&"upgrades": "Améliorations", &"arsenal": "Arsenal", &"skills": "Compétences"}
-const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses"}
+const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
+	&"still": "Images fixes"}
 const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
 	["Tir automatique", "Vesper tire en continu. Sans cible choisie, il vise l’ennemi aligné devant lui. Esquivez les projectiles roses."],
@@ -253,13 +254,15 @@ func _row(row: Array) -> Button:
 
 func _options(stack: Control) -> void:
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3 if page == &"menu" else 2      # le menu doit tenir en 9:16
 	grid.add_theme_constant_override(&"h_separation", 6)
 	grid.add_theme_constant_override(&"v_separation", 6)
 	var list := [["Commandes", &"help"]]
 	for key: StringName in CHOICES:
 		var on := settings.on(key)
 		list.append([CHOICES[key] + (" : " + ("joystick" if on else "toucher") if key == &"stick" else " ✓" if on else " ×"), key])
+	if page == &"menu":
+		list.append(["Prologue", &"prologue"])
 	for item: Array in list:
 		var button := _button(item[0], item[1], false, 13)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
