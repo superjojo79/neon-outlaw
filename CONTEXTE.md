@@ -4,7 +4,7 @@ Lire ce fichier en premier, puis [docs/statut.md](docs/statut.md). Vérifier `gi
 
 ## Projet
 
-- Jeu Android en portrait, solo, hors ligne, sans publicité. Identifiant `io.github.superjojo79.neonoutlaw`, licence Apache 2.0, dépôt public. Répondre en français.
+- Jeu Android en portrait, solo, hors ligne, sans publicité. Identifiant `io.github.superjojo79.neonoutlaw`, code sous Apache 2.0, images, musique et histoire réservées (`LICENSE-CONTENUS.md`), dépôt public. N’ajouter aucun contenu d’un tiers sans noter sa licence dans ce fichier. Répondre en français.
 - Depuis la 0.16.0, le jeu est la version Godot 4.8 du dossier `godot/`. L’ancien jeu TypeScript s’arrête au commit `a26bd60`. Dans les commentaires, `src/…` désigne ce commit.
 - Style western néon peint. Vesper est un homme : en parler au masculin.
 - Rester critique et factuel : mesurer, et signaler les défauts en premier.
