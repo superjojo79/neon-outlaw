@@ -86,6 +86,11 @@ func work(now: float, fired: float) -> void:
 	lever = smoothstep(0.0, .8, sin(PI * clampf((now - _fired - LEVER.x) / maxf(long, .05), 0.0, 1.0)))
 
 
+## Attaque spéciale : deux grands coups de pompe, bien lisibles.
+func load_up(part: float) -> void:
+	lever = smoothstep(0.0, .7, sin(PI * fposmod(part * 2.0, 1.0)))
+
+
 ## `chest` : buste, `hips` : bassin, écartés de leur repos. `tip` : bout du canon. Rend la place de l'arme.
 func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length: float, recoil: float) -> Transform2D:
 	var made: Array = guns[held]

@@ -128,6 +128,7 @@ var dodge_way := 1
 var guard_left := 0.0          # protection de la roulade en cours
 var guard_wait := 0.0          # avant qu'une roulade protège de nouveau
 var _dodge_rest := 0.0
+var finish := Finisher.new()   # attaque spéciale du prototype
 var ducked := 0.0              # baissé derrière son abri, de 0 à 1
 var _dodge_road := Vector2.ZERO
 var _special_pending := false
@@ -273,7 +274,7 @@ func aim_barrel(barrel: Body) -> void:
 
 ## Esquive vers la gauche (-1) ou la droite (1).
 func dodge(way: int) -> bool:
-	if not tactic or phase != &"playing" or duel_left > 0.0 or dodge_left > 0.0 or _dodge_rest > 0.0:
+	if not tactic or phase != &"playing" or duel_left > 0.0 or finish.busy() or dodge_left > 0.0 or _dodge_rest > 0.0:
 		return false
 	var me := Footing.metres(hero.pos)
 	var haven := Skirmish.haven(self, way)
@@ -289,6 +290,7 @@ func dodge(way: int) -> bool:
 		if guard_wait <= 0.0:
 			guard_left = Skirmish.ROLL.guard
 			guard_wait = Skirmish.ROLL.wait
+			finish.graze = true
 	dodge_left = dodge_time
 	_early.append({type = &"dodge", kind = dodge_kind, way = way, guarded = guard_left > 0.0})
 	return true
@@ -296,7 +298,7 @@ func dodge(way: int) -> bool:
 
 ## À l'abri, il se baisse sans cible ou pour recharger ; sinon il se découvre et tire.
 func _update_duck(dt: float) -> void:
-	var low := dodge_left <= 0.0 and Skirmish.shelter(self) != null and (ammo.left > 0.0 or not aimed_foe() and is_nan(_free_aim) or turned_away())
+	var low := dodge_left <= 0.0 and not finish.busy() and duel_left <= 0.0 and Skirmish.shelter(self) != null and (ammo.left > 0.0 or not aimed_foe() and is_nan(_free_aim) or turned_away())
 	ducked = move_toward(ducked, float(low), dt * float(Skirmish.DUCK.pace))
 
 
@@ -332,7 +334,7 @@ func cover_at(index: int) -> Body:
 
 ## Recharge demandée au bouton : rapide tant qu'il reste une balle.
 func reload() -> bool:
-	if not tactic or phase != &"playing" or swap_left > 0.0 or ammo.left > 0.0 or ammo.clip[weapon] == 0:
+	if not tactic or phase != &"playing" or swap_left > 0.0 or finish.busy() or ammo.left > 0.0 or ammo.clip[weapon] == 0:
 		return false
 	ammo.ask(weapon, time, Skirmish.shelter(self) != null)
 	return ammo.left > 0.0
@@ -480,7 +482,7 @@ func equip(choice: StringName, skills := {}) -> void:
 ## Arme suivante parmi celles emportées. Chacune garde sa recharge, qui continue
 ## pendant qu'elle est rangée : alterner ne fait pas tirer plus vite.
 func swap() -> bool:
-	if phase != &"playing" or carried.size() < 2 or swap_left > 0.0:
+	if phase != &"playing" or carried.size() < 2 or swap_left > 0.0 or tactic and (finish.busy() or duel_left > 0.0):
 		return false
 	_stowed[weapon] = [_fire_timer, time]
 	weapon = carried[(carried.find(weapon) + 1) % carried.size()]
@@ -1153,7 +1155,17 @@ func _within(start: Vec, shot: Body.Shot, feet: Vec, target: Body, when: float, 
 ## Contact d'une balle ennemie avec le dessin de Vesper, sur le trajet du pas.
 ## Vesper bouge aussi : le trajet est pris par rapport à ses pieds.
 func _contact_hero(start: Vec, shot: Body.Shot) -> float:
-	if hero.hp <= 0.0 or guard_left > 0.0:
+	if hero.hp <= 0.0:
+		return INF
+	if guard_left > 0.0:
+		if finish.graze:
+			# Prototype : la balle l'aurait touché, l'esquive tardive remplit la jauge.
+			var kept := guard_left
+			guard_left = 0.0
+			if _contact_hero(start, shot) != INF:
+				finish.graze = false
+				finish.gain(Finisher.GAUGE.late)
+			guard_left = kept
 		return INF
 	if not fitted:
 		return _contact(start, shot, hero)
@@ -1325,6 +1337,7 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	kills += 1
 	if tactic:
 		ammo.gain()
+		finish.killed(self, foe)
 		if foe.id == target_id:
 			target_id = -1
 			_eager = Skirmish.on_fall == &"next"
@@ -1400,6 +1413,8 @@ func _update_loot() -> void:
 # ------------------------------------------------------- Duel et pouvoir spécial
 
 func special() -> bool:
+	if tactic:
+		return finish.start(self)
 	if phase != &"playing" or special_cooldown > 0.0:
 		return false
 	special_cooldown = SPECIAL_COOLDOWN - maxi(0, _cyber - 1)
@@ -1418,6 +1433,8 @@ func _apply_special() -> void:
 
 
 func start_duel() -> bool:
+	if tactic:
+		return finish.start(self)
 	if phase != &"playing" or duel_left > 0.0 or duel_cooldown > 0.0:
 		return false
 	duel_left = duel_duration
@@ -1449,10 +1466,13 @@ func mark_target(point: Vec) -> bool:
 
 
 func mark(target: Body.Foe) -> bool:
-	if phase != &"playing" or duel_left <= 0.0 or not target or not _markable(target) or target.id in marked:
+	if phase != &"playing" or duel_left <= 0.0 or not target or not _markable(target) or target.id in marked or tactic and marked.size() >= Finisher.VERDICT.marks:
 		return false
 	marked.append(target.id)
 	_early.append({type = &"mark", foe = target})
+	if tactic:
+		finish.chosen(self)
+		return true
 	if _deadeye >= 3:
 		for foe in foes:
 			if foe != target and _markable(foe) and foe.id not in marked \
@@ -1464,6 +1484,9 @@ func mark(target: Body.Foe) -> bool:
 
 
 func _resolve_duel() -> void:
+	if tactic:
+		finish.fan(self)
+		return
 	var damage := _round(maxf(120.0, 8.0 * shot_damage()) * (1.0 + _deadeye * .08))
 	var before := kills
 	var queued := marked.duplicate()
@@ -1623,6 +1646,8 @@ func _advance_all(real: float) -> void:
 		duel_cooldown = maxf(0.0, duel_cooldown - alive * .75)
 	if dueling and duel_left == 0.0 and hero.hp > 0.0:
 		_resolve_duel()
+	elif tactic:
+		finish.update(self, _dt)
 	for foe in foes:
 		if foe.hp <= 0.0 or foe.pos.y < 0.0 or hero.hp <= 0.0 or not Vec.overlap(foe.pos, foe.radius, hero.pos, hero.radius):
 			continue
@@ -1672,7 +1697,7 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
-				if swap_left > 0.0 or _holds() or tactic and (dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
+				if swap_left > 0.0 or _holds() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
 					# Prêt à tirer dès qu'une cible se présente.
 					_fire_timer = interval
 					break

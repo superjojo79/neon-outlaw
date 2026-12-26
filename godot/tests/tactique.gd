@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_arms()
 	_dodges()
 	_rears()
+	_specials()
 	_foes()
 	_elsewhere()
 	print("TACTIQUE %d vérifications, %d échecs" % [_checks, _failures])
@@ -332,6 +333,92 @@ func _rears() -> void:
 
 
 ## Des parties entières, Vesper immobile ou mobile : règles tenues du début à la fin.
+## Attaque spéciale : jauge commune, un bouton, un effet par arme.
+func _specials() -> void:
+	var world := _world(5, true)
+	world.cover.clear()
+	_ok(not world.special(), "jauge vide : rien")
+	_run(world, 6.0)
+	_ok(absf(world.finish.gauge - 6.0 / Finisher.GAUGE.time) < .01, "elle se remplit lentement avec le temps")
+	var at := Footing.metres(world.hero.pos)
+	for case: Array in [[&"dual", &"bandit", 9.0, true], [&"carbine", &"bandit", 9.0, false], [&"shotgun", &"bandit", 4.0, true], [&"carbine", &"sniper", 18.0, true], [&"revolver", &"bandit", -1.6, true]]:
+		var prey := _put(world, case[1], at - Vector2(0, case[2]))
+		_ok(Finisher.suited(world, prey, case[0]) == case[3], "bonne arme : %s" % [case])
+		world.weapon = case[0]
+		world.finish.gauge = 0.0
+		world._damage_foe(prey, 999.0)
+		_ok(is_equal_approx(world.finish.gauge, Finisher.GAUGE.kill + (Finisher.GAUGE.suited if case[3] else 0.0)), "la bonne arme remplit plus : %s" % [case])
+	# Verdict : trois cibles au plus, ralenti, puis trois coups qui se suivent.
+	world = _world(5, true)
+	world.cover.clear()
+	var foes: Array[Body.Foe] = []
+	for i in 5:
+		foes.append(_put(world, &"bandit", at + Vector2(-2.0 + i, -8.0 - i)))
+		_still(foes[-1])
+	var boss := _put(world, &"marshal", at + Vector2(0, -6.0), 1000.0)
+	_still(boss)
+	world.finish.gauge = 1.0
+	world.target_id = foes[4].id
+	_ok(world.special() and world.duel_left > 0.0 and world.finish.gauge == 0.0, "le Verdict vide la jauge")
+	_ok(not world.swap() and not world.dodge(1), "ni changement d'arme ni esquive pendant le ralenti")
+	_ok(world.mark(foes[0]) and world.mark(boss) and world.mark(foes[2]) and not world.mark(foes[1]) or world.marked.size() == 3, "trois cibles au plus")
+	var hits := []
+	for i in 120:
+		world.step()
+		for event: Dictionary in world.events:
+			if event.type == &"critical":
+				hits.append([event.foe.id, i])
+	_ok(hits.map(func(h: Array) -> int: return h[0]) == [foes[0].id, boss.id, foes[2].id], "dans l'ordre désigné")
+	_ok(hits.size() == 3 and hits[1][1] - hits[0][1] >= 11 and hits[2][1] - hits[0][1] <= 30, "coups séparés mais rapides")
+	_ok(foes[0].hp == 0.0 and foes[2].hp == 0.0 and foes[1].hp == 40.0, "seules les cibles tombent")
+	_ok(boss.hp >= 1000.0 * (1.0 - Finisher.TOUGH_SHARE) and boss.hp < 1000.0, "un chef n'est jamais tué d'un coup")
+	_ok(world.target_id == foes[4].id and not world.finish.busy(), "il reprend sa cible")
+	# Souffle : charge visible, puis tout ce qui est proche recule.
+	world = _world(5, true)
+	world.equip(&"shotgun")
+	world.carried.assign(Level.WEAPONS.keys())
+	var crates := world.cover.filter(func(c: Body) -> bool: return Footing.metres(c.pos).distance_to(at) < Finisher.BREATH.cover).size()
+	var near := _put(world, &"bandit", at + Vector2(.5, -3.0), 1000.0)
+	var rear := _put(world, &"bandit", at + Vector2(-.5, 1.2), 1000.0)
+	var far := _put(world, &"bandit", at + Vector2(0, -10.0), 1000.0)
+	for foe: Body.Foe in [near, rear, far]:
+		_still(foe)
+	world.finish.gauge = 1.0
+	_ok(world.special() and world.duel_left == 0.0, "le Souffle part sans ralenti")
+	var all := world.cover.size()
+	_run(world, Finisher.BREATH.load - .05)
+	_ok(near.hp == 1000.0 and world.finish.loading() > .9, "rien avant la fin de la charge")
+	world._fire_foe(near)
+	_run(world, .1)
+	_ok(near.hp < 1000.0 and rear.hp < 1000.0 and far.hp == 1000.0, "portée courte, tout autour")
+	_ok(Footing.metres(near.pos).distance_to(Footing.metres(world.hero.pos)) > 5.0, "il recule")
+	_ok(world.foe_shots.is_empty() and crates > 0 and world.cover.size() <= all - crates, "balles effacées, abris brisés : %d" % crates)
+	world.finish.kind = &""
+	world.finish.gauge = 1.0
+	world.weapon = &"carbine"
+	_ok(not world.special() and world.finish.gauge == 1.0, "arme sans attaque : la jauge reste")
+	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
+	world = _world(5, true)
+	world.cover.clear()
+	var shooter := _put(world, &"bandit", at + Vector2(0, -8.0), 1e6)
+	_still(shooter)
+	var best := 0.0
+	for wait in range(0, 60, 3):
+		world.finish.gauge = 0.0
+		world.hero.pos = Skirmish.spot(at)
+		world.hero.hp = 100.0
+		world.guard_wait = 0.0
+		world._dodge_rest = 0.0
+		world._fire_foe(shooter)
+		for i in wait:
+			world.step()
+		world.dodge(1)
+		_run(world, .7)
+		best = maxf(best, world.finish.gauge)
+		world.foe_shots.clear()
+	_ok(best > Finisher.GAUGE.late and best < Finisher.GAUGE.late * 1.5, "l'esquive tardive rapporte une fois : %.2f" % best)
+
+
 func _foes() -> void:
 	var longest := 0.0
 	var shelters := 0

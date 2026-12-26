@@ -70,6 +70,16 @@ var weapon := &"revolver":
 		weapon = value
 var heel := 0.0                # corps entier penché autour des pieds, en radians
 var _sunk := Vector2.ZERO
+## Tir au revolver façon western : l'arme à la hanche, la main gauche rabat le chien.
+const HIP := Vector2(-70.0, 285.0)      # descente de l'arme, en unités de dessin
+const HAMMER := Vector2(-34.0, 70.0)    # main gauche, depuis le bout du canon le long de l'arme
+const FANNED := .16                     # il se tasse sur ses jambes, en mètres
+var fanning := false
+var loading := 0.0                      # chargement du souffle, de 0 à 1
+var _fan := 0.0
+@export var free_arm: Array[Bone2D]     # bras gauche du revolver : bras, avant-bras
+@export var free_sleeve: CanvasItem     # sa manche, à ranger derrière le buste
+var _palm: Bone2D
 var rears := false             # prototype : le revolver tire aussi derrière lui
 var crouch := 0.0              # accroupi derrière un couvert, en mètres
 var side := 1.0                # flanc sur lequel il tombe : 1 vers la droite
@@ -212,6 +222,8 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 		target = who.goal
 		bearing = who.bearing
 	# Accroupi, Vesper baisse aussi son arme : tout se calcule comme debout, puis descend.
+	_fan = move_toward(_fan, 1.0 if fanning and weapon == &"revolver" and not down else 0.0, elapsed / .16)
+	crouch += FANNED * _fan
 	_sunk = Vector2(0.0, crouch * metre) if facing < 0.0 else Vector2.ZERO
 	_tilt(((target - body.position) / k).rotated(-heel) - _sunk if target.is_finite() else target, elapsed, down)
 	pelvis.position.y += crouch * metre
@@ -522,6 +534,8 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		grip.braced = Stance.length(weapon, _turn, _flank()) if braced else 0.0
 		if braced:
 			tip = from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * grip.braced * size
+		if _fan > 0.0 and grip.tip == &"hero":
+			tip += HIP * smoothstep(0.0, 1.0, _fan)
 		grip.roll = _flip if rolls else 1.0
 		if braced and _flank() < 0.0:
 			# Buste en miroir : le bras se calcule comme à droite, dans l'image retournée.
@@ -530,9 +544,35 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		else:
 			# Un bras qui se lève démarre et s'arrête en douceur.
 			grip.hold(chest, tip + centre + _sunk, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim)
+		if free_arm and weapon == &"revolver":
+			_hammer(chest, tip + centre + _sunk, angle)
 	for i in support_at.size():
 		_support(i)
 	_snap = false
+
+
+## La main libre passe devant lui, donc derrière son buste, et balaie le chien à chaque coup.
+func _hammer(chest: Transform2D, muzzle: Vector2, angle: float) -> void:
+	var out := _fan > .5
+	var torso := free_sleeve.get_parent().get_node(^"torso") as Node
+	if out != (free_sleeve.get_index() < torso.get_index()):
+		free_sleeve.get_parent().move_child(free_sleeve, torso.get_index() if out else torso.get_index() + 1)
+	if _fan <= 0.0:
+		return
+	if not _palm:
+		_palm = Bone2D.new()
+		_palm.rest = Transform2D(0.0, Vector2(9.0, 147.0))
+	var upper := free_arm[0]
+	var fore := free_arm[1]
+	var was := [upper.transform, fore.transform]
+	Grip.bend(chest, chest * upper.rest.origin, muzzle + (HAMMER + Vector2(0.0, 46.0) * recoil).rotated(angle), upper, fore, _palm)
+	upper.transform = (was[0] as Transform2D).interpolate_with(upper.transform, _fan)
+	fore.transform = (was[1] as Transform2D).interpolate_with(fore.transform, _fan)
+
+
+func _exit_tree() -> void:
+	if _palm:
+		_palm.free()
 
 
 ## Vu de face, arme à deux mains : la crosse à l'épaule, le bout du canon où Yard fait partir la balle.
@@ -566,6 +606,8 @@ func _shoulder(now: float, elapsed: float, target: Vector2) -> void:
 	var length := Stance.length(weapon, _turn, side_to)
 	var tip := from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * length * size
 	turned.work(now, _fired)
+	if loading > 0.0 and loading < 1.0:
+		turned.load_up(loading)
 	var bust := head.get_parent() as Bone2D
 	var chest := _in_skeleton(bust) * Transform2D(0.0, -(bust.rest.origin + pelvis.rest.origin))
 	var gun := turned.pose(weapon, chest, tip + centre + _sunk, angle, length, recoil)

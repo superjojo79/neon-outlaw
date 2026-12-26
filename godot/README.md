@@ -77,6 +77,19 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Attaque spéciale, prototype (0.40.0)
+
+Dans le combat tactique seulement, un bouton remplace Duel et Onde. Réglages et règles : `core/finisher.gd`. Vidéo, jauge accélérée : `docs/attaque-speciale.mp4`.
+
+- **Jauge commune** : 60 s pour se remplir seule ; plus vite avec un ennemi abattu, la bonne arme, un baril ou une balle évitée par la roulade. Elle se vide à chaque usage.
+- **Revolver, Verdict** : ralenti, trois cibles au plus, puis trois coups à la hanche. Sans choix, il prend sa cible et les plus proches.
+- **Fusil à pompe, Souffle** : 0,75 s de chargement, puis une onde de 6 m qui blesse, repousse, brise les abris proches et efface les balles.
+- **Carabine et jumeaux** : à venir, le bouton affiche « BIENTÔT » et la jauge reste.
+- Baron et Marshal perdent 15 % de leur vie au plus par coup spécial et n'en meurent jamais.
+
+Parties simulées, 120 par équipement : toutes les armes 106 victoires, 67 PV perdus ; revolver seul 105 victoires, 66 PV.
+Limites : changer d'arme ne rapporte donc plus rien à ces joueurs simulés ; le Verdict traverse les abris ; vers la gauche, l'arme à la hanche passe de l'autre côté du corps.
+
 ## Combat tactique, prototype (0.39.0)
 
 Seulement dans le terrain d'essai, bouton « Combat tactique (prototype) » ; la campagne ne change pas.

@@ -8,7 +8,7 @@ const TAP_SLOP := 12.0
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
 const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
-const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
 var _which := 0

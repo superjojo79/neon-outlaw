@@ -346,6 +346,10 @@ func consume(world: World) -> void:
 						effects.ring(from, Yard.height(from.y, Showdown.EFFECTS[&"shotgun"].reach * .5), Color("ffad5c"), .6)
 						effects.flash(chest, 130.0, Color("ffb060"), .35)
 						effects.sparks(_tip(world), Color("ffc070"), 40, 330.0)
+						if world.tactic:
+							for i in 3:
+								effects.ring(from, Yard.height(from.y, event.reach * (.4 + .3 * i)), Color("ffd9a0"), .35 + .2 * i)
+							effects.dust(from, 3.0)
 					&"dual": effects.flash(chest, 80.0, Color("ffd884"), .3)
 			&"duel_ray":
 				# Il continue derrière la cible, jusqu'au bord de l'image.
@@ -405,6 +409,9 @@ func _middle(foe: Body.Foe) -> Vector2:
 
 
 func _tip(world: World) -> Vector2:
+	if world.finish.busy():
+		# Attaque spéciale : la pose est dessinée seulement, le coup part de l'arme montrée.
+		return _actors.get_global_transform().affine_inverse() * (_shown[world.hero.id] as Gunman).motion.barrel()
 	return world.hero_tip(world.hero.goal if world.hero.fired_at == world.time else world.hero_goal())
 
 
@@ -639,6 +646,11 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	hero.motion.heel = low.x
 	hero.motion.rears = world.tactic and low.x == 0.0
 	hero.motion.crouch = .5 if world.dodge_kind == &"roll" else low.y
+	hero.motion.fanning = world.tactic and (world.finish.kind == &"verdict" or world.duel_left > 0.0)
+	hero.motion.loading = world.finish.loading()
+	if world.finish.loading() > 0.0 and world.finish.loading() < 1.0:
+		# La charge monte au bout du canon.
+		effects.flash(_tip(world), 14.0 + 46.0 * world.finish.loading(), Color("ffb060"), .06)
 	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty() and world.ducked < .5, world.hero_goal())
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 	hero.rotation = low.x

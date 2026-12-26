@@ -3122,7 +3122,7 @@ centered = false
 region_enabled = true
 region_rect = Rect2(211, 424, 168, 118)
 
-[node name="Appuis" type="Node" parent="." unique_id=1592794094 node_paths=PackedStringArray("tree", "skeleton", "pelvis", "thighs", "shins", "feet", "head", "hat", "scarf", "grips", "flat", "raised", "toes", "shade", "turned", "limbs")]
+[node name="Appuis" type="Node" parent="." unique_id=1592794094 node_paths=PackedStringArray("tree", "skeleton", "pelvis", "thighs", "shins", "feet", "head", "hat", "scarf", "grips", "flat", "raised", "toes", "shade", "turned", "free_arm", "free_sleeve", "limbs")]
 script = ExtResource("6_h0r6y")
 tree = NodePath("../Melange")
 skeleton = NodePath("../Dessin/Squelette")
@@ -3139,6 +3139,8 @@ raised = [NodePath("../Dessin/Pieces/Jambe_g/up_l"), NodePath("../Dessin/Pieces/
 toes = [NodePath("../Dessin/Squelette/bassin/cuisse_g/tibia_g/pointe_g"), NodePath("../Dessin/Squelette/bassin/cuisse_d/tibia_d/pointe_d")]
 shade = NodePath("../Ombre")
 turned = NodePath("Tourne")
+free_arm = [NodePath("../Dessin/Squelette/bassin/torse/bras_g"), NodePath("../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g")]
+free_sleeve = NodePath("../Dessin/Pieces/fore_l")
 limbs = [NodePath("../Dessin/Pieces/Jambe_g"), NodePath("../Dessin/Pieces/Jambe_d")]
 
 [node name="Repos" type="Node" parent="Appuis" unique_id=1737175181 node_paths=PackedStringArray("upper", "fore", "hand", "barrel", "pieces")]

@@ -20,6 +20,7 @@ var _carried := []
 var _swap := 1.0
 var _rounds := ""        # chargeur et réserve, prototype tactique seulement
 var _stock := ""
+var _gauge := 0.0        # attaque spéciale du prototype
 var _few := false        # il en reste peu
 var _slow := false       # à vide : rechargement lent
 var _risky := false      # recharger encore enrayerait l'arme
@@ -54,7 +55,7 @@ func _spot(which: StringName) -> Vector2:
 ## Bouton sous le doigt, dans le repère de l'écran, sinon vide.
 func under(at: Vector2) -> StringName:
 	at -= global_position
-	for which: StringName in [&"duel", &"special"] + ([&"weapon"] if _carried.size() > 1 else []) + ([&"reload"] if _rounds else []):
+	for which: StringName in ([&"special"] if _rounds else [&"duel", &"special"]) + ([&"weapon"] if _carried.size() > 1 else []) + ([&"reload"] if _rounds else []):
 		if at.distance_to(_spot(which)) < REACH + 8.0:
 			return which
 	return &""
@@ -96,6 +97,7 @@ func show_state(world: World) -> void:
 	_carried = world.carried
 	_swap = 1.0 - world.swap_left / World.SWAP
 	_rounds = ""
+	_gauge = world.finish.gauge
 	_loading = 0.0
 	if world.tactic:
 		var stock: int = world.ammo.stock[_weapon]
@@ -110,8 +112,16 @@ func show_state(world: World) -> void:
 
 
 func _draw() -> void:
-	_button(_spot(&"duel"), "DUEL", DUEL, _active if _active > 0.0 else _duel, _active > 0.0, _seconds[0])
-	_button(_spot(&"special"), "ONDE", PULSE, _pulse, false, _seconds[1])
+	if _rounds:
+		# Prototype : un seul bouton, son nom suit l'arme en main ; il bat quand il est prêt.
+		var made := _weapon in Finisher.MADE
+		var beat := REACH + 4.0 + 3.0 * sin(Time.get_ticks_msec() * .008)
+		if _gauge >= 1.0 and made:
+			draw_arc(_spot(&"special"), beat, 0.0, TAU, 48, Color(DUEL, .7), 2.0, true)
+		_button(_spot(&"special"), Finisher.NAMES[_weapon] if made else "BIENTÔT", DUEL if made else Color(.6, .62, .68), _active if _active > 0.0 else _gauge, _active > 0.0, int(_gauge * 100.0))
+	else:
+		_button(_spot(&"duel"), "DUEL", DUEL, _active if _active > 0.0 else _duel, _active > 0.0, _seconds[0])
+		_button(_spot(&"special"), "ONDE", PULSE, _pulse, false, _seconds[1])
 	if _carried.size() > 1:
 		_arsenal(_spot(&"weapon"))
 	if _rounds:
@@ -158,6 +168,6 @@ func _button(at: Vector2, label: String, color: Color, part: float, active: bool
 	draw_arc(at, REACH, -PI / 2.0, -PI / 2.0 + TAU * clampf(part, 0.0, 1.0), 48, Color(color, 1.0 if ready or active else .6), 3.0, true)
 	var font := get_theme_default_font()
 	var text := label if ready or active else str(left)
-	var points := 12 if ready or active else 16
+	var points := (10 if label.length() > 5 else 12) if ready or active else 16
 	var span := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points)
 	draw_string(font, at + Vector2(-span.x / 2.0, points * .36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, color if ready or active else Color(.8, .85, .85, .8))

@@ -602,6 +602,7 @@ static func _sees(from: Vector2, goal: Vector2, walls: Array[Rect2]) -> bool:
 static func burst(world: World, at: Vec) -> void:
 	world.events.append({type = &"explosion", pos = at.copy(), radius = BLAST / Footing.X, barrel = true})
 	var core := Footing.metres(at)
+	world.finish.decor = true
 	if world.hero.hp > 0.0 and _force(core, world.hero.pos) > 0.0:
 		world._damage_hero(HARM.hero * _force(core, world.hero.pos))
 	for foe in world.foes.duplicate():
@@ -610,6 +611,7 @@ static func burst(world: World, at: Vec) -> void:
 	for c in world.cover:
 		if c.hp > 0.0 and _force(core, c.pos) > 0.0:
 			world._damage_cover(c, HARM.cover * _force(core, c.pos), FUSE)
+	world.finish.decor = false
 
 
 static func _force(core: Vector2, at: Vec) -> float:
