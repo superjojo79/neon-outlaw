@@ -12,6 +12,10 @@ var max_hp := 1.0
 var impact_at := -INF
 var impact_side := 0.0
 var fired_at := -INF
+## Où est parti le dernier tir, à l'écran : un point, ou à défaut un cap depuis la verticale.
+var goal := Vector2.INF
+var bearing := 0.0
+var side := 1.0       # flanc tourné vers le but : 1 à droite, voir Stance
 var sort := &""        # couvert : caisse ou barrière
 ## Silhouette d'un couvert lu dans un fichier, en mètres. Vide : Yard.CRATE.
 var boxes: Array[Rect2] = []
@@ -33,6 +37,9 @@ class Shot extends Body:
 	var pierced := -1
 	var critical := false
 	var weapon := &""
+	var free := false              # rafale du Duel : sans limite de portée, pour les seuls marqués
+	var ghost := false             # percée du Duel : traverse les couverts
+	var origin := Vector2.ZERO      # départ au sol, en mètres
 	var volley := 0          # plombs d'un même tir
 
 
@@ -50,6 +57,8 @@ class Foe extends Body:
 	var origin_x: float
 	var fire_in: float
 	var telegraph := 0.0
+	var halted := false      # arrêté pour viser, voir aiming.gd
+	var rest := 0.0          # reste de l'arrêt après le tir
 	var hurt_at := -INF
 	var yield_speed := 0.0
 	# Couverts, voir tactics.gd.

@@ -11,6 +11,8 @@ const WEAPONS := {
 	&"shotgun": ["Fusil à pompe", "Gerbe rapprochée, dégâts lourds.", 160],
 	&"carbine": ["Carabine", "Tirs précis à longue portée.", 220],
 }
+## Arme offerte une fois le premier niveau gagné : le sniper apparaît au suivant.
+const GIFT := "carbine"
 const COSTS := [50, 80, 120]
 const SKILLS := {
 	&"gunslinger": ["As du tir", ["+3 dégâts de base.", "+0,7 tir/s.", "Chaque quatrième tir inflige ×1,65 dégâts."]],
@@ -65,7 +67,7 @@ func _init() -> void:
 
 
 static func newcomer() -> Dictionary:
-	return {level = 1, xp = 0, xp_to_next = 100, credits = 0, upgrades = [], weapon = "revolver", weapons = ["revolver"],
+	return {level = 1, xp = 0, xp_to_next = 100, credits = 0, upgrades = [], weapon = "revolver", second = "", weapons = ["revolver"],
 		skills = {gunslinger = 0, cyber = 0, deadeye = 0}}
 
 
@@ -114,6 +116,7 @@ func resume_save() -> bool:
 	best_combo = saved.best_combo
 	world = null
 	phase = StringName(saved.phase)
+	_gift()
 	return true
 
 
@@ -131,6 +134,7 @@ func outfit(target: World) -> void:
 	for id: String in hero.upgrades:
 		target.upgrade(UPGRADES[StringName(id)][3])
 	target.equip(StringName(hero.weapon), hero.skills)
+	target.carried.assign([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != ""))
 
 
 func pause() -> void:
@@ -154,9 +158,18 @@ func settle() -> void:
 		best_combo = maxi(best_combo, world.max_combo)
 		hero.credits += world.credits
 		_gain(world.xp)
+		_gift()
 	else:
 		phase = &"lost"
 	save()
+
+
+## Aussi pour une campagne commencée avant ce cadeau.
+func _gift() -> void:
+	if (level > 0 or phase == &"done") and GIFT not in hero.weapons:
+		hero.weapons.append(GIFT)
+		if hero.second == "":
+			hero.second = GIFT
 
 
 func retry() -> void:
@@ -217,8 +230,9 @@ func shelf(tab: StringName) -> Array:
 				var item: Array = WEAPONS[id]
 				var owned: bool = String(id) in hero.weapons
 				var worn: bool = hero.weapon == String(id)
-				rows.append([id, item[0], item[1], "Équipé" if worn else "Équiper" if owned else "%d cr" % item[2],
-					not worn and (owned or hero.credits >= item[2])])
+				var gift: bool = String(id) == GIFT and not owned
+				rows.append([id, item[0], item[1], "1re arme" if worn else "2e arme" if hero.second == String(id) else "Emporter" if owned
+					else "Au niveau 2" if gift else "%d cr" % item[2], not worn and not gift and (owned or hero.credits >= item[2])])
 		&"skills":
 			for id: StringName in SKILLS:
 				var rank: int = hero.skills[id]
@@ -228,7 +242,8 @@ func shelf(tab: StringName) -> Array:
 	return rows
 
 
-## Achète, équipe ou entraîne. Refuse ce que `shelf` montre comme impossible.
+## Achète, équipe ou entraîne. Une arme possédée devient la seconde ; la seconde passe
+## en premier et l'ancienne première prend sa place. Refuse ce que `shelf` montre comme impossible.
 func take(tab: StringName, id: StringName) -> bool:
 	if not shopping() or not shelf(tab).any(func(row: Array) -> bool: return row[0] == id and row[4]):
 		return false
@@ -241,8 +256,13 @@ func take(tab: StringName, id: StringName) -> bool:
 			if key not in hero.weapons:
 				hero.credits -= WEAPONS[id][2]
 				hero.weapons.append(key)
-			else:
+				if hero.second == "":
+					hero.second = key
+			elif hero.second == key:
+				hero.second = hero.weapon
 				hero.weapon = key
+			else:
+				hero.second = key
 		&"skills":
 			hero.credits -= skill_cost(id)
 			hero.skills[key] += 1
@@ -291,9 +311,14 @@ static func check(data: Dictionary) -> Dictionary:
 		if not _count(rank) or rank > COSTS.size():
 			return {}
 		skills[String(id)] = int(rank)
+	# Absente des anciennes sauvegardes : la dernière arme acquise en dehors de la première.
+	var others: Array = h.weapons.filter(func(id: String) -> bool: return id != h.weapon)
+	var second: Variant = h.get("second")
+	if second not in others:
+		second = others[-1] if others else ""
 	return {version = VERSION, phase = data.phase, level = int(data.level), score = int(data.score), kills = int(data.kills),
 		best_combo = int(data.best_combo), hero = {level = int(h.level), xp = int(h.xp), xp_to_next = int(h.xp_to_next), credits = int(h.credits),
-		upgrades = h.upgrades.duplicate(), weapon = h.weapon, weapons = h.weapons.duplicate(), skills = skills}}
+		upgrades = h.upgrades.duplicate(), weapon = h.weapon, second = second, weapons = h.weapons.duplicate(), skills = skills}}
 
 
 static func _count(value: Variant) -> bool:

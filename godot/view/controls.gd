@@ -1,15 +1,23 @@
 class_name Controls
 extends Control
-## Boutons ronds du Duel et de l'impulsion. Main lit les doigts : un deuxième
+## Boutons ronds du Duel, de l'impulsion et de l'arme. Main lit les doigts : un deuxième
 ## doigt doit pouvoir les toucher pendant que le premier déplace Vesper.
 
 const REACH := 30.0
 const DUEL := Color("ffcc66")
 const PULSE := Color("76ffd8")
+const GUN := Color("ffb0a0")
 var _duel := 1.0         # part de recharge, 1 : prêt
 var _pulse := 1.0
 var _active := 0.0       # part de Duel restante
 var _seconds := [0, 0]
+## Dessin de chaque arme dans la planche de Vesper.
+const GUNS := {&"revolver": "gun", &"dual": "dual_gun_l", &"shotgun": "shot_gun", &"carbine": "carb_gun"}
+const SHEET := preload("res://personnages/vesper/pieces.webp")
+var _icons := {}
+var _weapon := &""
+var _carried := []
+var _swap := 1.0
 
 const STICK := 56.0       # rayon du joystick de visée
 const DEAD := .28
@@ -21,16 +29,23 @@ var _pull := Vector2.ZERO
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var pieces: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://personnages/vesper/pieces.json")).pieces
+	for id: StringName in GUNS:
+		var box: Array = pieces[GUNS[id]].region
+		_icons[id] = Rect2(box[0], box[1], box[2], box[3])
 
 
 func _spot(which: StringName) -> Vector2:
+	if which == &"weapon":
+		# Au-dessus de l'onde, sous le pouce ; à gauche quand le joystick prend sa place.
+		return Vector2(44.0 if stick else size.x - 44.0, size.y - 134.0)
 	return Vector2(44.0 if which == &"duel" else size.x - 44.0, size.y - 58.0)
 
 
 ## Bouton sous le doigt, dans le repère de l'écran, sinon vide.
 func under(at: Vector2) -> StringName:
 	at -= global_position
-	for which: StringName in [&"duel", &"special"]:
+	for which: StringName in [&"duel", &"special"] + ([&"weapon"] if _carried.size() > 1 else []):
 		if at.distance_to(_spot(which)) < REACH + 8.0:
 			return which
 	return &""
@@ -68,16 +83,34 @@ func show_state(world: World) -> void:
 	_pulse = 1.0 - world.special_cooldown / World.SPECIAL_COOLDOWN
 	_active = world.duel_left / world.duel_duration
 	_seconds = [ceili(world.duel_cooldown), ceili(world.special_cooldown)]
+	_weapon = world.weapon
+	_carried = world.carried
+	_swap = 1.0 - world.swap_left / World.SWAP
 	queue_redraw()
 
 
 func _draw() -> void:
 	_button(_spot(&"duel"), "DUEL", DUEL, _active if _active > 0.0 else _duel, _active > 0.0, _seconds[0])
 	_button(_spot(&"special"), "ONDE", PULSE, _pulse, false, _seconds[1])
+	if _carried.size() > 1:
+		_arsenal(_spot(&"weapon"))
 	if stick:
 		draw_circle(_centre(), STICK, Color(.06, .08, .12, .38))
 		draw_arc(_centre(), STICK, 0.0, TAU, 48, Color(PULSE, .45), 2.0, true)
 		draw_circle(_centre() + _pull * (STICK - 20.0), 20.0, Color(PULSE, .75 if finger >= 0 else .4))
+
+
+## L'arme en main, et un point par arme emportée.
+func _arsenal(at: Vector2) -> void:
+	draw_circle(at, REACH, Color(.06, .08, .12, .62))
+	draw_arc(at, REACH, 0.0, TAU, 48, Color(GUN, .25), 2.0, true)
+	draw_arc(at, REACH, -PI / 2.0, -PI / 2.0 + TAU * clampf(_swap, 0.0, 1.0), 48, Color(GUN, 1.0 if _swap >= 1.0 else .6), 3.0, true)
+	var box: Rect2 = _icons[_weapon]
+	var fit := box.size * (40.0 / maxf(box.size.x, box.size.y))
+	for shift: float in ([-8.0, 8.0] if _weapon == &"dual" else [0.0]):
+		draw_texture_rect_region(SHEET, Rect2(at - fit / 2.0 + Vector2(shift, -4.0), fit), box, Color(1.35, 1.35, 1.35, 1.0 if _swap >= 1.0 else .5))
+	for i in _carried.size():
+		draw_circle(at + Vector2((i - (_carried.size() - 1) / 2.0) * 7.0, 22.0), 2.2, Color(GUN, 1.0 if _carried[i] == _weapon else .3))
 
 
 func _button(at: Vector2, label: String, color: Color, part: float, active: bool, left: int) -> void:

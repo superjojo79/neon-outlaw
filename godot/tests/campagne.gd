@@ -117,8 +117,45 @@ func _shop() -> void:
 	it.start_level()
 	_ok(it.world.weapon == &"dual" and it.world.max_shield == 38.0 and it.world.hero_damage == 17.0, "équipement porté au combat")
 	_ok(not it.take(&"upgrades", &"speed_1"), "atelier fermé pendant le combat")
+	_ok(it.world.carried == [&"dual", &"revolver"], "deux armes emportées")
 	var again := Campaign.new()
 	_ok(again.resume_save() and again.hero == it.hero, "équipement relu à l'identique")
+	_pair()
+
+
+## Deux armes, la carabine offerte, et les sauvegardes d'avant.
+func _pair() -> void:
+	var it := Campaign.new()
+	it.new_game()
+	it.hero.credits = 1000
+	_ok(it.shelf(&"arsenal")[3][3] == "Au niveau 2" and not it.take(&"arsenal", &"carbine"), "la carabine ne s'achète pas avant d'être offerte")
+	it.start_level()
+	_ok(it.world.carried == [&"revolver"], "une seule arme au départ")
+	it.phase = &"story"
+	_win(it)
+	_ok("carbine" in it.hero.weapons and it.hero.second == "carbine" and it.hero.credits == 1400, "carabine offerte")
+	_ok(Campaign.load_save().hero.second == "carbine", "carabine enregistrée")
+	it.take(&"arsenal", &"dual")
+	_ok(it.hero.second == "carbine", "un achat ne remplace pas la seconde arme")
+	it.take(&"arsenal", &"dual")
+	_ok(it.hero.weapon == "revolver" and it.hero.second == "dual", "seconde arme choisie")
+	it.take(&"arsenal", &"dual")
+	_ok(it.hero.weapon == "dual" and it.hero.second == "revolver", "la seconde passe en premier")
+	it.next_level()
+	it.start_level()
+	_ok(it.world.carried == [&"dual", &"revolver"] and it.hero.weapons.count("carbine") == 1, "paire portée au niveau 2")
+	# Avant la 0.25.0, la sauvegarde n'avait ni seconde arme ni cadeau.
+	for old: Array in [[["revolver"], "revolver", 3, "carbine"], [["revolver", "dual", "shotgun"], "dual", 3, "shotgun"], [["revolver"], "revolver", 0, ""]]:
+		var data := Campaign.load_save()
+		data.level = old[2]
+		data.hero.weapons = old[0].duplicate()
+		data.hero.weapon = old[1]
+		data.hero.erase("second")
+		_put("", JSON.stringify(data))
+		var back := Campaign.new()
+		_ok(back.resume_save() and back.hero.second == old[3] and back.hero.weapon == old[1], "ancienne sauvegarde %s" % [old])
+		_ok(old[0].all(func(id: String) -> bool: return id in back.hero.weapons) and back.hero.credits == data.hero.credits and back.score == data.score
+			and ("carbine" in back.hero.weapons) == (old[2] > 0), "rien de perdu %s" % [old])
 
 
 func _saves() -> void:

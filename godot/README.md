@@ -6,7 +6,7 @@ Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de c
 - `view/` : affichage interpolé, lumières 2D, interface. Le fond se remplace dans `view/backdrop.gd`.
 - `core/yard.gd` : géométrie de la gare, à l'échelle du décor. Elle sert au dessin, au doigt, aux tirs et aux contacts. Une balle avance tout droit à l'écran et porte sa ligne au sol, du tireur à la profondeur visée. Elle ne touche que ce qui est à sa profondeur, sur la partie pleine du corps.
 - `core/perspective.gd` : géométrie du jeu d'origine. Elle garde l'écartement des ennemis et la comparaison avec TypeScript (`World.fitted = false`).
-- `view/walker.gd` : marche articulée du bandit et du robot, réglée en mètres. Un pied posé ne bouge plus jusqu'à son lever. Les pièces viennent de `art/decoupe.py`, qui écrit aussi `view/cuts.gd`.
+- `view/walker.gd` : marche du robot et des colosses, réglée en mètres. Un pied posé ne bouge plus jusqu'à son lever. Les pièces viennent de `art/decoupe.py`, qui écrit aussi `view/cuts.gd`.
 - `core/pace.gd` : fluidité mesurée à l'horloge sur 20 s de jeu, pauses exclues. Le `delta` de Godot est lissé et cache les à-coups.
 - `view/cadence.gd` : bouton 60/120 Hz par `Surface.setFrameRate`. Android reste libre de refuser.
 - Balles ennemies : le dessin compte. Contact dès que la balle entre dans le corps de Vesper (`Yard.FLESH`), sauf si une caisse doit l'arrêter avant.
@@ -63,9 +63,131 @@ Vesper est la scène `personnages/vesper/Vesper.tscn`, avec ses quatre armes, pa
 
 Pourquoi pas `SkeletonModificationStack2D` pour la jambe et le bras : la documentation 4.8 le classe expérimental, et `TwoBoneIK` ne fait que tourner deux os. Essai sur deux os de 100 unités : but atteint sans échelle ; 10 unités trop court pour un but à 210, car il n'étire pas ; 42 et 66 unités d'écart quand le premier os est réduit de moitié en hauteur. Or la jambe raccourcit avec la perspective, et le canon doit tomber juste.
 
+## Bandit articulé (0.20.2)
+
+Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit.tscn`, 16 pièces, 25 os, sans dessin nouveau.
+
+- Commun aux deux : `art/pieces.py` (découpe), `art/figure_scene.gd` (atelier des scènes), `personnages/grip.gd`, `personnages/procedural_motion.gd`, `view/gunman.gd`.
+- Propre au bandit : ses contours (`art/bandit.py`), ses os et ses animations (`art/bandit_scene.gd`).
+- `ProceduralMotion` se règle par personnage : `facing` (de dos ou de face), `near` (écart des pieds), `limbs` (la jambe avancée passe devant), `topple` et `droop` (chute sur le flanc, du côté du coup), `crouch` (derrière un couvert).
+- À terre, le corps articulé cède la place en un dixième de seconde à la pose dessinée de `falls.webp` (`LANDING` et `LAID` dans `view/stage.gd`) ; son revolver lui échappe et reste au sol (`_slip_gun`).
+- `tests/bandit.gd` vérifie canon, pieds, pause, chute et raccord des deux côtés ; `-- film <dossier>` écrit les images de `docs/bandit-comparaison.mp4`.
+
+    python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
+    godot --headless --path . -s art/bandit_scene.gd
+
+## Main droite et rechargement de Vesper (0.37.0)
+
+Entre deux tirs, l'arme bascule nettement et marque un temps : levier à la carabine, pompe au fusil. Le tir
+suivant coupe toujours le geste. Quand Vesper vise presque droit devant du côté gauche, sa main droite
+apparaît entre l'arme et le chapeau, bien à la carabine, à peine au fusil à pompe. `docs/main-droite.png` : 0.34.0 en haut.
+
+## Enforcer et robot : bras plié (0.36.0)
+
+Leur bras pivotait d'un bloc à l'épaule et l'avant-bras paraissait décroché. Il pivote maintenant au coude
+dessiné, qui reste sous l'épaulière : avant-bras, canon et balle sont alignés (`Yard.SWING`). Le canon tire
+donc de plus bas. 2 880 parties simulées sur les six niveaux, comparées à la 0.34.0 : 2 788 gagnées contre 2 791.
+Films avant/après : `docs/enforcer.mp4`, `docs/robot.mp4`. Leur corps, lui, reste de face.
+
+## Marshal tourné vers sa cible (0.35.0)
+
+Le buste, la tête, les jambes, les bottes et la cape du marshal tournent vers Vesper. La crosse reste
+du côté de son épaule droite et la main gauche soutient le canon. `art/marshal_tourne.py` peint 17 vues,
+`personnages/squared.gd` place les bras et l'arme. Le bout du canon a changé de place (`Yard.SWING`) :
+480 parties simulées au niveau 4 avant et après, 474 gagnées contre 473. Film avant/après : `docs/marshal.mp4`.
+Limites : la tête pivote peu, et le col et le poignet montrent encore de petits raccords sombres.
+
+## Fusil à pompe à deux mains (0.34.0)
+
+- `Turned` sert aussi au fusil à pompe : même corps tourné, l'arme changée par `guns`. Le départ des plombs reste celui de `Stance`.
+- Entre deux coups, la main gauche tire la pompe ; à la carabine, le levier est plus ample. Un tir coupe toujours le geste.
+- `tests/carabine.gd` vérifie les deux armes ; `-- film <dossier> shotgun` écrit les images de `docs/fusil.mp4`.
+
+## Carabine à deux mains (0.33.0)
+
+- À la carabine, tout le corps de Vesper tourne vers la cible (`personnages/turned.gd`) ; les autres armes gardent leur dessin. `Stance.whole = false` rend l'ancien buste en miroir.
+- `python art/vesper_tourne.py`, après `art/vesper.py`, puis `godot --headless --path . --import` et `-s art/vesper_scene.gd`. Le script enroule le buste et le manteau peints sur un volume et en tire 25 vues, de −60° à 60°, avec leurs normales. Le jeu fond deux vues voisines.
+- L'arme est posée sur la ligne de tir de `Stance`, inchangée ; les bras la rejoignent. Le levier entre deux coups est seulement dessiné : un tir le coupe net.
+- La chute garde le dessin de dos.
+- `tests/carabine.gd` : mêmes tirs aux mêmes instants qu'avec l'ancien dessin, mains sur l'arme ; `-- film <dossier> carbine [avant]` écrit les images de `docs/carabine.mp4`.
+
+## Robot articulé (0.32.0)
+
+- `python art/robot.py assets/syndicate.webp assets/syndicate_n.webp personnages/robot`, puis `godot --headless --path . -s art/robot_scene.gd`. La scène reprend les gestes du bandit.
+- Son canon, dessiné seulement de face, est fait du tuyau de son épaule. Coudes et genoux s'ouvrent sur des vérins sombres (`rods`).
+- Il n'a pas de pose dessinée à terre : c'est son corps articulé qui reste au sol.
+- `tests/robot.gd` ; `-- film <dossier>` écrit les images de `docs/robot.mp4`.
+
+## Enforcer articulé (0.31.0)
+
+- `python art/enforcer.py assets/syndicate.webp assets/syndicate_n.webp personnages/enforcer`, puis `godot --headless --path . -s art/enforcer_scene.gd`. La scène reprend les gestes du bandit.
+- Ce que le bouclier cache est la moitié gauche retournée. Le pistolet, dessiné seulement de face, est celui du bandit, agrandi et noirci.
+- Le bouclier suit le buste avec peu d'élan (`HEAVY`) ; il ne pare rien de plus qu'avant.
+- `tests/enforcer.gd` ; `-- film <dossier>` écrit les images de `docs/enforcer.mp4`.
+
+## Marshal articulé (0.30.0)
+
+- `python art/marshal.py assets/syndicate.webp assets/syndicate_n.webp personnages/marshal`, puis `godot --headless --path . -s art/marshal_scene.gd`.
+- Ses deux bras partent de l'épaule et suivent le fusil (`ProceduralMotion.support`) ; la main gauche glisse sur le fût pour ne pas étirer le bras.
+- Le ventre que le fusil cachait est composé de lames d'armure prises à sa planche de chute ; le pan droit de la cape est complété par le gauche.
+- Son tir part du canon dessiné. `Grip` garde l'angle donné par l'animation : une animation arrêtée ne fait plus dériver l'arme.
+- `tests/marshal.gd` ; `-- film <dossier>` écrit les images de `docs/marshal.mp4`.
+
+## Tireur d'élite articulé (0.29.0)
+
+- `python art/sniper.py assets/syndicate.webp assets/syndicate_n.webp personnages/sniper`, puis `godot --headless --path . -s art/sniper_scene.gd`.
+- Le fusil et ses deux mains sont une seule pièce, qui pivote devant la poitrine (`Yard.SWING`). Pour viser de l'autre côté, elle roule sur son axe (`ProceduralMotion.rolls`) ; le corps ne bascule pas.
+- Son tir part maintenant du canon dessiné, et le trait de visée aussi, même pendant que l'arme se lève.
+- `tests/sniper.gd` ; `-- film <dossier>` écrit les images de `docs/sniper.mp4`.
+
+## Bandit : pas chassés et levée du bras (0.28.0)
+
+- `ProceduralMotion.shuffle` raccourcit le pas de côté et écarte les pieds pour qu'ils ne se croisent plus.
+- Le bras se lève en 0,2 s avec un départ et un arrêt adoucis ; la lueur de visée suit le bout de l'arme montrée.
+
+## Vesper se tourne vers sa cible (0.27.0)
+
+- `core/stance.gd` : `TURNED` l'active depuis la 0.27.1 ; à faux, le canon fixe d'avant revient. Revolver, fusil à pompe et carabine ; les pistolets jumeaux ne changent pas.
+- Aucun dessin nouveau : à gauche, le buste passe en miroir ; l'arme pivote à la crosse et raccourcit vers le fond.
+- Le bout du canon bouge, donc le départ des balles aussi : jusqu'à 1,2 m vers la gauche, 0,4 m vers la droite. Sans cible, le tir garde son couloir d'avant (`World._lane`) ; sinon le niveau 6 devient nettement plus dur.
+- `World.hero_tip` donne ce départ. `tests/visee.gd`, `vesper.gd` et `vue.gd` comparent à ce départ, plus à `Yard.muzzle` ; `docs/tourne.mp4` compare avant et après.
+
+## Un Duel par arme (0.26.0)
+
+- `core/showdown.gd` réunit les effets et leurs réglages : Verdict (revolver), Rafale (pistolets jumeaux), Décharge (fusil à pompe), Percée (carabine). L'arme en main à la fin du Duel décide.
+- Le moteur d'origine (`fitted` à faux) garde le Duel d'origine pour toutes les armes.
+- `tests/duel.gd` vérifie les quatre effets ; `docs/duel.mp4` les montre.
+
+## Deux armes par niveau (0.25.0)
+
+- `Campaign.hero.weapon` et `hero.second` sont les armes emportées, choisies dans l'arsenal. Le terrain d'essai garde les quatre.
+- La carabine (`Campaign.GIFT`) est offerte une fois le premier niveau gagné, et aux campagnes déjà plus loin. Une sauvegarde sans `second` reste lisible.
+
+## Bras de Vesper et réglages d'armes (0.23.0)
+
+- Le bras ne dépasse plus `Grip.ARM`. Quand Vesper vise à gauche, son buste penche (`ProceduralMotion.TILT`) ; au-delà, l'arme cède quelques degrés. Le départ des balles ne bouge pas.
+- `core/arms.gd` réunit les portées et la perte de dégâts avec la distance. `CHOICE` choisit le réglage du jeu : depuis la 0.24.0, `mesure` (jumeaux à 14 m, carabine +15 %) ; `actuel` rend les valeurs d'avant.
+- `Aiming.CLOSE` (0.24.0, à l'essai) fait venir chaque tireur plus près, à sa distance et d'un pas pressé ; le sniper reste loin. `Aiming.APPROACH` l'active, éteint par défaut.
+
+## Changer d'arme en jeu (0.22.0)
+
+- Le bouton au-dessus de l'onde (touche C) passe à l'arme suivante de `World.carried`, liste de longueur libre ; il disparaît avec une seule arme. Avec le joystick de visée, il passe à gauche, au-dessus du Duel.
+- Aucun tir pendant `World.SWAP` (0,35 s), sans pause. Chaque arme garde sa recharge : alterner ne rapporte pas de dégâts.
+- L'arme choisie en jeu ne change pas celle équipée dans l'arsenal.
+- `tests/arsenal.gd` vérifie l'ordre, le délai, la recharge et le toucher à deux doigts.
+- Les tests avec affichage se lancent l'un après l'autre : le jeu se met en pause quand sa fenêtre perd le focus.
+
+## Visée et arrêts (0.21.0)
+
+- Le canon dessiné suit la balle, sans limite d'angle. `Grip.axis` est le cap du canon sur le dessin, `Body.goal` le but du dernier tir. Le bout du canon de Vesper ne bouge pas : sa balistique est inchangée.
+- Le bras du bandit pivote à l'épaule (`Yard.SWING`) : épaule, canon et but sont alignés.
+- `core/aiming.gd` réunit tous les réglages des tireurs : portée, durée de visée, arrêt après le tir, cadence, écarts d'une salve. Chacun s'arrête, vise la place de Vesper, tire, repart ; le sniper reste. Personne ne tire dans un couvert : il avance jusqu'à dégager sa ligne.
+- Ces règles ne valent que pour les niveaux dessinés (`World.fitted`) : les traces du moteur d'origine sont inchangées.
+- `tests/visee.gd` compare le canon à l'écran au départ réel des balles, `tests/arrets.gd` vérifie les règles ; `docs/visee.mp4` les montre.
+
 ## Ennemis, armes et essais (0.4.0)
 
-Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Bandit, robot, enforcer, marshal et Baron ont une marche articulée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
+Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Le bandit est une scène articulée comme Vesper ; robot, enforcer, marshal et Baron ont une marche calculée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
 
 Le panneau du terrain d’essai choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
 

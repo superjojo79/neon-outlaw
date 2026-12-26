@@ -21,6 +21,7 @@ func consume(world: World, now: float) -> void:
 		match event.type:
 			&"hero_hit", &"explosion": _kick(now, 3.0)
 			&"critical": _kick(now, 2.4)
+			&"showdown" when event.weapon == &"shotgun": _kick(now, 5.0)
 			&"kill" when event.foe.type in [&"boss", &"marshal"]: _kick(now, 5.0)
 	for shot in world.shots:
 		if shot.id > _shot:

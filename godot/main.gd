@@ -87,6 +87,7 @@ func _fresh() -> World:
 	var fresh := World.new(_level, _level.get("seed", Level.SEED))
 	fresh.fitted = true
 	fresh.equip(Level.WEAPONS.keys()[_weapon], {gunslinger = _rank, cyber = _rank, deadeye = _rank})
+	fresh.carried.assign(Level.WEAPONS.keys())
 	return fresh
 
 
@@ -445,6 +446,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE: _back()
 			KEY_SPACE when playing: world.special()
 			KEY_D when playing: world.start_duel()
+			KEY_C when playing: world.swap()
 		return
 	if not playing:
 		return
@@ -457,6 +459,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				&"special":
 					world.special()
+					return
+				&"weapon":
+					world.swap()
 					return
 			if world.duel_left > 0.0:
 				# Pendant le Duel, toucher un ennemi le marque au lieu de le viser.

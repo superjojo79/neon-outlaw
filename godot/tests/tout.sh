@@ -30,6 +30,16 @@ lance campagne --headless
 lance son --headless
 lance marche --headless
 lance vesper --headless
+lance bandit --headless
+lance sniper --headless
+lance marshal --headless
+lance enforcer --headless
+lance robot --headless
+lance visee --headless
+lance carabine --headless
+lance arrets --headless
+lance arsenal --headless
+lance duel --headless
 for cadence in 30 60 120; do lance voile "--headless --fixed-fps $cadence" -- $cadence; done
 if [ "${1:-}" = ecran ]; then
   lance niveau '--resolution 480x1000'

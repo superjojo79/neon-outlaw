@@ -8,7 +8,7 @@ const MUFFLED := 650.0   # pendant le Duel
 
 const BY_EVENT := {
 	&"hero_hit": &"hit", &"special": &"special", &"pickup": &"pickup", &"boss_phase": &"phase",
-	&"duel_start": &"duel", &"critical": &"critical", &"ricochet": &"ricochet", &"explosion": &"blast",
+	&"duel_start": &"duel", &"swap": &"metal", &"critical": &"critical", &"ricochet": &"ricochet", &"explosion": &"blast",
 }
 
 var settings: Settings
@@ -89,6 +89,8 @@ func consume(world: World) -> void:
 		match event.type:
 			&"impact":
 				_impact(event)
+			&"showdown":
+				board.play({&"shotgun": &"blast", &"carbine": &"critical"}.get(event.weapon, &"dual"), 200.0)
 			&"kill":
 				var heavy: bool = event.foe.type in [&"boss", &"marshal"]
 				board.play(&"blast" if heavy else &"hit", 200.0, &"" if heavy else &"hit")

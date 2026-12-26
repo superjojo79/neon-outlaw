@@ -1,8 +1,7 @@
-extends SceneTree
+extends "res://art/figure_scene.gd"
 ## Écrit personnages/vesper/Vesper.tscn : pièces, os, maillages et animations.
 ##   godot --headless --path . -s art/vesper_scene.gd
 
-const FOLDER := "res://personnages/vesper/"
 ## Os : parent, place au repos dans le dessin (1252 unités par case).
 const BONES := {
 	"bassin": ["", 655, 610], "torse": ["bassin", 655, 590], "tete": ["torse", 660, 285], "chapeau": ["tete", 655, 215],
@@ -23,226 +22,41 @@ const BONES := {
 }
 ## Bout de la pointe quand le talon est levé.
 const TOES := {"pointe_g": Vector2(600, 1194), "pointe_d": Vector2(640, 1190)}
-## Bras et armes : arme, canon de Yard.TIPS, visée, os, bout du canon, pièces, inclinaison dessinée,
-## part de la visée suivie, relèvement et recul.
+## Bras et armes : arme, canon de Yard.TIPS, visée, os, bout du canon, pièces, cap du canon dessiné en degrés,
+## bras tendu, relèvement et recul.
 const GRIPS := {
-	"Repos": [&"revolver", &"hero", false, ["bras_d", "avant_bras_d", "main_d"], Vector2(871, 81), ["torso", "arm_l", "fore_l", "arm_r", "fore_r", "gun"], 0.0, 1.0, .3, Vector2(-8, -42)],
-	"Visee": [&"revolver", &"hero", true, ["vise_bras", "vise_avant", "vise_main"], Vector2(858, -7), ["torso", "arm_l", "fore_l", "aim_arm", "aim_fore", "aim_gun"], .26, 1.0, .3, Vector2(-8, -42)],
-	"DoubleDroit": [&"dual", &"dual", true, ["double_d1", "double_d2", "double_d3"], Vector2(852, 88), ["dual_body", "dual_arm_r", "dual_fore_r", "dual_gun_r"], 0.0, 1.0, .25, Vector2(-6, -38)],
-	"DoubleGauche": [&"dual", &"left", true, ["double_g1", "double_g2", "double_g3"], Vector2(468, 87), ["dual_arm_l", "dual_fore_l", "dual_gun_l"], .08, 1.0, -.25, Vector2(6, -38)],
-	"Fusil": [&"shotgun", &"shotgun", true, ["fusil_1", "fusil_2", "fusil_3"], Vector2(996, 170), ["shot_body", "shot_arm", "shot_fore", "shot_gun"], 0.0, .2, -.16, Vector2(34, -20)],
-	"Carabine": [&"carbine", &"carbine", true, ["carabine_1", "carabine_2", "carabine_3"], Vector2(1016, 107), ["carb_body", "carb_arm", "carb_fore", "carb_gun"], 0.0, .2, -.10, Vector2(24, -14)],
+	"Repos": [&"revolver", &"hero", false, ["bras_d", "avant_bras_d", "main_d"], Vector2(871, 81), ["torso", "arm_l", "fore_l", "arm_r", "fore_r", "gun"], 0.0, 0.0, .3, Vector2(-8, -42)],
+	"Visee": [&"revolver", &"hero", true, ["vise_bras", "vise_avant", "vise_main"], Vector2(858, -7), ["torso", "arm_l", "fore_l", "aim_arm", "aim_fore", "aim_gun"], 25.0, 0.0, .3, Vector2(-8, -42)],
+	"DoubleDroit": [&"dual", &"dual", true, ["double_d1", "double_d2", "double_d3"], Vector2(852, 88), ["dual_body", "dual_arm_r", "dual_fore_r", "dual_gun_r"], 0.0, 0.0, .25, Vector2(-6, -38)],
+	"DoubleGauche": [&"dual", &"left", true, ["double_g1", "double_g2", "double_g3"], Vector2(468, 87), ["dual_arm_l", "dual_fore_l", "dual_gun_l"], 8.0, 0.0, -.25, Vector2(6, -38)],
+	"Fusil": [&"shotgun", &"shotgun", true, ["fusil_1", "fusil_2", "fusil_3"], Vector2(996, 170), ["shot_body", "shot_arm", "shot_fore", "shot_gun"], 62.0, 0.0, -.16, Vector2(34, -20)],
+	"Carabine": [&"carbine", &"carbine", true, ["carabine_1", "carabine_2", "carabine_3"], Vector2(1016, 107), ["carb_body", "carb_arm", "carb_fore", "carb_gun"], 62.0, 0.0, -.10, Vector2(24, -14)],
 }
 ## De l'arrière vers l'avant : pièce de pieces.json et os qui la porte. Sans os : maillage.
-const ORDER := [["thigh_l", "cuisse_g"], ["thigh_r", "cuisse_d"], ["shin_l", "tibia_g"], ["shin_r", "tibia_d"], ["foot_l", "pied_g"], ["foot_r", "pied_d"], ["up_l", "pointe_g"], ["up_r", "pointe_d"],
+const ORDER: Array[Array] = [["thigh_l", "cuisse_g"], ["thigh_r", "cuisse_d"], ["shin_l", "tibia_g"], ["shin_r", "tibia_d"], ["foot_l", "pied_g"], ["foot_r", "pied_d"], ["up_l", "pointe_g"], ["up_r", "pointe_d"],
 	["lining", "bassin"], ["arm_r", "bras_d"], ["arm_l", "bras_g"],
 	["dual_arm_r", "double_d1"], ["dual_arm_l", "double_g1"], ["dual_fore_l", "double_g2"], ["shot_arm", "fusil_1"], ["carb_arm", "carabine_1"], ["coat_l", ""], ["coat_r", ""], ["torso", "torse"], ["dual_body", "torse"], ["shot_body", "torse"], ["carb_body", "torse"], ["fore_l", "avant_bras_g"],
 	["aim_arm", "vise_bras"], ["head", "tete"], ["hat", "chapeau"], ["scarf", ""], ["fore_r", "avant_bras_d"], ["gun", "main_d"], ["aim_fore", "vise_avant"], ["aim_gun", "vise_main"],
 	["dual_gun_l", "double_g3"], ["dual_fore_r", "double_d2"], ["dual_gun_r", "double_d3"], ["shot_fore", "fusil_2"], ["shot_gun", "fusil_3"], ["carb_fore", "carabine_2"], ["carb_gun", "carabine_3"]]
 
-var _bones := {}
-var _root: Node2D
-var _skeleton: Skeleton2D
+
+const LEGS := {"thigh_l": "Jambe_g", "shin_l": "Jambe_g", "foot_l": "Jambe_g", "up_l": "Jambe_g", "thigh_r": "Jambe_d", "shin_r": "Jambe_d", "foot_r": "Jambe_d", "up_r": "Jambe_d"}
 
 
-func _initialize() -> void:
-	_root = Node2D.new()
-	_root.name = "Vesper"
-	var sheet := CanvasTexture.new()
-	sheet.diffuse_texture = load(FOLDER + "pieces.webp")
-	sheet.normal_texture = load(FOLDER + "pieces_n.webp")
-	var paint := ShaderMaterial.new()
-	paint.shader = load("res://view/actor.gdshader")
-	paint.set_shader_parameter(&"gain", 1.5)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "pieces.json"))
-
-	_add(_root, _shadow())
-	# Le dessin a ses semelles à l'origine de la scène.
-	var figure := Node2D.new()
-	figure.name = "Dessin"
-	figure.position = -ProceduralMotion.CENTRE
-	_add(_root, figure)
-	_skeleton = Skeleton2D.new()
-	_skeleton.name = "Squelette"
-	_add(figure, _skeleton)
-	for bone: String in BONES:
-		_bone(bone)
-	var pieces := Node2D.new()
-	pieces.name = "Pieces"
-	_add(figure, pieces)
-	for item: Array in ORDER:
-		var piece: Dictionary = data.pieces[item[0]]
-		if item[1]:
-			_rigid(pieces, item[0], item[1], piece, sheet, paint)
-		else:
-			_soft(pieces, item[0], piece, sheet, paint)
-
-	var motion := ProceduralMotion.new()
-	motion.name = "Appuis"
-	_add(_root, motion)
-	var player := AnimationPlayer.new()
-	player.name = "Animations"
-	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_add(_root, player)
-	player.add_animation_library(&"", _library())
-	var tree := AnimationTree.new()
-	tree.name = "Melange"
-	_add(_root, tree)
-	tree.anim_player = tree.get_path_to(player)
-	tree.root_node = NodePath("..")
-	tree.tree_root = _blend_tree()
-	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	tree.deterministic = true
-	tree.active = true
-	motion.tree = tree
-	motion.skeleton = _skeleton
-	motion.pelvis = _bones.bassin
-	motion.thighs = [_bones.cuisse_g, _bones.cuisse_d] as Array[Bone2D]
-	motion.shins = [_bones.tibia_g, _bones.tibia_d] as Array[Bone2D]
-	motion.feet = [_bones.pied_g, _bones.pied_d] as Array[Bone2D]
-	motion.head = _bones.tete
-	motion.hat = _bones.chapeau
-	motion.toes = [_bones.pointe_g, _bones.pointe_d] as Array[Bone2D]
-	motion.flat = [pieces.get_node(^"foot_l"), pieces.get_node(^"foot_r")] as Array[CanvasItem]
-	motion.raised = [pieces.get_node(^"up_l"), pieces.get_node(^"up_r")] as Array[CanvasItem]
-	for toe: String in TOES:
-		_bones[toe].set_meta(&"end", TOES[toe] - _place(toe))
-	for title: String in GRIPS:
-		motion.grips.append(_grip(motion, title, GRIPS[title], pieces))
-	motion.shade = _root.get_node(^"Ombre")
-
-	var scene := PackedScene.new()
-	var error := scene.pack(_root)
-	if not error:
-		error = ResourceSaver.save(scene, FOLDER + "Vesper.tscn")
-	print("VESPER ", error_string(error), " : ", _bones.size(), " os, ", ORDER.size(), " pièces")
-	_root.free()
-	quit(error)
+func _plan() -> void:
+	title = "Vesper"
+	kind = &"hero"
+	folder = "res://personnages/vesper/"
+	centre = Vector2(626.0, 1180.6)
+	bones = BONES
+	toes = TOES
+	grips = GRIPS
+	order = ORDER
+	groups = LEGS
+	grids = {"scarf": Vector2i(10, 6)}
 
 
-func _grip(motion: Node, title: String, made: Array, pieces: Node) -> Grip:
-	var grip := Grip.new()
-	grip.name = title
-	_add(motion, grip)
-	grip.weapon = made[0]
-	grip.tip = made[1]
-	grip.aimed = made[2]
-	grip.upper = _bones[made[3][0]]
-	grip.fore = _bones[made[3][1]]
-	grip.hand = _bones[made[3][2]]
-	grip.tilt = made[6]
-	grip.sway = made[7]
-	grip.climb = made[8]
-	grip.kick = made[9]
-	grip.barrel = Marker2D.new()
-	grip.barrel.name = "Canon"
-	grip.barrel.position = made[4] - _place(made[3][2])
-	_add(grip.hand, grip.barrel)
-	for piece: String in made[5]:
-		grip.pieces.append(pieces.get_node(piece))
-	return grip
-
-
-func _add(parent: Node, child: Node) -> void:
-	parent.add_child(child)
-	child.owner = _root
-
-
-static func _place(bone: String) -> Vector2:
-	return Vector2(BONES[bone][1], BONES[bone][2])
-
-
-func _shadow() -> Sprite2D:
-	var fade := Gradient.new()
-	fade.offsets = [0.0, .35, 1.0]
-	fade.colors = [Color.WHITE, Color(1, 1, 1, .6), Color(1, 1, 1, 0)]
-	var spot := GradientTexture2D.new()
-	spot.gradient = fade
-	spot.fill = GradientTexture2D.FILL_RADIAL
-	spot.fill_from = Vector2(.5, .5)
-	spot.fill_to = Vector2(1, .5)
-	spot.width = 128
-	spot.height = 128
-	var sprite := Sprite2D.new()
-	sprite.name = "Ombre"
-	sprite.texture = spot
-	sprite.modulate = Color(.02, .01, .04, .8)
-	sprite.light_mask = 0
-	sprite.scale = Vector2(434.0, 139.0) / 64.0
-	return sprite
-
-
-func _bone(bone: String) -> void:
-	var node := Bone2D.new()
-	node.name = bone
-	var parent: String = BONES[bone][0]
-	node.position = _place(bone) - (_place(parent) if parent else Vector2.ZERO)
-	node.rest = node.transform
-	node.set_autocalculate_length_and_angle(false)
-	node.set_length(60.0)
-	_add(_bones[parent] if parent else _skeleton, node)
-	_bones[bone] = node
-
-
-## Pièce rigide : l'os la déplace, l'ordre de dessin reste celui de la liste.
-func _rigid(parent: Node2D, piece: String, bone: String, data: Dictionary, sheet: Texture2D, paint: Material) -> void:
-	var sprite := Sprite2D.new()
-	sprite.name = piece
-	sprite.texture = sheet
-	sprite.centered = false
-	sprite.region_enabled = true
-	sprite.region_rect = Rect2(data.region[0], data.region[1], data.region[2], data.region[3])
-	sprite.material = paint
-	sprite.position = Vector2(data.corner[0], data.corner[1])
-	sprite.scale = Vector2(2, 2)
-	_add(parent, sprite)
-	var link := RemoteTransform2D.new()
-	link.name = "vers_" + piece
-	link.position = sprite.position - _place(bone)
-	link.scale = sprite.scale
-	_add(_bones[bone], link)
-	link.remote_path = link.get_path_to(sprite)
-
-
-## Pièce souple : une grille dont chaque point suit un ou deux os.
-func _soft(parent: Node2D, piece: String, data: Dictionary, sheet: Texture2D, paint: Material) -> void:
-	var size := Vector2(data.region[2], data.region[3])
-	var corner := Vector2(data.corner[0], data.corner[1])
-	var cells := Vector2i(10, 6) if piece == "scarf" else Vector2i(5, 9)
-	var points := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var weights := {}
-	for j in cells.y + 1:
-		for i in cells.x + 1:
-			var at := Vector2(i, j) / Vector2(cells) * size
-			uvs.append(at + Vector2(data.region[0], data.region[1]))
-			points.append(corner + at * 2.0)
-			var held := _hold(piece, corner + at * 2.0)
-			for bone: String in held:
-				if not weights.has(bone):
-					weights[bone] = PackedFloat32Array()
-					weights[bone].resize((cells.x + 1) * (cells.y + 1))
-				weights[bone][points.size() - 1] = held[bone]
-	var faces := []
-	for j in cells.y:
-		for i in cells.x:
-			var a := j * (cells.x + 1) + i
-			faces.append(PackedInt32Array([a, a + 1, a + cells.x + 2]))
-			faces.append(PackedInt32Array([a, a + cells.x + 2, a + cells.x + 1]))
-	var mesh := Polygon2D.new()
-	mesh.name = piece
-	mesh.texture = sheet
-	mesh.material = paint
-	mesh.polygon = points
-	mesh.uv = uvs
-	mesh.polygons = faces
-	_add(parent, mesh)
-	mesh.skeleton = mesh.get_path_to(_skeleton)
-	for bone: String in weights:
-		mesh.add_bone(_skeleton.get_path_to(_bones[bone]), weights[bone])
-
-
-static func _hold(piece: String, at: Vector2) -> Dictionary:
+func _hold(piece: String, at: Vector2) -> Dictionary:
 	if piece == "scarf":
 		var tail := "h" if at.y < 322.0 else "b"
 		return _along(520.0 - at.x, [["echarpe", 0.0], ["echarpe_%s1" % tail, 110.0], ["echarpe_%s2" % tail, 240.0]])
@@ -250,59 +64,134 @@ static func _hold(piece: String, at: Vector2) -> Dictionary:
 	return _along(at.y, [["bassin", 610.0], ["manteau_%s1" % side, 690.0], ["manteau_%s2" % side, 810.0], ["manteau_%s3" % side, 920.0]])
 
 
-static func _along(where: float, stops: Array) -> Dictionary:
-	for i in stops.size() - 1:
-		if where < stops[i + 1][1]:
-			var t := smoothstep(0.0, 1.0, clampf((where - stops[i][1]) / (stops[i + 1][1] - stops[i][1]), 0.0, 1.0))
-			return {stops[i][0]: 1.0 - t, stops[i + 1][0]: t}
-	return {stops[-1][0]: 1.0}
+## Vues tournées de la carabine, voir Turned : leur propre planche, rangée entre les pièces.
+func _finish(motion: ProceduralMotion, pieces: Node) -> void:
+	motion.limbs = [pieces.get_node(^"Jambe_g"), pieces.get_node(^"Jambe_d")] as Array[Node2D]
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "tourne.json"))
+	var sheet := CanvasTexture.new()
+	sheet.diffuse_texture = load(folder + "tourne.webp")
+	sheet.normal_texture = load(folder + "tourne_n.webp")
+	var model := pieces.get_node(^"carb_gun") as Sprite2D
+	var turned := Turned.new()
+	turned.name = "Tourne"
+	_add(motion, turned)
+	motion.turned = turned
+	turned.step = data.step
+	turned.last = data.last
+	var other := pieces.get_node(^"shot_gun") as Sprite2D
+	turned.guns = {&"carbine": [model.region_rect, model.position, GRIPS.Carabine[4], 340.0], &"shotgun": [other.region_rect, other.position, GRIPS.Fusil[4], 298.0]}
+	for spot: Array in data.views.coat.at:
+		turned.coat_at.append(Vector2(spot[0], spot[1]))
+	for spot: Array in data.views.torso.at:
+		turned.chest_at.append(Vector2(spot[0], spot[1]))
+	var place := func(node: Node2D, name_: String, before: String) -> void:
+		node.name = name_
+		node.visible = false
+		_add(pieces, node)
+		pieces.move_child(node, pieces.get_node(before).get_index())
+	var limb := func(name_: String, piece: String, before: String) -> Sprite2D:
+		var made: Dictionary = data.pieces[piece]
+		var sprite := _cut(sheet, Rect2(made.region[0], made.region[1], made.region[2], made.region[3]), model.material)
+		sprite.set_meta(&"corner", Vector2(made.corner[0], made.corner[1]))
+		place.call(sprite, name_, before)
+		return sprite
+	turned.sleeves.append(limb.call("manche_fond", "sleeve_far", "lining"))
+	var under: Sprite2D = limb.call("avant_dessous", "fore_far", "lining")
+	turned.gun_back = _cut(model.texture, model.region_rect, model.material)
+	place.call(turned.gun_back, "carabine_fond", "lining")
+	turned.fores.append(limb.call("avant_fond", "fore_far", "lining"))
+	for i in 2:
+		var coat := _coat(data.views.coat, sheet, model.material)
+		place.call(coat, "manteau_%d" % i, "torso")
+		coat.skeleton = coat.get_path_to(_skeleton)
+		turned.coats.append(coat)
+	for i in 2:
+		var made: Dictionary = data.views.torso
+		var chest := _cut(sheet, Rect2(Vector2.ZERO, Vector2(made.size[0], made.size[1])), model.material)
+		place.call(chest, "buste_%d" % i, "torso")
+		var link := RemoteTransform2D.new()
+		link.name = "vers_buste_%d" % i
+		link.position = Vector2(made.corner[0], made.corner[1]) - _place("torse")
+		link.scale = Vector2(2, 2)
+		_add(_bones.torse, link)
+		link.remote_path = link.get_path_to(chest)
+		turned.chests.append(chest)
+	turned.sleeves.append(limb.call("manche_milieu", "sleeve", "head"))
+	turned.gun_front = _cut(model.texture, model.region_rect, model.material)
+	place.call(turned.gun_front, "carabine_devant", "fore_r")
+	turned.sleeves.append(limb.call("manche_devant", "sleeve", "fore_r"))
+	turned.fores.append(limb.call("avant_devant", "fore", "fore_r"))
+	turned.fores.append(under)
+	for leg: Array in [["foot_r", "pied_d", "pied_g", "Jambe_g"], ["foot_l", "pied_g", "pied_d", "Jambe_d"]]:
+		var from := pieces.find_child(leg[0]) as Sprite2D
+		var sole := _cut(from.texture, from.region_rect, from.material)
+		sole.name = leg[0] + "_autre"
+		sole.visible = false
+		_add(pieces.get_node(leg[3]), sole)
+		var link := RemoteTransform2D.new()
+		link.name = "vers_" + sole.name
+		link.position = from.position - _place(leg[1])
+		link.scale = from.scale
+		_add(_bones[leg[2]], link)
+		link.remote_path = link.get_path_to(sole)
+		turned.soles.append(sole)
+	for name_: String in ["lining", "coat_l", "coat_r", "carb_body", "carb_arm", "carb_fore", "carb_gun", "shot_body", "shot_arm", "shot_fore", "shot_gun"]:
+		turned.hidden.append(pieces.get_node(name_))
 
 
-# ------------------------------------------------------------------ animations
+func _cut(sheet: Texture2D, region: Rect2, paint: Material) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = sheet
+	sprite.centered = false
+	sprite.region_enabled = true
+	sprite.region_rect = region
+	sprite.material = paint
+	sprite.scale = Vector2(2, 2)
+	return sprite
 
-func _library() -> AnimationLibrary:
-	var library := AnimationLibrary.new()
-	var made := {
+
+## Manteau souple : ses deux pans gardent les os de celui de dos.
+func _coat(made: Dictionary, sheet: Texture2D, paint: Material) -> Polygon2D:
+	const CELLS := Vector2i(8, 9)
+	var mesh := Polygon2D.new()
+	mesh.texture = sheet
+	mesh.material = paint
+	var size := Vector2(made.size[0], made.size[1])
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var weights := {}
+	for j in CELLS.y + 1:
+		for i in CELLS.x + 1:
+			var at := Vector2(i, j) / Vector2(CELLS) * size
+			uvs.append(at)
+			points.append(Vector2(made.corner[0], made.corner[1]) + at * 2.0)
+			var right := smoothstep(560.0, 750.0, points[-1].x)
+			for side: String in ["coat_l", "coat_r"]:
+				var held := _hold(side, points[-1])
+				for bone: String in held:
+					if not weights.has(bone):
+						weights[bone] = PackedFloat32Array()
+						weights[bone].resize((CELLS.x + 1) * (CELLS.y + 1))
+					weights[bone][points.size() - 1] += held[bone] * (right if side == "coat_r" else 1.0 - right)
+	var faces := []
+	for j in CELLS.y:
+		for i in CELLS.x:
+			var a := j * (CELLS.x + 1) + i
+			faces.append(PackedInt32Array([a, a + 1, a + CELLS.x + 2]))
+			faces.append(PackedInt32Array([a, a + CELLS.x + 2, a + CELLS.x + 1]))
+	mesh.polygon = points
+	mesh.uv = uvs
+	mesh.polygons = faces
+	for bone: String in weights:
+		mesh.add_bone(_skeleton.get_path_to(_bones[bone]), weights[bone])
+	return mesh
+
+
+func _clips() -> Dictionary:
+	return {
 		&"repos": _idle(), &"tir": _shoot(), &"touche": _hurt(), &"chute": _fall(),
 		&"marche_avant": _walk(0.0, 1.0), &"marche_arriere": _walk(0.0, -1.0), &"marche_gauche": _walk(-1.0, 0.0), &"marche_droite": _walk(1.0, 0.0),
 	}
-	# Valeurs de repos de tout ce qui est animé, base des mélanges.
-	var reset := Animation.new()
-	reset.length = .001
-	for anim: Animation in made.values():
-		for track in anim.get_track_count():
-			var path := anim.track_get_path(track)
-			if reset.find_track(path, Animation.TYPE_VALUE) < 0:
-				var at := reset.add_track(Animation.TYPE_VALUE)
-				reset.track_set_path(at, path)
-				var node := _root.get_node(NodePath(path.get_concatenated_names()))
-				reset.track_insert_key(at, 0.0, node.get(path.get_concatenated_subnames()))
-	library.add_animation(&"RESET", reset)
-	for title: StringName in made:
-		library.add_animation(title, made[title])
-	return library
-
-
-func _track(anim: Animation, bone: String, what: String, keys: Array) -> void:
-	var node: Node = _bones[bone] if _bones.has(bone) else _root.get_node(bone)
-	var track := anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(track, NodePath("%s:%s" % [_root.get_path_to(node), what]))
-	anim.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC if keys.size() > 3 else Animation.INTERPOLATION_LINEAR)
-	anim.track_set_interpolation_loop_wrap(track, true)
-	for key: Array in keys:
-		var value: Variant = key[1]
-		if value is Vector2 and what == "position":
-			value += (node as Node2D).position
-		anim.track_insert_key(track, key[0], value)
-
-
-## Sinusoïde échantillonnée : `swing` autour de `middle`, `turns` fois par boucle, en retard de `late`.
-func _wave(anim: Animation, bone: String, what: String, middle: Variant, swing: Variant, turns: int, late: float) -> void:
-	var keys := []
-	for i in 13:
-		var t := i / 12.0
-		keys.append([t * anim.length, middle + swing * sin(TAU * (t * turns - late))])
-	_track(anim, bone, what, keys)
 
 
 func _idle() -> Animation:
@@ -407,35 +296,3 @@ func _fall() -> Animation:
 		_track(anim, "manteau_%s2" % side, "rotation", [[0.0, 0.0], [.42, .16 * out], [.75, -.10 * out], [.98, .20 * out], [1.25, .12 * out]])
 		_track(anim, "manteau_%s3" % side, "rotation", [[0.0, 0.0], [.42, .22 * out], [.78, -.15 * out], [1.02, .25 * out], [1.25, .10 * out]])
 	return anim
-
-
-func _blend_tree() -> AnimationNodeBlendTree:
-	var tree := AnimationNodeBlendTree.new()
-	var ways := AnimationNodeBlendSpace2D.new()
-	ways.sync = true
-	for spot: Array in [["marche_avant", Vector2(0, 1)], ["marche_arriere", Vector2(0, -1)], ["marche_gauche", Vector2(-1, 0)], ["marche_droite", Vector2(1, 0)]]:
-		ways.add_blend_point(_clip(spot[0]), spot[1])
-	var shot := AnimationNodeOneShot.new()
-	shot.filter_enabled = true
-	shot.set_filter_path(NodePath("Appuis:recoil"), true)
-	shot.set_filter_path(NodePath("%s:rotation" % _root.get_path_to(_bones.tete)), true)
-	var hit := AnimationNodeOneShot.new()
-	hit.fadein_time = .03
-	hit.fadeout_time = .14
-	var state := AnimationNodeTransition.new()
-	state.xfade_time = .10
-	state.add_input("debout")
-	state.add_input("a_terre")
-	for node: Array in [["repos", _clip("repos")], ["cap", ways], ["phase", AnimationNodeTimeSeek.new()], ["allure", AnimationNodeBlend2.new()],
-			["clip_tir", _clip("tir")], ["tir", shot], ["clip_touche", _clip("touche")], ["touche", hit], ["chute", _clip("chute")], ["etat", state]]:
-		tree.add_node(node[0], node[1])
-	for link: Array in [["phase", 0, "cap"], ["allure", 0, "repos"], ["allure", 1, "phase"], ["touche", 0, "allure"], ["touche", 1, "clip_touche"],
-			["tir", 0, "touche"], ["tir", 1, "clip_tir"], ["etat", 0, "tir"], ["etat", 1, "chute"], ["output", 0, "etat"]]:
-		tree.connect_node(link[0], link[1], link[2])
-	return tree
-
-
-func _clip(title: String) -> AnimationNodeAnimation:
-	var node := AnimationNodeAnimation.new()
-	node.animation = title
-	return node
