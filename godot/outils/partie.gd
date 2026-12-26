@@ -1,23 +1,34 @@
 extends SceneTree
-## Joueur automatique du prototype : -- <arme|toutes> <graines> <next|stop>. Mesure victoires, durée, PV, tirs.
+## Joueur automatique du combat tactique : -- <arme|toutes> <graines> <next|stop> [styles]. Mesure victoires, durée, PV, tirs.
+## lieu=1.2 : un lieu de campagne au lieu de l'arène ; armes=revolver,dual : les armes possédées ; achats=damage_1 :
+## ajouts de boutique ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	Skirmish.on_fall = &"next" if a.size() > 2 and a[2] == "next" else &"stop"
 	Skirmish.on_swap = &"keep"
 	var n := int(a[1])
+	var opts := {}
+	for x in a:
+		if "=" in x: opts[x.get_slice("=", 0)] = x.get_slice("=", 1)
+	var clumsy := "maladroit" in a
+	var deaths := {}
 	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
 		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var used := {}; var views := {}
+		var level: Dictionary = Campaign.plan_of(opts.lieu) if opts.has("lieu") else Blueprint.open("res://niveaux/essai-tactique.json").level
+		if "gat" in a: level = Gatling.added(level)
 		for source in n:
-			var w := World.new(Gatling.added(Blueprint.open("res://niveaux/essai-tactique.json").level) if "gat" in a else Blueprint.open("res://niveaux/essai-tactique.json").level, source + (5000 if "neuf" in a else 0))
+			var w := World.new(level, source + (5000 if "neuf" in a else 0))
+			for bought in String(opts.get("achats", "")).split(",", false):
+				w.upgrade(Campaign.UPGRADES[StringName(bought)][3])
 			w.fitted = true
 			w.equip(&"revolver" if id == "toutes" else StringName(id))
-			w.carried.assign(Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
+			w.carried.assign(Array(String(opts.armes).split(",")).map(func(x: String) -> StringName: return StringName(x)) if opts.has("armes") else Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
 			var seen := []; var decided := -1; var turning := false; var dodge := 0.0; var pick := 0.0; var way := 1.0; var hold := 0.0; var veiled := 0.0; var replan := 0.0; var spot4 := Vector2.ZERO; var goal4 := Vector2.ZERO; var wish := &""; var wish_at := 0.0; var next2 := Vector2.ZERO
 			while w.phase == &"playing" and w.time < 240.0:
 				pick -= World.STEP
 				if w.walled() and w.foes.size() > 1 and pick <= 0.0: w.target_id = -1
 				if pick <= 0.0 and not w.aimed_foe():
-					pick = .45      # temps de réaction du joueur
+					pick = 1.1 if clumsy else .45      # temps de réaction du joueur
 					var best: Body.Foe = null; var gone := INF
 					for f in w.foes:
 						if not w._selectable(f): continue
@@ -51,7 +62,7 @@ func _initialize() -> void:
 								if g not in order3: order3.append(g)
 							var best3 := &""
 							for g: StringName in order3:
-								if not w.ammo.dry(g) and w.ammo.jammed.get(g, 0.0) <= w.time: best3 = g; break
+								if g in w.carried and not w.ammo.dry(g) and w.ammo.jammed.get(g, 0.0) <= w.time: best3 = g; break
 							if best3 and best3 != w.weapon and (best3 == want3 and not w.ammo.dry(want3) or w.ammo.dry(w.weapon)) and w.swap_to(best3): swaps += 1; hold = w.time + .8; used[best3] = used.get(best3, 0) + 1
 				elif id == "toutes" and w.aimed_foe() and w.swap_left <= 0.0 and (w.aimed_foe().id != decided or turning):
 					decided = w.aimed_foe().id
@@ -78,11 +89,11 @@ func _initialize() -> void:
 						if f.mind.state == &"burst" and Skirmish.shelter(w) == null and absf(lerpf(b5[0], b5[1], b5[2]) - me5.x) < .8 and (f.id % 5 < 3 or "fonce" not in a) and w.dodge(int(signf(b5[0] - b5[1]))): rolls += 1
 				# Il voit partir la balle et réagit .25 s après, par une esquive ou un pas de côté.
 				for e in w.events:
-					if e.type == &"foe_fire" and e.foe.type != &"gatling": seen.append(w.time + .25)
+					if e.type == &"foe_fire" and e.foe.type != &"gatling": seen.append(w.time + (.45 if clumsy else .25))
 				if seen and w.time >= seen[0]:
 					seen.pop_front()
 					way = -1.0 if w.hero.pos.x > 260.0 else 1.0 if w.hero.pos.x < 140.0 else -way
-					if (w._rng.between(0.0, 1.0) < (.6 if "fonce" in a else 1.0)) and w.dodge(int(way)): rolls += 1
+					if (w._rng.between(0.0, 1.0) < (.35 if clumsy else .6 if "fonce" in a else 1.0)) and w.dodge(int(way)): rolls += 1
 					dodge = .5
 				dodge -= World.STEP
 				if "terre" in a and Skirmish.shelter(w) == null and dodge <= 0.0:
@@ -95,8 +106,8 @@ func _initialize() -> void:
 						var road7 := Skirmish.route(me7, go7, Footing.walls(w.cover, Footing.HERO), Skirmish._middle(w))
 						w.follow_target(Skirmish.spot(road7[0] if road7 else go7))
 				if dodge > 0.0: w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y))
-				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a: w.reload()
-				if "ns" not in a and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
+				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a and not clumsy: w.reload()
+				if "ns" not in a and not clumsy and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
 					if w.special(): specials += 1
 				if w.finish.kind == &"scope" and w.duel_left < 3.6:
 					var prey: Body.Foe = null
@@ -164,7 +175,8 @@ func _initialize() -> void:
 				stuck += 1
 				if stuck < 3: print(id, source, w.foes.map(func(f): return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
 			wins += int(w.phase == &"levelComplete"); time += w.time
+			if w.phase != &"levelComplete": deaths[w.wave] = deaths.get(w.wave, 0) + 1
 		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
-		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "")
+		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "", " morts par vague %s" % deaths if deaths else "")
 	quit()

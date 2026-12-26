@@ -1,0 +1,57 @@
+extends SceneTree
+## Film : un lieu de la campagne au combat tactique (le Dernier Saloon). Page de récit, puis un joueur
+## automatique : il vise le plus proche, prend le pompe contre le bouclier, esquive et lance ses spéciaux.
+func _initialize() -> void:
+	Settings.path = "user://essai-film.json"
+	Campaign.path = "user://essai-film-campagne.json"
+	_go.call_deferred()
+func _go() -> void:
+	var m: Node = load("res://main.tscn").instantiate()
+	root.content_scale_size = Vector2i(400, 700)
+	root.add_child(m)
+	var c: Campaign = m.campaign
+	c.new_game()
+	c.done = ["P", "1.1"]
+	c.hero.weapons = ["revolver", "dual", "shotgun"]
+	c.phase = &"map"
+	m._pick("1.2")
+	for i in 60 * 3: await process_frame
+	m._enter()
+	var w: World = m.world
+	var pick := 0.0; var seen: Array[float] = []; var shots := 0; var way := 1.0; var side := 0.0; var veiled := 0.0; var end := 0; var last := 0
+	for i in 60 * 80:
+		if w.phase != &"playing": end += 1
+		if end > 100: break
+		if not m.playing and w.phase == &"playing": m._play()
+		pick -= 1.0 / 60.0; side -= 1.0 / 60.0
+		if w.walled() and w.foes.size() > 1 and pick <= 0.0: w.target_id = -1
+		if pick <= 0.0 and not w.aimed_foe():
+			pick = .45
+			var near := Finisher._near(w)
+			var clear := near.filter(func(f: Body.Foe) -> bool: return not w._masked(f))
+			if clear or near: w.select_target((clear if clear else near)[0].id)
+		var foe := w.aimed_foe()
+		if foe and pick <= 0.2:
+			var gap := Footing.metres(foe.pos).distance_to(Footing.metres(w.hero.pos))
+			var want := &"shotgun" if foe.type == &"enforcer" and gap < 10.0 else &"dual" if gap < 13.0 else &"revolver"
+			if w.ammo.dry(want): want = &"revolver"
+			w.swap_to(want)
+		for e: Dictionary in w.events:
+			if e.type == &"foe_fire": seen.append(w.time + .25)
+		if seen and w.time >= seen[0]:
+			seen.pop_front(); shots += 1
+		if shots >= 2:
+			shots = 0
+			way = -1.0 if w.hero.pos.x > 260.0 else 1.0 if w.hero.pos.x < 140.0 else -way
+			w.dodge(int(way)); side = .5
+		veiled = veiled + 1.0 / 60.0 if foe and w._masked(foe) else 0.0
+		if side > 0.0: w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y))
+		elif veiled > 1.5: w.follow_target(Vec.new(200.0 + 130.0 * sin(w.time * .9), w.hero.pos.y))
+		if w.finish.gauge >= 1.0 and w.foes.size() >= 2: w.special()
+		if w.wave != last:
+			last = w.wave; print("pv vague %d à %.1f s, %.0f PV" % [w.wave, w.time, w.hero.hp])
+		await process_frame
+	print("pv fin %s %.1f s %.0f PV" % [w.phase, w.time, w.hero.hp])
+	for t in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(Campaign.path + t)
+	quit()

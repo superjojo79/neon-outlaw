@@ -213,6 +213,8 @@ func _build() -> void:
 	if plan.get("tactique", false):
 		level.tactic = true
 		level.entries = _entries()
+	if plan.has("calme"):
+		level.calm = float(plan.calme)
 	if foes.has("max_presents"):
 		level.cap = int(foes.max_presents)
 	if plan.has("tirage"):

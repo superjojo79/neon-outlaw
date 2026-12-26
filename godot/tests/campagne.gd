@@ -180,31 +180,59 @@ func _delivery() -> void:
 	_wipe()
 
 
-## Chaque lieu livré se gagne avec l'équipement attendu : ici aucun achat. Le joueur
-## automatique le plus prudent doit réussir au moins 6 parties sur 10.
+## Chaque lieu livré se gagne avec l'équipement attendu : revolver seul, niveau 0, aucun achat.
+## Le joueur automatique maladroit de outils/partie.gd (il vise et esquive tard, n'esquive
+## qu'un tir sur trois, ne recharge pas au bouton, sans spécial) doit réussir au moins
+## 12 parties sur 20.
 func _beatable() -> void:
-	var tool := Bilan.new()
 	var it := Campaign.new()
 	it.new_game()
 	for spot in Route.PLACES:
 		if not Route.is_ready(spot.id):
 			continue
-		var wins := 0
-		for source in range(1, 11):
-			var world := World.new(Campaign.plan_of(spot.id), source)
-			world.fitted = true
-			it.outfit(world)
-			var step := 0
-			while step < 10800 and world.phase == &"playing":
-				world.follow_target(tool._aim(2, step, world))
-				if world.special_cooldown <= 0.0 and world.foes.size() >= 2:
-					world.special()
-				world.step()
-				step += 1
-			wins += int(world.phase == &"levelComplete")
-		_ok(wins >= 6, "%s gagnable sans achat : %d/10" % [spot.id, wins])
-	tool.free()
+		var plan := Campaign.plan_of(spot.id)
+		_ok(plan.tactic and plan.calm >= 4.0 and not plan.entries.is_empty() and &"gatling" not in _foes(plan), "%s : combat tactique, temps calmes, sans gatling" % spot.id)
+		var out := []
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--",
+			"revolver", "20", "next", "neuf", "place", "maladroit", "lieu=" + spot.id], out, true)
+		var found := RegEx.create_from_string("victoires (\\d+)/20").search("\n".join(out))
+		var wins := int(found.get_string(1)) if found else 0
+		_ok(wins >= 12, "%s gagnable sans achat : %d/20" % [spot.id, wins])
+		# Chaque ennemi est abattu dès son arrivée : on mesure le vide entre deux vagues.
+		var world := World.new(plan, 1)
+		var quiet := 0.0
+		var calm := INF
+		var wave := 0
+		while world.time < 240.0 and world.phase == &"playing":
+			world.step()
+			quiet = quiet + World.STEP if world.foes.is_empty() else 0.0
+			for e: Dictionary in world.events:
+				if e.type == &"wave":
+					if wave > 0:
+						calm = minf(calm, quiet)
+					wave += 1
+			for foe in world.foes.duplicate():
+				world._damage_foe(foe, 10000.0)
+			world.foes.assign(world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0))
+		_ok(world.phase == &"levelComplete" and calm >= float(plan.calm) - .05, "%s : %.2f s sans ennemi entre deux vagues" % [spot.id, calm])
+	Skirmish.on_fall = &"stop"
+	# Au combat tactique, toutes les armes possédées ; ailleurs les deux emportées.
+	it.hero.weapons = ["revolver", "carbine", "dual"]
+	it.hero.second = "dual"
+	var tactic := World.new(Campaign.plan_of("1.2"), 1)
+	it.outfit(tactic)
+	_ok(tactic.carried == [&"revolver", &"dual", &"carbine"], "toutes les armes possédées")
+	var former := World.new(Campaign.plan_of("2.1"), 1)
+	it.outfit(former)
+	_ok(former.carried == [&"revolver", &"dual"], "deux armes hors combat tactique")
 	_wipe()
+
+
+static func _foes(plan: Dictionary) -> Array:
+	var all := []
+	for wave: Dictionary in plan.waves:
+		all.append_array(wave.order)
+	return all
 
 
 ## La campagne en six niveaux se relit sur la carte.
@@ -246,7 +274,7 @@ func _shop() -> void:
 	it.start_level()
 	_ok(it.world.weapon == &"dual" and it.world.max_shield == 38.0 and it.world.hero_damage == 17.0, "équipement porté au combat")
 	_ok(not it.take(&"body", &"boots"), "atelier fermé pendant le combat")
-	_ok(it.world.carried == [&"dual", &"revolver"], "deux armes emportées")
+	_ok(it.world.carried == [&"revolver", &"dual"], "toutes les armes possédées au combat")
 	var again := Campaign.new()
 	_ok(again.resume_save() and again.hero == it.hero, "équipement relu à l'identique")
 	_pair()

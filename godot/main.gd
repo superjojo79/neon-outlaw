@@ -312,6 +312,10 @@ func _set_scene() -> void:
 	_blueprint = Campaign.decor_of(campaign.place)
 	_level = Campaign.plan_of(campaign.place)
 	stage.dress(_blueprint, _detail, Backdrop.CAMPAIGN[campaign.level])
+	# Les essais du Terrain d'essai ne suivent pas dans la campagne.
+	Skirmish.on_fall = &"stop"
+	Skirmish.on_swap = &"stop"
+	Finisher.quick = false
 	world = World.new(_level, campaign.level + 1)
 	world.fitted = true
 	campaign.outfit(world)

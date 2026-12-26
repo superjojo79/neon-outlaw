@@ -24,11 +24,12 @@ const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique",
 	&"still": "Images fixes"}
 const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
-	["Tir automatique", "Vesper tire en continu. Sans cible choisie, il vise l’ennemi aligné devant lui. Esquivez les projectiles roses."],
-	["Choix de la cible", "Le réglage Visée propose deux modes. Toucher : touchez un ennemi pour concentrer le tir sur lui, touchez-le encore pour revenir au tir automatique. Joystick : orientez le joystick de droite vers un ennemi, qui reste ciblé quand vous relâchez."],
-	["Changement d’arme", "Touchez le bouton de l’arme, ou C au clavier, pour alterner entre les deux que Vesper emporte, choisies dans l’arsenal. Chaque arme garde sa recharge."],
-	["Onde", "Appuyez sur Onde ou sur Espace pour repousser la menace et effacer les projectiles proches."],
-	["Duel", "Appuyez sur Duel ou sur D pour ralentir l’action. La compétence Œil mort prolonge sa durée. Touchez chaque ennemi une fois pour le marquer. L’arme en main à la fin décide de l’effet. Revolver : un tir critique par ennemi marqué. Pistolets jumeaux : une rafale sur les ennemis marqués. Fusil à pompe : une décharge qui repousse et brise les couverts proches. Carabine : un trait qui traverse les ennemis alignés, puis 4 secondes de balles qui traversent les couverts."],
+	["Cible", "Vesper ne tire que sur la cible désignée. Touchez un ennemi ou un baril ; touchez-le encore pour cesser le feu. Le réglage Visée permet aussi un joystick à droite."],
+	["Esquive", "Balayez d’un coup sec à gauche ou à droite. Vers une caisse proche, Vesper glisse derrière et peut tirer ; sinon il roule, protégé un court instant."],
+	["Abris", "Près d’une caisse, Vesper se baisse tant qu’il n’a pas de cible. Les caisses finissent par céder."],
+	["Armes", "Le bouton de l’arme ouvre le choix entre toutes les armes possédées. Un chevron blanc près de la cible : la bonne arme est en main."],
+	["Recharge", "Rechargez avant d’être à vide : c’est deux fois plus rapide. Trop souvent, l’arme s’enraye."],
+	["Attaque spéciale", "La jauge pleine lance une attaque selon l’arme : Verdict (revolver), Rafale (jumeaux), Souffle (pompe), Lunette (carabine)."],
 	["Crédits", "Les images et une partie de la musique ont été produites avec des outils d’intelligence artificielle : OpenAI ImageGen, Google Gemini et ACE-Step."],
 ]
 
@@ -233,9 +234,8 @@ func _story() -> void:
 	var brow: String = Route.ARCS[spot.arc][0] + (" · Quête" if spot.has("after") else "" if campaign.place == "P" else " · " + spot.code)
 	var stack := _sheet(brow, spot.title, false, campaign.level)
 	_text(stack, spot.text, CREAM, 15)
-	if campaign.place == "P":
-		_text(stack, "Glissez pour déplacer Vesper. Le tir est automatique. " + ("Le joystick de droite choisit la cible." if settings.on(&"stick")
-			else "Touchez un ennemi pour le prendre pour cible."), TEAL)
+	if spot.has("tip"):
+		_text(stack, spot.tip, TEAL)
 	if campaign.place == "2.1" and Campaign.GIFT in campaign.hero.weapons:
 		_text(stack, "Vesper a trouvé une carabine. Emportez-la, puis touchez le bouton d’arme en jeu : elle atteint les snipers de loin.", TEAL)
 	if campaign.replay:
@@ -274,7 +274,7 @@ func _shop(title: String, brow: String, action: String, what: StringName) -> voi
 		top.add_child(part)
 		top.move_child(part, _scroll.get_index())
 	if tab == &"arsenal":
-		_text(stack, "Vesper emporte deux armes. Touchez la 2e pour la passer en premier.", MUTED, 13)
+		_text(stack, "Au combat, Vesper emporte toutes ses armes. La 1re est en main au départ.", MUTED, 13)
 	elif tab == &"body":
 		# Les quatre emplacements, occupés ou non.
 		for slot: StringName in Route.SLOTS:

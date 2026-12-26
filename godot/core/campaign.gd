@@ -89,6 +89,10 @@ static func plan(index: int) -> Dictionary:
 ## Règles d'un lieu : celles de son modèle, retouchées, devant son décor.
 static func plan_of(id: String) -> Dictionary:
 	var spot := Route.find(id)
+	var own := decor_of(id)
+	# Combat tactique : le fichier du lieu dit tout, vagues, abris et entrées.
+	if own and own.level.get("tactic", false):
+		return own.level.merged({title = spot.title, road = Level.ALL[spot.level].road, plate = spot.level}, true)
 	var result := plan(spot.level).merged(spot.get("rules", {}), true)
 	result.title = spot.title
 	var decor := decor_of(id)
@@ -177,7 +181,11 @@ func outfit(target: World) -> void:
 	for id: String in hero.worn.values():
 		target.upgrade(Route.ITEMS[StringName(id)].get("gain", {}))
 	target.equip(StringName(hero.weapon), hero.skills)
-	target.carried.assign([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != ""))
+	# Combat tactique : toutes les armes possédées ; sinon les deux emportées.
+	if target.tactic:
+		target.carried.assign(Level.WEAPONS.keys().filter(func(id: StringName) -> bool: return String(id) in hero.weapons))
+	else:
+		target.carried.assign([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != ""))
 
 
 func pause() -> void:

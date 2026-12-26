@@ -79,3 +79,16 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 - `core/campaign.gd` : sauvegarde v2 (lieux terminés, meilleur score par lieu, composants, choix), reprise de la v1. `decide()` existe, aucun choix écrit.
 - `world.gd` : une seule ligne ajoutée, `lull` (temps en plus entre deux vagues, 1,65 s par défaut).
 - Reste : trophées sans effet, décors du camp et de la prison, équilibrage à la main de l'arc 1, mode infini (issue GitHub).
+
+## Combat tactique dans l'arc 1 (branche `claude/project-thread-7o4mpo`)
+
+Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.0), aucune installation.
+
+- Un lieu passe au combat tactique dès que son fichier le dit (`tactique`) : `niveaux/arc1-*.json` donne alors tout (vagues, abris, entrées, `calme`), sans passer par les règles de `Route`. Le décor est recopié des deux niveaux du saloon, inchangé.
+- `calme` : la vague suivante attend la mort du dernier ennemi, puis ce nombre de secondes.
+- Menaces : bandit (prologue), robot (1.1), bouclier (1.2), arrivées dans le dos et Cole (1.3). Le taureau est retiré de l'arc 1 : il n'a pas de règles tactiques.
+- Cole a des règles provisoires (`Skirmish.MINDS`, `marshal`) ; son vrai combat reste à écrire.
+- Au combat tactique, Vesper emporte toutes les armes possédées. Les arcs 2 et suivants (anciennes sauvegardes) gardent deux armes, Duel et Onde.
+- Mesure d'un lieu : `outils/partie.gd -- revolver 100 next neuf place [maladroit] lieu=1.3` ; armé : `toutes … expert lieu=1.3 armes=revolver,dual,shotgun achats=damage_1`.
+- Gatling au Terrain d'essai, non corrigée : garder un des deux boucliers ramène le fonceur de 91 à 82 mais fait tomber le joueur prudent de 84 à 68.
+- Reste : les rangs « Œil mort » et une partie de « Réflexes cyber » (Onde) n'ont plus d'effet au combat tactique, à traiter avec la progression et la boutique.
