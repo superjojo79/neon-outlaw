@@ -190,8 +190,10 @@ func show_state(world: World) -> void:
 func _advice() -> void:
 	var at := Vector2(hint.x, hint.y)
 	if hint.z >= 1.0:
-		for i in 2:
-			draw_polyline(PackedVector2Array([at + Vector2(-6, 4 - i * 6), at + Vector2(0, -2 - i * 6), at + Vector2(6, 4 - i * 6)]), DUEL, 2.2, true)
+		# Blanc cerné de noir : le doré se perdait à côté de la cape moutarde.
+		for ink: Array in [[Color(.03, .04, .07, .9), 5.5], [Color("fff6dc"), 2.4]]:
+			for i in 2:
+				draw_polyline(PackedVector2Array([at + Vector2(-6, 4 - i * 6), at + Vector2(0, -2 - i * 6), at + Vector2(6, 4 - i * 6)]), ink[0], ink[1], true)
 		return
 	var poor := hint.z < 0.0
 	var box: Rect2 = _icons[hint_gun]

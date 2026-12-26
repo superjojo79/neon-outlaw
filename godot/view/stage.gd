@@ -680,6 +680,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		var gunman := figure as Gunman
 		gunman.modulate.a = clampf(foe.age / .15, 0.0, 1.0) if world.tactic else clampf(foe.pos.y / 30.0, 0.0, 1.0)
 		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
+		gunman.watch = ProceduralMotion.ground(world.hero.pos)
 		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
 			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)))
 		gunman.flare(.32, now - foe.hurt_at, .15)

@@ -5,6 +5,7 @@ extends Node
 ## mélangé par l'AnimationTree. `step` suit la simulation, `present` l'affichage.
 
 const CONTACT := Vector2(.94, .5)   # trajet d'un pied posé, en mètres : de face, de côté
+const PACE := .68                   # et de profil, où l'écart des jambes se voit en entier
 const HELD := .12                   # l'arme reste sur la balle partie, en secondes
 const FLIP := .12                   # demi-tour du buste, en secondes
 const DRIFT := .40
@@ -16,6 +17,8 @@ const TILT := Vector2(.12, .28)      # pas de côté du bassin en mètres, angle
 @export var metre := 615.0           # unités de dessin par mètre
 @export var centre := Vector2(626.0, 1180.6)   # contact au sol, dans le dessin
 @export var facing := -1.0           # -1 : vu de dos, 1 : vu de face
+## Vu de profil, tourné vers la droite du dessin ; `way` le retourne vers la gauche.
+@export var profile := false
 @export var near := .85              # écart des pieds, en part du dessin
 
 ## De côté, pas chassés : part du pas gardée ; les pieds s'écartent et ne se croisent plus. 1 : pas croisés.
@@ -68,6 +71,8 @@ var weapon := &"revolver":
 			_aim = 0.0
 			_angle.clear()
 		weapon = value
+var way := 1.0                 # profil : -1 marche vers la gauche de l'image
+var narrow := 1.0              # demi-tour : largeur montrée, de 0 à 1
 var heel := 0.0                # corps entier penché autour des pieds, en radians
 var _sunk := Vector2.ZERO
 ## Tir au revolver façon western : l'arme à la hanche, la main gauche rabat le chien.
@@ -130,6 +135,9 @@ static func ground(pos: Vec) -> Vector2:
 ## Place d'un pied sous le corps, tourné avec lui.
 func _home(leg: int) -> Vector2:
 	var out := _side(leg)
+	if profile:
+		# Arrêté, un pied devant l'autre ; en marche, le pas s'en charge.
+		return Vector2(way * (.13 if leg == 1 else -.13) * (1.0 - _pace.y), .09 if leg == 1 else -.09)
 	if turned and turned.on:
 		return Vector2(out * cos(turned.yaw), -facing * out * sin(turned.yaw))
 	return Vector2(out, 0.0)
@@ -148,7 +156,8 @@ func step(pos: Vec) -> void:
 		# Chacun entre en scène à son propre moment du cycle.
 		_phase = Vector2.ONE * fposmod(to.x * 1.7, 1.0)
 		for leg in 2:
-			feet_to[leg] = Vector3(to.x + _side(leg), to.y, 0.0)
+			var home := _home(leg) if profile else Vector2(_side(leg), 0.0)
+			feet_to[leg] = Vector3(to.x + home.x, to.y + home.y, 0.0)
 			_feet_from[leg] = feet_to[leg]
 			planted[leg] = true
 		return
@@ -163,8 +172,9 @@ func step(pos: Vec) -> void:
 		# Par l'angle : une moyenne de deux caps opposés ne se retournerait jamais.
 		_heading = Vector2.from_angle(lerp_angle(_heading.angle(), moved.angle(), .3))
 	# Plus il va vite, plus le pas s'allonge ; un pied posé ne quitte jamais sa portée.
-	var stride := lerpf(1.0, .7, absf(_heading.x)) * clampf(_speed * .3, .75, 2.4) * lerpf(1.0, shuffle, absf(_heading.x))
-	var duty := minf(.56, lerpf(CONTACT.x, CONTACT.y, absf(_heading.x)) / (2.0 * stride))
+	var across := 0.0 if profile else absf(_heading.x)
+	var stride := lerpf(1.0, .7, across) * clampf(_speed * .3, .75, 2.4) * lerpf(1.0, shuffle, across)
+	var duty := minf(.56, (PACE if profile else lerpf(CONTACT.x, CONTACT.y, across)) / (2.0 * stride))
 	_phase = Vector2(_phase.y, _phase.y + moved.length() / (2.0 * stride))
 	for leg in 2:
 		_feet_from[leg] = feet_to[leg]
@@ -175,7 +185,7 @@ func _swing(leg: int, going: bool, stride: float, duty: float) -> void:
 	var foot: Vector3 = feet_to[leg]
 	var here := Vector2(foot.x, foot.y)
 	var home := spot + _home(leg)
-	if going and shuffle < 1.0:
+	if going and shuffle < 1.0 and not profile:
 		var wide := signf(_side(leg)) * maxf(absf(_side(leg)), stride * duty + .05)
 		home.x = spot.x + lerpf(_side(leg), wide, absf(_heading.x))
 	if not going:
@@ -219,6 +229,8 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	body.position = Vector2(Yard._axis(line) + at.x * unit, line)
 	var k := unit / metre
 	body.scale = Vector2(k, k)
+	if profile or narrow < 1.0:
+		body.scale.x *= way * narrow
 	_blend(alpha, now, elapsed, who, down)
 	if now - who.fired_at < HELD and now >= who.fired_at:
 		target = who.goal
@@ -226,10 +238,10 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	# Accroupi, Vesper baisse aussi son arme : tout se calcule comme debout, puis descend.
 	_fan = move_toward(_fan, 1.0 if fanning and weapon == &"revolver" and not down else 0.0, elapsed / .16)
 	crouch += FANNED * _fan
-	_sunk = Vector2(0.0, crouch * metre) if facing < 0.0 else Vector2.ZERO
-	_tilt(((target - body.position) / k).rotated(-heel) - _sunk if target.is_finite() else target, elapsed, down)
+	_sunk = Vector2(0.0, crouch * metre) if facing < 0.0 and kind == &"hero" else Vector2.ZERO
+	_tilt(((target - body.position) / body.scale).rotated(-heel) - _sunk if target.is_finite() else target, elapsed, down)
 	pelvis.position.y += crouch * metre
-	if topple > 0.0 or facing > 0.0 and kneel > 0.0:
+	if topple > 0.0 or (facing > 0.0 or kind != &"hero") and kneel > 0.0:
 		_topple()
 	elif kneel > 0.0:
 		_fall(at, k, body.position)
@@ -237,13 +249,16 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 	shade.scale = _shade * Vector2(1.0 + .3 * prone + .9 * topple, 1.0 + .8 * prone)
 	shade.position.y = -260.0 * prone
 	for leg in 2:
-		_leg(leg, alpha, elapsed, at, k, body.position)
-	if limbs and (facing > 0.0 or turned.on):
+		if profile:
+			_stride(leg, alpha, k, body.position)
+		else:
+			_leg(leg, alpha, elapsed, at, k, body.position)
+	if limbs and (facing > 0.0 or not turned or turned.on):
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
 	_other = ((second - body.position) / k).rotated(-heel) - _sunk if second.is_finite() else Vector2.INF
-	_arm(now, elapsed, armed and not _fallen, ((target - body.position) / k).rotated(-heel) - _sunk if target.is_finite() else target)
+	_arm(now, elapsed, armed and not _fallen, ((target - body.position) / body.scale).rotated(-heel) - _sunk if target.is_finite() else target)
 
 
 ## Vesper vise loin à gauche : le bout du canon ne bouge pas, donc la main part à
@@ -254,6 +269,8 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 			_square(target, elapsed, down)
 		elif rolls:
 			_roll(target, elapsed, down)
+		return
+	if kind != &"hero":
 		return
 	if turned:
 		head.position = head.rest.origin
@@ -347,7 +364,7 @@ func _blend(alpha: float, now: float, elapsed: float, who: Body, down: bool) -> 
 	if now >= who.impact_at and who.impact_at > _hit:
 		_hit = who.impact_at
 		tree.set(&"parameters/touche/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-	_cap = _cap.lerp(Vector2(_heading.x, _heading.y * facing), 1.0 - exp(-elapsed / .09))
+	_cap = _cap.lerp(Vector2(0.0, 1.0) if profile else Vector2(_heading.x, _heading.y * facing), 1.0 - exp(-elapsed / .09))
 	tree.set(&"parameters/cap/blend_position", _cap)
 	tree.set(&"parameters/allure/blend_amount", lerpf(_pace.x, _pace.y, alpha))
 	tree.set(&"parameters/phase/seek_request", fposmod(lerpf(_phase.x, _phase.y, alpha), 1.0))
@@ -359,6 +376,56 @@ func see(x: float, z: float, h: float, k: float, origin: Vector2) -> Vector2:
 	var line := Yard.HORIZON + Yard.SIGHT / maxf(2.0, Yard.away(Yard.BACK) - z)
 	var unit := Yard.METRE * (line - Yard.HORIZON)
 	return (Vector2(Yard._axis(line) + x * unit, line - h * unit) - origin) / k + centre
+
+
+## Jambe vue de profil : hanche, genou et cheville restent dans le plan de l'image.
+func _stride(leg: int, alpha: float, k: float, origin: Vector2) -> void:
+	var foot: Vector3 = feet_to[leg] if planted[leg] else (_feet_from[leg] as Vector3).lerp(feet_to[leg], alpha)
+	var hip_rest := pelvis.rest.origin + thighs[leg].rest.origin
+	var knee_rest := hip_rest + shins[leg].rest.origin
+	var ankle_rest := knee_rest + feet[leg].rest.origin
+	var hip := pelvis.transform * thighs[leg].rest.origin
+	var sole := centre.y - ankle_rest.y
+	var ground_at := see(foot.x, foot.y, foot.z, k, origin)
+	# `see` donne la place à l'image ; de profil vers la gauche, le dessin est retourné.
+	ground_at.x = centre.x + (ground_at.x - centre.x) * way
+	var ankle := ground_at - Vector2(0.0, sole)
+	var thigh := hip_rest.distance_to(knee_rest)
+	var shin := knee_rest.distance_to(ankle_rest)
+	# Trop loin derrière, le talon se lève ; en l'air, la pointe pend un peu.
+	var full := (thigh + shin) * .99
+	var pitch := clampf(foot.z * 2.2, 0.0, .45)
+	if hip.distance_to(ankle) > full:
+		var dx := clampf(ankle.x - hip.x, -full * .8, full * .8)
+		ankle = Vector2(hip.x + dx, minf(ankle.y, hip.y + sqrt(full * full - dx * dx)))
+		if dx < 0.0:
+			pitch = maxf(pitch, clampf((ground_at.y - sole - ankle.y) / 90.0, 0.0, .7))
+	var gap := ankle - hip
+	var far := clampf(gap.length(), absf(thigh - shin) + 1.0, thigh + shin - .5)
+	var bend := acos(clampf((thigh * thigh + far * far - shin * shin) / (2.0 * thigh * far), -1.0, 1.0))
+	var knee := hip + Vector2.from_angle(gap.angle() - bend) * thigh
+	if topple > 0.0:
+		var lay := pelvis.transform * Transform2D(0.0, thighs[leg].rest.origin)
+		knee = knee.lerp((lay * Transform2D(0.0, shins[leg].rest.origin)).origin, topple)
+		ankle = ankle.lerp(lay * (shins[leg].rest.origin + feet[leg].rest.origin), topple)
+	_span(thighs[leg], hip_rest, knee_rest, hip, knee)
+	_span(shins[leg], knee_rest, ankle_rest, knee, ankle)
+	var down := Vector2(0.0, sole)
+	_span(feet[leg], ankle_rest, ankle_rest + down, ankle, ankle + down.rotated(pitch * (1.0 - topple)))
+	flat[leg].visible = true
+	raised[leg].visible = false
+
+
+## Reprend le pas et la visée d'une autre vue du même personnage : le demi-tour ne saute pas.
+func adopt(other: ProceduralMotion) -> void:
+	for leg in 2:
+		feet_to[leg] = other.feet_to[leg]
+		_feet_from[leg] = other._feet_from[leg]
+		planted[leg] = other.planted[leg]
+		_lifted[leg] = other._lifted[leg]
+	for what: StringName in [&"spot", &"_spot_from", &"_phase", &"_heading", &"_speed", &"_pace", &"_placed", &"_aim", &"_fired", &"_hit", &"crouch", &"side", &"bearing"]:
+		set(what, other.get(what))
+	_angle.clear()
 
 
 ## Les os de la jambe vont d'une articulation à l'autre. Une jambe qui
@@ -526,7 +593,7 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 			tip = Yard.rear_tip(target, size)
 		var arm: Array = Yard.SWING.get(kind, [])
 		var from := (arm[0] as Vector2) * size if arm else tip
-		var braced := facing < 0.0 and Stance.braced(weapon)
+		var braced := facing < 0.0 and kind == &"hero" and Stance.braced(weapon)
 		if braced:
 			from = Stance.stock(weapon, _turn, _flank()) * size
 		var wanted_angle := atan2(target.x - from.x, from.y - target.y) if target.is_finite() else bearing
@@ -536,7 +603,12 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 			var turn := 0.0 if facing < 0.0 else PI
 			angle = turn + lerpf(wrapf(_angle[grip] - turn, -PI, PI), wrapf(wanted_angle - turn, -PI, PI), 1.0 - exp(-elapsed / .05))
 		_angle[grip] = angle
-		if arm:
+		if profile:
+			# De profil le bras se voit en entier : il part de sa propre épaule.
+			var from_here := grip.upper.rest.origin + (grip.upper.get_parent() as Bone2D).rest.origin + pelvis.rest.origin - centre
+			angle = atan2(target.x - from_here.x, from_here.y - target.y) if target.is_finite() else PI / 2.0
+			tip = from_here + Vector2(sin(angle), -cos(angle)) * (grip.fore.rest.origin + grip.hand.rest.origin + grip.barrel.position).length() * .92
+		elif arm:
 			tip = from + Vector2(sin(angle), -cos(angle)) * float(arm[1]) * size
 		var chest := _in_skeleton(grip.upper.get_parent())
 		grip.braced = Stance.length(weapon, _turn, _flank()) if braced else 0.0

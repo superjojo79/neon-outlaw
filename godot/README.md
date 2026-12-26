@@ -77,6 +77,21 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
+## Bandit de face, de dos et de profil (0.46.0)
+
+- Il se tourne vers sa marche, ou vers Vesper quand il vise ou s'arrête (`Gunman._face`), à 11 radians par seconde, toujours en passant par le profil. Dans la campagne aussi ; aucune règle de tir ne change.
+- Trois squelettes, un seul visible : `Bandit.tscn`, `dos/BanditDos.tscn`, `profil/BanditProfil.tscn`. `ProceduralMotion.adopt` passe pas, visée et couvert de l'un à l'autre. Le profil gauche est le miroir du droit.
+- De dos le dessin est retourné : le revolver reste du côté de l'image d'où part la balle. De profil vers la droite, elle part à 65 cm au plus derrière le canon dessiné.
+- Il tombe toujours de face, seule pose à terre dessinée.
+- Cape et écharpe moutarde, chapeau gris (`art/teinte.py`) ; le chevron de l'arme conseillée est blanc.
+- Refaire les dessins, dans cet ordre, avec Python :
+
+      python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
+      python art/bandit_tourne.py assets/syndicate.webp assets/syndicate_n.webp
+      godot --headless --path . --import
+      godot --headless --path . -s art/bandit_tourne_scene.gd -- dos
+      godot --headless --path . -s art/bandit_tourne_scene.gd -- profil
+
 ## Éventail des armes (0.45.0)
 
 Dans le Terrain d'essai seulement ; la campagne garde ses deux armes et son bouton.

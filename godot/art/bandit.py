@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from pieces import N, U, cut, figure, mask, pack, tidy
+from teinte import dye
 
 # De l'avant vers l'arrière : un pixel revient à la première pièce qui le contient.
 # contour visible, puis zones à compléter sous les autres pièces.
@@ -74,6 +75,9 @@ def main():
     for name, (cell, shape, under, move) in OTHERS.items():
         done[name] = cut(figure(cell), scaled(shape), scaled(under))
         shift[name] = (move[0] * K, move[1] * K)
+    for name, brim in (('head', 84), ('scarf', 0), ('torso', 0), ('cape', 0)):
+        rgb, full, relief = done[name]
+        done[name] = dye(np.clip(rgb / 255, 0, 1), full, brim, wide=name == 'cape') * 255, full, relief
     done = {name: tidy(piece) for name, piece in done.items()}
     pack(done, list(done), shift, out, 1000)
 

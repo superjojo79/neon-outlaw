@@ -10,43 +10,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
-# Teinte, saturation et clarté voulues : cape, chapeau.
-SLATE, MUSTARD = ((92, 112, 134), 1.25), ((206, 152, 40), 1.35)
-BLACK, GREY = ((52, 54, 62), .85), ((150, 152, 158), 1.35)
+from teinte import BLACK, GREY, MUSTARD, SLATE, dye, keyed
+
 CHOICES = [('Actuel', None, None), ('Cape ardoise, chapeau noir', SLATE, BLACK), ('Cape moutarde, chapeau gris', MUSTARD, GREY)]
 
 
-def hsv(rgb):
-    top, low = rgb.max(-1), rgb.min(-1)
-    gap = np.maximum(top - low, 1e-6)
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    hue = np.where(top == r, (g - b) / gap % 6, np.where(top == g, (b - r) / gap + 2, (r - g) / gap + 4)) * 60
-    return (hue + 180) % 360 - 180, gap / np.maximum(top, 1e-6), top
-
-
-def keyed(image):
-    """Fond vert rendu transparent, reflet vert du bord retiré."""
-    a = np.asarray(image.convert('RGB')).astype(float) / 255
-    green = a[..., 1] - np.maximum(a[..., 0], a[..., 2])
-    alpha = np.clip(1 - (green - .08) / .3, 0, 1)
-    a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + .02)
-    return np.dstack([a, alpha])
-
-
 def dyed(piece, cape, hat, brim):
-    """`brim` : bas du chapeau, en pixels ; au-dessus, tout ce qui n'est pas liseré est du chapeau."""
-    if cape is None:
-        return piece
-    out = piece.copy()
-    hue, sat, light = hsv(piece[..., :3])
-    rows = np.arange(piece.shape[0])[:, None]
-    red = np.clip((sat - .35) / .12, 0, 1) * np.clip((13 - np.abs(hue - 1)) / 5, 0, 1)
-    felt = np.clip((40 - np.abs(hue - 14)) / 8, 0, 1) * (rows < brim) * (light < .56) * (1 - red * (rows > brim * .8))
-    for weight, (tone, gain) in ((red, cape), (felt, hat)):
-        weight = ndimage.gaussian_filter(weight * (piece[..., 3] > .3), .7)[..., None]
-        grey = (piece[..., :3] @ [.45, .4, .15])[..., None]
-        out[..., :3] = out[..., :3] * (1 - weight) + np.clip(grey * gain * 2.1 * np.array(tone) / 255, 0, 1) * weight
-    return out
+    return np.dstack([dye(piece[..., :3], piece[..., 3], brim, cape, hat), piece[..., 3]])
 
 
 def image(piece):
@@ -54,7 +24,7 @@ def image(piece):
 
 
 def figures(cape, hat):
-    sheet = keyed(Image.open('art/sources/bandit-planche.png'))
+    sheet = np.dstack(keyed('art/sources/bandit-planche.png'))
     names, _ = ndimage.label(ndimage.binary_dilation(sheet[..., 3] > .4, iterations=2))
     parts = []
     for x, y in ((190, 260), (520, 350), (800, 260), (1250, 230)):
