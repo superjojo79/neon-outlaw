@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal chosen(what: StringName)              # bouton d'une page
 signal wanted(tab: StringName, id: StringName)      # ligne de l'atelier
+signal picked(id: String)                    # lieu touché sur la carte
 
 const INK := Color("110c19")
 const CREAM := Color("fff0d6")
@@ -18,7 +19,7 @@ const INNER := 328.0         # largeur de texte dans un panneau
 const CHAPTERS := preload("res://assets/chapitres.webp")
 const COVER := preload("res://assets/vesper.webp")
 
-const TABS := {&"upgrades": "Améliorations", &"arsenal": "Arsenal", &"skills": "Compétences"}
+const TABS := {&"upgrades": "Ajouts", &"arsenal": "Arsenal", &"body": "Corps", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses"}
 const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
@@ -75,9 +76,12 @@ func open(which: StringName) -> void:
 		return
 	match which:
 		&"menu": _menu()
+		&"map": _map()
 		&"story": _story()
-		&"shop": _shop("L’atelier", "", "Retour à la mission", &"close")
-		&"done": _shop("L’atelier", "Niveau terminé", "Voir le bilan" if campaign.level + 1 == Campaign.STORY.size() else "Niveau suivant", &"next")
+		&"shop": _shop(_merchant_at(campaign.place if campaign.phase == &"story" else Route.next(campaign.done))[1], "", "Retour", &"close")
+		&"done":
+			var finale: bool = campaign.place == Route.LAST and not campaign.replay
+			_shop(_merchant()[1], "Niveau terminé", "Voir le bilan" if finale else "Retour à la carte", &"next")
 		&"pause":
 			var stack := _sheet("Partie interrompue", "En pause", true)
 			_options(stack)
@@ -88,8 +92,9 @@ func open(which: StringName) -> void:
 			_foot([["Réessayer", &"retry", true], ["Menu principal", &"menu", false]])
 		&"won":
 			var stack := _sheet("Campagne terminée", "Red Mesa est libre")
+			_text(stack, Route.EPILOGUE, CREAM, 15)
 			_text(stack, "%s points · Meilleur combo ×%d" % [number(campaign.score), campaign.best_combo])
-			_foot([["Menu principal", &"menu", true]])
+			_foot([["Retour à la carte", &"map", true], ["Menu principal", &"menu", false]])
 		&"help":
 			var stack := _sheet("Guide de Vesper", "Commandes", true)
 			for item: Array in HELP:
@@ -169,28 +174,77 @@ func _menu() -> void:
 	if known:
 		stack.add_child(_button("Reprendre la campagne", &"continue", true))
 		var at: Dictionary = campaign.saved
-		_title(stack, "Niveau %d/%d · %s points" % [at.level + 1, Campaign.STORY.size(), number(at.score)], 13, CREAM, false)
+		_title(stack, "%d/%d lieux · %s points" % [at.done.size(), Route.PLACES.size(), number(at.score)], 13, CREAM, false)
 	stack.add_child(_button("Nouvelle partie", &"new", not known))
 	_options(stack)
 	stack.add_child(_button("Terrain d’essai", &"trials", false, 13))
 
 
+## Carte en plein écran : en-tête, image qui défile si l'écran est court, boutons.
+func _map() -> void:
+	var back := ColorRect.new()
+	back.color = INK
+	_fill(back)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override(&"separation", 6)
+	rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rows.offset_top = 8.0 + _inset.x + (60.0 if campaign.session_only else 0.0)
+	rows.offset_bottom = -8.0 - _inset.y
+	_root.add_child(rows)
+	var next := Route.next(campaign.done)
+	var head := "Red Mesa est libre" if next == "" else "%s · %s" % [Route.ARCS[Route.find(next).arc][0], Route.find(next).title]
+	_title(rows, head, 17, CREAM, false)
+	_title(rows, "%s crédits · %d/%d lieux" % [number(campaign.hero.credits), campaign.done.size(), Route.PLACES.size()], 13, AMBER, false)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 8
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rows.add_child(_scroll)
+	var chart := Carte.new(campaign.done, _root.size.x - 8.0)    # la barre de défilement
+	chart.picked.connect(func(id: String) -> void: picked.emit(id))
+	_scroll.add_child(chart)
+	for item: Array in [["Boutique · %s" % _merchant_at(next)[1], &"shop"], ["Menu principal", &"menu"]]:
+		rows.add_child(_button(item[0], item[1], false, 14))
+	# Le prochain lieu au milieu de l'écran.
+	var aim: String = next if next else Route.LAST
+	var show_it := func() -> void:
+		if is_instance_valid(_scroll) and is_instance_valid(chart):
+			_scroll.scroll_vertical = _kept if _kept else int(chart.at(aim).y - _scroll.size.y / 2.0)
+	get_tree().process_frame.connect(show_it, CONNECT_ONE_SHOT)
+
+
+func _merchant_at(id: String) -> Array:
+	return Route.ARCS[Route.find(id if id else Route.LAST).arc]
+
+
+func _merchant() -> Array:
+	return _merchant_at(campaign.place)
+
+
 func _story() -> void:
-	var stack := _sheet("Acte %s · Niveau %d/%d" % [["I", "II", "III"][Campaign.act(campaign.level) - 1], campaign.level + 1, Campaign.STORY.size()],
-		Level.ALL[campaign.level].title, false, campaign.level)
-	_text(stack, Campaign.STORY[campaign.level], CREAM, 15)
-	if campaign.level == 0:
+	var spot := Route.find(campaign.place)
+	var brow: String = Route.ARCS[spot.arc][0] + (" · Quête" if spot.has("after") else "" if campaign.place == "P" else " · " + spot.code)
+	var stack := _sheet(brow, spot.title, false, campaign.level)
+	_text(stack, spot.text, CREAM, 15)
+	if campaign.place == "P":
 		_text(stack, "Glissez pour déplacer Vesper. Le tir est automatique. " + ("Le joystick de droite choisit la cible." if settings.on(&"stick")
 			else "Touchez un ennemi pour le prendre pour cible."), TEAL)
-	if campaign.level == 1 and Campaign.GIFT in campaign.hero.weapons:
+	if campaign.place == "2.1" and Campaign.GIFT in campaign.hero.weapons:
 		_text(stack, "Vesper a trouvé une carabine. Emportez-la, puis touchez le bouton d’arme en jeu : elle atteint les snipers de loin.", TEAL)
-	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false]])
+	if campaign.replay:
+		_text(stack, "Lieu déjà libéré : moitié des crédits, sans points.", TEAL)
+	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false], ["Retour à la carte", &"map", false]])
 
 
 func _shop(title: String, brow: String, action: String, what: StringName) -> void:
 	var hero := campaign.hero
 	var stack := _sheet(brow, title)
 	if brow:
+		_text(stack, _merchant()[2], CREAM, 15)
+		var gain := "+%s crédits" % number(campaign.earned.get("credits", 0))
+		if campaign.earned.get("item", &""):
+			gain += " · Trophée : " + Route.ITEMS[campaign.earned.item].name
+		_text(stack, gain, TEAL)
 		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()

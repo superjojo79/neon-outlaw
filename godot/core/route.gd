@@ -1,0 +1,147 @@
+class_name Route
+extends RefCounted
+## La carte : 15 lieux de l'histoire et 5 quêtes optionnelles.
+## Données seules ; `Campaign` en tire le déroulé, `view/carte.gd` le dessin.
+
+## Marchand de chaque arc : il s'installe dans le décor du niveau fini.
+const ARCS := [
+	["Le camp de Jonas", "Jonas", "« Prends. Tu me paieras en restant vivant. »"],
+	["Red Mesa", "Odile", "« Le verre est offert. Les pétoires, non. »"],
+	["La Ligne", "Rivet", "« J’ai réparé pire. Montrez-moi ce qui grince. »"],
+	["Le Canyon de verre", "Salomé", "« Tout ce que je vends est tombé d’un drone. »"],
+	["La Citadelle", "Docteur Abel", "« Je soigne et je facture, dans cet ordre. »"],
+	["Le relais et le toit", "Nine", "« Voilà enfin le visage du shérif. »"],
+]
+
+## Dans l'ordre de l'histoire. `level` : niveau dont les règles sont reprises (Level.ALL),
+## en attendant des règles propres à chaque lieu. `rules` les retouche, `decor` remplace
+## le décor du modèle, `after` désigne le lieu qui ouvre une quête, `reward` un trophée,
+## `spot` la place sur l'image de la carte (756 × 1344).
+const PLACES: Array[Dictionary] = [
+	{id = "P", code = "P", arc = 0, level = 0, title = "Le camp", spot = Vector2(160, 1235),
+		decor = "res://niveaux/saloon-couvre-feu.json",
+		rules = {total = 8, cap = 2, wave_size = 4, types = [&"bandit"], opening = []},
+		text = "« Ton bras obéit. Ta tête, pas encore. Montre-moi trois cibles. »"},
+	{id = "1.1", code = "1.1", arc = 1, level = 0, title = "Couvre-feu", spot = Vector2(330, 1120),
+		decor = "res://niveaux/saloon-couvre-feu.json",
+		text = "Trois ans après, Vesper rentre à Red Mesa. La ville n’a plus le droit de sortir la nuit."},
+	{id = "1.2", code = "1.2", arc = 1, level = 0, title = "Le Dernier Saloon", spot = Vector2(440, 1010),
+		text = "Odile cache encore des armes. Les hommes du Syndicat viennent les chercher."},
+	{id = "1.3", code = "1.3", arc = 1, level = 0, title = "La prison", spot = Vector2(560, 925),
+		rules = {marshal = true}, reward = &"star",
+		text = "Cole occupe l’ancien bureau du shérif. Il porte toujours l’étoile de Vesper."},
+	{id = "2.1", code = "2.1", arc = 2, level = 1, title = "Le Triage", spot = Vector2(150, 790),
+		decor = "res://niveaux/gare-triage.json",
+		text = "Les batteries de la ville partent par le rail. Il faut savoir où."},
+	{id = "2.2", code = "2.2", arc = 2, level = 1, title = "Le Dépôt", spot = Vector2(300, 700),
+		decor = "res://niveaux/gare-depot.json",
+		text = "Vane garde ses convois au dépôt. Sans aiguillage, ils ne partiront pas."},
+	{id = "2.3", code = "2.3", arc = 2, level = 1, title = "La Ligne des néons", spot = Vector2(500, 785),
+		rules = {marshal = true}, reward = &"spurs",
+		text = "Le dernier train démarre. Vane chevauche à côté."},
+	{id = "3.1", code = "3.1", arc = 3, level = 2, title = "Les portes de verre", spot = Vector2(640, 620),
+		text = "Les drones du canyon suivent tout ce qui dégage de la chaleur."},
+	{id = "3.2", code = "3.2", arc = 3, level = 2, title = "La mine", spot = Vector2(430, 585),
+		text = "Quelqu’un tire de très loin, et manque Vesper exprès."},
+	{id = "3.3", code = "3.3", arc = 3, level = 2, title = "Le nid", spot = Vector2(230, 490),
+		rules = {marshal = true}, reward = &"scope",
+		text = "La Veuve porte les mêmes cicatrices que lui."},
+	{id = "4.1", code = "4.1", arc = 4, level = 3, title = "Les remparts", spot = Vector2(440, 460),
+		text = "La radio grésille : « Ici Nine, aux pompes. Il me reste une nuit d’eau. »"},
+	{id = "4.2", code = "4.2", arc = 4, level = 3, title = "Le bloc", spot = Vector2(560, 370),
+		text = "Vesper reconnaît la table. Sur les plans, la signature de Jonas."},
+	{id = "4.3", code = "4.3", arc = 4, level = 3, title = "Sloane", spot = Vector2(645, 290),
+		reward = &"sloane_arm",
+		text = "« Mon meilleur travail revient tout seul à l’atelier. »"},
+	{id = "F.1", code = "F.1", arc = 5, level = 4, title = "Le relais", spot = Vector2(330, 290),
+		text = "Le relais protège le Baron. Jonas propose d’ouvrir la voie."},
+	{id = "F.2", code = "F.2", arc = 5, level = 5, title = "Le toit", spot = Vector2(230, 145),
+		text = "Le Baron tend la main : « Rends-moi mon cœur. »"},
+	{id = "Q1", code = "?", arc = 1, level = 0, title = "La cloche", spot = Vector2(190, 1035), after = "1.1",
+		reward = &"heavy_rounds",
+		text = "Le pasteur veut reprendre la cloche que le Syndicat fond pour ses douilles."},
+	{id = "Q2", code = "?", arc = 2, level = 1, title = "La dette de Rivet", spot = Vector2(695, 725), after = "2.1",
+		reward = &"long_barrel",
+		text = "Des chasseurs de primes viennent encaisser. Rivet n’a pas un sou."},
+	{id = "Q3", code = "?", arc = 3, level = 2, title = "Le puits sec", spot = Vector2(100, 600), after = "3.1",
+		reward = &"ceramic",
+		text = "Une famille de mineurs tient son dernier puits contre les drones."},
+	{id = "Q4", code = "?", arc = 4, level = 3, title = "Le prisonnier 7", spot = Vector2(690, 490), after = "4.1",
+		reward = &"trigger",
+		text = "Un autre cobaye appelle depuis les cellules."},
+	{id = "Q5", code = "?", arc = 5, level = 4, title = "La tombe", spot = Vector2(600, 1210), after = "F.1",
+		reward = &"medallion",
+		text = "Vesper retourne à sa maison brûlée. Aucun ennemi ne doit la toucher."},
+]
+const LAST := "F.2"
+const EPILOGUE := "Les fenêtres de Red Mesa s’allument. Vesper raccroche son étoile à la porte d’une maison vide."
+
+const SLOTS := {&"arm": "Bras", &"eye": "Œil", &"legs": "Jambes", &"torso": "Torse"}
+## Composants du corps (un seul porté par emplacement), ajouts d'armes et souvenir.
+## Sans `gain`, l'effet reste à écrire : la pièce est gardée mais ne change rien.
+## Sans `price`, elle ne se gagne que sur la carte.
+const ITEMS := {
+	&"heart": {name = "Cœur bionique", detail = "+25 PV max", slot = &"torso", price = 100, gain = {max_hp = 25.0}},
+	&"plating": {name = "Armure Neon", detail = "+3 armure", slot = &"torso", price = 150, gain = {armor = 3.0}},
+	&"boots": {name = "Bottes Neon", detail = "+50 vitesse", slot = &"legs", price = 100, gain = {speed = 50.0}},
+	&"star": {name = "Étoile de shérif", detail = "Trophée de Cole", slot = &"torso"},
+	&"spurs": {name = "Éperons à impulsion", detail = "Trophée de Vane", slot = &"legs"},
+	&"scope": {name = "Lunette de la Veuve", detail = "Trophée de la Veuve", slot = &"eye"},
+	&"sloane_arm": {name = "Bras de Sloane", detail = "Trophée de Sloane", slot = &"arm"},
+	&"ceramic": {name = "Peau de céramique", detail = "Quête du puits", slot = &"torso"},
+	&"trigger": {name = "Détente réflexe", detail = "Quête du prisonnier", slot = &"arm"},
+	&"heavy_rounds": {name = "Munitions lourdes", detail = "Ajout du revolver"},
+	&"long_barrel": {name = "Canon long", detail = "Ajout de la carabine"},
+	&"medallion": {name = "Médaillon de June", detail = "Souvenir"},
+}
+
+
+static func find(id: String) -> Dictionary:
+	for place in PLACES:
+		if place.id == id:
+			return place
+	return {}
+
+
+static func mains() -> Array[Dictionary]:
+	return PLACES.filter(func(place: Dictionary) -> bool: return not place.has("after"))
+
+
+static func is_quest(id: String) -> bool:
+	return find(id).has("after")
+
+
+## Lieu à terminer avant de pouvoir jouer celui-ci, ou "" au départ.
+static func before(id: String) -> String:
+	if is_quest(id):
+		return find(id).after
+	var last := ""
+	for place in mains():
+		if place.id == id:
+			return last
+		last = place.id
+	return ""
+
+
+static func is_open(id: String, done: Array) -> bool:
+	var needed := before(id)
+	return not find(id).is_empty() and (needed == "" or needed in done)
+
+
+## Le tracé se dévoile arc par arc ; une quête n'apparaît qu'en passant à côté.
+static func is_shown(id: String, done: Array) -> bool:
+	if is_quest(id):
+		return is_open(id, done)
+	var arc: int = find(id).arc
+	for place in mains():
+		if place.arc == arc:
+			return is_open(place.id, done)
+	return false
+
+
+## Prochain lieu de l'histoire, ou "" quand elle est finie.
+static func next(done: Array) -> String:
+	for place in mains():
+		if place.id not in done:
+			return place.id
+	return ""

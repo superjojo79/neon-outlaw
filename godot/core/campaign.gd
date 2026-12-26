@@ -1,9 +1,9 @@
 class_name Campaign
 extends RefCounted
-## Campagne en six niveaux : récit, progression, atelier et sauvegarde, d'après
-## src/game/game.ts, progression.ts, save.ts et story.ts.
+## Campagne sur carte (`Route`) : déroulé, progression, boutique et sauvegarde.
+## Les six niveaux d'origine (`Level.ALL`) servent encore de modèles de règles.
 
-const VERSION := 1
+const VERSION := 2
 const PATH := "user://campagne.json"
 const WEAPONS := {
 	&"revolver": ["Revolver", "Arme équilibrée de Vesper.", 0],
@@ -13,6 +13,7 @@ const WEAPONS := {
 }
 ## Arme offerte une fois le premier niveau gagné : le sniper apparaît au suivant.
 const GIFT := "carbine"
+const GIFT_AFTER := "1.3"    # juste avant la gare, où paraissent les tireurs d'élite
 const COSTS := [50, 80, 120]
 const SKILLS := {
 	&"gunslinger": ["As du tir", ["+3 dégâts de base.", "+0,7 tir/s.", "Chaque quatrième tir inflige ×1,65 dégâts."]],
@@ -22,22 +23,14 @@ const SKILLS := {
 		"Duel 3,85 s, recharge 13 s, critique ×1,16 ; une élimination peut prolonger le duel.",
 		"Duel 4,25 s, recharge 11 s, critique ×1,24 ; marque une cible voisine supplémentaire."]],
 }
+## Ajouts d'armes ; les composants du corps sont dans `Route.ITEMS`.
 const UPGRADES := {
 	&"damage_1": ["Pistolet Neon", "+5 dégâts", 100, {damage = 5.0}],
 	&"fireRate_1": ["Cadence Neon", "+1 tir/s", 150, {rate = 1.0}],
 	&"volley_1": ["Double Neon", "+1 tir par salve avec le revolver (sans effet sur les autres armes)", 300, {volley = 1}],
-	&"maxHp_1": ["Cœur bionique", "+25 PV max", 100, {max_hp = 25.0}],
-	&"armor_1": ["Armure Neon", "+3 armure", 150, {armor = 3.0}],
-	&"speed_1": ["Bottes Neon", "+50 vitesse", 100, {speed = 50.0}],
 }
-const STORY := [
-	"Le piano du saloon joue encore, mais toute la ville est dans le noir. Vesper repère les câbles du Syndicat Dust. Ils pompent le courant de Red Mesa.",
-	"Les rails rougeoient sous les bottes de Vesper. Un train blindé emporte les batteries de la ville. Il faut dégager la voie.",
-	"Au fond du canyon, les drones suivent la chaleur du convoi. Vesper glisse son étoile de shérif dans la poussière. Les leurres sont prêts.",
-	"Derrière les portes de la citadelle, une voix grésille à la radio. « Ici Red Mesa. Les pompes à eau tiendront encore dix minutes. »",
-	"Le dernier relais alimente le bouclier du Baron. Vesper arme ses revolvers. Une seule ligne de défense sépare encore la ville de ses batteries.",
-	"Sur le toit, le Baron Neon branche son armure au réseau. Ses canons virent au rouge. Détruis son armure pour rallumer Red Mesa.",
-]
+## Anciennes améliorations devenues des composants du corps.
+const MOVED := {"maxHp_1": "heart", "armor_1": "plating", "speed_1": "boots"}
 const SONGS := [&"red-mesa", &"rails", &"canyon", &"citadel", &"relay", &"baron"]
 ## Ennemis présents à la fois, arrivées et total. Les valeurs du jeu d'origine
 ## étaient réglées pour des ennemis dessinés plus petits et des tirs moins sûrs.
@@ -50,8 +43,12 @@ const SCENES := {0: "res://niveaux/saloon-dernier.json", 1: "res://niveaux/gare-
 static var path := PATH
 static var _scenes := {}
 
-var phase := &"menu"     # menu, story, playing, paused, done, lost, won
-var level := 0
+var phase := &"menu"     # menu, map, story, playing, paused, done, lost, won
+var place := "P"         # lieu choisi sur la carte
+var done: Array = []     # lieux terminés
+var level := 0           # modèle de règles du lieu choisi
+var replay := false      # le lieu venait d'une partie déjà gagnée
+var earned := {}         # gains du dernier niveau : crédits, trophée
 var hero := newcomer()
 var score := 0
 var kills := 0
@@ -68,7 +65,7 @@ func _init() -> void:
 
 static func newcomer() -> Dictionary:
 	return {level = 1, xp = 0, xp_to_next = 100, credits = 0, upgrades = [], weapon = "revolver", second = "", weapons = ["revolver"],
-		skills = {gunslinger = 0, cyber = 0, deadeye = 0}}
+		skills = {gunslinger = 0, cyber = 0, deadeye = 0}, items = [], worn = {}}
 
 
 static func scene(index: int) -> Blueprint:
@@ -88,6 +85,26 @@ static func plan(index: int) -> Dictionary:
 		music = SONGS[index], plate = index}, true)
 
 
+## Règles d'un lieu : celles de son modèle, retouchées, devant son décor.
+static func plan_of(id: String) -> Dictionary:
+	var spot := Route.find(id)
+	var result := plan(spot.level).merged(spot.get("rules", {}), true)
+	result.title = spot.title
+	var decor := decor_of(id)
+	if decor:
+		result.cover = decor.level.cover
+	return result
+
+
+static func decor_of(id: String) -> Blueprint:
+	var spot := Route.find(id)
+	if not spot.has("decor"):
+		return scene(spot.level)
+	if not _scenes.has(spot.decor):
+		_scenes[spot.decor] = Blueprint.open(spot.decor)
+	return _scenes[spot.decor]
+
+
 static func act(index: int) -> int:
 	return Level.ALL[index].act
 
@@ -95,12 +112,12 @@ static func act(index: int) -> int:
 # ------------------------------------------------------------------ déroulé
 
 func new_game() -> void:
-	level = 0
+	done = []
 	hero = newcomer()
 	score = 0
 	kills = 0
 	best_combo = 0
-	world = null
+	_go("P")
 	phase = &"story"
 	# Écrite tout de suite : l'ancienne campagne reste en copie jusqu'à la suivante.
 	save()
@@ -109,21 +126,42 @@ func new_game() -> void:
 func resume_save() -> bool:
 	if phase != &"menu" or saved.is_empty():
 		return false
-	level = saved.level
+	done = saved.done.duplicate()
 	hero = saved.hero.duplicate(true)
 	score = saved.score
 	kills = saved.kills
 	best_combo = saved.best_combo
-	world = null
-	phase = StringName(saved.phase)
-	_gift()
+	_go(saved.place)
+	phase = &"map"
 	return true
+
+
+func _go(id: String) -> void:
+	place = id
+	level = Route.find(id).level
+	replay = id in done
+	world = null
+
+
+## Choisit un lieu ouvert de la carte.
+func choose(id: String) -> bool:
+	if phase != &"map" or not Route.is_open(id, done):
+		return false
+	_go(id)
+	phase = &"story"
+	return true
+
+
+func to_map() -> void:
+	if phase in [&"story", &"done", &"lost", &"won"]:
+		world = null
+		phase = &"map"
 
 
 func start_level() -> bool:
 	if phase != &"story":
 		return false
-	world = World.new(plan(level), level + 1)
+	world = World.new(plan_of(place), level + 1)
 	world.fitted = true
 	outfit(world)
 	phase = &"playing"
@@ -133,6 +171,8 @@ func start_level() -> bool:
 func outfit(target: World) -> void:
 	for id: String in hero.upgrades:
 		target.upgrade(UPGRADES[StringName(id)][3])
+	for id: String in hero.worn.values():
+		target.upgrade(Route.ITEMS[StringName(id)].get("gain", {}))
 	target.equip(StringName(hero.weapon), hero.skills)
 	target.carried.assign([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != ""))
 
@@ -147,29 +187,40 @@ func resume() -> void:
 		phase = &"playing"
 
 
-## Après chaque pas : fin du niveau, gagné ou perdu.
+## Après chaque pas : fin du niveau, gagné ou perdu. Un lieu rejoué paie moitié
+## crédits et expérience, sans points : sinon le score se fabrique à volonté.
 func settle() -> void:
 	if phase != &"playing" or world.phase == &"playing":
 		return
 	if world.phase == &"levelComplete":
 		phase = &"done"
-		score += world.score
-		kills += world.kills
-		best_combo = maxi(best_combo, world.max_combo)
-		hero.credits += world.credits
-		_gain(world.xp)
-		_gift()
+		replay = place in done
+		var share := 2 if replay else 1
+		earned = {credits = world.credits / share, item = &""}
+		hero.credits += earned.credits
+		_gain(world.xp / share)
+		if not replay:
+			score += world.score
+			kills += world.kills
+			best_combo = maxi(best_combo, world.max_combo)
+			done.append(place)
+			var reward: StringName = Route.find(place).get("reward", &"")
+			if reward and String(reward) not in hero.items:
+				_own(String(reward))
+				earned.item = reward
+			if place == GIFT_AFTER:
+				_offer(hero)
 	else:
 		phase = &"lost"
 	save()
 
 
-## Aussi pour une campagne commencée avant ce cadeau.
-func _gift() -> void:
-	if (level > 0 or phase == &"done") and GIFT not in hero.weapons:
-		hero.weapons.append(GIFT)
-		if hero.second == "":
-			hero.second = GIFT
+## La carabine est offerte : emportée d'office si la seconde place est libre.
+static func _offer(who: Dictionary) -> void:
+	if GIFT not in who.weapons:
+		who.weapons.append(GIFT)
+		if who.second == "":
+			who.second = GIFT
 
 
 func retry() -> void:
@@ -178,16 +229,21 @@ func retry() -> void:
 		phase = &"story"
 
 
+## Après la boutique : retour à la carte, ou fin de l'histoire.
 func next_level() -> void:
 	if phase != &"done":
 		return
-	if level + 1 >= STORY.size():
-		phase = &"won"
-	else:
-		level += 1
-		world = null
-		phase = &"story"
+	world = null
+	phase = &"won" if place == Route.LAST and not replay else &"map"
 	save()
+
+
+## Une pièce gagnée ou achetée se porte d'office si l'emplacement est libre.
+func _own(id: String) -> void:
+	hero.items.append(id)
+	var item: Dictionary = Route.ITEMS[StringName(id)]
+	if item.has("slot") and item.has("gain") and not hero.worn.has(String(item.slot)):
+		hero.worn[String(item.slot)] = id
 
 
 func to_menu() -> void:
@@ -207,7 +263,7 @@ func _gain(xp: int) -> void:
 # ------------------------------------------------------------------ atelier
 
 func shopping() -> bool:
-	return phase in [&"story", &"done"]
+	return phase in [&"map", &"story", &"done"]
 
 
 ## Prix du rang suivant, ou -1 au maximum.
@@ -225,6 +281,22 @@ func shelf(tab: StringName) -> Array:
 				var item: Array = UPGRADES[id]
 				var owned: bool = String(id) in hero.upgrades
 				rows.append([id, item[0], item[1], "Installé" if owned else "%d cr" % item[2], not owned and hero.credits >= item[2]])
+		&"body":
+			for id: StringName in Route.ITEMS:
+				var item: Dictionary = Route.ITEMS[id]
+				var owned: bool = String(id) in hero.items
+				if not owned and not item.has("price"):
+					continue
+				var slot: String = Route.SLOTS.get(item.get("slot", &""), "")
+				var words: String = item.detail + ("" if item.has("gain") else " · effet à venir")
+				var title: String = item.name if slot == "" else "%s · %s" % [item.name, slot]
+				if not owned:
+					rows.append([id, title, words, "%d cr" % item.price, hero.credits >= item.price])
+				elif not item.has("gain"):
+					rows.append([id, title, words, "Gardé", false])
+				else:
+					var worn: bool = hero.worn.get(String(item.slot)) == String(id)
+					rows.append([id, title, words, "Porté" if worn else "Porter", not worn])
 		&"arsenal":
 			for id: StringName in WEAPONS:
 				var item: Array = WEAPONS[id]
@@ -232,7 +304,7 @@ func shelf(tab: StringName) -> Array:
 				var worn: bool = hero.weapon == String(id)
 				var gift: bool = String(id) == GIFT and not owned
 				rows.append([id, item[0], item[1], "1re arme" if worn else "2e arme" if hero.second == String(id) else "Emporter" if owned
-					else "Au niveau 2" if gift else "%d cr" % item[2], not worn and not gift and (owned or hero.credits >= item[2])])
+					else "Après Cole" if gift else "%d cr" % item[2], not worn and not gift and (owned or hero.credits >= item[2])])
 		&"skills":
 			for id: StringName in SKILLS:
 				var rank: int = hero.skills[id]
@@ -252,6 +324,11 @@ func take(tab: StringName, id: StringName) -> bool:
 		&"upgrades":
 			hero.credits -= UPGRADES[id][2]
 			hero.upgrades.append(key)
+		&"body":
+			if key not in hero.items:
+				hero.credits -= Route.ITEMS[id].price
+				_own(key)
+			hero.worn[String(Route.ITEMS[id].slot)] = key
 		&"arsenal":
 			if key not in hero.weapons:
 				hero.credits -= WEAPONS[id][2]
@@ -273,8 +350,8 @@ func take(tab: StringName, id: StringName) -> bool:
 # --------------------------------------------------------------- sauvegarde
 
 func save() -> void:
-	var data := {version = VERSION, phase = String(phase) if phase in [&"done", &"won"] else "story", level = level,
-		hero = hero.duplicate(true), score = score, kills = kills, best_combo = best_combo, time = int(Time.get_unix_time_from_system())}
+	var data := {version = VERSION, place = place, done = done.duplicate(), hero = hero.duplicate(true), score = score, kills = kills,
+		best_combo = best_combo, time = int(Time.get_unix_time_from_system())}
 	session_only = not Store.write(path, data)
 	saved = data
 
@@ -290,18 +367,29 @@ static func load_save() -> Dictionary:
 
 ## Rend une sauvegarde sûre, aux bons types, ou un dictionnaire vide.
 static func check(data: Dictionary) -> Dictionary:
+	if data.get("version") == 1:
+		data = _from_v1(data)
 	if data.get("version") != VERSION or not data.get("hero") is Dictionary:
 		return {}
 	var h: Dictionary = data.hero
-	for value: Variant in [data.get("level"), data.get("score"), data.get("kills"), data.get("best_combo"), h.get("level"), h.get("xp"),
+	for value: Variant in [data.get("score"), data.get("kills"), data.get("best_combo"), h.get("level"), h.get("xp"),
 			h.get("xp_to_next"), h.get("credits")]:
 		if not _count(value):
 			return {}
-	if data.level >= STORY.size() or data.get("phase") not in ["story", "done", "won"] or h.level < 1 or h.xp >= h.xp_to_next:
+	if h.level < 1 or h.xp >= h.xp_to_next or not _known(data.get("done"), _ids()):
 		return {}
-	if data.phase == "won" and data.level != STORY.size() - 1:
+	if not data.get("place") is String or not Route.is_open(data.place, data.done):
 		return {}
 	if not _known(h.get("upgrades"), UPGRADES) or not _known(h.get("weapons"), WEAPONS) or "revolver" not in h.weapons or h.get("weapon") not in h.weapons:
+		return {}
+	if not _known(h.get("items"), Route.ITEMS) or not h.get("worn") is Dictionary:
+		return {}
+	for slot: Variant in h.worn:
+		var id: Variant = h.worn[slot]
+		if not id is String or id not in h.items or String(Route.ITEMS[StringName(id)].get("slot", "")) != str(slot):
+			return {}
+	var second: Variant = h.get("second")
+	if not second is String or second != "" and (second not in h.weapons or second == h.weapon):
 		return {}
 	if not h.get("skills") is Dictionary or h.skills.size() != SKILLS.size():
 		return {}
@@ -311,14 +399,73 @@ static func check(data: Dictionary) -> Dictionary:
 		if not _count(rank) or rank > COSTS.size():
 			return {}
 		skills[String(id)] = int(rank)
-	# Absente des anciennes sauvegardes : la dernière arme acquise en dehors de la première.
-	var others: Array = h.weapons.filter(func(id: String) -> bool: return id != h.weapon)
-	var second: Variant = h.get("second")
-	if second not in others:
-		second = others[-1] if others else ""
-	return {version = VERSION, phase = data.phase, level = int(data.level), score = int(data.score), kills = int(data.kills),
+	var result := {version = VERSION, place = data.place, done = data.done.duplicate(), score = int(data.score), kills = int(data.kills),
 		best_combo = int(data.best_combo), hero = {level = int(h.level), xp = int(h.xp), xp_to_next = int(h.xp_to_next), credits = int(h.credits),
-		upgrades = h.upgrades.duplicate(), weapon = h.weapon, second = second, weapons = h.weapons.duplicate(), skills = skills}}
+		upgrades = h.upgrades.duplicate(), weapon = h.weapon, second = second, weapons = h.weapons.duplicate(), skills = skills,
+		items = h.items.duplicate(), worn = h.worn.duplicate()}}
+	if data.has("time"):
+		result.time = data.time
+	return result
+
+
+## La campagne en six niveaux (0.16 à 0.38) devient des lieux terminés sur la carte :
+## un niveau gagné couvre tous les lieux qui reprennent son modèle. Rien n'est retiré
+## au joueur ; les trophées des lieux ainsi couverts sont donnés.
+static func _from_v1(data: Dictionary) -> Dictionary:
+	if not data.get("hero") is Dictionary or not _count(data.get("level")) or data.level >= Level.ALL.size() \
+			or data.get("phase") not in ["story", "done", "won"] or (data.phase == "won" and data.level != Level.ALL.size() - 1):
+		return {}
+	var h: Dictionary = data.hero.duplicate(true)
+	var won := int(data.level) + (0 if data.phase == "story" else 1)
+	var finished: Array = []
+	for spot in Route.mains():
+		if spot.level < won:
+			finished.append(spot.id)
+	h.items = []
+	h.worn = {}
+	var upgrades: Variant = h.get("upgrades")
+	if not upgrades is Array:
+		return {}
+	h.upgrades = []
+	var had := {}
+	for id: Variant in upgrades:
+		if not id is String or had.has(id):
+			return {}
+		had[id] = true
+		if MOVED.has(id):
+			h.items.append(MOVED[id])
+			# Cœur et armure partagent le torse : le premier acheté reste porté.
+			var slot := String(Route.ITEMS[StringName(MOVED[id])].slot)
+			if not h.worn.has(slot):
+				h.worn[slot] = MOVED[id]
+		else:
+			h.upgrades.append(id)
+	for spot in Route.PLACES:
+		var reward := String(spot.get("reward", ""))
+		if spot.id in finished and reward:
+			h.items.append(reward)
+	var weapons: Variant = h.get("weapons")
+	if not weapons is Array:
+		return {}
+	# Absente avant la 0.25.0 : la dernière arme acquise en dehors de la première.
+	var others: Array = weapons.filter(func(id: Variant) -> bool: return id != h.get("weapon"))
+	if h.get("second") not in others:
+		h.second = others[-1] if others else ""
+	if GIFT_AFTER in finished:
+		_offer(h)
+	var place_now := Route.next(finished)
+	var result := {version = VERSION, place = place_now if place_now else Route.LAST, done = finished, hero = h,
+		score = data.get("score"), kills = data.get("kills"), best_combo = data.get("best_combo")}
+	if data.has("time"):
+		result.time = data.time
+	return result
+
+
+static func _ids() -> Dictionary:
+	var result := {}
+	for spot in Route.PLACES:
+		result[StringName(spot.id)] = true
+	return result
 
 
 static func _count(value: Variant) -> bool:

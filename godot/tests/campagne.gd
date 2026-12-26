@@ -14,7 +14,9 @@ func _initialize() -> void:
 		_odds(int(args[1]), int(args[2]))
 	else:
 		_rules()
+		_map_rules()
 		_shop()
+		_migration()
 		_saves()
 		print("CAMPAGNE %d vérifications, %d échecs" % [_checks, _failures])
 	_wipe()
@@ -49,7 +51,7 @@ func _win(it: Campaign) -> void:
 func _rules() -> void:
 	var it := Campaign.new()
 	_ok(it.saved.is_empty() and not it.resume_save(), "sans sauvegarde")
-	_ok(not it.start_level() and not it.take(&"upgrades", &"damage_1"), "rien depuis le menu")
+	_ok(not it.start_level() and not it.take(&"upgrades", &"damage_1") and not it.choose("P"), "rien depuis le menu")
 	it.next_level()
 	it.retry()
 	it.pause()
@@ -69,17 +71,31 @@ func _rules() -> void:
 	it.retry()
 	_ok(it.start_level() and it.world.hero.hp == 100.0, "nouvel essai")
 	it.phase = &"story"
-	for i in 6:
-		_ok(it.level == i and it.phase == &"story", "niveau %d" % i)
-		var plan := Campaign.plan(i)
-		_ok(Songs.ALL.has(plan.music) and Campaign.STORY[i].length() > 30 and plan.act == i / 2 + 1, "contenu du niveau %d" % i)
+	var mains := Route.mains()
+	_ok(mains.size() == 15 and Route.PLACES.size() == 20, "15 lieux et 5 quêtes")
+	for i in mains.size():
+		var id: String = mains[i].id
+		_ok(it.phase == &"story" and it.place == id, "lieu %s" % id)
+		_ok(Route.is_open(id, it.done) and (i == 14 or not Route.is_open(mains[i + 1].id, it.done)), "ouverture en chaîne %s" % id)
 		_win(it)
-		_ok(it.phase == &"done" and it.score == 500 * (i + 1) and it.hero.credits == 400 * (i + 1), "gains du niveau %d" % i)
+		_ok(it.phase == &"done" and it.score == 500 * (i + 1) and it.hero.credits == 400 * (i + 1), "gains de %s" % id)
 		it.next_level()
-	_ok(it.phase == &"won" and it.kills == 54, "campagne terminée")
-	_ok(it.hero.level == 6 and it.hero.xp == 1560 - 100 - 150 - 225 - 337 - 505, "expérience %d, %d" % [it.hero.level, it.hero.xp])
+		if i < 14:
+			_ok(it.phase == &"map" and it.choose(mains[i + 1].id), "suite sur la carte après %s" % id)
+	_ok(it.phase == &"won" and it.kills == 135 and it.done.size() == 15, "histoire terminée")
+	_ok(it.hero.level > 6 and it.hero.xp < it.hero.xp_to_next, "expérience %d, %d" % [it.hero.level, it.hero.xp])
 	var again := Campaign.new()
-	_ok(again.resume_save() and again.phase == &"won", "victoire relue")
+	_ok(again.resume_save() and again.phase == &"map" and again.done == it.done, "victoire relue")
+	for spot in Route.PLACES:
+		var plan := Campaign.plan_of(spot.id)
+		var decor := Campaign.decor_of(spot.id)
+		_ok(plan.title == spot.title and Songs.ALL.has(plan.music) and spot.text.length() > 30 and spot.arc < Route.ARCS.size(), "contenu de %s" % spot.id)
+		_ok(decor == null or decor.errors.is_empty(), "décor de %s" % spot.id)
+		_ok(not spot.has("reward") or Route.ITEMS.has(spot.reward), "trophée de %s" % spot.id)
+		_ok(Rect2(24, 24, 708, 1296).has_point(spot.spot), "%s dans la carte" % spot.id)
+		for other in Route.PLACES:
+			# 54 unités de bouton sur une carte large de 360.
+			_ok(other == spot or spot.spot.distance_to(other.spot) >= 114.0, "%s et %s se touchent" % [spot.id, other.id])
 	# Le fichier d'un niveau au décor assemblé répète les règles de la campagne.
 	for index: int in Campaign.SCENES:
 		var scene := Campaign.scene(index)
@@ -93,8 +109,62 @@ func _rules() -> void:
 		_ok(plan.cover.size() == spots.size(), "nombre de couverts du niveau %d" % (index + 1))
 		for i in spots.size():
 			_ok(Vector2(plan.cover[i].x, plan.cover[i].y).distance_to(Vector2(spots[i][0], spots[i][1])) < .1 and plan.cover[i].sort == &"crate", "couvert %d du niveau %d" % [i, index + 1])
-	for text: String in Campaign.STORY:
-		_ok(not RegEx.create_from_string("(?i)\\b(elle|la sheriff|hors-la-loi blessée)\\b").search(text), "Vesper au masculin")
+	for spot in Route.PLACES:
+		_ok(not RegEx.create_from_string("(?i)\\b(la sheriff|hors-la-loi blessée)\\b").search(spot.text), "Vesper au masculin")
+
+
+## Quêtes, rejeu et composants du corps.
+func _map_rules() -> void:
+	var it := Campaign.new()
+	it.new_game()
+	_ok(not Route.is_shown("Q1", it.done) and not Route.is_shown("2.1", it.done) and Route.is_shown("P", it.done), "carte cachée au départ")
+	_win(it)
+	it.next_level()
+	_ok(Route.is_shown("1.3", it.done) and not it.choose("1.3") and not it.choose("Q1") and it.choose("1.1"), "arc 1 dévoilé, en ordre")
+	_win(it)
+	it.next_level()
+	_ok(Route.is_shown("Q1", it.done) and it.choose("Q1"), "la quête paraît en passant à côté")
+	_win(it)
+	_ok("heavy_rounds" in it.hero.items and it.earned.item == &"heavy_rounds" and it.hero.worn.is_empty(), "récompense de quête")
+	it.next_level()
+	var before := [it.score, it.kills, it.hero.credits, it.hero.items.size()]
+	_ok(it.choose("Q1") and it.replay, "rejouer")
+	_win(it)
+	_ok(it.earned.credits == 200 and it.hero.credits == before[2] + 200 and [it.score, it.kills, it.hero.items.size()] == [before[0], before[1], before[3]]
+		and it.done.count("Q1") == 1, "moitié des crédits, sans points ni doublon")
+	it.next_level()
+	for id: String in ["1.2", "1.3"]:
+		it.choose(id)
+		_win(it)
+		it.next_level()
+	_ok("star" in it.hero.items and "carbine" in it.hero.weapons and Route.is_shown("2.3", it.done), "Cole : étoile, carabine, arc 2")
+	it.hero.credits = 1000
+	_ok(it.take(&"body", &"heart") and it.hero.worn.torso == "heart", "premier torse porté d’office")
+	_ok(it.take(&"body", &"plating") and it.hero.worn.torso == "plating" and it.hero.credits == 750, "un seul composant par emplacement")
+	_ok(it.take(&"body", &"heart") and it.hero.worn.torso == "heart" and it.hero.credits == 750, "changer sans repayer")
+	_ok(not it.take(&"body", &"star") and not it.take(&"body", &"scope"), "pas de pièce sans effet ni de trophée acheté")
+	it.choose("2.1")
+	it.start_level()
+	_ok(it.world.hero.max_hp == 125.0 and it.world.hero_armor == 0.0, "seul le composant porté agit")
+
+
+## La campagne en six niveaux se relit sur la carte.
+func _migration() -> void:
+	var old := {version = 1, phase = "story", level = 2, score = 900, kills = 40, best_combo = 7, hero = {level = 3, xp = 10, xp_to_next = 225,
+		credits = 120, upgrades = ["damage_1", "maxHp_1", "armor_1", "speed_1"], weapon = "dual", second = "revolver",
+		weapons = ["revolver", "dual", "carbine"], skills = {gunslinger = 1, cyber = 0, deadeye = 0}}}
+	_put("", JSON.stringify(old))
+	var it := Campaign.new()
+	_ok(it.resume_save() and it.place == "3.1" and it.done == ["P", "1.1", "1.2", "1.3", "2.1", "2.2", "2.3"], "niveaux gagnés devenus lieux")
+	_ok(it.hero.credits == 120 and it.score == 900 and it.hero.weapons == old.hero.weapons and it.hero.second == "revolver", "rien de perdu")
+	_ok(it.hero.upgrades == ["damage_1"] and it.hero.worn == {torso = "heart", legs = "boots"} and "plating" in it.hero.items, "composants repris")
+	_ok("star" in it.hero.items and "spurs" in it.hero.items, "trophées des lieux couverts")
+	_put("", JSON.stringify(old.merged({level = 5, phase = "won"}, true)))
+	var won := Campaign.load_save()
+	_ok(won.done.size() == 15 and won.place == "F.2", "campagne gagnée reprise")
+	for patch: Dictionary in [{level = 6}, {level = .5}, {phase = "x"}, {hero = null}]:
+		_ok(Campaign.check(old.merged(patch, true)).is_empty(), "ancienne sauvegarde refusée %s" % patch)
+	_wipe()
 
 
 func _shop() -> void:
@@ -112,28 +182,32 @@ func _shop() -> void:
 	it.take(&"skills", &"cyber")
 	it.take(&"skills", &"cyber")
 	_ok(it.hero.skills.cyber == 3 and it.skill_cost(&"cyber") == -1 and not it.take(&"skills", &"cyber"), "rang maximal")
-	for tab: StringName in [&"upgrades", &"arsenal", &"skills"]:
-		_ok(it.shelf(tab).size() == {upgrades = 6, arsenal = 4, skills = 3}[String(tab)], "rayon " + tab)
+	for tab: StringName in [&"upgrades", &"arsenal", &"skills", &"body"]:
+		_ok(it.shelf(tab).size() == {upgrades = 3, arsenal = 4, skills = 3, body = 3}[String(tab)], "rayon " + tab)
 	it.start_level()
 	_ok(it.world.weapon == &"dual" and it.world.max_shield == 38.0 and it.world.hero_damage == 17.0, "équipement porté au combat")
-	_ok(not it.take(&"upgrades", &"speed_1"), "atelier fermé pendant le combat")
+	_ok(not it.take(&"body", &"boots"), "atelier fermé pendant le combat")
 	_ok(it.world.carried == [&"dual", &"revolver"], "deux armes emportées")
 	var again := Campaign.new()
 	_ok(again.resume_save() and again.hero == it.hero, "équipement relu à l'identique")
 	_pair()
 
 
-## Deux armes, la carabine offerte, et les sauvegardes d'avant.
+## Deux armes et la carabine offerte après Cole.
 func _pair() -> void:
 	var it := Campaign.new()
 	it.new_game()
 	it.hero.credits = 1000
-	_ok(it.shelf(&"arsenal")[3][3] == "Au niveau 2" and not it.take(&"arsenal", &"carbine"), "la carabine ne s'achète pas avant d'être offerte")
+	_ok(it.shelf(&"arsenal")[3][3] == "Après Cole" and not it.take(&"arsenal", &"carbine"), "la carabine ne s'achète pas avant d'être offerte")
 	it.start_level()
 	_ok(it.world.carried == [&"revolver"], "une seule arme au départ")
 	it.phase = &"story"
-	_win(it)
-	_ok("carbine" in it.hero.weapons and it.hero.second == "carbine" and it.hero.credits == 1400, "carabine offerte")
+	for id: String in ["P", "1.1", "1.2", "1.3"]:
+		if id != "P":
+			it.choose(id)
+		_win(it)
+		it.next_level()
+	_ok("carbine" in it.hero.weapons and it.hero.second == "carbine", "carabine offerte")
 	_ok(Campaign.load_save().hero.second == "carbine", "carabine enregistrée")
 	it.take(&"arsenal", &"dual")
 	_ok(it.hero.second == "carbine", "un achat ne remplace pas la seconde arme")
@@ -141,30 +215,18 @@ func _pair() -> void:
 	_ok(it.hero.weapon == "revolver" and it.hero.second == "dual", "seconde arme choisie")
 	it.take(&"arsenal", &"dual")
 	_ok(it.hero.weapon == "dual" and it.hero.second == "revolver", "la seconde passe en premier")
-	it.next_level()
+	it.choose("2.1")
 	it.start_level()
-	_ok(it.world.carried == [&"dual", &"revolver"] and it.hero.weapons.count("carbine") == 1, "paire portée au niveau 2")
-	# Avant la 0.25.0, la sauvegarde n'avait ni seconde arme ni cadeau.
-	for old: Array in [[["revolver"], "revolver", 3, "carbine"], [["revolver", "dual", "shotgun"], "dual", 3, "shotgun"], [["revolver"], "revolver", 0, ""]]:
-		var data := Campaign.load_save()
-		data.level = old[2]
-		data.hero.weapons = old[0].duplicate()
-		data.hero.weapon = old[1]
-		data.hero.erase("second")
-		_put("", JSON.stringify(data))
-		var back := Campaign.new()
-		_ok(back.resume_save() and back.hero.second == old[3] and back.hero.weapon == old[1], "ancienne sauvegarde %s" % [old])
-		_ok(old[0].all(func(id: String) -> bool: return id in back.hero.weapons) and back.hero.credits == data.hero.credits and back.score == data.score
-			and ("carbine" in back.hero.weapons) == (old[2] > 0), "rien de perdu %s" % [old])
+	_ok(it.world.carried == [&"dual", &"revolver"] and it.hero.weapons.count("carbine") == 1, "paire portée à la gare")
 
 
 func _saves() -> void:
 	var it := Campaign.new()
 	it.new_game()
 	_win(it)
-	it.take(&"upgrades", &"speed_1")
+	it.take(&"body", &"boots")
 	var good := Campaign.load_save()
-	_ok(good.hero.upgrades == ["speed_1"], "sauvegarde")
+	_ok(good.hero.items == ["boots"], "sauvegarde")
 	# Coupure pendant l'écriture : le fichier temporaire ne compte pas.
 	_put(".tmp", "{\"version\": 1, \"ph")
 	_ok(Campaign.load_save() == good, "coupure pendant l'écriture")
@@ -172,14 +234,14 @@ func _saves() -> void:
 	for text: String in ["", "{", "[]", "null", "{\"version\": 99}", JSON.stringify(good).left(200)]:
 		_put("", text)
 		var spare := Campaign.load_save()
-		_ok(spare.get("phase") == "done" and spare.hero.upgrades.is_empty() and spare.hero.credits == 400, "copie de secours")
+		_ok(spare.get("done") == ["P"] and spare.hero.items.is_empty() and spare.hero.credits == 400, "copie de secours")
 	_put(".bak", "{")
 	_ok(Campaign.load_save().is_empty(), "tout abîmé : pas de sauvegarde")
-	for patch: Dictionary in [{level = 6}, {level = -1}, {level = .5}, {phase = "won"}, {phase = "x"}, {score = "a"}, {kills = INF}, {hero = null}]:
+	for patch: Dictionary in [{place = "9"}, {place = "2.1"}, {done = ["x"]}, {done = ["P", "P"]}, {done = null}, {score = "a"}, {kills = INF}, {hero = null}]:
 		_ok(Campaign.check(good.merged(patch, true)).is_empty(), "refus %s" % patch)
 	for patch: Dictionary in [{weapon = "dual"}, {weapons = ["revolver", "revolver"]}, {weapons = ["dual"], weapon = "dual"}, {weapons = ["revolver", "x"]},
 			{skills = null}, {skills = {gunslinger = 4, cyber = 0, deadeye = 0}}, {skills = {gunslinger = .5, cyber = 0, deadeye = 0}},
-			{upgrades = ["x"]}, {upgrades = ["speed_1", "speed_1"]}, {upgrades = [3]}, {xp = 1000}, {credits = -1}, {level = 0}]:
+			{upgrades = ["x"]}, {upgrades = ["damage_1", "damage_1"]}, {upgrades = [3]}, {items = ["x"]}, {worn = {torso = "boots"}}, {worn = {legs = "spurs"}}, {xp = 1000}, {credits = -1}, {level = 0}]:
 		_ok(Campaign.check(good.merged({hero = good.hero.merged(patch, true)}, true)).is_empty(), "refus du héros %s" % patch)
 	_ok(Campaign.check(good) == good, "sauvegarde valide acceptée")
 	# Écriture impossible : la partie continue, l'avertissement s'affiche.
@@ -188,7 +250,7 @@ func _saves() -> void:
 	it.save()
 	_ok(it.session_only, "écriture refusée signalée")
 	it.to_menu()
-	_ok(it.resume_save() and it.hero.upgrades == ["speed_1"], "progression gardée pour la session")
+	_ok(it.resume_save() and it.hero.items == ["boots"], "progression gardée pour la session")
 	Campaign.path = place
 
 
