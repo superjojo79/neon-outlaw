@@ -59,31 +59,7 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 
 1. **Essai de la 0.47.0**, premier retour de l'utilisateur (26 décembre) : page de réglages validée ; changer d'arme a maintenant un intérêt ; foncer au fusil à pompe ne domine plus, sur quelques parties ; le combat est devenu « beaucoup plus difficile » (à préciser : bien ou trop ?). Lunette : « beaucoup mieux », validée ; il a eu du mal à la déclencher la première fois (jauge longue à remplir). Ne pas ralentir Vesper vers l'avant sans son accord.
 2. **Gatling sur chariot** (idée de l'utilisateur). Pour l'activer, remplacer `"sniper": 1` par `"gatling": 1` dans la troisième vague de `niveaux/essai-tactique.json`. Elle roule au fond, annonce 1,5 s, balaie une bande rouge 1,5 s, puis son servant recharge 1,9 s à découvert. Une caisse à moins de 4,5 m devant Vesper arrête ses balles. Mesuré avec elle : quatre armes 76 (prudent) et 75 (fonceur), meilleure arme seule 66 et 43. Il manque un vrai dessin, un son, une épave, une ligne d'aide et l'avis de l'utilisateur. Film : `outils/film.sh film_gatling`.
-3. **Bandit au masque à gaz** : planche validée, `art/sources/bandit-masque-planche.png`. Suivre `art/bandit_tourne.py` et `art/bandit_tourne_scene.gd`. Placer le raccord du poncho de profil sous le bras, vérifier la lisibilité de nuit. Rôle proposé, pas validé : grenade à gaz annoncée, qui fait sortir de l'abri.
-4. **Vues de dos et de profil des autres ennemis.** Part du temps de marche, sur 50 parties simulées avec la gatling dans les vagues :
-
-   | Ennemi | De profil | De dos | Vers Vesper |
-   | --- | --- | --- | --- |
-   | sniper | 80 % | 20 % | moins de 1 % |
-   | robot | 68 % | 10 % | 22 % |
-   | enforcer | 64 % | 3 % | 33 % |
-
-   Ordre conseillé : sniper, enforcer, robot. Une planche Gemini par ennemi (face, dos, profil droit) : trois images si la première convient. Le profil gauche est le miroir. Les autres ennemis n'apparaissent pas dans le combat tactique.
-   **Sniper : planche reçue**, `art/sources/sniper-planche.png` (face, dos, profil droit, trois vues de la cape et fusil, tous séparés, fond vert). À savoir avant de monter :
-   - Elle change le personnage : cape écrue au lieu de violette, un œil orange au lieu de deux verres turquoise. Refaire aussi la vue de face, sinon il changerait de couleur en se tournant.
-   - De profil, les bras sont dessinés en visée devant le buste, sans fusil : il faut les détacher et reboucher la veste dessous. La cape en cachera une partie.
-   - Aucune pose à terre : reteindre sa ligne de `assets/falls.webp` (voir `art/teinte.py`) ou demander un dessin.
-   - Un liseré jaune entoure les pièces et les trous de la cape : à retirer au détourage.
-   - Vérifier de nuit que la cape claire n'attire pas plus l'œil que Vesper, et au désert qu'elle ne se fond pas dans le sable.
-   **Enforcer : planche reçue** le 26 décembre, à ranger sous `art/sources/enforcer-planche.png` (face, dos, profil droit, bouclier en trois vues, fond vert). À savoir avant de monter :
-   - Armure gris acier au lieu de violette. Le coffre d'acier du décor a le même gris et les mêmes rayures jaunes et noires : risque de confusion. Le gris neutre se teinte bien (`art/teinte.py`) ; couleur à faire choisir par l'utilisateur. Refaire aussi la vue de face.
-   - Le revolver est dessiné dans la main sur les trois vues : le détacher de face et de dos, où il pend vers le bas.
-   - De profil, un seul bras, tendu devant le buste : reboucher l'armure derrière lui. Le bras du bouclier manque ; le bouclier peut le cacher.
-   - Aucune pose à terre : reteindre sa ligne de `assets/falls.webp`.
-   **Robot : planche reçue** le 26 décembre, `art/sources/robot-planche.png` (face, dos, profil droit, fond vert). La plus fidèle des trois : même dessin et mêmes couleurs que le jeu. À savoir avant de monter :
-   - Elle lui donne un gros revolver, que le robot du jeu n'a pas. Le montrer sur toutes les vues ou sur aucune, sinon il apparaîtrait en se tournant ; choix de l'utilisateur. Avec l'arme, reprendre le bout du canon (`Yard.SWING`, `Yard.TIPS`).
-   - De profil, le bras tendu cache le haut du buste et une partie du foyer : à reboucher.
-   - De dos, le foyer orange ne se voit plus : vérifier de nuit qu'il reste lisible, au besoin par un liseré ou une lueur aux cheminées.
-   - Aucune pose à terre nécessaire : sa chute est animée par le code.
+3. **Bandit au masque à gaz** : monté (branche `claude/project-thread-2rgqna`), Terrain d'essai seulement, voir `core/gas.gd`. Mesuré sur 400 parties : prudent 85 % avec, 84 % sans ; fonceur 75 % et 74 % ; 0,6 grenade par partie prudente. Manquent un son, une ligne d'aide et l'avis de l'utilisateur.
+4. **Vues de dos et de profil** : sniper, enforcer et robot montés sur la même branche (`art/tourne.py`, `art/tourne_scene.gd`). Elles servent aussi en campagne. De profil, la balle part jusqu'à 57 cm du canon (enforcer), 49 (robot), 45 (masqué), 21 (sniper). Restent à juger : corps du sniper sombre la nuit, acier de l'enforcer très clair.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.

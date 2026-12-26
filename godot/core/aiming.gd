@@ -7,6 +7,7 @@ extends RefCounted
 
 const TYPES := {
 	&"bandit": {reach = 23.0, lead = .45, after = .30, every = 2.0, stays = false},
+	&"masked": {reach = 23.0, lead = .45, after = .30, every = 2.0, stays = false},
 	&"robot": {reach = 22.0, lead = .55, after = .45, every = 2.2, stays = false},
 	&"enforcer": {reach = 21.0, lead = .60, after = .50, every = 2.0, stays = false},
 	&"rider": {reach = 23.0, lead = .30, after = .15, every = 2.2, stays = false},

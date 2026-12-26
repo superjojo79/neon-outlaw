@@ -6,16 +6,23 @@ extends Actor
 const SCENES := {
 	&"hero": preload("res://personnages/vesper/Vesper.tscn"),
 	&"bandit": preload("res://personnages/bandit/Bandit.tscn"),
-	&"sniper": preload("res://personnages/sniper/Sniper.tscn"),
+	&"sniper": preload("res://personnages/sniper/face/Sniper.tscn"),
 	&"robot": preload("res://personnages/robot/Robot.tscn"),
-	&"enforcer": preload("res://personnages/enforcer/Enforcer.tscn"),
+	&"enforcer": preload("res://personnages/enforcer/face/Enforcer.tscn"),
 	&"marshal": preload("res://personnages/marshal/Marshal.tscn"),
+	&"masked": preload("res://personnages/masked/face/Masked.tscn"),
 }
 ## Le panneau de défaite attend la fin de la chute, en secondes.
 const FALL := 1.3
 
 ## Autres vues d'un personnage, selon le côté où il se tourne. Sans entrée : toujours de face.
-const VIEWS := {&"bandit": {&"back": preload("res://personnages/bandit/dos/BanditDos.tscn"), &"side": preload("res://personnages/bandit/profil/BanditProfil.tscn")}}
+const VIEWS := {
+	&"bandit": {&"back": preload("res://personnages/bandit/dos/BanditDos.tscn"), &"side": preload("res://personnages/bandit/profil/BanditProfil.tscn")},
+	&"sniper": {&"back": preload("res://personnages/sniper/dos/SniperDos.tscn"), &"side": preload("res://personnages/sniper/profil/SniperProfil.tscn")},
+	&"enforcer": {&"back": preload("res://personnages/enforcer/dos/EnforcerDos.tscn"), &"side": preload("res://personnages/enforcer/profil/EnforcerProfil.tscn")},
+	&"robot": {&"back": preload("res://personnages/robot/dos/RobotDos.tscn"), &"side": preload("res://personnages/robot/profil/RobotProfil.tscn")},
+	&"masked": {&"back": preload("res://personnages/masked/dos/MaskedDos.tscn"), &"side": preload("res://personnages/masked/profil/MaskedProfil.tscn")},
+}
 const TURN := 11.0          # demi-tour, en radians par seconde
 const SLIM := .55           # largeur au moment de changer de vue
 const KEEP := .22           # marge avant de changer de côté, en radians

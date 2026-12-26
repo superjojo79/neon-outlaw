@@ -16,6 +16,7 @@ var guard := Vector4.ZERO     # retour de la protection : place, rayon, part
 var lamps: Array = []         # barils explosifs : [sol, taille d'un mètre]
 var refused := ""          # cible derrière Vesper, arme incapable de l'atteindre
 var arrivals: Array = []      # entrée signalée : [sorte, sol, taille d'un mètre, avancement]
+var fumes: Array = []        # grenades et nuages de gaz, voir Fumes
 var bands: Array = []        # bandes visées par la gatling : [début, fin, part balayée, tir, mètre]
 var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
@@ -146,6 +147,7 @@ func _draw() -> void:
 					draw_polyline(PackedVector2Array([Vector2(tail, from.y - 11.0), Vector2(x, from.y), Vector2(tail, from.y + 11.0)]), Color(1, .5, .3, clampf(part * 3.0 - i, .15, 1.0)), 3.0, true)
 			&"cover":
 				_halo(a[1] - Vector2(0, m * 1.3), Vector2(m * 1.1, m * .5), Color(1, .45, .3, .35 + .45 * absf(sin(part * 9.0))))
+	Fumes.paint(self)
 	for b: Array in bands:
 		# Bande que la gatling va balayer : hachures au sol, puis le point visé qui la parcourt.
 		var one: Vector2 = b[0]

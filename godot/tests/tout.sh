@@ -37,6 +37,8 @@ lance sniper --headless
 lance marshal --headless
 lance enforcer --headless
 lance robot --headless
+lance masque --headless
+lance gaz --headless
 lance visee --headless
 lance carabine --headless
 lance arrets --headless

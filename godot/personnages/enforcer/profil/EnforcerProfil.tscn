@@ -1,0 +1,1461 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://view/actor.gdshader" id="1_uuxpp"]
+[ext_resource type="Texture2D" path="res://personnages/enforcer/profil/pieces.webp" id="2_op4hf"]
+[ext_resource type="Texture2D" path="res://personnages/enforcer/profil/pieces_n.webp" id="3_xkap5"]
+[ext_resource type="Script" path="res://personnages/procedural_motion.gd" id="4_401aw"]
+[ext_resource type="Script" path="res://personnages/grip.gd" id="5_y018m"]
+
+[sub_resource type="Gradient" id="Gradient_18njw"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.6, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2gh8b"]
+gradient = SubResource("Gradient_18njw")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yuq2m"]
+resource_local_to_scene = true
+shader = ExtResource("1_uuxpp")
+shader_parameter/cell = null
+shader_parameter/rim = null
+shader_parameter/ambient = null
+shader_parameter/gain = 1.35
+shader_parameter/stride = null
+shader_parameter/premultiplied = null
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="CanvasTexture" id="CanvasTexture_6lymp"]
+diffuse_texture = ExtResource("2_op4hf")
+normal_texture = ExtResource("3_xkap5")
+
+[sub_resource type="Animation" id="Animation_oqy7q"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(606.4, 572.6)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Dessin/Squelette/bassin/torse/bras_g:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Dessin/Squelette/bassin/torse/bras_g/avant_bras_g:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Dessin/Squelette/bassin/torse/bras_d:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Dessin/Squelette/bassin/torse/bras_d/avant_bras_d:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1/cape_2:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Appuis:recoil")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Appuis:kneel")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Appuis:topple")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Dessin/Squelette/bassin:rotation")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_mhro3"]
+length = 0.85
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Appuis:kneel")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.3, 0.85),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.05, 1.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Appuis:topple")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.54, 0.85),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.3, 0.85),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(606.4, 606.6), Vector2(606.4, 582.6), Vector2(606.4, 572.6), Vector2(606.4, 572.6)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.28, 0.85),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.12, 0.12, 0.02]
+}
+
+[sub_resource type="Animation" id="Animation_8dyhy"]
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.011183221215612904, 0.026101049646137003, 0.0349178284305241, 0.028816778784387098, 0.013898950353863003, 0.0050821715694759, 0.011183221215612901, 0.026101049646136996, 0.0349178284305241, 0.028816778784387098, 0.013898950353862995, 0.005082171569475904, 0.0111832212156129]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0631134414899597, 0.08083751307458399, 0.09772407158462429, 0.0968865585100403, 0.07916248692541603, 0.062275928415375714, 0.06311344148995969, 0.080837513074584, 0.09772407158462429, 0.0968865585100403, 0.079162486925416, 0.062275928415375714, 0.0631134414899597]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522833, -0.07306841207980211, -0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522835, -0.07306841207980211, -0.07964574501457378]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Dessin/Squelette/bassin/torse/bras_g:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.45, 1.4124871130596426, 1.31, 1.17, 1.03, 0.927512886940357, 0.8899999999999999, 0.9275128869403572, 1.0299999999999998, 1.17, 1.31, 1.4124871130596428, 1.45]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Dessin/Squelette/bassin/torse/bras_g/avant_bras_g:rotation")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.024894348370484626, -0.02218523992661943, -0.04568551745226056, -0.08909830056250523, -0.14079116908177589, -0.1869130606358858, -0.21510565162951534, -0.21781476007338058, -0.19431448254773948, -0.15090169943749476, -0.09920883091822406, -0.05308693936411421, -0.02489434837048464]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Dessin/Squelette/bassin/torse/bras_d:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.6799999999999999, -0.6290896534380868, -0.49, -0.3, -0.11000000000000004, 0.029089653438086727, 0.08000000000000002, 0.029089653438086616, -0.10999999999999985, -0.29999999999999993, -0.49000000000000005, -0.6290896534380865, -0.6799999999999999]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Dessin/Squelette/bassin/torse/bras_d/avant_bras_d:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.39265847744427307, -0.39672214011007084, -0.36147172382160914, -0.2963525491562421, -0.21881324637733612, -0.14963040904617125, -0.10734152255572699, -0.10327785988992916, -0.13852827617839084, -0.20364745084375788, -0.281186753622664, -0.35036959095382875, -0.392658477444273]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1:rotation")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.025, -0.0040000000000000036, 0.011373066958946423, 0.017, 0.011373066958946423, -0.0040000000000000036, -0.024999999999999998, -0.046000000000000006, -0.06137306695894641, -0.067, -0.061373066958946426, -0.04600000000000002, -0.025000000000000012]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1/cape_2:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.049686980596283875, -0.02939019545724145, -0.007917060990816394, 0.008978713763747793, 0.016769919605467476, 0.013368909220989239, -0.0003130194037161242, -0.020609804542758563, -0.0420829390091836, -0.05897871376374779, -0.06676991960546749, -0.06336890922098926, -0.04968698059628389]
+}
+
+[sub_resource type="Animation" id="Animation_2srds"]
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.011183221215612904, 0.026101049646137003, 0.0349178284305241, 0.028816778784387098, 0.013898950353863003, 0.0050821715694759, 0.011183221215612901, 0.026101049646136996, 0.0349178284305241, 0.028816778784387098, 0.013898950353862995, 0.005082171569475904, 0.0111832212156129]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0631134414899597, 0.08083751307458399, 0.09772407158462429, 0.0968865585100403, 0.07916248692541603, 0.062275928415375714, 0.06311344148995969, 0.080837513074584, 0.09772407158462429, 0.0968865585100403, 0.079162486925416, 0.062275928415375714, 0.0631134414899597]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522833, -0.07306841207980211, -0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522835, -0.07306841207980211, -0.07964574501457378]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Dessin/Squelette/bassin/torse/bras_g:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.45, 1.4124871130596426, 1.31, 1.17, 1.03, 0.927512886940357, 0.8899999999999999, 0.9275128869403572, 1.0299999999999998, 1.17, 1.31, 1.4124871130596428, 1.45]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Dessin/Squelette/bassin/torse/bras_g/avant_bras_g:rotation")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.024894348370484626, -0.02218523992661943, -0.04568551745226056, -0.08909830056250523, -0.14079116908177589, -0.1869130606358858, -0.21510565162951534, -0.21781476007338058, -0.19431448254773948, -0.15090169943749476, -0.09920883091822406, -0.05308693936411421, -0.02489434837048464]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Dessin/Squelette/bassin/torse/bras_d:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.6799999999999999, -0.6290896534380868, -0.49, -0.3, -0.11000000000000004, 0.029089653438086727, 0.08000000000000002, 0.029089653438086616, -0.10999999999999985, -0.29999999999999993, -0.49000000000000005, -0.6290896534380865, -0.6799999999999999]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Dessin/Squelette/bassin/torse/bras_d/avant_bras_d:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.39265847744427307, -0.39672214011007084, -0.36147172382160914, -0.2963525491562421, -0.21881324637733612, -0.14963040904617125, -0.10734152255572699, -0.10327785988992916, -0.13852827617839084, -0.20364745084375788, -0.281186753622664, -0.35036959095382875, -0.392658477444273]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1:rotation")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.025, -0.0040000000000000036, 0.011373066958946423, 0.017, 0.011373066958946423, -0.0040000000000000036, -0.024999999999999998, -0.046000000000000006, -0.06137306695894641, -0.067, -0.061373066958946426, -0.04600000000000002, -0.025000000000000012]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1/cape_2:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.049686980596283875, -0.02939019545724145, -0.007917060990816394, 0.008978713763747793, 0.016769919605467476, 0.013368909220989239, -0.0003130194037161242, -0.020609804542758563, -0.0420829390091836, -0.05897871376374779, -0.06676991960546749, -0.06336890922098926, -0.04968698059628389]
+}
+
+[sub_resource type="Animation" id="Animation_jkomj"]
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.011183221215612904, 0.026101049646137003, 0.0349178284305241, 0.028816778784387098, 0.013898950353863003, 0.0050821715694759, 0.011183221215612901, 0.026101049646136996, 0.0349178284305241, 0.028816778784387098, 0.013898950353862995, 0.005082171569475904, 0.0111832212156129]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0631134414899597, 0.08083751307458399, 0.09772407158462429, 0.0968865585100403, 0.07916248692541603, 0.062275928415375714, 0.06311344148995969, 0.080837513074584, 0.09772407158462429, 0.0968865585100403, 0.079162486925416, 0.062275928415375714, 0.0631134414899597]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522833, -0.07306841207980211, -0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522835, -0.07306841207980211, -0.07964574501457378]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Dessin/Squelette/bassin/torse/bras_g:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.45, 1.4124871130596426, 1.31, 1.17, 1.03, 0.927512886940357, 0.8899999999999999, 0.9275128869403572, 1.0299999999999998, 1.17, 1.31, 1.4124871130596428, 1.45]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Dessin/Squelette/bassin/torse/bras_g/avant_bras_g:rotation")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.024894348370484626, -0.02218523992661943, -0.04568551745226056, -0.08909830056250523, -0.14079116908177589, -0.1869130606358858, -0.21510565162951534, -0.21781476007338058, -0.19431448254773948, -0.15090169943749476, -0.09920883091822406, -0.05308693936411421, -0.02489434837048464]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Dessin/Squelette/bassin/torse/bras_d:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.6799999999999999, -0.6290896534380868, -0.49, -0.3, -0.11000000000000004, 0.029089653438086727, 0.08000000000000002, 0.029089653438086616, -0.10999999999999985, -0.29999999999999993, -0.49000000000000005, -0.6290896534380865, -0.6799999999999999]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Dessin/Squelette/bassin/torse/bras_d/avant_bras_d:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.39265847744427307, -0.39672214011007084, -0.36147172382160914, -0.2963525491562421, -0.21881324637733612, -0.14963040904617125, -0.10734152255572699, -0.10327785988992916, -0.13852827617839084, -0.20364745084375788, -0.281186753622664, -0.35036959095382875, -0.392658477444273]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1:rotation")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.025, -0.0040000000000000036, 0.011373066958946423, 0.017, 0.011373066958946423, -0.0040000000000000036, -0.024999999999999998, -0.046000000000000006, -0.06137306695894641, -0.067, -0.061373066958946426, -0.04600000000000002, -0.025000000000000012]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1/cape_2:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.049686980596283875, -0.02939019545724145, -0.007917060990816394, 0.008978713763747793, 0.016769919605467476, 0.013368909220989239, -0.0003130194037161242, -0.020609804542758563, -0.0420829390091836, -0.05897871376374779, -0.06676991960546749, -0.06336890922098926, -0.04968698059628389]
+}
+
+[sub_resource type="Animation" id="Animation_rhg0i"]
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534), Vector2(606.4, 623.7514), Vector2(606.4, 625.50604), Vector2(606.4, 614.3546), Vector2(606.4, 601.44855), Vector2(606.4, 599.6939), Vector2(606.4, 610.84534)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.011183221215612904, 0.026101049646137003, 0.0349178284305241, 0.028816778784387098, 0.013898950353863003, 0.0050821715694759, 0.011183221215612901, 0.026101049646136996, 0.0349178284305241, 0.028816778784387098, 0.013898950353862995, 0.005082171569475904, 0.0111832212156129]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0631134414899597, 0.08083751307458399, 0.09772407158462429, 0.0968865585100403, 0.07916248692541603, 0.062275928415375714, 0.06311344148995969, 0.080837513074584, 0.09772407158462429, 0.0968865585100403, 0.079162486925416, 0.062275928415375714, 0.0631134414899597]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522833, -0.07306841207980211, -0.07964574501457378, -0.06657733293477167, -0.04693158792019789, -0.040354254985426226, -0.05342266706522835, -0.07306841207980211, -0.07964574501457378]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Dessin/Squelette/bassin/torse/bras_g:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.45, 1.4124871130596426, 1.31, 1.17, 1.03, 0.927512886940357, 0.8899999999999999, 0.9275128869403572, 1.0299999999999998, 1.17, 1.31, 1.4124871130596428, 1.45]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Dessin/Squelette/bassin/torse/bras_g/avant_bras_g:rotation")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.024894348370484626, -0.02218523992661943, -0.04568551745226056, -0.08909830056250523, -0.14079116908177589, -0.1869130606358858, -0.21510565162951534, -0.21781476007338058, -0.19431448254773948, -0.15090169943749476, -0.09920883091822406, -0.05308693936411421, -0.02489434837048464]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Dessin/Squelette/bassin/torse/bras_d:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.6799999999999999, -0.6290896534380868, -0.49, -0.3, -0.11000000000000004, 0.029089653438086727, 0.08000000000000002, 0.029089653438086616, -0.10999999999999985, -0.29999999999999993, -0.49000000000000005, -0.6290896534380865, -0.6799999999999999]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Dessin/Squelette/bassin/torse/bras_d/avant_bras_d:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.39265847744427307, -0.39672214011007084, -0.36147172382160914, -0.2963525491562421, -0.21881324637733612, -0.14963040904617125, -0.10734152255572699, -0.10327785988992916, -0.13852827617839084, -0.20364745084375788, -0.281186753622664, -0.35036959095382875, -0.392658477444273]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1:rotation")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.025, -0.0040000000000000036, 0.011373066958946423, 0.017, 0.011373066958946423, -0.0040000000000000036, -0.024999999999999998, -0.046000000000000006, -0.06137306695894641, -0.067, -0.061373066958946426, -0.04600000000000002, -0.025000000000000012]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1/cape_2:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.083333336, 0.16666667, 0.25, 0.33333334, 0.41666666, 0.5, 0.5833333, 0.6666667, 0.75, 0.8333333, 0.9166667, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.049686980596283875, -0.02939019545724145, -0.007917060990816394, 0.008978713763747793, 0.016769919605467476, 0.013368909220989239, -0.0003130194037161242, -0.020609804542758563, -0.0420829390091836, -0.05897871376374779, -0.06676991960546749, -0.06336890922098926, -0.04968698059628389]
+}
+
+[sub_resource type="Animation" id="Animation_54v8s"]
+length = 3.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(604.63666, 584.8366), Vector2(606.0864, 586.2864), Vector2(607.62024, 587.8202), Vector2(608.8271, 589.02704), Vector2(609.3836, 589.58356), Vector2(609.1407, 589.34064), Vector2(608.1634, 588.36334), Vector2(606.7136, 586.9136), Vector2(605.1798, 585.37976), Vector2(603.97296, 584.1729), Vector2(603.41644, 583.6164), Vector2(603.65936, 583.8593), Vector2(604.63666, 584.8366)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.009510565162951536, -0.006691306063588583, -0.0020791169081775945, 0.0030901699437494734, 0.007431448254773942, 0.009781476007338056, 0.009510565162951536, 0.00669130606358858, 0.002079116908177597, -0.0030901699437494773, -0.00743144825477394, -0.009781476007338056, -0.009510565162951536]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse:scale")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 1.004), Vector2(1.002, 1.0085), Vector2(1.0034641, 1.0117942), Vector2(1.004, 1.0129999), Vector2(1.0034641, 1.0117942), Vector2(1.002, 1.0085), Vector2(1, 1.004), Vector2(0.998, 0.9995), Vector2(0.9965359, 0.99620575), Vector2(0.996, 0.99499995), Vector2(0.9965359, 0.99620575), Vector2(0.998, 0.9995), Vector2(1, 1.004)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.011755705045849465, -0.018270909152852018, -0.019890437907365468, -0.016180339887498948, -0.008134732861516008, 0.002090569265353069, 0.011755705045849461, 0.018270909152852018, 0.019890437907365468, 0.016180339887498948, 0.008134732861516001, -0.002090569265353061, -0.011755705045849461]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Dessin/Squelette/bassin/torse/bras_g:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.2009788696740968, 1.200437047985324, 1.205137103490452, 1.213819660112501, 1.2241582338163552, 1.2333826121271771, 1.239021130325903, 1.239562952014676, 1.2348628965095478, 1.2261803398874989, 1.2158417661836447, 1.2066173878728228, 1.2009788696740968]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Dessin/Squelette/bassin/torse/bras_g/avant_bras_g:rotation")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.09072949016875158, 0.07770565523567818, 0.07065557197798583, 0.0714683045111454, 0.07992608180923426, 0.09376264927546722, 0.10927050983124842, 0.12229434476432183, 0.12934442802201418, 0.12853169548885462, 0.12007391819076574, 0.1062373507245328, 0.09072949016875158]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Dessin/Squelette/bassin/torse/bras_d:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.21618033988749896, -0.21989043790736548, -0.21827090915285202, -0.21175570504584948, -0.20209056926535307, -0.191865267138484, -0.18381966011250106, -0.18010956209263454, -0.181729090847148, -0.18824429495415054, -0.19790943073464695, -0.20813473286151601, -0.21618033988749896]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Dessin/Squelette/bassin/torse/bras_d/avant_bras_d:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.017633557568774196, -0.027406363729278026, -0.0298356568610482, -0.024270509831248423, -0.012202099292274013, 0.003135853898029603, 0.01763355756877419, 0.027406363729278026, 0.0298356568610482, 0.024270509831248423, 0.012202099292274001, -0.0031358538980295913, -0.01763355756877419]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1:rotation")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.105, -0.0894115427318801, -0.0894115427318801, -0.105, -0.12058845726811988, -0.1205884572681199, -0.105, -0.0894115427318801, -0.0894115427318801, -0.105, -0.1205884572681199, -0.1205884572681199, -0.10500000000000001]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Dessin/Squelette/bassin/torse/cape/cape_1/cape_2:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 0.53333336, 0.8, 1.0666667, 1.3333334, 1.6, 1.8666667, 2.1333334, 2.4, 2.6666667, 2.9333334, 3.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.1155801345412645, -0.09767874042463559, -0.08709860588337108, -0.09441986545873549, -0.11232125957536439, -0.12290139411662891, -0.11558013454126452, -0.0976787404246356, -0.08709860588337108, -0.09441986545873547, -0.1123212595753644, -0.12290139411662891, -0.11558013454126452]
+}
+
+[sub_resource type="Animation" id="Animation_ngh0k"]
+length = 0.24
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Appuis:recoil")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.035, 0.1, 0.24),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 1.0, 0.45, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.24),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, -0.035, 0.0]
+}
+
+[sub_resource type="Animation" id="Animation_dg8ng"]
+length = 0.34
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Dessin/Squelette/bassin:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.18, 0.34),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(606.4, 606.6), Vector2(614.4, 638.6), Vector2(610.4, 620.6), Vector2(606.4, 606.6)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Dessin/Squelette/bassin/torse:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.16, 0.34),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.16, 0.06, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Dessin/Squelette/bassin/torse/tete:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.07, 0.18, 0.34),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.2, 0.05, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_skv7f"]
+_data = {
+&"RESET": SubResource("Animation_oqy7q"),
+&"chute": SubResource("Animation_mhro3"),
+&"marche_arriere": SubResource("Animation_8dyhy"),
+&"marche_avant": SubResource("Animation_2srds"),
+&"marche_droite": SubResource("Animation_jkomj"),
+&"marche_gauche": SubResource("Animation_rhg0i"),
+&"repos": SubResource("Animation_54v8s"),
+&"tir": SubResource("Animation_ngh0k"),
+&"touche": SubResource("Animation_dg8ng")
+}
+
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_3opdh"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4mt8p"]
+animation = &"marche_avant"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bgmil"]
+animation = &"marche_arriere"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ixply"]
+animation = &"marche_gauche"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2507e"]
+animation = &"marche_droite"
+
+[sub_resource type="AnimationNodeBlendSpace2D" id="AnimationNodeBlendSpace2D_7uaqp"]
+sync_mode = 1
+blend_point_0/node = SubResource("AnimationNodeAnimation_4mt8p")
+blend_point_0/pos = Vector2(0, 1)
+blend_point_0/name = &"0"
+blend_point_1/node = SubResource("AnimationNodeAnimation_bgmil")
+blend_point_1/pos = Vector2(0, -1)
+blend_point_1/name = &"1"
+blend_point_2/node = SubResource("AnimationNodeAnimation_ixply")
+blend_point_2/pos = Vector2(-1, 0)
+blend_point_2/name = &"2"
+blend_point_3/node = SubResource("AnimationNodeAnimation_2507e")
+blend_point_3/pos = Vector2(1, 0)
+blend_point_3/name = &"3"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_5su67"]
+animation = &"chute"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3fttl"]
+animation = &"tir"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_kjj2w"]
+animation = &"touche"
+
+[sub_resource type="AnimationNodeTransition" id="AnimationNodeTransition_iquea"]
+xfade_time = 0.1
+input_0/name = "debout"
+input_0/auto_advance = false
+input_0/break_loop_at_end = false
+input_0/reset = true
+input_1/name = "a_terre"
+input_1/auto_advance = false
+input_1/break_loop_at_end = false
+input_1/reset = true
+
+[sub_resource type="AnimationNodeTimeSeek" id="AnimationNodeTimeSeek_7rx8l"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1bajp"]
+animation = &"repos"
+
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_7ktiy"]
+filter_enabled = true
+filters = ["Appuis:recoil", "Dessin/Squelette/bassin/torse/tete:rotation"]
+
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_tucnn"]
+fadein_time = 0.03
+fadeout_time = 0.14
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_htiv3"]
+nodes/repos/node = SubResource("AnimationNodeAnimation_1bajp")
+nodes/repos/position = Vector2(0, 0)
+nodes/cap/node = SubResource("AnimationNodeBlendSpace2D_7uaqp")
+nodes/cap/position = Vector2(0, 0)
+nodes/phase/node = SubResource("AnimationNodeTimeSeek_7rx8l")
+nodes/phase/position = Vector2(0, 0)
+nodes/allure/node = SubResource("AnimationNodeBlend2_3opdh")
+nodes/allure/position = Vector2(0, 0)
+nodes/clip_tir/node = SubResource("AnimationNodeAnimation_3fttl")
+nodes/clip_tir/position = Vector2(0, 0)
+nodes/tir/node = SubResource("AnimationNodeOneShot_7ktiy")
+nodes/tir/position = Vector2(0, 0)
+nodes/clip_touche/node = SubResource("AnimationNodeAnimation_kjj2w")
+nodes/clip_touche/position = Vector2(0, 0)
+nodes/touche/node = SubResource("AnimationNodeOneShot_tucnn")
+nodes/touche/position = Vector2(0, 0)
+nodes/chute/node = SubResource("AnimationNodeAnimation_5su67")
+nodes/chute/position = Vector2(0, 0)
+nodes/etat/node = SubResource("AnimationNodeTransition_iquea")
+nodes/etat/position = Vector2(0, 0)
+node_connections = [&"output", 0, &"etat", &"phase", 0, &"cap", &"allure", 0, &"repos", &"allure", 1, &"phase", &"tir", 0, &"touche", &"tir", 1, &"clip_tir", &"touche", 0, &"allure", &"touche", 1, &"clip_touche", &"etat", 0, &"tir", &"etat", 1, &"chute"]
+
+[node name="EnforcerProfil" type="Node2D" unique_id=223126507]
+
+[node name="Ombre" type="Sprite2D" parent="." unique_id=319007206]
+modulate = Color(0.02, 0.01, 0.04, 0.8)
+light_mask = 0
+scale = Vector2(6.78125, 2.171875)
+texture = SubResource("GradientTexture2D_2gh8b")
+
+[node name="Dessin" type="Node2D" parent="." unique_id=281292276]
+position = Vector2(-626, -1212)
+
+[node name="Squelette" type="Skeleton2D" parent="Dessin" unique_id=459893531]
+
+[node name="bassin" type="Bone2D" parent="Dessin/Squelette" unique_id=661476020]
+position = Vector2(606.4, 572.6)
+rest = Transform2D(1, 0, 0, 1, 606.4, 572.6)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="torse" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=495743825]
+position = Vector2(-8.400024, -98.099976)
+rest = Transform2D(1, 0, 0, 1, -8.400024, -98.099976)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="tete" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=756739629]
+position = Vector2(28, -336.6)
+rest = Transform2D(1, 0, 0, 1, 28, -336.6)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="vers_head" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/tete" unique_id=656918871]
+position = Vector2(-170, -119.899994)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../Pieces/head")
+
+[node name="bras_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=1526498954]
+position = Vector2(-61.700012, -204.79999)
+rest = Transform2D(1, 0, 0, 1, -61.700012, -204.79999)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+metadata/lay = Vector2(-0.3, 0.3)
+
+[node name="avant_bras_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_g" unique_id=236136638]
+position = Vector2(185, 30.899994)
+rest = Transform2D(1, 0, 0, 1, 185, 30.899994)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="main_g" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_g/avant_bras_g" unique_id=793122022]
+position = Vector2(207.60004, -30.899994)
+rest = Transform2D(1, 0, 0, 1, 207.60004, -30.899994)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="Canon" type="Marker2D" parent="Dessin/Squelette/bassin/torse/bras_g/avant_bras_g/main_g" unique_id=283912309]
+position = Vector2(281.09998, -53.700012)
+
+[node name="@Marker2D@2" type="Marker2D" parent="Dessin/Squelette/bassin/torse/bras_g/avant_bras_g/main_g" unique_id=1436814436]
+position = Vector2(281.09998, -53.700012)
+
+[node name="vers_fore_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_g/avant_bras_g" unique_id=432981804]
+position = Vector2(-23.299988, -150.6)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../../Pieces/fore_l")
+
+[node name="vers_upper_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_g" unique_id=1228373971]
+position = Vector2(3.7000122, -121.70001)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../Pieces/upper_l")
+
+[node name="bras_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=115755528]
+position = Vector2(-67.29999, -204.79999)
+rest = Transform2D(1, 0, 0, 1, -67.29999, -204.79999)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+metadata/lay = Vector2(-0.3, 0.3)
+
+[node name="avant_bras_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_d" unique_id=1766110468]
+position = Vector2(5.5999756, 162.69998)
+rest = Transform2D(1, 0, 0, 1, 5.5999756, 162.69998)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="main_d" type="Bone2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d" unique_id=349697920]
+position = Vector2(28, 154.19998)
+rest = Transform2D(1, 0, 0, 1, 28, 154.19998)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="vers_shield" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse/bras_d/avant_bras_d" unique_id=978851109]
+position = Vector2(123.70001, -104.399994)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../../Pieces/shield")
+
+[node name="cape" type="Bone2D" parent="Dessin/Squelette/bassin/torse" unique_id=484599609]
+position = Vector2(28, -124.399994)
+rest = Transform2D(1, 0, 0, 1, 28, -124.399994)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="cape_1" type="Bone2D" parent="Dessin/Squelette/bassin/torse/cape" unique_id=416282009]
+position = Vector2(14, 102.399994)
+rest = Transform2D(1, 0, 0, 1, 14, 102.399994)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="cape_2" type="Bone2D" parent="Dessin/Squelette/bassin/torse/cape/cape_1" unique_id=2017318049]
+position = Vector2(-56, 96)
+rest = Transform2D(1, 0, 0, 1, -56, 96)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="vers_torso" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/torse" unique_id=324135595]
+position = Vector2(-260, -382.5)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../Pieces/torso")
+
+[node name="cuisse_g" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=1683001686]
+position = Vector2(-64.5, 33.700012)
+rest = Transform2D(1, 0, 0, 1, -64.5, 33.700012)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="tibia_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g" unique_id=1209761820]
+position = Vector2(-39.30002, 246.70001)
+rest = Transform2D(1, 0, 0, 1, -39.30002, 246.70001)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="pied_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=1578662209]
+position = Vector2(-100.899994, 238.40002)
+rest = Transform2D(1, 0, 0, 1, -100.899994, 238.40002)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="vers_foot_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g/pied_g" unique_id=814367890]
+position = Vector2(-181.70001, -43.400024)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../../Pieces/jambe_l/foot_l")
+
+[node name="pointe_g" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=93010746]
+position = Vector2(-100.899994, 232.40002)
+rest = Transform2D(1, 0, 0, 1, -100.899994, 232.40002)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+metadata/end = Vector2(0, 126.599976)
+
+[node name="vers_up_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g/pointe_g" unique_id=1095048832]
+position = Vector2(-181.70001, -37.400024)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../../Pieces/jambe_l/up_l")
+
+[node name="vers_shin_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g/tibia_g" unique_id=1324700357]
+position = Vector2(-278.6, -51)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../Pieces/jambe_l/shin_l")
+
+[node name="vers_thigh_l" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_g" unique_id=2082341056]
+position = Vector2(-213.90002, -34.299988)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../Pieces/jambe_l/thigh_l")
+
+[node name="cuisse_d" type="Bone2D" parent="Dessin/Squelette/bassin" unique_id=266276279]
+position = Vector2(64.5, 33.700012)
+rest = Transform2D(1, 0, 0, 1, 64.5, 33.700012)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="tibia_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d" unique_id=1940030402]
+position = Vector2(112.099976, 269.2)
+rest = Transform2D(1, 0, 0, 1, 112.099976, 269.2)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="pied_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=475601404]
+position = Vector2(22.5, 224.30005)
+rest = Transform2D(1, 0, 0, 1, 22.5, 224.30005)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+
+[node name="vers_foot_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d/pied_d" unique_id=1709821516]
+position = Vector2(-127.5, -43.80005)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../../Pieces/jambe_r/foot_r")
+
+[node name="pointe_d" type="Bone2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=403176934]
+position = Vector2(22.5, 218.30005)
+rest = Transform2D(1, 0, 0, 1, 22.5, 218.30005)
+auto_calculate_length_and_angle = false
+length = 60.0
+bone_angle = 0.0
+metadata/end = Vector2(0, 118.19995)
+
+[node name="vers_up_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d/pointe_d" unique_id=297656130]
+position = Vector2(-127.5, -37.80005)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../../Pieces/jambe_r/up_r")
+
+[node name="vers_shin_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d/tibia_d" unique_id=1397499675]
+position = Vector2(-113, -51.5)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../../Pieces/jambe_r/shin_r")
+
+[node name="vers_thigh_r" type="RemoteTransform2D" parent="Dessin/Squelette/bassin/cuisse_d" unique_id=1927381818]
+position = Vector2(-64.900024, -36.299988)
+scale = Vector2(2, 2)
+remote_path = NodePath("../../../../Pieces/jambe_r/thigh_r")
+
+[node name="Pieces" type="Node2D" parent="Dessin" unique_id=560774721]
+
+[node name="jambe_r" type="Node2D" parent="Dessin/Pieces" unique_id=1305526211]
+
+[node name="foot_r" type="Sprite2D" parent="Dessin/Pieces/jambe_r" unique_id=1966749316]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(678, 1056)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(645, 317, 151, 71)
+
+[node name="up_r" type="Sprite2D" parent="Dessin/Pieces/jambe_r" unique_id=1631814763]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(678, 1056)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(645, 317, 151, 71)
+
+[node name="shin_r" type="Sprite2D" parent="Dessin/Pieces/jambe_r" unique_id=643900750]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(670, 824)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(775, 0, 119, 160)
+
+[node name="thigh_r" type="Sprite2D" parent="Dessin/Pieces/jambe_r" unique_id=854016534]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(606, 570)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(313, 0, 142, 201)
+
+[node name="jambe_l" type="Node2D" parent="Dessin/Pieces" unique_id=1784929243]
+
+[node name="foot_l" type="Sprite2D" parent="Dessin/Pieces/jambe_l" unique_id=2134945891]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(220, 1048)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(516, 317, 129, 89)
+
+[node name="up_l" type="Sprite2D" parent="Dessin/Pieces/jambe_l" unique_id=839448591]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(220, 1048)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(516, 317, 129, 89)
+
+[node name="shin_l" type="Sprite2D" parent="Dessin/Pieces/jambe_l" unique_id=891889569]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(224, 802)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(607, 0, 168, 166)
+
+[node name="thigh_l" type="Sprite2D" parent="Dessin/Pieces/jambe_l" unique_id=1757793288]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(328, 572)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(455, 0, 152, 183)
+
+[node name="torso" type="Sprite2D" parent="Dessin/Pieces" unique_id=1706096742]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(338, 92)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 221, 317)
+
+[node name="head" type="Sprite2D" parent="Dessin/Pieces" unique_id=1847538021]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(456, 18)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(380, 317, 136, 98)
+
+[node name="shield" type="Sprite2D" parent="Dessin/Pieces" unique_id=1417143820]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(660, 328)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(221, 0, 92, 284)
+
+[node name="upper_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=1687543031]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(540, 148)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(894, 0, 105, 131)
+
+[node name="fore_l" type="Sprite2D" parent="Dessin/Pieces" unique_id=439539575]
+material = SubResource("ShaderMaterial_yuq2m")
+position = Vector2(698, 150)
+scale = Vector2(2, 2)
+texture = SubResource("CanvasTexture_6lymp")
+centered = false
+region_enabled = true
+region_rect = Rect2(55, 317, 263, 130)
+
+[node name="Appuis" type="Node" parent="." unique_id=302796839 node_paths=PackedStringArray("tree", "skeleton", "pelvis", "thighs", "shins", "feet", "head", "grips", "flat", "raised", "toes", "shade", "droop")]
+script = ExtResource("4_401aw")
+kind = &"enforcer"
+metre = 549.1
+centre = Vector2(626, 1212)
+facing = 1.0
+profile = true
+near = 0.5
+shuffle = 0.5
+tree = NodePath("../Melange")
+skeleton = NodePath("../Dessin/Squelette")
+pelvis = NodePath("../Dessin/Squelette/bassin")
+thighs = [NodePath("../Dessin/Squelette/bassin/cuisse_g"), NodePath("../Dessin/Squelette/bassin/cuisse_d")]
+shins = [NodePath("../Dessin/Squelette/bassin/cuisse_g/tibia_g"), NodePath("../Dessin/Squelette/bassin/cuisse_d/tibia_d")]
+feet = [NodePath("../Dessin/Squelette/bassin/cuisse_g/tibia_g/pied_g"), NodePath("../Dessin/Squelette/bassin/cuisse_d/tibia_d/pied_d")]
+head = NodePath("../Dessin/Squelette/bassin/torse/tete")
+grips = [NodePath("Repos"), NodePath("Visee")]
+flat = [NodePath("../Dessin/Pieces/jambe_l/foot_l"), NodePath("../Dessin/Pieces/jambe_r/foot_r")]
+raised = [NodePath("../Dessin/Pieces/jambe_l/up_l"), NodePath("../Dessin/Pieces/jambe_r/up_r")]
+toes = [NodePath("../Dessin/Squelette/bassin/cuisse_g/tibia_g/pointe_g"), NodePath("../Dessin/Squelette/bassin/cuisse_d/tibia_d/pointe_d")]
+shade = NodePath("../Ombre")
+droop = [NodePath("../Dessin/Squelette/bassin/torse/bras_g"), NodePath("../Dessin/Squelette/bassin/torse/bras_d")]
+
+[node name="Repos" type="Node" parent="Appuis" unique_id=874340300 node_paths=PackedStringArray("upper", "fore", "hand", "barrel", "pieces")]
+script = ExtResource("5_y018m")
+tip = &"enforcer"
+aimed = false
+kick = Vector2(0, 0)
+climb = 0.0
+upper = NodePath("../../Dessin/Squelette/bassin/torse/bras_g")
+fore = NodePath("../../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g")
+hand = NodePath("../../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g/main_g")
+barrel = NodePath("../../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g/main_g/Canon")
+pieces = [NodePath("../../Dessin/Pieces/upper_l"), NodePath("../../Dessin/Pieces/fore_l")]
+
+[node name="Visee" type="Node" parent="Appuis" unique_id=1061395179 node_paths=PackedStringArray("upper", "fore", "hand", "barrel", "pieces")]
+script = ExtResource("5_y018m")
+tip = &"enforcer"
+kick = Vector2(-34, 0)
+climb = 0.1
+axis = 1.5707963267948966
+short = 0.92
+upper = NodePath("../../Dessin/Squelette/bassin/torse/bras_g")
+fore = NodePath("../../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g")
+hand = NodePath("../../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g/main_g")
+barrel = NodePath("../../Dessin/Squelette/bassin/torse/bras_g/avant_bras_g/main_g/@Marker2D@2")
+pieces = [NodePath("../../Dessin/Pieces/upper_l"), NodePath("../../Dessin/Pieces/fore_l")]
+
+[node name="Animations" type="AnimationPlayer" parent="." unique_id=763816200]
+callback_mode_process = 2
+libraries/ = SubResource("AnimationLibrary_skv7f")
+
+[node name="Melange" type="AnimationTree" parent="." unique_id=2112897553]
+callback_mode_process = 2
+tree_root = SubResource("AnimationNodeBlendTree_htiv3")
+anim_player = NodePath("../Animations")
+parameters/cap/blend_position = Vector2(0, 0)
+parameters/cap/observer = null
+parameters/phase/seek_request = -1.0
+parameters/allure/blend_amount = 0.0
+parameters/tir/active = false
+parameters/tir/internal_active = false
+parameters/tir/request = 0
+parameters/tir/observer = null
+parameters/touche/active = false
+parameters/touche/internal_active = false
+parameters/touche/request = 0
+parameters/touche/observer = null
+parameters/etat/current_state = ""
+parameters/etat/transition_request = ""
+parameters/etat/current_index = -1
+parameters/etat/observer = null

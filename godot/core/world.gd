@@ -36,6 +36,7 @@ const FOES := {
 	&"explosive": {radius = 15.0, hp = .72, speed = 1.22, score = 170, xp = 68, credits = 15, interval = 0.0},
 	&"rider": {radius = 20.0, hp = 1.25, speed = .89, score = 210, xp = 82, credits = 17, interval = 3.2},
 	&"marshal": {radius = 30.0, hp = 3.65, speed = .55, score = 520, xp = 220, credits = 62, interval = 2.15},
+	&"masked": {radius = 16.0, hp = 1.0, speed = 1.0, score = 120, xp = 55, credits = 12, interval = 2.8},
 	&"gatling": {radius = 26.0, hp = 2.4, speed = .5, score = 300, xp = 110, credits = 26, interval = 0.0},
 	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
 }
@@ -117,6 +118,7 @@ var ammo: Skirmish.Ammo
 var next_aim := 0.0            # aucun ennemi ne commence à viser avant
 var next_close := 0.0          # ni arrivée proche
 var arrivals: Array[Dictionary] = []   # entrées signalées, voir Skirmish.announce
+var gas := Gas.State.new()             # grenades à gaz
 var _covers: Array[Body] = []  # couverts dans l'ordre du niveau, debout ou non
 var _decoy: Body.Foe           # le baril choisi pour cible
 var _eager := false            # la cible est tombée : il prendra la suivante
@@ -309,7 +311,7 @@ func dodge(way: int) -> bool:
 
 ## À l'abri, il se baisse sans cible ou pour recharger ; sinon il se découvre et tire.
 func _update_duck(dt: float) -> void:
-	var low := dodge_left <= 0.0 and not finish.busy() and duel_left <= 0.0 and Skirmish.shelter(self) != null and (ammo.left > 0.0 or not aimed_foe() and is_nan(_free_aim) or turned_away())
+	var low := dodge_left <= 0.0 and not Gas.inside(self) and not finish.busy() and duel_left <= 0.0 and Skirmish.shelter(self) != null and (ammo.left > 0.0 or not aimed_foe() and is_nan(_free_aim) or turned_away())
 	ducked = move_toward(ducked, float(low), dt * float(Skirmish.DUCK.pace))
 
 
@@ -1772,6 +1774,7 @@ func _advance_all(real: float) -> void:
 			if time >= fuse[1]:
 				_fuses.erase(fuse)
 				Skirmish.burst(self, fuse[0])
+		Gas.update(self, _dt)
 		_retarget()
 		ammo.now = time
 		ammo.sheltered = Skirmish.shelter(self) != null

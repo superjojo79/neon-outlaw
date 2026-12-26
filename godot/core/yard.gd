@@ -20,7 +20,7 @@ const RUN := SIGHT / (BACK - HORIZON) - SIGHT / (FRONT - HORIZON)   # profondeur
 const ACROSS := 400.0 / (METRE * (FRONT - HORIZON))                  # largeur, en mètres
 ## Taille réelle, chapeau, casque ou cornes compris, en mètres.
 const TALL := {
-	&"hero": 1.8, &"bandit": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
+	&"hero": 1.8, &"bandit": 1.8, &"masked": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
 	&"drone": .75, &"explosive": 1.0, &"rider": 2.5, &"marshal": 2.1, &"boss": 2.4,
 	&"gatling": 2.4,
 }
@@ -28,7 +28,7 @@ const TALL := {
 const LIFT := {&"drone": 1.4, &"explosive": .9}
 ## Hauteur dessinée dans la case de la planche, en part de sa largeur.
 const DRAWN := {
-	&"hero": .884, &"bandit": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
+	&"hero": .884, &"bandit": .941, &"masked": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
 	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .974, &"boss": .977,
 	&"gatling": .95,
 }
@@ -36,7 +36,7 @@ const DRAWN := {
 const TIPS := {
 	&"hero": Vector2(.204, -.922), &"dual": Vector2(.198, -.877), &"left": Vector2(-.127, -.877),
 	&"shotgun": Vector2(.275, -.811), &"carbine": Vector2(.307, -.852),
-	&"bandit": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774), &"sniper": Vector2(.447, -.417),
+	&"bandit": Vector2(-.195, -.785), &"masked": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774), &"sniper": Vector2(.447, -.417),
 	&"enforcer": Vector2(-.165, -.749), &"drone": Vector2(0, -.06), &"rider": Vector2(0, -.76), &"marshal": Vector2(.46, -.298),
 	&"boss": Vector2(.002, -.621), &"port": Vector2(-.336, -.843), &"starboard": Vector2(.344, -.852),
 	# Phase 3 du Baron : ses canons sont arrachés, il tire des poings.
@@ -45,13 +45,13 @@ const TIPS := {
 }
 ## Bras qui pivote à l'épaule : place de l'épaule, puis longueur jusqu'au bout du canon,
 ## en part de la case. Le canon, l'épaule et le but sont alignés.
-const SWING := {&"bandit": [Vector2(-.150, -.690), .31], &"sniper": [Vector2(0, -.697), .358],
+const SWING := {&"bandit": [Vector2(-.150, -.690), .31], &"masked": [Vector2(-.150, -.690), .31], &"sniper": [Vector2(0, -.697), .358],
 	&"marshal": [Vector2(-.110, -.650), .44], &"enforcer": [Vector2(-.290, -.605), .30],
 	&"robot": [Vector2(-.272, -.555), .287]}
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.
 const SOLID := {
-	&"hero": .38, &"bandit": .55, &"robot": .95, &"cover": .53, &"sniper": .5, &"enforcer": .8, &"charger": .65,
+	&"hero": .38, &"bandit": .55, &"masked": .55, &"robot": .95, &"cover": .53, &"sniper": .5, &"enforcer": .8, &"charger": .65,
 	&"drone": .55, &"explosive": .42, &"rider": .5, &"marshal": .85, &"boss": .9,
 	&"gatling": 1.0,
 }

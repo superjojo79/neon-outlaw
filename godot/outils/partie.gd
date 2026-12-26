@@ -1,15 +1,21 @@
 extends SceneTree
-## Joueur automatique du prototype : -- <arme|toutes> <graines> <next|stop>. Mesure victoires, durée, PV, tirs.
+## Joueur automatique du prototype : -- <arme|toutes> <graines> <next|stop> [sans-masque] [compte]. Mesure victoires, durée, PV, tirs.
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	Skirmish.on_fall = &"next" if a.size() > 2 and a[2] == "next" else &"stop"
 	Skirmish.on_swap = &"keep"
 	var n := int(a[1])
 	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
-		var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var used := {}; var views := {}
+		var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var gassed := 0.0; var lobs := 0; var used := {}; var views := {}
 		for source in n:
 			var w := World.new(Blueprint.open("res://niveaux/essai-tactique.json").level, source + (5000 if "neuf" in a else 0))
 			w.fitted = true
+			if "sans-masque" in a:
+				# Comparaison : chaque bandit au masque redevient un bandit ordinaire.
+				w.config.waves = w.config.waves.duplicate(true)
+				for wave: Dictionary in w.config.waves:
+					for k in wave.order.size():
+						if wave.order[k] == &"masked": wave.order[k] = &"bandit"
 			w.equip(&"revolver" if id == "toutes" else StringName(id))
 			w.carried.assign(Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
 			var seen := []; var decided := -1; var turning := false; var dodge := 0.0; var pick := 0.0; var way := 1.0; var hold := 0.0; var veiled := 0.0; var replan := 0.0; var spot4 := Vector2.ZERO; var goal4 := Vector2.ZERO; var wish := &""; var wish_at := 0.0; var next2 := Vector2.ZERO
@@ -86,6 +92,16 @@ func _initialize() -> void:
 					dodge = .5
 				dodge -= World.STEP
 				if dodge > 0.0: w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y))
+				# Gaz : .4 s après avoir vu la marque, il sort du cercle par le côté le plus proche.
+				var bad := Vector2.INF
+				for c: Gas.Can in w.gas.cans:
+					if (c.cloud or c.left < Gas.FLIGHT - .4) and Footing.metres(w.hero.pos).distance_to(c.at) < Gas.RADIUS + .4: bad = c.at
+				if bad.is_finite():
+					var me7 := Footing.metres(w.hero.pos)
+					var out7 := Vector2(1.0 if me7.x >= bad.x else -1.0, .4)
+					if absf(me7.x + out7.x * 2.0 - Skirmish._middle(w)) > Blueprint.HALF - .5: out7.x = -out7.x
+					w.follow_target(Skirmish.spot(me7 + out7.normalized() * 2.5)); replan = w.time + .4; dodge = .3; way = signf(out7.x)
+					if "compte" in a: gassed += World.STEP if Gas.inside(w) else 0.0
 				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a: w.reload()
 				if "ns" not in a and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
 					if w.special(): specials += 1
@@ -143,7 +159,8 @@ func _initialize() -> void:
 						var row6: Array = views.get_or_add(f.type, [0, 0, 0]); row6[1 if absf(by6.x) > absf(by6.y) else 2 if by6.y < 0.0 else 0] += 1
 				lost += maxf(0.0, hp - w.hero.hp); shots += w._shots_fired - fired; broken += c0 - w.cover.size()
 				for e in w.events:
-					if e.type == &"foe_fire": ff += 1
+					if e.type == &"gas_throw": lobs += 1
+					elif e.type == &"foe_fire": ff += 1
 					elif e.type == &"arrival" and (e.foe.mind as Skirmish.Mind).close: near += 1
 			if w.time >= 239.0:
 				stuck += 1
@@ -151,4 +168,5 @@ func _initialize() -> void:
 			wins += int(w.phase == &"levelComplete"); time += w.time
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
 		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "")
+		if "compte" in a: print("victoires (gaz) %-9s grenades %.1f  secondes dans le nuage %.1f" % [id, float(lobs) / n, gassed / n])
 	quit()

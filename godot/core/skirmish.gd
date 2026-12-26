@@ -19,6 +19,7 @@ static var on_swap := &"stop"
 ## visible avant le tir. after : pause après le tir. shots : tirs avant de changer de place.
 const MINDS := {
 	&"bandit": {pace = 4.6, near = 8.0, far = 17.0, covers = true, lead = .60, after = .25, shots = 2},
+	&"masked": {pace = 4.2, near = 9.0, far = 16.0, covers = true, lead = .70, after = .30, shots = 2},
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
 	&"enforcer": {pace = 3.4, near = 4.5, far = 7.5, covers = false, lead = .70, after = .50, shots = 1},
 	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
@@ -108,6 +109,7 @@ const FEW := .34             # part du chargeur sous laquelle le compteur alerte
 ## Le bandit va vite et vient en groupe, l'enforcer avance blindé, le sniper reste loin, le robot encaisse.
 const WOUND := {
 	&"bandit": {&"dual": 1.1, &"revolver": .85, &"shotgun": .9, &"carbine": .85},
+	&"masked": {&"carbine": 1.2, &"dual": 1.0, &"revolver": 1.0, &"shotgun": .9},
 	&"robot": {&"carbine": 1.6, &"shotgun": 1.15, &"revolver": .7, &"dual": .5},
 	&"enforcer": {&"shotgun": 1.8, &"carbine": .9, &"revolver": .6, &"dual": .5},
 	&"sniper": {&"carbine": 2.0, &"revolver": .85, &"dual": .8, &"shotgun": .8},
@@ -207,6 +209,7 @@ class Mind:
 	var shots := 0
 	var moves := 0
 	var close := false       # arrivé tout près : il y reste
+	var lob := Vector2.INF   # grenade en préparation : son point de chute
 	var rear := false        # passé derrière Vesper
 
 
@@ -300,7 +303,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	var walls := Footing.walls(world.cover, half)
 	var middle := _middle(world)
 	var aloof := ALOOF.has(foe.type)
-	var press := 0.0 if aloof else mind.moves * PRESS
+	var press := 0.0 if aloof or foe.type == Gas.TYPE else mind.moves * PRESS      # le lanceur garde ses distances
 	var near := maxf(FLOOR, plan.near - press)
 	var far := maxf(near + 3.0, plan.far - press)
 	if aloof:
@@ -617,7 +620,11 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 		foe.telegraph -= dt
 		if foe.telegraph <= 1e-6:
 			foe.telegraph = 0.0
-			world._fire_foe(foe)
+			if mind.lob.is_finite():
+				Gas.throw(world, foe, mind.lob)
+				mind.lob = Vector2.INF
+			else:
+				world._fire_foe(foe)
 			mind.shots += 1
 			mind.state = &"rest"
 			mind.left = plan.after
@@ -635,6 +642,12 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			return
 		else:
 			return
+	# La grenade passe par-dessus l'abri : nul besoin de voir Vesper.
+	if Gas.wants(world, foe):
+		Gas.begin(world)
+		mind.lob = Footing.metres(world.hero.pos)
+		foe.telegraph = Gas.LEAD
+		return
 	if not clear(world, foe.type, Footing.metres(foe.pos)) and not _pounding(world, foe, mind) or not mind.rear and foe.pos.y > world.hero.pos.y - 35.0:
 		if mind.left < PATIENCE - .3:
 			mind.state = &"choose"      # Vesper a bougé : il le contourne

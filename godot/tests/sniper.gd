@@ -67,6 +67,9 @@ func _check() -> void:
 	var motion := actor.motion
 	var slip := 0.0
 	var gap := 0.0
+	var aside := 0.0
+	var turn := 0.0
+	var seen := {}
 	var reach := 0.0
 	var lifted := 0
 	var shots := 0
@@ -78,6 +81,7 @@ func _check() -> void:
 			way = Vector2(dice.randf_range(-1, 1), dice.randf_range(-.4, 1)).normalized() * [0.0, .8, 1.7, 3.0][dice.randi() % 4]
 		var was := foe.pos.y
 		foe.pos = Vec.new(clampf(foe.pos.x + way.x, 30, 370), 60.0 if foe.pos.y > 660.0 else maxf(60.0, foe.pos.y + way.y))
+		motion = actor.motion      # il change en se tournant
 		if was > 660.0:
 			motion._placed = false      # un autre tireur arrive
 		foe.crouch = clampf(sin(step / 200.0), 0.0, 1.0)
@@ -96,26 +100,42 @@ func _check() -> void:
 				slip = maxf(slip, (before[leg] as Vector3).distance_to(motion.feet_to[leg]))
 			lifted += int(held[leg] and not motion.planted[leg])
 			reach = maxf(reach, Vector2(motion.feet_to[leg].x, motion.feet_to[leg].y).distance_to(motion.spot))
+		var jump := actor.yaw
 		stage.render(world, 1.0, world.time)
+		seen[actor._view] = seen.get(actor._view, 0) + 1
+		turn = maxf(turn, absf(angle_difference(jump, actor.yaw)))
+		motion = actor.motion
 		if foe.fired_at == world.time:
 			var grip: Grip = motion.grips.filter(func(g: Grip) -> bool: return g.aimed)[0]
 			_ok(grip.pieces[-1].visible or motion.turned and motion.turned.on, "arme levée au tir")
 			var tip := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
-			gap = maxf(gap, tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), type, foe.goal)))
+			var off := tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), type, foe.goal))
+			if actor._view == &"side":
+				aside = maxf(aside, off / Yard.height(Yard.project(foe.pos).y, 1.0))
+			else:
+				gap = maxf(gap, off)
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
+	_ok(aside < .9, "de profil, balle à moins de 90 cm du canon : %.2f m" % aside)
+	_ok(turn < .25, "il se tourne sans saut : %.2f rad par image" % turn)
+	_ok(not Gunman.VIEWS.has(type) or seen.size() == 3 and seen.values().min() > 200, "face, dos et profil vus : %s" % seen)
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
 	_ok(reach < 2.2, "pied à portée : %.2f m" % reach)
 	_ok(lifted > 60, "il fait des pas : %d" % lifted)
-	# De côté, à l'allure du jeu, ses pieds ne se croisent pas.
-	var crossed := 0.0
-	for i in 240:
-		foe.pos = Vec.new(100.0 + (i if i < 120 else 240 - i) * .8, 330)
+	# De côté, il marche de profil, tourné où il va ; vers le fond, il montre son dos. Jamais de pas chassés.
+	for side: float in ([1.0, -1.0] if Gunman.VIEWS.has(type) else []):
+		for i in 60:
+			foe.pos = Vec.new(foe.pos.x + side * .8, 330)
+			world.time += World.STEP
+			stage.capture(world)
+			stage.render(world, 1.0, world.time)
+		_ok(actor._view == &"side" and actor.motion.way == side and actor.motion.narrow == 1.0, "profil vers %.0f" % side)
+	for i in 60:
+		foe.pos = Vec.new(foe.pos.x, foe.pos.y - .8)
 		world.time += World.STEP
 		stage.capture(world)
 		stage.render(world, 1.0, world.time)
-		if i % 120 > 30:
-			crossed = maxf(crossed, motion.feet_to[0].x - motion.feet_to[1].x)
-	_ok(crossed < .10, "pieds croisés de %.2f m" % crossed)
+	_ok(not Gunman.VIEWS.has(type) or actor._view == &"back", "de dos quand il s'éloigne")
+	motion = actor.motion
 	# Pause : le temps de la simulation ne bouge plus, l'image non plus.
 	var still := motion.feet[0].global_transform
 	var arm := motion.grips[1].barrel.global_transform
@@ -160,7 +180,7 @@ func _check() -> void:
 		_ok(not is_instance_valid(figure) and not is_instance_valid(laid) and stage._leaving.is_empty(), "disparaît après la chute")
 	stage.queue_free()
 	_still()
-	print(type.to_upper() + " %d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
+	print(type.to_upper() + " de profil %.2f m ; " % aside + "%d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
 
 
 ## Ce que fait le bandit : début, déplacement par pas, légende.

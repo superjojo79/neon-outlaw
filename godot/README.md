@@ -214,6 +214,17 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 - La chute garde le dessin de dos.
 - `tests/carabine.gd` : mêmes tirs aux mêmes instants qu'avec l'ancien dessin, mains sur l'arme ; `-- film <dossier> carbine [avant]` écrit les images de `docs/carabine.mp4`.
 
+## Planches à trois vues (sniper, enforcer, robot, bandit au masque)
+
+- `python art/tourne.py`, puis `godot --headless --path . --import`, puis `godot --headless --path . -s art/tourne_scene.gd -- <sniper|enforcer|robot|masked> <face|dos|profil>` (le robot garde sa vue de face).
+- La découpe est automatique : chaque pixel du corps revient à l'os le plus proche. On ne règle que les articulations, en pixels de la planche. `tourne.py` reteint aussi les poses à terre du sniper et de l'enforcer.
+- Comparaison : `outils/film_planches.gd` (face, profil, dos, tir, chute, de nuit et à l'aube).
+
+## Bandit au masque (Terrain d'essai)
+
+- Il lance une grenade à gaz sur un Vesper resté 1 s à l'abri (`core/gas.gd`) : point de chute marqué 1,8 s avant le nuage, qui relève Vesper et lui prend 6 PV par seconde. Dessin : `view/fumes.gd`. Film : `outils/film.sh film_gaz`.
+- `outils/partie.gd` accepte `sans-masque` (chaque masqué redevient un bandit) et `compte` (grenades, secondes dans le nuage).
+
 ## Robot articulé (0.32.0)
 
 - `python art/robot.py assets/syndicate.webp assets/syndicate_n.webp personnages/robot`, puis `godot --headless --path . -s art/robot_scene.gd`. La scène reprend les gestes du bandit.
@@ -223,10 +234,7 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 
 ## Enforcer articulé (0.31.0)
 
-- `python art/enforcer.py assets/syndicate.webp assets/syndicate_n.webp personnages/enforcer`, puis `godot --headless --path . -s art/enforcer_scene.gd`. La scène reprend les gestes du bandit.
-- Ce que le bouclier cache est la moitié gauche retournée. Le pistolet, dessiné seulement de face, est celui du bandit, agrandi et noirci.
-- Le bouclier suit le buste avec peu d'élan (`HEAVY`) ; il ne pare rien de plus qu'avant.
-- `tests/enforcer.gd` ; `-- film <dossier>` écrit les images de `docs/enforcer.mp4`.
+- Dessiné depuis sa planche : voir « Planches à trois vues ». Valeurs de `Yard` inchangées : les tirs et les contacts sont les mêmes qu'avant.
 
 ## Marshal articulé (0.30.0)
 
@@ -238,10 +246,7 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 
 ## Tireur d'élite articulé (0.29.0)
 
-- `python art/sniper.py assets/syndicate.webp assets/syndicate_n.webp personnages/sniper`, puis `godot --headless --path . -s art/sniper_scene.gd`.
-- Le fusil et ses deux mains sont une seule pièce, qui pivote devant la poitrine (`Yard.SWING`). Pour viser de l'autre côté, elle roule sur son axe (`ProceduralMotion.rolls`) ; le corps ne bascule pas.
-- Son tir part maintenant du canon dessiné, et le trait de visée aussi, même pendant que l'arme se lève.
-- `tests/sniper.gd` ; `-- film <dossier>` écrit les images de `docs/sniper.mp4`.
+- Dessiné depuis sa planche : voir « Planches à trois vues ». Valeurs de `Yard` inchangées : les tirs et les contacts sont les mêmes qu'avant.
 
 ## Bandit : pas chassés et levée du bras (0.28.0)
 

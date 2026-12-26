@@ -17,6 +17,7 @@ const POSES := {
 	&"drone": [2, .709, 0.0, 0.0], &"enforcer": [3, .965, .8, .035], &"sniper": [4, .968, .75, .045], &"charger": [5, .958, .9, .05],
 	&"explosive": [6, .840, 0.0, 0.0], &"rider": [7, .968, 1.1, .04], &"marshal": [12, .984, .85, .035], &"boss": [13, .987, .9, .035],
 	&"robot": [1, .965, 0.0, 0.0], &"bandit": [0, .962, 0.0, 0.0],
+	&"masked": [0, .962, 0.0, 0.0],
 }
 ## Case de tir, pour ceux qui en ont une, et ses pieds.
 const ACTIONS := {&"drone": [10, .601]}
@@ -491,7 +492,7 @@ func warm() -> void:
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
-	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer", &"robot"]:
+	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer", &"robot", &"masked"]:
 		var gunman := Gunman.new(type)
 		gunman.position = at
 		gunman.modulate.a = .01
@@ -692,7 +693,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
 		gunman.watch = ProceduralMotion.ground(world.hero.pos)
 		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
-			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)))
+			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)) - Fumes.raise(foe))
 		gunman.flare(.32, now - foe.hurt_at, .15)
 		return
 	if not figure is Walker:
@@ -835,6 +836,9 @@ func _collect(world: World, alpha: float) -> void:
 		effects.arrivals.append([a.kind, soil, Yard.height(soil.y, 1.0), 1.0 - clampf(a.left / a.span, 0.0, 1.0)])
 	effects.warnings.clear()
 	effects.bands.clear()
+	effects.fumes.clear()
+	if world.tactic:
+		Fumes.gather(effects.fumes, world)
 	for foe in world.foes:
 		if foe.type == &"gatling" and Gatling.band(foe):
 			var band := Gatling.band(foe)
