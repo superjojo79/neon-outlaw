@@ -21,7 +21,7 @@
 | `core/yard.gd`, `core/footing.gd` | passage des mètres à l'écran, tailles, bouts de canon |
 | `view/gunman.gd`, `personnages/procedural_motion.gd` | personnages articulés, vues face, dos, profil |
 | `view/controls.gd`, `view/effects.gd`, `view/stage.gd` | boutons, signaux, dessin |
-| `core/gatling.gd`, `view/cart.gd` | gatling, désactivée |
+| `core/gatling.gd`, `view/cart.gd` | gatling, éteinte par défaut |
 
 ## Commandes, depuis `godot/`
 
@@ -58,7 +58,8 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 ## Reste à faire
 
 1. **Essai de la 0.47.0** : lunette, panneau, intérêt de changer d'arme. Le fonceur au fusil à pompe gagne 48 parties sur 100, contre 73 avant. S'il domine encore, ralentir Vesper vers l'avant est une piste, à ne pas appliquer sans l'accord de l'utilisateur.
-2. **Gatling sur chariot** (idée de l'utilisateur). Pour l'activer, remplacer `"sniper": 1` par `"gatling": 1` dans la troisième vague de `niveaux/essai-tactique.json`. Elle roule au fond, annonce 1,5 s, balaie une bande rouge 1,5 s, puis son servant recharge 1,9 s à découvert. Une caisse à moins de 4,5 m devant Vesper arrête ses balles. Mesuré avec elle : quatre armes 76 (prudent) et 75 (fonceur), meilleure arme seule 66 et 43. Il manque un vrai dessin, un son, une épave, une ligne d'aide et l'avis de l'utilisateur. Film : `outils/film.sh film_gatling`.
+2. **Gatling sur chariot** (idée de l'utilisateur), dessinée (planche Gemini, `art/gatling.py`, `view/cart.gd`) : Terrain d'essai, « Gatling (3e vague) : oui ». Éteinte par défaut ; elle prend la place des deux enforcers de la dernière vague (`Gatling.added`). Un passage, deux rafales, les caisses balayées cèdent, l'acier tient. Simulé, quatre armes, 100 parties (sans → avec) : fonceur 78 → 90, mobile 88 → 83, terré 80 → 80. Jumeaux hors de portée depuis le fond (14 m). Manquent : son de rotation et de tir propre, ligne d'aide, avis de l'utilisateur. L'arme de profil se lit mal quand elle plonge presque à la verticale vers Vesper. Film : `outils/film.sh film_gatling`, `docs/gatling.mp4`.
+   « Jauge spéciale : rapide » (même panneau) remplit la jauge six fois plus vite, pour essayer les spéciaux (`Finisher.quick`).
 3. **Bandit au masque à gaz** : planche validée, `art/sources/bandit-masque-planche.png`. Suivre `art/bandit_tourne.py` et `art/bandit_tourne_scene.gd`. Placer le raccord du poncho de profil sous le bras, vérifier la lisibilité de nuit. Rôle proposé, pas validé : grenade à gaz annoncée, qui fait sortir de l'abri.
 4. **Vues de dos et de profil des autres ennemis.** Part du temps de marche, sur 50 parties simulées avec la gatling dans les vagues :
 

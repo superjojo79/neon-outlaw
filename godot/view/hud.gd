@@ -203,6 +203,13 @@ func _build_panel() -> void:
 		rule.add_theme_font_size_override(&"font_size", 11)
 		rules.add_child(rule)
 	stack.add_child(rules)
+	var trials := HBoxContainer.new()
+	trials.add_theme_constant_override(&"separation", 8)
+	for what: StringName in [&"gatling", &"gauge"]:
+		var option := _trial(what, 1.0)
+		option.add_theme_font_size_override(&"font_size", 11)
+		trials.add_child(option)
+	stack.add_child(trials)
 	var choices := HBoxContainer.new()
 	choices.add_theme_constant_override(&"separation", 8)
 	for key: StringName in [&"music", &"effects", &"haptics"]:
