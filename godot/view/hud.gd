@@ -176,7 +176,7 @@ func _build_panel() -> void:
 	stack.add_child(_trial(&"arena", 1.0))
 	var rules := HBoxContainer.new()
 	rules.add_theme_constant_override(&"separation", 8)
-	for what: StringName in [&"on_fall", &"on_swap"]:
+	for what: StringName in [&"on_fall", &"on_swap", &"touch"]:
 		var rule := _trial(what, 1.0)
 		rule.add_theme_font_size_override(&"font_size", 11)
 		rules.add_child(rule)

@@ -394,6 +394,8 @@ func _specials() -> void:
 	_ok(Footing.metres(near.pos).distance_to(Footing.metres(world.hero.pos)) > 5.0, "il recule")
 	_ok(world.foe_shots.is_empty() and crates > 0 and world.cover.size() <= all - crates, "balles effacées, abris brisés : %d" % crates)
 	_scope()
+	_aid()
+	_snap()
 	_volley()
 	_shelters()
 	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
@@ -435,7 +437,7 @@ func _scope() -> void:
 		_ok(world.hero.pos.x == place.x and world.hero.pos.y == place.y, "Vesper ne bouge plus")
 		var skull := Finisher.head(prey)
 		if case[1]:
-			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain)
+			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain, 10.0)
 			_ok(world.finish.seen(world)[1], "le doigt amène la croix sur la tête")
 		world.finish.release = true
 		world.step()
@@ -502,6 +504,47 @@ func _scope() -> void:
 	for i in 60 * 6:
 		Skirmish._walk(world, stuck, Vector2(3.0, 16.5), 3.4, World.STEP)
 	_ok(Footing.metres(stuck.pos).distance_to(Vector2(3.0, 16.5)) < .1, "il contourne deux couverts serrés : %s" % Footing.metres(stuck.pos))
+
+
+## Vesper fonce : l'ennemi tout proche s'arrête et tire vite, au lieu de courir sans répondre.
+func _snap() -> void:
+	for type: StringName in Skirmish.MINDS:
+		var world := _world(5, true)
+		world.cover.clear()
+		var at := Footing.metres(world.hero.pos)
+		var foe := _put(world, type, at + Vector2(.4, -3.5), 1e6)
+		foe.mind = Skirmish.Mind.new()
+		var first := INF
+		for i in 60 * 3:
+			world.hero.hp = 100.0
+			world.step()
+			if foe.fired_at == world.time:
+				first = minf(first, i * World.STEP)
+		_ok(first < Skirmish.MINDS[type].lead * Skirmish.SNAP.lead + .1, "%s répond de près en %.2f s" % [type, first])
+
+
+## La croix aide près de la tête : elle suit l'ennemi, sans viser à la place du joueur.
+func _aid() -> void:
+	var world := _world(5, true)
+	world.cover.clear()
+	world.weapon = &"carbine"
+	var at := Footing.metres(world.hero.pos)
+	var prey := _put(world, &"bandit", at + Vector2(.5, -14.0), 1e6)
+	_still(prey)
+	world.finish.gauge = 1.0
+	world.special()
+	_run(world, 1.5)
+	_ok(not world.finish.seen(world)[1], "sans geste, la croix ne va pas seule à la tête")
+	var skull := Finisher.head(prey)
+	world.finish.sight = Vector2(skull.x + skull.z * 1.8, skull.y)
+	_run(world, 1.0)
+	_ok(world.finish.seen(world)[1], "tout près de la tête, elle y glisse")
+	prey.pos = Skirmish.spot(Footing.metres(prey.pos) + Vector2(.15, 0.0))
+	world.step()
+	_ok(world.finish.seen(world)[1], "elle suit l'ennemi qui bouge")
+	var before := world.finish.sight
+	world.finish.pull(Vector2(100, 0), 1.0)
+	_ok(absf(world.finish.sight.x - before.x - 20.0) < .1, "100 de doigt : 20 de visée")
 
 
 func _volley() -> void:
@@ -586,6 +629,7 @@ func _foes() -> void:
 		var world := _world(source)
 		var stay := {}
 		var most := 0
+		var usual := 0
 		var inside := 0
 		for i in 60 * 60:
 			world.hero.hp = 100.0
@@ -594,6 +638,7 @@ func _foes() -> void:
 			world.step()
 			var walls := Footing.walls(world.cover, Vector2(.1, .1))
 			most = maxi(most, world.foes.filter(func(f: Body.Foe) -> bool: return f.telegraph > 0.0).size())
+			usual = maxi(usual, world.foes.filter(func(f: Body.Foe) -> bool: return f.telegraph > 0.0 and not (f.mind as Skirmish.Mind).snap).size())
 			for foe in world.foes:
 				if foe.fired_at == world.time:
 					fired += 1
@@ -605,7 +650,7 @@ func _foes() -> void:
 					longest = maxf(longest, stay[foe.id])
 				else:
 					stay[foe.id] = 0.0
-		_ok(most <= Skirmish.SHOOTERS, "jamais plus de %d tireurs : %d" % [Skirmish.SHOOTERS, most])
+		_ok(usual <= Skirmish.SHOOTERS and most <= Skirmish.SNAP.shooters, "jamais plus de %d tireurs, %d de près : %d, %d" % [Skirmish.SHOOTERS, Skirmish.SNAP.shooters, usual, most])
 		_ok(inside == 0, "personne dans un couvert, partie %d : %d" % [source, inside])
 		_ok(world.foes.size() >= 1, "ils restent en jeu")
 	_ok(shelters > 0, "ils se mettent à l'abri")

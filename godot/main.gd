@@ -8,7 +8,11 @@ const TAP_SLOP := 12.0
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
 const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
-const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie à droite de l'écran : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus tant qu'il est là. Retouche-le pour cesser le feu.\nPouce gauche : bouger. Balaie d'un coup sec, à gauche ou à droite : esquiver.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nChevron doré sur la cible : bonne arme. Sinon, l'arme conseillée s'affiche.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
+var _held := {}           # prototype, doigt posé sur un bouton : [bouton, date, place]
+var _trail := {}          # prototype, trajet récent de chaque doigt : [[date, place], …]
+var _spent := {}          # doigts qui doivent ralentir avant une autre esquive
+var _hint_until := 0.0
 var _zoom := 0.0          # lunette, de 0 à 1
 const HELP := "Glisse le doigt pour déplacer Vesper. Il tire seul.\nTouche un ennemi pour le viser."
 
@@ -184,6 +188,11 @@ func _try(what: StringName) -> void:
 			choose(ARENA if _which != ARENA else 0)
 			return
 		&"on_fall": Skirmish.on_fall = &"next" if Skirmish.on_fall == &"stop" else &"stop"
+		&"touch":
+			var names := Finisher.TOUCHES.keys()
+			Finisher.touch = names[(names.find(Finisher.touch) + 1) % names.size()]
+			_show_trials()
+			return
 		&"on_swap": Skirmish.on_swap = &"keep" if Skirmish.on_swap == &"stop" else &"stop"
 		&"foe":
 			var next := _trial + 1 if _trial + 1 < Level.NAMES.size() else -1
@@ -206,6 +215,7 @@ func _show_trials() -> void:
 		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier") if not _level.get("tactic", false) else "",
 		arena = "Quitter le combat tactique" if _level.get("tactic", false) else "Combat tactique (prototype)",
 		on_fall = "" if not _level.get("tactic", false) else "Cible à terre :\n" + ("cesser le feu" if Skirmish.on_fall == &"stop" else "la suivante"),
+		touch = "" if not _level.get("tactic", false) else "Lunette :\n" + Finisher.touch,
 		on_swap = "" if not _level.get("tactic", false) else "Autre arme :\n" + ("cesser le feu" if Skirmish.on_swap == &"stop" else "garder la cible")})
 
 
@@ -416,6 +426,11 @@ func _process(delta: float) -> void:
 			_simulate()
 	sound.hushed = prologue != null
 	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing)
+	for index: int in _held.keys():
+		if playing and Time.get_ticks_msec() - _held[index][1] > 110 and not _wandered(index):
+			var which: StringName = _held[index][0]
+			_held.erase(index)
+			_push(which)
 	if stage.visible:
 		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
 		stage.position = Vector2(kick.x, kick.y - _top)
@@ -423,10 +438,73 @@ func _process(delta: float) -> void:
 		stage.backdrop.position.x = -kick.x      # pas de liseré vide sur les côtés
 		stage.hold(not playing and world.phase == &"playing")
 		stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
+		_advise()
 	if not hud.visible:
 		return
 	hud.update(world, delta, "LUM %s\n%s  v%s  demande %d Hz : %s" % ["oui" if stage.lit else "non",
 		_blueprint.plan.id if _blueprint else Backdrop.PLATES[stage.backdrop.index].name, ProjectSettings.get_setting("application/config/version"), _rate, Cadence.answer])
+
+
+## Conseil d'arme, près de la cible. Il tient une demi-seconde, pour ne pas clignoter à la limite.
+func _advise() -> void:
+	var controls := hud.controls
+	var foe := world.aimed_foe() if playing and world.tactic and world.duel_left <= 0.0 and not world.finish.busy() else null
+	if not foe or foe.id != world.target_id or world.turned_away() or stage.effects.target.z <= 0.0:
+		controls.hint = Vector3.ZERO
+		_hint_until = 0.0
+		return
+	var best := Finisher.needed(world, foe)
+	if best != controls.hint_gun and _clock >= _hint_until:
+		controls.hint_gun = best
+		_hint_until = _clock + .5
+	var good := controls.hint_gun == world.weapon
+	if not good and (world.ammo.dry(controls.hint_gun) or controls.hint_gun not in world.carried):
+		controls.hint = Vector3.ZERO
+		return
+	var mark := stage.effects.target
+	var at := stage.position + Vector2(mark.x + mark.z + 18.0, mark.y - mark.z + 4.0) * stage.scale
+	controls.hint = Vector3(at.x, at.y, 1.0 if good else -1.0 if Finisher.poor(world, foe, world.weapon) else .5)
+
+
+## Bouton du prototype : il répond au lever, ou après un court appui, pour laisser partir un balayage.
+func _push(which: StringName) -> void:
+	match which:
+		&"special": _start_special()
+		&"weapon": world.swap()
+		&"reload": world.reload()
+
+
+func _start_special() -> void:
+	if world.special():
+		if world.finish.kind == &"scope":
+			# Les doigts déjà posés ne visent pas et ne tirent pas : il faut en reposer un.
+			_presses.clear()
+			_drag = -1
+
+
+func _wandered(index: int) -> bool:
+	var at: Vec = _trail[index][-1][1] if _trail.get(index) else _held[index][2]
+	return Vec.span(at.x - _held[index][2].x, at.y - _held[index][2].y) > 8.0
+
+
+## Balayage d'un doigt quelconque : -1, 1, ou 0. Celui qui déplace Vesper doit être plus vif.
+func _swept(index: int, at: Vec) -> int:
+	var now := Time.get_ticks_msec()
+	var trail: Array = _trail.get_or_add(index, [])
+	trail.append([now, at])
+	while trail.size() > 1 and now - trail[0][0] > Skirmish.FLICK.time:
+		trail.pop_front()
+	var way := Vector2(at.x - trail[0][1].x, at.y - trail[0][1].y)
+	if _spent.has(index):
+		if absf(way.x) < Skirmish.FLICK.rest:
+			_spent.erase(index)
+		return 0
+	var side := Skirmish.flick(way)
+	var from: Array = _held[index] if _held.has(index) else _presses.get(index, []) if index != _drag else []
+	if not side and from:
+		var start: Vec = from[2] if from.size() > 2 else from[1]
+		side = Skirmish.swipe(Vector2(at.x - start.x, at.y - start.y), now - (from[1] if from.size() > 2 else from[0]))
+	return side
 
 
 ## Lunette : le décor grossit autour du point visé. Le cadre ne sort pas de l'image.
@@ -501,6 +579,9 @@ func _simulate() -> void:
 func _release() -> void:
 	_drag = -1
 	_presses.clear()
+	_held.clear()
+	_trail.clear()
+	_spent.clear()
 	hud.controls.release()
 
 
@@ -516,7 +597,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_ESCAPE: _back()
-			KEY_SPACE when playing: world.special()
+			KEY_SPACE when playing: _start_special()
 			KEY_D when playing: world.start_duel()
 			KEY_C when playing: world.swap()
 			KEY_R when playing: world.reload()
@@ -528,6 +609,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var point := _scene(event.position)
 		if event.pressed:
+			_trail[event.index] = [[Time.get_ticks_msec(), point]]
+			_spent.erase(event.index)
+			var button := hud.controls.under(event.position) if world.tactic and world.finish.kind != &"scope" else &""
+			if button:
+				_held[event.index] = [button, Time.get_ticks_msec(), point]
+				return
 			match hud.controls.under(event.position):
 				&"duel":
 					world.start_duel()
@@ -555,12 +642,23 @@ func _unhandled_input(event: InputEvent) -> void:
 				_last = point
 				_target = Yard.project(world.hero.pos)
 			return
+		_trail.erase(event.index)
+		_spent.erase(event.index)
+		if _held.has(event.index):
+			var held: Array = _held[event.index]
+			_held.erase(event.index)
+			if not event.canceled and hud.controls.under(event.position) == held[0]:
+				_push(held[0])
+			return
 		if hud.controls.finger == event.index:
 			hud.controls.release()
 			return
 		if world.finish.kind == &"scope":
 			# Lunette : lever le doigt tire.
-			world.finish.release = world.finish.release or _presses.has(event.index) and not event.canceled
+			# Un simple effleurement ne compte pas.
+			var press: Array = _presses.get(event.index, [])
+			if press and not event.canceled and (Time.get_ticks_msec() - press[0] > 250 or Vec.span(point.x - press[1].x, point.y - press[1].y) > 8.0):
+				world.finish.release = true
 			_presses.erase(event.index)
 			return
 		if _presses.has(event.index) and not event.canceled:
@@ -576,20 +674,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			_drag = -1
 	elif event is InputEventScreenDrag and world.finish.kind == &"scope":
 		if _presses.has(event.index):
-			world.finish.pull(event.relative)
+			var now := Time.get_ticks_msec()
+			var last: int = _trail.get(event.index, [[now - 16, null]])[-1][0]
+			_trail[event.index] = [[now, _scene(event.position)]]
+			world.finish.pull(event.relative, maxi(4, now - last) / 1000.0, Finisher.SCOPE.sticky if world.finish.cling(world) else 1.0)
 	elif event is InputEventScreenDrag and event.index == hud.controls.finger:
 		hud.controls.pull(event.position)
-	elif event is InputEventScreenDrag and world.tactic and event.index != _drag:
-		# Prototype : le pouce droit désigne d'un toucher, esquive d'un balayage.
-		if _presses.has(event.index):
-			var press: Array = _presses[event.index]
-			var at := _scene(event.position)
-			var side := Skirmish.swipe(Vector2(at.x - press[1].x, at.y - press[1].y), Time.get_ticks_msec() - press[0])
-			if side:
-				_presses.erase(event.index)
-				world.dodge(side)
+	elif event is InputEventScreenDrag and world.tactic:
+		# Prototype : n'importe quel doigt esquive d'un balayage, dans les deux sens.
+		var side := _swept(event.index, _scene(event.position))
+		if side and world.dodge(side):
+			_spent[event.index] = true
+			_presses.erase(event.index)
+			_held.erase(event.index)
+		if event.index == _drag:
+			_steer(event)
 	elif event is InputEventScreenDrag and event.index == _drag:
-		var point := _scene(event.position)
-		var r := world.hero.radius
-		_target = Yard.constrain(Vec.new(_target.x + point.x - _last.x, _target.y + point.y - _last.y), r)
-		_last = point
+		_steer(event)
+
+
+## Le doigt déplace Vesper d'autant.
+func _steer(event: InputEventScreenDrag) -> void:
+	var point := _scene(event.position)
+	var r := world.hero.radius
+	_target = Yard.constrain(Vec.new(_target.x + point.x - _last.x, _target.y + point.y - _last.y), r)
+	_last = point
