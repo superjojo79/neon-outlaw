@@ -39,6 +39,14 @@ func _run() -> void:
 		_ok(show != null and show.index == i, "case %d" % (i + 1))
 		for data: Array in Prologue.PANELS[i].text:
 			_ok(data[1] < Prologue.PANELS[i].time, "texte jamais affiché, case %d" % (i + 1))
+		var cue: String = Prologue.PANELS[i].cue
+		_ok(is_instance_valid(show._voice) and show._voice.playing and show._voice.stream.resource_path.ends_with(cue + ".ogg"), "ambiance, case %d" % (i + 1))
+		# Une ambiance couvre au moins ses cases jouées sans toucher.
+		var needed := 0.0
+		for panel: Dictionary in Prologue.PANELS:
+			if panel.cue == cue:
+				needed += panel.time
+		_ok(show._voice.stream.get_length() >= needed, "ambiance trop courte : " + cue)
 		if folder:
 			for moment: float in [.5, .96]:
 				show.set_process(false)
@@ -51,6 +59,14 @@ func _run() -> void:
 	_ok(main.prologue == null, "fermé après la dernière case")
 	_ok(main.settings.on(&"prologue_seen"), "lecture retenue")
 	_ok(Settings.new().on(&"prologue_seen"), "lecture gardée d'un lancement à l'autre")
+	_ok(not main.sound.hushed, "musique du menu rendue")
+	main.settings.toggle(&"music")
+	main.play_prologue()
+	await _wait()
+	_ok(main.prologue._voice == null and main.sound.hushed, "musique coupée dans les réglages")
+	main.prologue.skip()
+	await _wait()
+	main.settings.toggle(&"music")
 	main.settings.toggle(&"still")
 	main.play_prologue()
 	await _wait()

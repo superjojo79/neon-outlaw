@@ -12,6 +12,7 @@ const BY_EVENT := {
 }
 
 var settings: Settings
+var hushed := false     # le prologue a sa propre musique
 var music := Jukebox.new()
 var board := Soundboard.new()
 var haptics := Haptics.new()
@@ -75,7 +76,7 @@ func tick(delta: float, place: StringName, song: StringName, world: World, activ
 		tension.reset()
 	elif not duel:
 		tension.update(Tension.pressure(world), _clock)
-	var heard := settings.on(&"music")
+	var heard := settings.on(&"music") and not hushed
 	music.play((song if place == &"level" else place) if heard else &"")
 	music.intensity = tension.level
 	music.volume = 0.0 if not heard else .23 if duel else .56 if active else .4 if place == &"shop" else .17
