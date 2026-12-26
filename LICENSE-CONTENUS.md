@@ -32,11 +32,12 @@ Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués 
   > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
   >
   > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- **MuseScore General** (S. Christian Collins et contributeurs, licence MIT, certaines parties dans le domaine public ou sous CC0) : banque utilisée pour la trompette et les cordes de l’incendie du prologue. Elle n’est pas incluse dans le dépôt. Elle dérive de FluidR3 (Frank Wen, mention ci-dessus) et de FluidR3 Mono (Copyright © 2014-2017 Michael Cowgill, même licence). Copyright de l’adaptation © 2018-2021 S. Christian Collins ; la licence MIT ci-dessus s’applique.
 - **Godot Engine** (licence MIT) et les composants qu’il embarque dans le jeu construit, dont sa police par défaut.
 
 ## Contenus produits avec des outils d’IA
 
-Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
+Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step (par exemple le solo d’harmonica du crépuscule, dans le prologue, relecture d’une mélodie composée pour le jeu). Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
 
 ## Versions déjà publiées
 

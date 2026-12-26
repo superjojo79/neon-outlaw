@@ -1,8 +1,10 @@
 """Musique du prologue : un fichier par ambiance, plus l'effondrement du toit.
 
-Usage : python scripts/music/prologue.py [--font banque.sf2] [--out DOSSIER] [--only incendie]
-Prérequis : ceux de compose.py. La partition (score) est séparée du rendu : changer
-de banque d'instruments ne touche pas aux notes. Chaque fichier dure au moins autant
+Usage : python scripts/music/prologue.py [--font banque.sf2] [--out DOSSIER] [--only incendie] [--banque-seule]
+Prérequis : ceux de compose.py, et MuseScore General (MIT) pour la trompette et les
+cordes de l'incendie. L'harmonica est la relecture ACE-Step ref/harmonica-ace-b.ogg
+(générée par IA). --banque-seule revient à la première version, entièrement FluidR3.
+La partition (score) est séparée du rendu : changer d'instruments ne touche pas aux notes. Chaque fichier dure au moins autant
 que ses cases jouées sans toucher (godot/view/prologue.gd).
 """
 import argparse
@@ -13,10 +15,15 @@ from pathlib import Path
 
 import numpy as np
 
-from studio import DRUMS, SR, Note, Part, band, high_pass, line, low_pass, neon_bass, pitch, render
+from studio import DRUMS, SR, Note, Part, band, hall, high_pass, line, low_pass, neon_bass, pitch, render
 
 OUTPUT = Path(__file__).resolve().parents[2] / 'godot' / 'assets' / 'prologue' / 'son'
 TEMPO = 72
+# Remplacements retenus après comparaison à l'écoute (ambiance, instrument).
+SECOND_FONT = Path('/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
+SECOND = {('incendie', 61), ('incendie', 44)}         # trompette (cuivres) et cordes en trémolo
+TAKE = Path(__file__).resolve().parent / 'ref' / 'harmonica-ace-b.ogg'
+LAST_NOTE_END = 6.7          # fin de la dernière note du solo, en secondes
 TAIL = 2.0
 LOUDNESS = -16.0
 # Ambiance : durée de ses cases, en secondes.
@@ -166,11 +173,34 @@ def fade(signal, rise, fall):
     return signal * envelope[:, None]
 
 
-def mix(name, font, scratch):
+def harmonica_take(size):
+    """La prise ACE-Step, au niveau d'une piste de banque et sans son fond sonore."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(TAKE), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'],
+                         capture_output=True, check=True).stdout
+    dry = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(float)[:size]
+    dry = np.stack([high_pass(high_pass(dry[:, s], 200), 200) for s in range(2)], axis=1)
+    time = np.arange(len(dry)) / SR
+    # Le modèle laisse un souffle après la dernière note : fondu jusqu'au silence.
+    dry *= np.clip((LAST_NOTE_END + .7 - time) / .7, 0, 1)[:, None]
+    loud = np.sqrt(np.convolve((dry ** 2).mean(axis=1), np.ones(4800) / 4800, 'same')[::480])
+    dry *= .125 / (np.percentile(loud[loud > loud.max() * .05], 80) + 1e-9)     # +2 dB : la note tenue ressort moins
+    out = np.zeros((size, 2))
+    out[:len(dry)] = dry
+    impulse = hall(np.random.default_rng(7))
+    for s in range(2):                       # un peu de la même salle que les autres ambiances
+        out[:, s] += .2 * np.convolve(out[:, s], impulse[:, s])[:size]
+    return out
+
+
+def mix(name, font, scratch, bank_only=False):
     seconds = SECONDS[name]
     out = np.zeros((int((seconds + 9) * SR), 2))
     for i, part in enumerate(score(name)):
-        sound = render(part, TEMPO, seconds, False, font, scratch, 11 + i)[:len(out)]
+        if not bank_only and part.voice == HARMONICA and name == 'crepuscule':
+            sound = harmonica_take(len(out))
+        else:
+            bank = SECOND_FONT if not bank_only and (name, part.voice) in SECOND else font
+            sound = render(part, TEMPO, seconds, False, bank, scratch, 11 + i)[:len(out)]
         out[:len(sound)] += sound
     out = fade(out[:int((seconds + TAIL) * SR)], .01, TAIL)
     rng = np.random.default_rng(sum(map(ord, name)))
@@ -206,11 +236,12 @@ def main():
     parser.add_argument('--font', type=Path, default=Path('/usr/share/sounds/sf2/FluidR3_GM.sf2'))
     parser.add_argument('--out', type=Path, default=OUTPUT)
     parser.add_argument('--only', action='append', choices=list(SECONDS))
+    parser.add_argument('--banque-seule', action='store_true')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         scratch = Path(folder) / 'piste'
-        cues = {name: mix(name, args.font, scratch) for name in (args.only or SECONDS)}
+        cues = {name: mix(name, args.font, scratch, args.banque_seule) for name in (args.only or SECONDS)}
         if not args.only:
             cues['effondrement'] = collapse(np.random.default_rng(5))
         # Un seul gain pour tout : les écarts entre ambiances sont voulus.
