@@ -3,7 +3,7 @@
 Ce dépôt a deux régimes :
 
 - **le code** est sous [Apache License 2.0](LICENSE) ;
-- **les contenus réservés** décrits ci-dessous ne le sont pas. Copyright © 2026 superjojo79. Tous droits réservés.
+- **les contenus réservés** décrits ci-dessous ne le sont pas. Copyright © 2026 Benoit JOSEPH. Tous droits réservés.
 
 Sans autorisation écrite préalable du titulaire, il est interdit de copier, modifier, distribuer, publier ou exploiter les contenus réservés, gratuitement ou contre paiement, seuls ou dans une autre œuvre. Restent permis les usages que la loi autorise sans accord, ainsi que la consultation et le fork sur GitHub prévus par ses conditions d’utilisation.
 
@@ -36,7 +36,7 @@ Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués 
 
 ## Contenus produits avec des outils d’IA
 
-Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique avec ACE-Step. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
+Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
 
 ## Versions déjà publiées
 
