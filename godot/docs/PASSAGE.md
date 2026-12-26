@@ -7,7 +7,7 @@
 - Tout le jeu est dans `godot/` (Godot 4.8, GDScript). Branche de travail : `claude/project-thread-br4048`. `main` est en retard : ne pas y pousser.
 - La campagne avance ailleurs, sur `claude/project-thread-9tzkfb` : éviter `core/campaign.gd`, `view/screens.gd`, `tests/campagne.gd`, `tests/pages.gd`. `main.gd` : seulement les parties `world.tactic` ou Terrain d'essai.
 - Le combat tactique n'existe que dans Terrain d'essai, « Combat tactique ». Tout y dépend de `world.tactic` : la campagne ne doit pas changer.
-- Téléphone : 0.47.0, installée le 26 décembre, pas encore essayée.
+- Téléphone : 0.47.0, installée le 26 décembre, essai en cours.
 
 ## Fichiers clés du combat
 
@@ -57,7 +57,7 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 
 ## Reste à faire
 
-1. **Essai de la 0.47.0** : lunette, panneau, intérêt de changer d'arme. Le fonceur au fusil à pompe gagne 48 parties sur 100, contre 73 avant. S'il domine encore, ralentir Vesper vers l'avant est une piste, à ne pas appliquer sans l'accord de l'utilisateur.
+1. **Essai de la 0.47.0**, premier retour de l'utilisateur (26 décembre) : page de réglages validée ; changer d'arme a maintenant un intérêt ; foncer au fusil à pompe ne domine plus, sur quelques parties ; le combat est devenu « beaucoup plus difficile » (à préciser : bien ou trop ?). Lunette pas encore jugée : il n'a pas réussi à la déclencher. Ne pas ralentir Vesper vers l'avant sans son accord.
 2. **Gatling sur chariot** (idée de l'utilisateur). Pour l'activer, remplacer `"sniper": 1` par `"gatling": 1` dans la troisième vague de `niveaux/essai-tactique.json`. Elle roule au fond, annonce 1,5 s, balaie une bande rouge 1,5 s, puis son servant recharge 1,9 s à découvert. Une caisse à moins de 4,5 m devant Vesper arrête ses balles. Mesuré avec elle : quatre armes 76 (prudent) et 75 (fonceur), meilleure arme seule 66 et 43. Il manque un vrai dessin, un son, une épave, une ligne d'aide et l'avis de l'utilisateur. Film : `outils/film.sh film_gatling`.
 3. **Bandit au masque à gaz** : planche validée, `art/sources/bandit-masque-planche.png`. Suivre `art/bandit_tourne.py` et `art/bandit_tourne_scene.gd`. Placer le raccord du poncho de profil sous le bras, vérifier la lisibilité de nuit. Rôle proposé, pas validé : grenade à gaz annoncée, qui fait sortir de l'abri.
 4. **Vues de dos et de profil des autres ennemis.** Part du temps de marche, sur 50 parties simulées avec la gatling dans les vagues :
