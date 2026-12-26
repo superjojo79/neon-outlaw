@@ -1,18 +1,32 @@
 class_name Cart
 extends Actor
-## Forme provisoire du chariot à gatling, tracée en code : plateau, roues, bouclier, canons, servant.
-## Un mètre vaut `m` pixels. À remplacer par un dessin peint si le prototype est gardé.
+## Chariot à gatling : pièces découpées par art/gatling.py, l'arme orientée vers ce qu'elle arrose.
+## Un mètre vaut `m` pixels. Les repères sont en points de la planche.
 
-const IRON := Color("3b3f52")
-const DARK := Color("1b1c28")
-const BRASS := Color("b9853f")
-const WOOD := Color("5a3b2c")
+const CHARIOT := preload("res://assets/gatling/chariot.webp")
+const SUPPORT := preload("res://assets/gatling/support.webp")
+const CANON := preload("res://assets/gatling/canon.webp")
+const TIREUR := preload("res://assets/gatling/tireur.webp")
+const EPAVE := preload("res://assets/gatling/epave.webp")
+const UNIT := 2.5 / 360.0            # mètres par point de planche : le chariot fait 2,5 m
+## Cadre de chaque pièce dans la planche, et le point qui sert d'attache.
+const AT_CHARIOT := [Vector2(20, 280), Vector2(208, 505)]      # au sol, au milieu
+const AT_EPAVE := [Vector2(950, 270), Vector2(1140, 505)]
+const AT_ARME := [Vector2(395, 260), Vector2(510, 360)]        # pivot
+const AT_TIREUR := [Vector2(700, 255), Vector2(905, 485)]      # sous les mains
+const GUN := .75                     # arme réduite : elle faisait presque la longueur du chariot
+const BUST := .9
+const MUZZLE := Vector2(200, -20)    # bout des canons depuis le pivot, sur la planche
 
 var m := 20.0
 var foe: Body.Foe
 var now := 0.0
 var _rise := 0.0
 var _seen := 0.0
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func roll(which: Body.Foe, alpha: float, clock: float) -> void:
@@ -25,50 +39,65 @@ func roll(which: Body.Foe, alpha: float, clock: float) -> void:
 	var out: Gatling.Crew = foe.mind
 	modulate.a = clampf(foe.age / .5, 0.0, 1.0) * (clampf((Gatling.DOOR - absf(Footing.metres(foe.pos).x - 200.0 * Footing.X)) / .8, 0.0, 1.0) if out.state == &"leave" else 1.0)
 	var hurt := maxf(0.0, 1.0 - (now - foe.hurt_at) / .15)
-	self_modulate = Color(.78 + hurt, .72 + hurt * .8, .80 + hurt * .6)
+	self_modulate = Color(.66 + hurt, .66 + hurt * .8, .80 + hurt * .6)
 	queue_redraw()
 
 
-func _box(x: float, y: float, w: float, h: float, color: Color) -> void:
-	draw_rect(Rect2(x * m, y * m, w * m, h * m), color)
+## Épave laissée à la place du chariot abattu ; elle s'efface.
+static func wreck(at: Vector2) -> Node2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = EPAVE
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.offset = AT_EPAVE[0] - AT_EPAVE[1]
+	var span := UNIT * Yard.height(at.y, 1.0)
+	sprite.scale = Vector2(span, span)
+	sprite.position = at
+	sprite.self_modulate = Color(.66, .66, .80)
+	return sprite
+
+
+## Pose une pièce : `spot` en mètres depuis le sol, `turn` en radians, retournée si `left`.
+func _piece(texture: Texture2D, mark: Array, spot: Vector2, size: float, left := false, turn := 0.0, squash := 1.0) -> void:
+	var k := size * UNIT * m
+	var flip := -1.0 if left else 1.0
+	draw_set_transform_matrix(Transform2D(turn * flip, spot * m) * Transform2D(Vector2(flip * k * squash, 0), Vector2(0, k), Vector2.ZERO))
+	draw_texture(texture, mark[0] - mark[1])
 
 
 func _draw() -> void:
 	if not foe:
 		return
 	var crew: Gatling.Crew = foe.mind
-	var turn := foe.pos.x * Footing.X / .5
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, .22))
 	draw_circle(Vector2.ZERO, 1.35 * m, Color(0, 0, 0, .55))
-	draw_set_transform(Vector2.ZERO)
-	# Servant : il ne montre que son chapeau, puis se lève pour recharger.
-	var up := lerpf(-2.02, -2.38, _rise)
-	_box(-.24, up + .1, .48, .75, Color("4a4460"))
-	draw_circle(Vector2(0, (up - .02) * m), .14 * m, Color("8d6450"))
-	_box(-.32, up - .14, .64, .07, DARK)
-	_box(-.18, up - .32, .36, .2, DARK)
-	_box(-.18, up - .18, .36, .04, Color("ff8a3c"))
-	if _rise > 0.0:
-		draw_line(Vector2(.2, up + .25) * m, Vector2(.52, -1.6) * m, Color("4a4460"), .13 * m)
-	# Plateau et roues.
-	_box(-1.15, -1.0, 2.3, .26, WOOD)
-	_box(-1.15, -1.0, 2.3, .05, Color("8a5f42"))
-	for x: float in [-.78, .78]:
-		var hub := Vector2(x, -.5) * m
-		draw_circle(hub, .5 * m, DARK)
-		draw_arc(hub, .47 * m, 0.0, TAU, 24, BRASS, .06 * m, true)
-		for i in 4:
-			var way := Vector2.from_angle(turn + i * PI / 4.0) * .44 * m
-			draw_line(hub - way, hub + way, BRASS, .04 * m, true)
-	# Bouclier d'acier, fendu au milieu.
-	draw_colored_polygon(PackedVector2Array([Vector2(-.72, -1.0) * m, Vector2(-.62, -2.0) * m, Vector2(.62, -2.0) * m, Vector2(.72, -1.0) * m]), IRON)
-	draw_polyline(PackedVector2Array([Vector2(-.72, -1.0) * m, Vector2(-.62, -2.0) * m, Vector2(.62, -2.0) * m, Vector2(.72, -1.0) * m]), Color("7d86a8"), .04 * m, true)
-	# Canons, vus de face : ils tournent, puis rougissent.
-	var axis := Vector2(0, -1.65) * m
+	# Arme : à l'horizontale dans le sens de la marche, sinon vers le point arrosé.
+	var left := crew.way < 0.0
+	var angle := 0.0
+	var squash := 1.0
+	if crew.state in [&"spin", &"burst"] and foe.goal:
+		var a := Gatling.aim(position, foe.goal)
+		angle = a[1]
+		squash = a[2]
+		left = a[3]
+	var bob := Vector2(0, sin(now * 5.0) * .03 - .05)
+	var pivot := Vector2(0, -Gatling.PIVOT) + bob
+	var back := -1.0 if left else 1.0
+	_piece(SUPPORT, AT_ARME, pivot, GUN, left)
+	# Tireur baissé derrière son arme ; il se redresse pour recharger, à découvert.
+	var rear := pivot.x - back * .39 * cos(angle) * squash
+	_piece(TIREUR, AT_TIREUR, Vector2(rear - back * .22 * _rise, -1.12 - .24 * _rise + bob.y), BUST, left)
+	_piece(CHARIOT, AT_CHARIOT, bob, 1.0, crew.way < 0.0)
+	_piece(CANON, AT_ARME, pivot, GUN, left, angle, squash)
+	# Canons qui tournent : reflets qui défilent, lueur qui monte au bout.
 	var heat := clampf(crew.speed / 26.0, 0.0, 1.0)
-	draw_circle(axis, .34 * m, DARK)
-	draw_arc(axis, .34 * m, 0.0, TAU, 28, BRASS.lerp(Color("ff5a2a"), heat), .06 * m, true)
-	for i in 6:
-		var at := axis + Vector2.from_angle(crew.spun + i * TAU / 6.0) * .2 * m
-		draw_circle(at, .085 * m, Color("8b93ad").lerp(Color("ff7a3a"), heat * .8))
-		draw_circle(at, .045 * m, Color.BLACK)
+	if heat > 0.0:
+		var k := GUN * UNIT * m
+		draw_set_transform_matrix(Transform2D(angle * back, pivot * m) * Transform2D(Vector2(back * k * squash, 0), Vector2(0, k), Vector2.ZERO))
+		for i in 3:
+			var y := -38.0 + fposmod(crew.spun * 14.0 + i * 24.0, 68.0)
+			draw_line(Vector2(48, y), Vector2(196, y), Color(1.0, .75, .4, .75 * heat), 5.0)
+		draw_circle(MUZZLE, 26.0 + 10.0 * sin(crew.spun * 3.0), Color(1.0, .45, .15, .45 * heat))
+		if foe.fired_at > 0.0 and now - foe.fired_at < .06:
+			draw_circle(MUZZLE + Vector2(20, 0), 40.0, Color(1.0, .9, .6, .9))
+	draw_set_transform(Vector2.ZERO)

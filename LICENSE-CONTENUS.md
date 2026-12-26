@@ -37,7 +37,7 @@ Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués 
 
 ## Contenus produits avec des outils d’IA
 
-Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step (par exemple le solo d’harmonica du crépuscule, dans le prologue, relecture d’une mélodie composée pour le jeu). Les planches du bandit de dos et de profil et du bandit au masque à gaz (`godot/art/sources/bandit-planche.png`, `bandit-masque-planche.png`) ont été générées avec Google Gemini par l’auteur du jeu. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
+Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique ou des sons avec des outils d’IA, dont ACE-Step (par exemple le solo d’harmonica du crépuscule, dans le prologue, relecture d’une mélodie composée pour le jeu). Les planches du bandit de dos et de profil et du bandit au masque à gaz (`godot/art/sources/bandit-planche.png`, `bandit-masque-planche.png`) ont été générées avec Google Gemini par l’auteur du jeu. La planche de la gatling (`godot/art/sources/gatling-planche.png`, pièces dans `godot/assets/gatling/`) l’a été aussi, puis retouchée par `godot/art/gatling.py`. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
 
 ## Versions déjà publiées
 

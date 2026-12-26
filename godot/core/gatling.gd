@@ -16,6 +16,10 @@ const GUARD := 4.5                                  # seuls les abris à moins d
 const VOLLEYS := 2                                  # rafales sur tout le passage
 const LEAVE := 2.6                                  # il file vers la sortie
 const SPEED := 330.0                                # ses balles, en unités d'écran par seconde
+## Montage de l'arme, en mètres : hauteur du pivot, bout des canons depuis le pivot, raccourci quand elle plonge.
+const PIVOT := 1.75
+const REACH := Vector2(1.04, -.10)
+const DIP := .35
 const DOOR := 6.0                                   # il entre à côté des wagons
 ## Dégâts selon l'arme : blindé quand il roule ou tire, puis servant à découvert.
 const SHUT := {&"revolver": .6, &"dual": .75, &"shotgun": 1.2, &"carbine": .5}
@@ -130,6 +134,10 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 				crew.left = ROLL.time
 		&"leave":
 			pace = LEAVE
+	var spread := band(foe)
+	if spread:
+		var at_hero := Yard.project(Skirmish.spot(Vector2(lerpf(spread[0], spread[1], spread[2]), me.y)))
+		foe.goal = Vector2(at_hero.x, world.hero_chest().y)
 	crew.speed = move_toward(crew.speed, turn, dt * 30.0)
 	crew.spun = fposmod(crew.spun + crew.speed * dt, TAU)
 	if crew.state == &"leave" and (at.x - Skirmish._middle(world)) * crew.way >= DOOR:
@@ -147,8 +155,7 @@ static func _shoot(world: World, foe: Body.Foe, crew: Crew) -> void:
 	var x := lerpf(spread[0], spread[1], spread[2])
 	var goal := Yard.project(Skirmish.spot(Vector2(x, Footing.metres(world.hero.pos).y)))
 	var chest := Vector2(goal.x, world.hero_chest().y)
-	var feet := Yard.project(foe.pos).to_vector()
-	var tip := Yard.muzzle(feet, &"gatling")
+	var tip := muzzle(Yard.project(foe.pos).to_vector(), chest)
 	foe.goal = chest
 	foe.fired_at = world.time
 	world.events.append({type = &"foe_fire", foe = foe})
@@ -183,3 +190,18 @@ static func _wreck(world: World, crew: Crew, now := false) -> void:
 			for c in world.cover:
 				if c.id == d[0] and c.hp > 0.0:
 					world._damage_cover(c, c.hp)
+
+
+## Orientation de l'arme vers `goal`, à l'écran : [pivot, angle, raccourci, vrai si elle vise à gauche].
+## La même pour la balle et pour le dessin : elle part du bout des canons.
+static func aim(feet: Vector2, goal: Vector2) -> Array:
+	var pivot := feet - Vector2(0.0, Yard.height(feet.y, PIVOT))
+	var way := goal - pivot
+	var angle := atan2(way.y, absf(way.x))
+	return [pivot, angle, 1.0 - DIP * absf(sin(angle)), way.x < 0.0]
+
+
+static func muzzle(feet: Vector2, goal: Vector2) -> Vector2:
+	var a := aim(feet, goal)
+	var reach: Vector2 = Vector2(REACH.x * float(a[2]), REACH.y).rotated(a[1]) * Yard.height(feet.y, 1.0)
+	return a[0] + Vector2(-reach.x if a[3] else reach.x, reach.y)
