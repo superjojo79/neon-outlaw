@@ -75,5 +75,10 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
    - Aucune pose à terre : reteindre sa ligne de `assets/falls.webp` (voir `art/teinte.py`) ou demander un dessin.
    - Un liseré jaune entoure les pièces et les trous de la cape : à retirer au détourage.
    - Vérifier de nuit que la cape claire n'attire pas plus l'œil que Vesper, et au désert qu'elle ne se fond pas dans le sable.
+   **Enforcer : planche reçue** le 26 décembre, à ranger sous `art/sources/enforcer-planche.png` (face, dos, profil droit, bouclier en trois vues, fond vert). À savoir avant de monter :
+   - Armure gris acier au lieu de violette. Le coffre d'acier du décor a le même gris et les mêmes rayures jaunes et noires : risque de confusion. Le gris neutre se teinte bien (`art/teinte.py`) ; couleur à faire choisir par l'utilisateur. Refaire aussi la vue de face.
+   - Le revolver est dessiné dans la main sur les trois vues : le détacher de face et de dos, où il pend vers le bas.
+   - De profil, un seul bras, tendu devant le buste : reboucher l'armure derrière lui. Le bras du bouclier manque ; le bouclier peut le cacher.
+   - Aucune pose à terre : reteindre sa ligne de `assets/falls.webp`.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
