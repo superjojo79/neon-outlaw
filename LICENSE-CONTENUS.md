@@ -1,0 +1,35 @@
+# Licence des contenus
+
+Ce dépôt a deux régimes :
+
+- **le code** est sous [Apache License 2.0](LICENSE) ;
+- **les contenus réservés** décrits ci-dessous ne le sont pas. Copyright © 2026 superjojo79. Tous droits réservés.
+
+Sans autorisation écrite préalable du titulaire, il est interdit de copier, modifier, distribuer, publier ou exploiter les contenus réservés, gratuitement ou contre paiement, seuls ou dans une autre œuvre. Restent permis les usages que la loi autorise sans accord, ainsi que la consultation et le fork sur GitHub prévus par ses conditions d’utilisation.
+
+## Contenus réservés
+
+1. **Images, sons et vidéos** : tous les fichiers de ces types, quel que soit leur dossier (`png`, `webp`, `jpg`, `svg`, `ogg`, `opus`, `wav`, `flac`, `mp3`, `mp4`). Cela comprend les planches, décors, kits, icônes, captures, musiques et bruitages.
+2. **Personnages** : leur apparence, et les scènes de `godot/personnages/` (`.tscn` : découpes, squelettes, animations).
+3. **Musique** : les mélodies, partitions et arrangements, y compris quand ils sont écrits dans du code (`scripts/music/`).
+4. **Dessins écrits en code** : les formes, couleurs et compositions décrites par les scripts qui dessinent les images ou les personnages (`generateur/`, `godot/art/`).
+5. **Histoire** : récit, dialogues, légendes, titres de chapitres et de quêtes, noms et descriptions des personnages et des lieux, qu’ils soient dans un document ou dans le code (par exemple `godot/core/campaign.gd`).
+
+Dans un fichier de code qui contient des contenus réservés, seuls ces contenus sont réservés : le programme lui-même reste sous Apache 2.0. Une image ou un son régénéré avec les scripts du dépôt reste un contenu réservé.
+
+Le nom « Neon Outlaw » et son icône ne sont pas concédés : la licence Apache 2.0 n’accorde aucun droit de marque (article 6).
+
+## Ce qui n’est pas réservé
+
+Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués ici :
+
+- **FluidR3 GM** (Frank Wen, licence MIT) : banque d’instruments utilisée pour rendre une partie de la musique. Elle n’est pas incluse dans le dépôt.
+- **Godot Engine** (licence MIT) et les composants qu’il embarque dans le jeu construit, dont sa police par défaut.
+
+## Contenus produits avec des outils d’IA
+
+Une partie des images a été générée avec OpenAI ImageGen ou Google Gemini, et une partie de la musique avec ACE-Step. Le droit d’auteur sur une production générée par IA est incertain et dépend du pays. La réservation ci-dessus vaut dans la mesure où des droits existent ; elle n’en crée pas.
+
+## Versions déjà publiées
+
+Les versions publiées avant l’ajout de ce fichier l’ont été sous Apache License 2.0 sans exception. Les droits ainsi accordés restent acquis : ce fichier ne les retire pas. Il vaut pour les versions qui le contiennent, et en particulier pour les contenus nouveaux ou modifiés.
