@@ -323,8 +323,9 @@ func _particles(amount: int, box: Rect2, color: Color, way: Vector2) -> CPUParti
 	particles.gravity = Vector2.ZERO
 	particles.initial_velocity_min = way.length() * .5
 	particles.initial_velocity_max = way.length() * 1.3
-	particles.scale_amount_min = 1.0
-	particles.scale_amount_max = 2.4
+	particles.texture = _glow(Color.WHITE).texture      # sans texture : des carrés
+	particles.scale_amount_min = .03      # la pastille mesure 64 unités
+	particles.scale_amount_max = .075
 	particles.color = color
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, .25, .75, 1.0])
