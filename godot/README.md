@@ -77,18 +77,21 @@ Le bandit reprend la méthode de Vesper, vu de face : `personnages/bandit/Bandit
     python art/bandit.py assets/syndicate.webp assets/syndicate_n.webp personnages/bandit
     godot --headless --path . -s art/bandit_scene.gd
 
-## Attaque spéciale, prototype (0.40.0)
+## Attaque spéciale, prototype (0.41.0)
 
-Dans le combat tactique seulement, un bouton remplace Duel et Onde. Réglages et règles : `core/finisher.gd`. Vidéo, jauge accélérée : `docs/attaque-speciale.mp4`.
+Dans le combat tactique seulement, un bouton remplace Duel et Onde. Réglages et règles : `core/finisher.gd`. Vidéo, jauge accélérée : `docs/attaque-speciale.mp4` (Verdict, lunette, Rafale).
 
 - **Jauge commune** : 60 s pour se remplir seule ; plus vite avec un ennemi abattu, la bonne arme, un baril ou une balle évitée par la roulade. Elle se vide à chaque usage.
 - **Revolver, Verdict** : ralenti, trois cibles au plus, puis trois coups à la hanche. Sans choix, il prend sa cible et les plus proches.
 - **Fusil à pompe, Souffle** : 0,75 s de chargement, puis une onde de 6 m qui blesse, repousse, brise les abris proches et efface les balles.
-- **Carabine et jumeaux** : à venir, le bouton affiche « BIENTÔT » et la jauge reste.
+- **Carabine, Lunette** : ralenti de 5 s, image grossie, Vesper immobile. Glisser vise, lever le doigt tire. Tête : mortel ; corps : 60 % de la vie. La balle perce le bois, l'acier l'arrête.
+- **Jumeaux, Rafale** : 2,4 s de tir sur deux ennemis à la fois ; un seul s'il est désigné ou s'il est le dernier. Les chargeurs ne se vident pas.
 - Baron et Marshal perdent 15 % de leur vie au plus par coup spécial et n'en meurent jamais.
 
-Parties simulées, 120 par équipement : toutes les armes 106 victoires, 67 PV perdus ; revolver seul 105 victoires, 66 PV.
-Limites : changer d'arme ne rapporte donc plus rien à ces joueurs simulés ; le Verdict traverse les abris ; vers la gauche, l'arme à la hanche passe de l'autre côté du corps.
+**Coffre d'acier** (`coffre` du kit gare, contact `"acier"`) : il ne cède jamais. Vesper retient son tir quand l'acier cache sa cible ; un ennemi qui ne voit plus Vesper vient le contourner, au besoin dans son dos.
+
+Parties simulées, 120 par équipement : toutes les armes 109 victoires, 70 PV perdus, 28 s ; sans attaque spéciale 99 victoires ; revolver seul 106 victoires, 74 PV, 32 s.
+Limites : l'avantage à changer d'arme reste mince ; le Verdict traverse les abris ; vers la gauche, l'arme à la hanche passe de l'autre côté du corps.
 
 ## Combat tactique, prototype (0.39.0)
 

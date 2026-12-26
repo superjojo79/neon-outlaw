@@ -23,7 +23,7 @@
  "couverts": [
   { "piece": "caisse", "x": -1.7, "z": 30.5, "contact": "caisse" },
   { "piece": "baril", "x": -0.6, "z": 31, "contact": "explosif" },
-  { "piece": "caisse", "x": 1.7, "z": 26.5, "contact": "caisse" },
+  { "piece": "coffre", "x": 1.7, "z": 26.5, "contact": "acier" },
   { "piece": "baril", "x": 0.55, "z": 27, "contact": "explosif" },
   { "piece": "caisse", "x": -1.0, "z": 23, "contact": "caisse" },
   { "piece": "baril", "x": 2.3, "z": 20.5, "contact": "explosif" },

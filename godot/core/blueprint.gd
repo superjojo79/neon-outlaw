@@ -130,7 +130,7 @@ func _piece(entry: Variant, where: String, cover: bool) -> void:
 	if cover:
 		_expect(not span and start > Yard.away(Yard.FRONT) + 3.0 and start < Yard.away(Yard.BACK) - 3.0 and absf(x) + wide / 2.0 <= HALF + .05,
 			"%s : hors de la zone, x=%s z=%s" % [name, x, z])
-		_expect(entry.get("contact") in ["caisse", "barriere", "explosif"], name + " : contact absent ou inconnu")
+		_expect(entry.get("contact") in ["caisse", "barriere", "explosif", "acier"], name + " : contact absent ou inconnu")
 	else:
 		var edge := absf(x) - (0.0 if p.get("ancre") == "face" else wide / 2.0)
 		_expect(edge >= HALF or start >= Yard.away(Yard.BACK) + 2.0, "%s : empiète sur la zone de jeu, x=%s" % [name, x])
@@ -270,7 +270,7 @@ func _covers() -> Array:
 	for p in pieces:
 		if p.cover:
 			var pos := Yard.inverse(Vec.new(0.0, Yard.HORIZON + Yard.SIGHT / p.z0))
-			list.append({x = 200.0 + p.x * 400.0 / Yard.ACROSS, y = pos.y, sort = &"barrier" if p.contact == "barriere" else &"barrel" if p.contact == "explosif" else &"crate", boxes = _slices(p) if p.look.type == "dresse" else _boxes(p),
+			list.append({x = 200.0 + p.x * 400.0 / Yard.ACROSS, y = pos.y, sort = &"barrier" if p.contact == "barriere" else &"barrel" if p.contact == "explosif" else &"steel" if p.contact == "acier" else &"crate", boxes = _slices(p) if p.look.type == "dresse" else _boxes(p),
 				# Un objet de face, comme le baril, est aussi profond que large.
 				base = Vector3(p.x0 - p.x, p.x1 - p.x, maxf(p.z1 - p.z0, p.x1 - p.x0 if p.look.type == "dresse" else 0.0))})
 	return list

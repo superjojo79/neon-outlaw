@@ -14,7 +14,7 @@ var gems: Array = []
 var dots: Array = []
 var guard := Vector4.ZERO     # retour de la protection : place, rayon, part
 var lamps: Array = []         # barils explosifs : [sol, taille d'un mètre]
-var refused := false          # cible derrière Vesper, arme incapable de l'atteindre
+var refused := ""          # cible derrière Vesper, arme incapable de l'atteindre
 var arrivals: Array = []      # entrée signalée : [sorte, sol, taille d'un mètre, avancement]
 var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
@@ -194,5 +194,5 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([corner - Vector2(sx * r * .42, 0), corner, corner - Vector2(0, sy * r * .42)]), EMBER if refused else TEAL, 2.0, true)
 		if refused:
 			var font := ThemeDB.fallback_font
-			draw_string_outline(font, Vector2(target.x - 60.0, target.y - r - 6.0), "REVOLVER !", HORIZONTAL_ALIGNMENT_CENTER, 120, 13, 5, Color(.04, .05, .08))
-			draw_string(font, Vector2(target.x - 60.0, target.y - r - 6.0), "REVOLVER !", HORIZONTAL_ALIGNMENT_CENTER, 120, 13, EMBER)
+			draw_string_outline(font, Vector2(target.x - 60.0, target.y - r - 6.0), refused, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, 5, Color(.04, .05, .08))
+			draw_string(font, Vector2(target.x - 60.0, target.y - r - 6.0), refused, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, EMBER)

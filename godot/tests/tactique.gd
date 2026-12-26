@@ -393,10 +393,8 @@ func _specials() -> void:
 	_ok(near.hp < 1000.0 and rear.hp < 1000.0 and far.hp == 1000.0, "portée courte, tout autour")
 	_ok(Footing.metres(near.pos).distance_to(Footing.metres(world.hero.pos)) > 5.0, "il recule")
 	_ok(world.foe_shots.is_empty() and crates > 0 and world.cover.size() <= all - crates, "balles effacées, abris brisés : %d" % crates)
-	world.finish.kind = &""
-	world.finish.gauge = 1.0
-	world.weapon = &"carbine"
-	_ok(not world.special() and world.finish.gauge == 1.0, "arme sans attaque : la jauge reste")
+	_scope()
+	_volley()
 	# Une balle évitée par la protection de la roulade remplit la jauge, une fois.
 	world = _world(5, true)
 	world.cover.clear()
@@ -417,6 +415,113 @@ func _specials() -> void:
 		best = maxf(best, world.finish.gauge)
 		world.foe_shots.clear()
 	_ok(best > Finisher.GAUGE.late and best < Finisher.GAUGE.late * 1.5, "l'esquive tardive rapporte une fois : %.2f" % best)
+
+
+func _scope() -> void:
+	for case: Array in [["tête", true, 0.0], ["corps", false, .4], ["chef", true, .85]]:
+		var world := _world(5, true)
+		world.cover.clear()
+		world.weapon = &"carbine"
+		var at := Footing.metres(world.hero.pos)
+		var prey := _put(world, &"marshal" if case[0] == "chef" else &"sniper", at + Vector2(1.5, -14.0), 100.0)
+		_still(prey)
+		world.finish.gauge = 1.0
+		var place := world.hero.pos.copy()
+		_ok(world.special() and world.finish.kind == &"scope" and world.duel_left > 4.0, "la carabine ouvre la lunette")
+		_run(world, .5)
+		_ok(world.finish.seen(world)[0] == prey and not world.finish.seen(world)[1], "elle s'ouvre sur le corps, pas sur la tête")
+		world.follow_target(Vec.new(0.0, 0.0))
+		_ok(world.hero.pos.x == place.x and world.hero.pos.y == place.y, "Vesper ne bouge plus")
+		var skull := Finisher.head(prey)
+		if case[1]:
+			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain)
+			_ok(world.finish.seen(world)[1], "le doigt amène la croix sur la tête")
+		world.finish.release = true
+		world.step()
+		_ok(absf(prey.hp - 100.0 * case[2]) < .01 and not world.finish.busy() and world.duel_left == 0.0, "%s : %.0f PV" % [case[0], prey.hp])
+	# L'acier arrête la balle, le bois non ; l'acier ne cède jamais.
+	for sort: StringName in [&"steel", &"crate"]:
+		var world := _world(5, true)
+		var wall: Body = world.cover.filter(func(c: Body) -> bool: return c.sort == sort)[0]
+		world.cover.assign([wall])
+		world.weapon = &"revolver"
+		var behind := _put(world, &"bandit", Footing.metres(wall.pos) + Vector2(0.0, -1.6), 40.0)
+		_still(behind)
+		behind.crouch = 1.0
+		world.hero.pos = Skirmish.spot(Vector2(Footing.metres(wall.pos).x, Footing.metres(world.hero.pos).y))
+		world.target_id = behind.id
+		world.step()
+		_ok(world.walled() == (sort == &"steel"), "%s : il retient son tir ou non" % sort)
+		_run(world, .8)
+		_ok((world.ammo.clip[&"revolver"] == 6) == (sort == &"steel"), "%s : balles gardées ou non" % sort)
+		behind.hp = 40.0
+		world.shots.clear()
+		world.weapon = &"carbine"
+		world.finish.gauge = 1.0
+		world.special()
+		var feet := Yard.project(behind.pos).to_vector()
+		world.finish.sight = feet - Vector2(0.0, Yard.height(feet.y, .5))
+		_ok(world.finish.seen(world)[2] == (sort == &"steel"), "%s : arrêtée ou non" % sort)
+		world.duel_left = .05
+		_run(world, .2)
+		_ok((behind.hp == 40.0) == (sort == &"steel"), "fin du temps : le coup part (%s)" % sort)
+		world._damage_cover(wall, 1e6)
+		_ok((wall.hp > 0.0) == (sort == &"steel"), "%s : résistance" % sort)
+	# Un ennemi derrière l'acier finit toujours par se montrer : la lunette n'est jamais obligatoire.
+	var world := _world(5, true)
+	world.cover.assign(world.cover.filter(func(c: Body) -> bool: return c.sort == &"steel"))
+	var foe := _put(world, &"bandit", Vector2(Footing.metres(world.hero.pos).x, Footing.metres(world.hero.pos).y - 14.0), 1e6)
+	var hidden := 0
+	var worst := 0
+	for i in 60 * 60:
+		world.hero.hp = 100.0
+		world.step()
+		hidden = hidden + 1 if world._masked(foe) else 0
+		worst = maxi(worst, hidden)
+	print("  ennemi masqué par l'acier : %.1f s au plus" % (worst / 60.0))
+	_ok(worst < 60 * 8, "il ressort de derrière l'acier")
+	# Vesper collé derrière l'acier n'y est jamais tranquille, où qu'il se mette.
+	for type: StringName in [&"bandit", &"robot", &"enforcer", &"sniper"]:
+		for x: float in [-1.0, -.4, .3, 1.0]:
+			world = _world(5, true)
+			world.cover.assign(world.cover.filter(func(c: Body) -> bool: return c.sort == &"steel"))
+			var wall := Footing.metres(world.cover[0].pos)
+			world.hero.pos = Skirmish.spot(Vector2(clampf(wall.x + x, .5, 6.3), wall.y + .6))
+			_put(world, type, Vector2(wall.x, wall.y - 8.0), 1e6)
+			var harm := 0.0
+			for i in 60 * 40:
+				world.step()
+				harm += 100.0 - world.hero.hp
+				world.hero.hp = 100.0
+			_ok(harm > 0.0, "%s le déloge, x=%.1f" % [type, x])
+	# Entre le coffre et le baril voisin, il trouve toujours la sortie.
+	world = _world(5, true)
+	var stuck := _put(world, &"enforcer", Vector2(4.2516, 9.782), 1e6)
+	_still(stuck)
+	for i in 60 * 6:
+		Skirmish._walk(world, stuck, Vector2(3.0, 16.5), 3.4, World.STEP)
+	_ok(Footing.metres(stuck.pos).distance_to(Vector2(3.0, 16.5)) < .1, "il contourne deux couverts serrés : %s" % Footing.metres(stuck.pos))
+
+
+func _volley() -> void:
+	for case: Array in [[2, -1, 2], [2, 0, 1], [1, -1, 1], [4, -1, 2]]:
+		var world := _world(5, true)
+		world.cover.clear()
+		world.weapon = &"dual"
+		var at := Footing.metres(world.hero.pos)
+		var foes: Array[Body.Foe] = []
+		for i: int in case[0]:
+			foes.append(_put(world, &"bandit", at + Vector2(-1.5 + i, -7.0 - i), 1e6))
+			_still(foes[-1])
+		world.target_id = foes[case[1]].id if case[1] >= 0 else -1
+		var clip: int = world.ammo.clip[&"dual"]
+		world.finish.gauge = 1.0
+		_ok(world.special(), "la Rafale part")
+		_run(world, Finisher.VOLLEY.time + .8)
+		var hit := foes.filter(func(f: Body.Foe) -> bool: return f.hp < 1e6).size()
+		_ok(hit == case[2], "%s : %d touchés" % [case, hit])
+		_ok(world.ammo.clip[&"dual"] == clip or case[1] >= 0, "les chargeurs ne se vident pas")
+		_ok(not world.finish.busy() and not world.finish.second.is_finite(), "fin de rafale")
 
 
 func _foes() -> void:

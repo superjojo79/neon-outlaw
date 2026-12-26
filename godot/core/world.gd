@@ -151,15 +151,17 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 		var crate := Body.new()
 		var barrier := false
 		var barrel := false
+		var steel := false
 		if spot is Dictionary:
 			barrier = spot.sort == &"barrier"
 			barrel = spot.sort == &"barrel"
+			steel = spot.sort == &"steel"
 			crate.boxes = spot.boxes
 			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
 		else:
 			barrier = spot.size() > 2 and spot[2] == &"barrier"
-		crate.sort = &"barrier" if barrier else &"barrel" if barrel else &"crate"
+		crate.sort = &"barrier" if barrier else &"barrel" if barrel else &"steel" if steel else &"crate"
 		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, Skirmish.HOLD[crate.sort] if tactic else 85.0 if barrier else 46.0)
 		cover.append(crate)
 	_covers = cover.duplicate()
@@ -209,7 +211,7 @@ func _release_hero() -> void:
 
 
 func follow_target(point: Vec) -> void:
-	if dodge_left > 0.0:
+	if dodge_left > 0.0 or finish.kind == &"scope":
 		return
 	var dx := clampf(point.x, hero.radius, config.width - hero.radius) - hero.pos.x
 	var dy := clampf(point.y, hero.radius, config.height - hero.radius) - hero.pos.y
@@ -616,6 +618,38 @@ func _fire_hero() -> void:
 		ammo.take(weapon)
 
 
+## Rafale des jumeaux : une balle par main, chacune vers son ennemi.
+func burst_pair(pair: Array[Body.Foe], power: float) -> void:
+	var stats: Dictionary = WEAPONS[weapon]
+	_shots_fired += 1
+	hero.fired_at = time
+	var kept := target_id
+	for i in 2:
+		target_id = pair[i].id
+		_aim_drawn(pair[i], [&"left", &"dual"][i], 0.0, stats, 5.0, _round(shot_damage() * power))
+		var shot := shots[-1]
+		shot.weapon = weapon
+		shot.volley = _shots_fired
+		shot.ttl += .04
+		shot.origin = Footing.metres(hero.pos)
+		var own := Skirmish.shelter(self)
+		shot.over = own.id if own else -1
+	target_id = kept
+
+
+## L'acier cache la cible : tirer ne servirait à rien, Vesper attend qu'elle se montre.
+func walled() -> bool:
+	var foe := aimed_foe()
+	if not tactic or not foe:
+		return false
+	var walls := cover.filter(func(c: Body) -> bool: return c.sort == &"steel")
+	if walls.is_empty():
+		return false
+	var spot := Yard.project(foe.pos)
+	var goal := Vec.new(spot.x, spot.y - Yard.height(spot.y, _chest(foe)))
+	return _blocked(&"bullet", hero_tip(goal.to_vector()), Yard.project(hero.pos).y, goal, spot.y, walls)
+
+
 func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dictionary, size: float, damage: float) -> void:
 	var aim := hero_goal()
 	_face(aim)
@@ -681,6 +715,8 @@ func _face(goal: Vector2) -> void:
 
 ## Point de l'écran que Vesper vise en ce moment, ou l'infini ; le cap est alors `free_bearing`.
 func hero_goal() -> Vector2:
+	if finish.kind == &"scope":
+		return finish.sight
 	var foe := aimed_foe()
 	if not foe:
 		return _lane()
@@ -1232,6 +1268,8 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 
 
 func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
+	if target.sort == &"steel":
+		return
 	target.hp = maxf(0.0, target.hp - damage)
 	if target.hp == 0.0:
 		events.append({type = &"cover_break", pos = target.pos.copy(), radius = target.radius, sort = target.sort})
@@ -1466,7 +1504,7 @@ func mark_target(point: Vec) -> bool:
 
 
 func mark(target: Body.Foe) -> bool:
-	if phase != &"playing" or duel_left <= 0.0 or not target or not _markable(target) or target.id in marked or tactic and marked.size() >= Finisher.VERDICT.marks:
+	if phase != &"playing" or duel_left <= 0.0 or finish.kind == &"scope" or not target or not _markable(target) or target.id in marked or tactic and marked.size() >= Finisher.VERDICT.marks:
 		return false
 	marked.append(target.id)
 	_early.append({type = &"mark", foe = target})
@@ -1697,7 +1735,7 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
-				if swap_left > 0.0 or _holds() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
+				if swap_left > 0.0 or _holds() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or walled() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
 					# Prêt à tirer dès qu'une cible se présente.
 					_fire_timer = interval
 					break

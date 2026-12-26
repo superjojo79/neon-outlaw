@@ -19,6 +19,8 @@ var _weapon := &""
 var _carried := []
 var _swap := 1.0
 var _rounds := ""        # chargeur et réserve, prototype tactique seulement
+var lens := Vector3.ZERO  # lunette : place à l'écran, ouverture
+var lens_state := &""     # ce que la croix touche
 var _stock := ""
 var _gauge := 0.0        # attaque spéciale du prototype
 var _few := false        # il en reste peu
@@ -111,7 +113,29 @@ func show_state(world: World) -> void:
 	queue_redraw()
 
 
+## Verre de la lunette : tout le reste est noir ; la croix rougit sur une tête.
+func _lens() -> void:
+	var at := Vector2(lens.x, lens.y)
+	var radius := lerpf(420.0, 150.0, lens.z)
+	draw_arc(at, radius + 700.0, 0.0, TAU, 96, Color(.01, .015, .03, lens.z * .97), 1400.0)
+	draw_arc(at, radius, 0.0, TAU, 96, Color(.35, .42, .5, lens.z), 5.0, true)
+	draw_arc(at, radius - 5.0, 0.0, TAU, 96, Color(0, 0, 0, .55 * lens.z), 8.0, true)
+	var color: Color = {&"head": Color("ff3b30"), &"body": Color("ffb03c"), &"steel": Color("8fa3b8")}.get(lens_state, Color(PULSE, .8))
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		draw_line(at + way * 10.0, at + way * (radius - 10.0), Color(color, .8 * lens.z), 1.2, true)
+		draw_line(at + way * 60.0, at + way * (radius - 10.0), Color(color, .8 * lens.z), 3.0, true)
+	draw_circle(at, 2.2, color)
+	draw_arc(at, radius + 9.0, -PI / 2.0, -PI / 2.0 + TAU * _active, 96, Color(DUEL, lens.z), 4.0, true)
+	var font := get_theme_default_font()
+	var text: String = {&"head": "TÊTE", &"body": "corps", &"steel": "acier"}.get(lens_state, "")
+	draw_string(font, at + Vector2(-60.0, radius - 26.0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 15, color)
+	draw_string(font, at + Vector2(-150.0, radius + 34.0), "Glisse pour viser, lève le doigt pour tirer", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, Color(.85, .9, .92, lens.z))
+
+
 func _draw() -> void:
+	if lens.z > 0.0:
+		_lens()
+		return
 	if _rounds:
 		# Prototype : un seul bouton, son nom suit l'arme en main ; il bat quand il est prêt.
 		var made := _weapon in Finisher.MADE

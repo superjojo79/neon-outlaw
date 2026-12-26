@@ -4,7 +4,7 @@ extends RefCounted
 ## l'arme en main. Tous les réglages sont ici. Distances en mètres, durées en secondes.
 
 const NAMES := {&"revolver": "VERDICT", &"shotgun": "SOUFFLE", &"carbine": "LUNETTE", &"dual": "RAFALE"}
-const MADE := [&"revolver", &"shotgun"]      # carabine et jumeaux viendront ensuite
+const MADE := [&"revolver", &"shotgun", &"carbine", &"dual"]
 ## Remplissage : `time` secondes sans rien faire ; puis des parts de jauge. kill : ennemi abattu.
 ## suited : en plus, avec la bonne arme. decor : par un baril. late : balle évitée par une roulade.
 const GAUGE := {time = 60.0, kill = .04, suited = .08, decor = .14, late = .10}
@@ -13,16 +13,28 @@ const VERDICT := {time = 2.8, marks = 3, gap = .20, draw = .22, power = 8.0}
 ## Souffle : l'arme se charge `load` secondes, puis l'onde blesse, repousse de `push`, brise les
 ## abris à moins de `cover`, efface les balles à moins de `reach` et sonne les ennemis.
 const BREATH := {load = .75, reach = 6.0, push = 3.0, cover = 4.0, power = 3.0, stun = 1.2, rest = .3}
+## Lunette : ralenti de `time`, image grossie `zoom` fois. Le doigt déplace la visée de `gain` fois
+## son trajet ; le lever tire, la fin du temps aussi. La balle perce le bois, l'acier l'arrête.
+## Tête : mortel ; corps : `body` de la vie. `head` : rayon de la tête, `nape` : sa hauteur, en part du corps.
+const SCOPE := {time = 5.0, zoom = 2.6, gain = .55, body = .6, head = .20, nape = .90, half = .34}
+## Rafale : pendant `time`, une paire de balles toutes les `gap` secondes, sans vider les chargeurs.
+## Deux ennemis à la fois ; un seul s'il est désigné ou s'il n'en reste qu'un à portée de vue.
+const VOLLEY := {time = 2.4, gap = .13, power = .8}
 const TOUGH := [&"boss", &"marshal"]
 const TOUGH_SHARE := .15     # part de leur vie qu'un coup spécial peut ôter, sans jamais les achever
 
 var gauge := 0.0
 var kind := &""              # attaque en cours : &"verdict" ou &"breath"
 var left := 0.0
+var _beat := 0.0
 var decor := false           # une explosion est en cours de calcul
 var graze := false           # la roulade en cours peut encore rapporter
 var queue: Array[int] = []
 var kept := -1
+var sight := Vector2.ZERO    # lunette : point visé, à l'écran
+var release := false         # le doigt vient de se lever
+var second := Vector2.INF    # rafale : but de la main gauche
+var chosen_one := -1         # rafale : ennemi désigné avant ou pendant
 
 
 func busy() -> bool:
@@ -65,6 +77,28 @@ func start(world: World) -> bool:
 		world.duel_left = VERDICT.time
 		world.marked.clear()
 		world._early.append({type = &"duel_start"})
+	elif world.weapon == &"carbine":
+		if not world.foes.any(world._selectable):
+			return false
+		var foe := world.aimed_foe()
+		if not foe or foe.type == &"barrel":
+			foe = _near(world)[0]
+		var feet := Yard.project(foe.pos).to_vector()
+		# Il part du corps : aller chercher la tête reste l'affaire du joueur.
+		sight = feet - Vector2(0.0, Yard.height(feet.y, world._chest(foe)))
+		release = false
+		kind = &"scope"
+		world.duel_duration = SCOPE.time
+		world.duel_left = SCOPE.time
+		world._early.append({type = &"duel_start"})
+	elif world.weapon == &"dual":
+		if not world.foes.any(world._selectable):
+			return false
+		kind = &"volley"
+		left = VOLLEY.time
+		_beat = 0.0
+		chosen_one = world.target_id
+		kept = world.target_id
 	else:
 		kind = &"breath"
 		left = BREATH.load + BREATH.rest
@@ -82,19 +116,109 @@ func chosen(world: World) -> void:
 
 ## Fin du ralenti. Sans cible désignée, Vesper choisit la sienne puis les plus proches.
 func fan(world: World) -> void:
+	if kind == &"scope":
+		_snipe(world)
+		return
 	queue.assign(world.marked)
 	world.marked.clear()
 	if queue.is_empty():
-		var me := Footing.metres(world.hero.pos)
-		var near := world.foes.filter(world._selectable)
-		near.sort_custom(func(a: Body.Foe, b: Body.Foe) -> bool:
-			return a.id == world.target_id or b.id != world.target_id and Footing.metres(a.pos).distance_to(me) < Footing.metres(b.pos).distance_to(me))
-		for foe: Body.Foe in near.slice(0, VERDICT.marks):
+		for foe: Body.Foe in _near(world).slice(0, VERDICT.marks):
 			queue.append(foe.id)
 	kept = world.target_id
 	kind = &"verdict"
 	left = VERDICT.draw
 	_next(world)
+
+
+## Ennemis présents, la cible choisie d'abord, puis du plus proche au plus lointain.
+static func _near(world: World) -> Array[Body.Foe]:
+	var me := Footing.metres(world.hero.pos)
+	var near := world.foes.filter(world._selectable)
+	near.sort_custom(func(a: Body.Foe, b: Body.Foe) -> bool:
+		if (a.id == world.target_id) != (b.id == world.target_id):
+			return a.id == world.target_id
+		return Footing.metres(a.pos).distance_to(me) < Footing.metres(b.pos).distance_to(me))
+	return near
+
+
+## Le doigt glisse : la visée suit, plus lentement, sans quitter le terrain.
+func pull(by: Vector2) -> void:
+	sight += by * SCOPE.gain
+	sight = Vector2(clampf(sight.x, 5.0, 395.0), clampf(sight.y, Yard.BACK - 80.0, 700.0))
+
+
+## Tête d'un ennemi à l'écran : centre et rayon.
+static func head(foe: Body.Foe) -> Vector3:
+	var feet := Yard.project(foe.pos).to_vector()
+	var tall: float = Yard.height(feet.y, Yard.TALL[foe.type]) * (1.0 - .26 * foe.crouch)
+	return Vector3(feet.x, feet.y - tall * SCOPE.nape, Yard.height(feet.y, SCOPE.head))
+
+
+## Ce que la balle toucherait : [ennemi ou null, à la tête, arrêtée par l'acier].
+func seen(world: World) -> Array:
+	var tip := world.hero_tip(sight)
+	var from := Yard.project(world.hero.pos).y
+	var walls := world.cover.filter(func(c: Body) -> bool: return c.sort == &"steel")
+	var near := _near(world)
+	near.sort_custom(func(a: Body.Foe, b: Body.Foe) -> bool: return a.pos.y > b.pos.y)
+	for foe: Body.Foe in near:
+		var feet := Yard.project(foe.pos).to_vector()
+		var skull := head(foe)
+		var top := sight.distance_to(Vector2(skull.x, skull.y)) <= skull.z
+		if not top and (absf(sight.x - feet.x) > Yard.height(feet.y, SCOPE.half) or sight.y > feet.y or sight.y < skull.y):
+			continue
+		if world._blocked(&"bullet", tip, from, Vec.new(sight.x, sight.y), feet.y, walls):
+			return [null, false, true]
+		return [foe, top, false]
+	return [null, false, false]
+
+
+func _snipe(world: World) -> void:
+	var got := seen(world)
+	var foe: Body.Foe = got[0]
+	world.hero.goal = sight
+	world.hero.fired_at = world.time
+	world.duel_left = 0.0
+	world.events.append({type = &"scope_shot", at = sight, foe = foe, head = got[1], steel = got[2]})
+	kind = &""
+	if foe:
+		foe.impact_at = world.time
+		_hurt(world, foe, foe.max_hp if got[1] else foe.max_hp * SCOPE.body)
+	world.events.append({type = &"duel_end", bonus = 0})
+
+
+## Buts des deux mains. La gauche prend l'ennemi le plus à gauche : les bras ne se croisent pas.
+func _pair(world: World) -> Array[Body.Foe]:
+	var open: Array[Body.Foe] = _near(world).filter(func(foe: Body.Foe) -> bool: return not Skirmish.behind(world, foe) and not world._masked(foe))
+	var one := _find(world, chosen_one)
+	if one and one in open:
+		return [one, one]
+	if open.is_empty():
+		return []
+	if open.size() == 1:
+		return [open[0], open[0]]
+	var two: Array[Body.Foe] = [open[0], open[1]]
+	two.sort_custom(func(a: Body.Foe, b: Body.Foe) -> bool: return Yard.project(a.pos).x < Yard.project(b.pos).x)
+	return two
+
+
+func _volley(world: World, dt: float) -> void:
+	_beat -= dt
+	var pair := _pair(world)
+	second = Vector2.INF
+	if pair:
+		world._decoy = null
+		world.target_id = pair[1].id
+		var spot := Yard.project(pair[0].pos).to_vector()
+		second = spot - Vector2(0.0, Yard.height(spot.y, world._chest(pair[0])))
+		if _beat <= 0.0:
+			_beat += VOLLEY.gap
+			world.burst_pair(pair, VOLLEY.power)
+	if left <= 0.0:
+		kind = &""
+		second = Vector2.INF
+		world.target_id = kept if _find(world, kept) else -1
+		world._eager = world.target_id < 0 and Skirmish.on_fall == &"next"
 
 
 func _find(world: World, id: int) -> Body.Foe:
@@ -118,6 +242,10 @@ func update(world: World, dt: float) -> void:
 		if world.duel_left <= 0.0:
 			gain(dt / GAUGE.time)
 		return
+	if kind == &"scope":
+		if release:
+			_snipe(world)
+		return
 	var before := left
 	left -= dt
 	if kind == &"breath":
@@ -125,6 +253,9 @@ func update(world: World, dt: float) -> void:
 			_breathe(world)
 		if left <= 0.0:
 			kind = &""
+		return
+	if kind == &"volley":
+		_volley(world, dt)
 		return
 	if left > 0.0:
 		return
