@@ -28,6 +28,7 @@ lance couverts --headless -- 100 4
 lance niveau --headless
 lance campagne --headless
 lance son --headless
+lance prologue --headless
 lance marche --headless
 lance vesper --headless
 lance bandit --headless

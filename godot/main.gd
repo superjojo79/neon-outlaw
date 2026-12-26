@@ -26,6 +26,8 @@ var calls := Calls.new()
 var campaign := Campaign.new()
 var screens := Screens.new(campaign, settings)
 var jolt := Jolt.new()
+var prologue: Prologue
+var _inset := Vector2.ZERO
 var trials := false      # terrain d'essai plutôt que campagne
 var _from := &"menu"     # page à retrouver en fermant l'atelier ou les commandes
 var _detail := 2.7
@@ -66,6 +68,22 @@ func _ready() -> void:
 	hud.offer(_title(_after()))
 	_show_trials()
 	_menu()
+	# Une seule fois, au premier lancement du jeu (pas quand un test le charge).
+	if not settings.on(&"prologue_seen") and get_tree().current_scene == self:
+		play_prologue()
+
+
+## Le prologue couvre le menu ; il se relit depuis le menu.
+func play_prologue() -> void:
+	if prologue:
+		return
+	var reduced: bool = DisplayServer.has_method(&"accessibility_should_reduce_animation") and DisplayServer.call(&"accessibility_should_reduce_animation") == 1
+	prologue = Prologue.new(settings.on(&"still") or reduced, _inset)
+	prologue.finished.connect(func() -> void:
+		prologue = null
+		if not settings.on(&"prologue_seen"):
+			settings.toggle(&"prologue_seen"))
+	add_child(prologue)
 
 
 ## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
@@ -83,6 +101,7 @@ func _fit() -> void:
 	var under := maxf(0.0, DisplayServer.window_get_size().y - safe.end.y) * 400.0 / pixels if mobile else 0.0
 	hud.inset(above, under)
 	screens.inset(above, under)
+	_inset = Vector2(above, under)
 
 
 func _fresh() -> World:
@@ -257,6 +276,7 @@ func _choose_page(what: StringName) -> void:
 			else:
 				_tell()
 		&"menu": _menu()
+		&"prologue": play_prologue()
 		&"trials": open_trials()
 		_:
 			_change(what)
@@ -298,6 +318,13 @@ func _shop(tab: StringName, id: StringName) -> void:
 
 ## Touche retour d'Android ou Échap.
 func _back() -> void:
+	if prologue:
+		_paused_at = Time.get_ticks_msec()
+		prologue.skip()
+		return
+	# Le second signal du même appui ne doit pas quitter le jeu.
+	if screens.page == &"menu" and Time.get_ticks_msec() - _paused_at <= 600:
+		return
 	if playing:
 		_pause()
 		return
