@@ -35,7 +35,9 @@ var calls := Calls.new()
 var campaign := Campaign.new()
 var screens := Screens.new(campaign, settings)
 var jolt := Jolt.new()
-var prologue: Prologue
+var prologue: Prologue      # la bande dessinée en cours : prologue ou scène
+var scenes_on := false      # scènes jouées d'office : en jeu, pas sous un test
+var _watched := {}          # lieux dont la scène d'entrée a été jouée depuis le lancement
 var _inset := Vector2.ZERO
 var trials := false      # terrain d'essai plutôt que campagne
 var _from := &"menu"     # page à retrouver en fermant l'atelier ou les commandes
@@ -79,7 +81,8 @@ func _ready() -> void:
 	_show_trials()
 	_menu()
 	# Une seule fois, au premier lancement du jeu (pas quand un test le charge).
-	if not settings.on(&"prologue_seen") and get_tree().current_scene == self:
+	scenes_on = get_tree().current_scene == self
+	if scenes_on and not settings.on(&"prologue_seen"):
 		play_prologue()
 
 
@@ -87,13 +90,26 @@ func _ready() -> void:
 func play_prologue() -> void:
 	if prologue:
 		return
-	var reduced: bool = DisplayServer.has_method(&"accessibility_should_reduce_animation") and DisplayServer.call(&"accessibility_should_reduce_animation") == 1
-	prologue = Prologue.new(settings.on(&"still") or reduced, _inset, settings.on(&"music"), settings.on(&"effects"))
-	prologue.finished.connect(func() -> void:
-		prologue = null
+	var comic := _comic(Prologue.PANELS)
+	comic.finished.connect(func() -> void:
 		if not settings.on(&"prologue_seen"):
 			settings.toggle(&"prologue_seen"))
+
+
+## Scène de la campagne (`Scenes`), par-dessus la page en cours.
+func play_scene(panels: Array) -> void:
+	if prologue or panels.is_empty():
+		return
+	# Le toucher qui ferme la scène ne doit pas tomber sur un bouton dessous.
+	_comic(panels).finished.connect(func() -> void: screens.shelter(.4))
+
+
+func _comic(panels: Array) -> Prologue:
+	var reduced: bool = DisplayServer.has_method(&"accessibility_should_reduce_animation") and DisplayServer.call(&"accessibility_should_reduce_animation") == 1
+	prologue = Prologue.new(settings.on(&"still") or reduced, _inset, settings.on(&"music"), settings.on(&"effects"), panels)
+	prologue.finished.connect(func() -> void: prologue = null)
 	add_child(prologue)
+	return prologue
 
 
 ## Reprend src/core/viewport.ts : le surplus de hauteur va au ciel et au sol.
@@ -275,6 +291,7 @@ func _choose_page(what: StringName) -> void:
 			_show(&"confirm")
 		&"new", &"replace":
 			campaign.new_game()
+			_watched.clear()
 			_tell()
 		&"continue":
 			if campaign.resume_save():
@@ -296,6 +313,7 @@ func _choose_page(what: StringName) -> void:
 				_show(&"map")
 		&"menu": _menu()
 		&"prologue": play_prologue()
+		&"scene": play_scene(Scenes.seen_at(campaign.place, campaign.done))
 		&"trials": open_trials()
 		_:
 			_change(what)
@@ -335,8 +353,12 @@ func _enter() -> void:
 
 
 func _pick(id: String) -> void:
-	if campaign.choose(id):
-		_tell()
+	if not campaign.choose(id):
+		return
+	_tell()
+	if scenes_on and id not in campaign.done and not _watched.has(id):
+		_watched[id] = true
+		play_scene(Scenes.BEFORE.get(id, []))
 
 
 func _shop(tab: StringName, id: StringName) -> void:
@@ -642,8 +664,16 @@ func _simulate() -> void:
 		if world != fallen or playing or screens.page != &"":
 			return
 	if not trials:
+		var after: Array = Scenes.AFTER.get(campaign.place, []) if scenes_on and won and not campaign.replay else []
+		if after:
+			# Le temps de voir tomber le dernier ennemi.
+			var last := world
+			await get_tree().create_timer(1.2).timeout
+			if world != last or playing or screens.page != &"" or campaign.phase != &"done":
+				return
 		_show(campaign.phase)
 		screens.shelter()
+		play_scene(after)
 		return
 	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
 		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")

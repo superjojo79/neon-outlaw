@@ -270,6 +270,19 @@ func _story() -> void:
 	if campaign.replay:
 		_text(stack, "Lieu déjà libéré : moitié des crédits, sans points.", TEAL)
 	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false], ["Retour à la carte", &"map", false]])
+	if Scenes.seen_at(campaign.place, campaign.done).is_empty():
+		return
+	# Côte à côte avec le retour : une quatrième rangée ne tiendrait pas en 9:16.
+	var rows := _scroll.get_parent()
+	var back := rows.get_child(-1)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override(&"separation", 8)
+	rows.add_child(pair)
+	for button: Control in [_button("Revoir la scène", &"scene", false), back]:
+		if button.get_parent():
+			button.get_parent().remove_child(button)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(button)
 
 
 func _shop(brow: String, action: String, what: StringName) -> void:

@@ -21,6 +21,8 @@ Le nom « Neon Outlaw » et son icône ne sont pas concédés : la licence Apach
 
 Les portraits des marchands (`godot/assets/marchands/odile.webp`, `jonas.webp`) ont été générés avec Google Gemini par l’auteur du jeu, puis détourés par `godot/art/marchands.py`, qui dessine aussi leur comptoir.
 
+Les trois images des scènes de l’arc 1 (`godot/assets/arc1/`) ont été générées avec Google Gemini par l’auteur du jeu, puis retouchées et agrandies par `godot/art/arc1_bd.py`.
+
 ## Ce qui n’est pas réservé
 
 Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués ici :

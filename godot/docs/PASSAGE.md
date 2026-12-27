@@ -102,3 +102,13 @@ Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.
 - `Campaign.RETIRED` : « Œil mort » n'est plus vendu (sans effet au combat tactique).
 - En-tête de la boutique : toutes les armes possédées (elles partent toutes au combat tactique ; les arcs 2 et suivants des anciennes sauvegardes n'en emportent que deux).
 - Réplique d'Odile changée en « Le verre est offert. Le reste se paie. » (les armes sont offertes), à confirmer par l'auteur ; le document d'histoire garde l'ancienne.
+
+## Scènes BD de l'arc 1 (branche `claude/project-thread-5t20rb`)
+
+- `view/scenes.gd` : trois scènes d'une case (retour avant 1.1, étoile avant 1.3, chute après 1.3), jouées par `Prologue`. `tests/scenes.gd` les couvre.
+- Rien de neuf dans la sauvegarde : une scène d'entrée joue tant que le lieu n'est pas gagné (une fois par lancement), la chute à la première victoire. Le récit d'un lieu a un bouton « Revoir la scène ».
+- Les scènes ne se jouent d'office qu'en jeu (`main.scenes_on`), pas sous les autres tests.
+- `art/arc1_bd.py DOSSIER` refait les images (originaux dans le dossier partagé, hors dépôt).
+- Sons réutilisés du prologue : `crepuscule`, `trahison`, `maison`.
+- Légendes nouvelles, à valider par l'auteur.
+- Défaut connu, non corrigé : le shader `Prologue.HAZE` multiplie deux fois la texture (`COLOR` la contient déjà) ; les cases 05 et 06 du prologue sont bien plus sombres que les originaux. Correction : garder la teinte dans un `varying` depuis `vertex()`, comme `Scenes.STREET`.
