@@ -1,23 +1,29 @@
 # Licence des contenus
 
-Ce dépôt a deux régimes :
+Ce dépôt a trois régimes :
 
 - **le code** est sous [Apache License 2.0](LICENSE) ;
-- **les contenus réservés** décrits ci-dessous ne le sont pas. Copyright © 2026 Benoit JOSEPH. Tous droits réservés.
+- **les images, les sons, les personnages et l’histoire** sont sous [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.fr) ;
+- **les autres contenus réservés** décrits ci-dessous ne sont sous aucune de ces deux licences.
 
-Sans autorisation écrite préalable du titulaire, il est interdit de copier, modifier, distribuer, publier ou exploiter les contenus réservés, gratuitement ou contre paiement, seuls ou dans une autre œuvre. Restent permis les usages que la loi autorise sans accord, ainsi que la consultation et le fork sur GitHub prévus par ses conditions d’utilisation.
+Copyright © 2026 Benoit JOSEPH.
+
+## CC BY-NC-ND 4.0
+
+Tous les fichiers d’images et de sons du dépôt (`png`, `webp`, `jpg`, `svg`, `ogg`, `opus`, `wav`, `flac`, `mp3`), quel que soit leur dossier, musique enregistrée comprise, ainsi que les personnages et l’histoire décrits ci-dessous, sont mis à disposition sous la licence [Creative Commons Attribution - Pas d’Utilisation Commerciale - Pas de Modification 4.0 International](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr). Vous pouvez les copier et les redistribuer sans les modifier, à des fins non commerciales, en citant « Neon Outlaw, © Benoit JOSEPH » et la licence.
+
+- **Personnages** : leur apparence, et les scènes de `godot/personnages/` (`.tscn` : découpes, squelettes, animations).
+- **Histoire** : récit, dialogues, légendes, titres de chapitres et de quêtes, noms et descriptions des personnages et des lieux, qu’ils soient dans un document ou dans le code (par exemple `godot/core/campaign.gd`). Dans un fichier de code, seuls ces contenus sont visés : le programme reste sous Apache 2.0.
+
+Cette licence ne porte ni sur les partitions ni sur le code de dessin, ni sur le nom et l’icône en tant que marque.
 
 ## Contenus réservés
 
-1. **Images, sons et vidéos** : tous les fichiers de ces types, quel que soit leur dossier (`png`, `webp`, `jpg`, `svg`, `ogg`, `opus`, `wav`, `flac`, `mp3`, `mp4`). Cela comprend les planches, décors, kits, icônes, captures, musiques et bruitages.
-2. **Personnages** : leur apparence, et les scènes de `godot/personnages/` (`.tscn` : découpes, squelettes, animations).
-3. **Musique** : les mélodies, partitions et arrangements, y compris quand ils sont écrits dans du code (`scripts/music/`).
-4. **Dessins écrits en code** : les formes, couleurs et compositions décrites par les scripts qui dessinent les images ou les personnages (`generateur/`, `godot/art/`).
-5. **Histoire** : récit, dialogues, légendes, titres de chapitres et de quêtes, noms et descriptions des personnages et des lieux, qu’ils soient dans un document ou dans le code (par exemple `godot/core/campaign.gd`).
+Tous droits réservés sur ce qui suit. Sans autorisation écrite préalable du titulaire, il est interdit de copier, modifier, distribuer, publier ou exploiter les contenus réservés, gratuitement ou contre paiement, seuls ou dans une autre œuvre. Restent permis les usages que la loi autorise sans accord, ainsi que la consultation et le fork sur GitHub prévus par ses conditions d’utilisation.
 
-Dans un fichier de code qui contient des contenus réservés, seuls ces contenus sont réservés : le programme lui-même reste sous Apache 2.0. Une image ou un son régénéré avec les scripts du dépôt reste un contenu réservé.
-
-Le nom « Neon Outlaw » et son icône ne sont pas concédés : la licence Apache 2.0 n’accorde aucun droit de marque (article 6).
+1. **Vidéos** (`mp4`).
+2. **Partitions** : les mélodies, partitions et arrangements, y compris quand ils sont écrits dans du code (`scripts/music/`).
+3. **Dessins écrits en code** : les formes, couleurs et compositions décrites par les scripts qui dessinent les images ou les personnages (`generateur/`, `godot/art/`).
 
 Les portraits des marchands (`godot/assets/marchands/odile.webp`, `jonas.webp`) ont été générés avec Google Gemini par l’auteur du jeu, puis détourés par `godot/art/marchands.py`, qui dessine aussi leur comptoir.
 
