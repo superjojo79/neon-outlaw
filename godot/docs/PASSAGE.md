@@ -93,3 +93,10 @@ Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.
 - Armes offertes : table `Campaign.GIFTS` (jumeaux après le prologue, pompe après 1.1, carabine après 1.3, comme avant), libellés `GIFT_LABELS`. Une partie enregistrée les reçoit à la reprise. La boutique ne vend donc plus aucune arme : les prix de `WEAPONS` ne servent plus.
 - Gatling au Terrain d'essai, non corrigée : garder un des deux boucliers ramène le fonceur de 91 à 82 mais fait tomber le joueur prudent de 84 à 68.
 - Reste : les rangs « Œil mort » et une partie de « Réflexes cyber » (Onde) n'ont plus d'effet au combat tactique, à traiter avec la progression et la boutique.
+
+## Étal des marchands (branche `claude/project-thread-sev65o`)
+
+- `view/etal.tscn` + `etal.gd` (`Stall`) : décor du lieu, portrait, comptoir, nom et mot. Styles du texte dans la scène. Un marchand de plus : son image dans `Stall.PORTRAITS`.
+- La boutique appartient au dernier lieu fini (`Screens._stall_place`), le camp au départ : son marchand et son décor.
+- `art/marchands.py` refait les images (sources dans le dossier partagé du projet, hors dépôt).
+- `Campaign.RETIRED` : « Œil mort » n'est plus vendu (sans effet au combat tactique).

@@ -18,6 +18,7 @@ const TOUCH := 54.0
 const INNER := 328.0         # largeur de texte dans un panneau
 const CHAPTERS := preload("res://assets/chapitres.webp")
 const COVER := preload("res://assets/vesper.webp")
+const STALL := preload("res://view/etal.tscn")
 
 const TABS := {&"upgrades": "Ajouts", &"arsenal": "Arsenal", &"body": "Corps", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
@@ -44,6 +45,9 @@ var _inset := Vector2.ZERO      # encoche en haut, barre de gestes en bas
 var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _kept := 0                  # défilement gardé après un achat
+var _above := 0.0               # hauteur prise par l'étal au-dessus du panneau
+var _decor: SubViewport         # décor de la boutique, assemblé une fois par lieu
+var _decor_of := ""
 
 
 func _init(it: Campaign, choices: Settings) -> void:
@@ -74,6 +78,7 @@ func open(which: StringName) -> void:
 	for child in _root.get_children():
 		_root.remove_child(child)
 		child.queue_free()
+	_above = 0.0
 	visible = which != &""
 	if not visible:
 		return
@@ -81,10 +86,10 @@ func open(which: StringName) -> void:
 		&"menu": _menu()
 		&"map": _map()
 		&"story": _story()
-		&"shop": _shop(_merchant_at(campaign.place if campaign.phase == &"story" else Route.next(campaign.done))[1], "", "Retour", &"close")
+		&"shop": _shop("Boutique", "Retour", &"close")
 		&"done":
 			var finale: bool = campaign.place == Route.LAST and not campaign.replay
-			_shop(_merchant()[1], "Niveau terminé", "Voir le bilan" if finale else "Retour à la carte", &"next")
+			_shop("Niveau terminé", "Voir le bilan" if finale else "Retour à la carte", &"next")
 		&"pause":
 			var stack := _sheet("Partie interrompue", "En pause", true)
 			_options(stack)
@@ -210,7 +215,7 @@ func _map() -> void:
 	var chart := Carte.new(campaign.done, _root.size.x - 8.0)    # la barre de défilement
 	chart.picked.connect(func(id: String) -> void: picked.emit(id))
 	_scroll.add_child(chart)
-	for item: Array in [["Boutique · %s" % _merchant_at(next)[1], &"shop"], ["Menu principal", &"menu"]]:
+	for item: Array in [["Boutique · %s" % _merchant_at(_stall_place())[1], &"shop"], ["Menu principal", &"menu"]]:
 		rows.add_child(_button(item[0], item[1], false, 14))
 	# Le prochain lieu au milieu de l'écran.
 	var aim: String = next if next else Route.LAST
@@ -225,8 +230,32 @@ func _merchant_at(id: String) -> Array:
 	return Route.ARCS[mini(Route.find(id if id else Route.LAST).arc, Route.shipped)]
 
 
-func _merchant() -> Array:
-	return _merchant_at(campaign.place)
+## Lieu où le marchand s'est installé : celui qu'on vient de finir, le camp au départ.
+func _stall_place() -> String:
+	if campaign.phase == &"done":
+		return campaign.place
+	return campaign.done.back() if campaign.done else "P"
+
+
+## Image du décor d'un lieu : assemblé depuis son fichier, sinon sa vignette.
+func _backdrop(id: String) -> Texture2D:
+	var cut := AtlasTexture.new()
+	var plan := Campaign.decor_of(id)
+	if not plan:
+		var index: int = Route.find(id).level
+		cut.atlas = CHAPTERS
+		cut.region = Rect2(index % 2 * 512, index / 2 * 512, 512, 512)
+		return cut
+	if id != _decor_of:
+		if _decor:
+			_decor.queue_free()
+		_decor = Kit.new(plan, 2.0).scenery()
+		_decor_of = id
+		add_child(_decor)
+	var grain := _decor.size.x / 400.0
+	cut.atlas = _decor.get_texture()
+	cut.region = Rect2(Vector2(0, Yard.HORIZON - 105.0 - Kit.TOP) * grain, Vector2(400, 340) * grain)
+	return cut
 
 
 func _story() -> void:
@@ -243,11 +272,20 @@ func _story() -> void:
 	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false], ["Retour à la carte", &"map", false]])
 
 
-func _shop(title: String, brow: String, action: String, what: StringName) -> void:
+func _shop(brow: String, action: String, what: StringName) -> void:
 	var hero := campaign.hero
-	var stack := _sheet(brow, title)
-	if brow:
-		_text(stack, _merchant()[2], CREAM, 15)
+	var place := _stall_place()
+	var seller := _merchant_at(place)
+	var back := ColorRect.new()
+	back.color = INK
+	_fill(back)
+	var stall: Stall = STALL.instantiate()
+	stall.size = Vector2(_root.size.x, clampf(_root.size.y * .66 - 190.0, 270.0, 390.0))
+	_root.add_child(stall)
+	stall.present(seller[1], seller[2], _backdrop(place), _inset.x)
+	_above = stall.size.y
+	var stack := _sheet("%s · %s" % [brow, Route.find(place).title], "")
+	if campaign.phase == &"done":
 		var gain := "+%s crédits" % number(campaign.earned.get("credits", 0))
 		if campaign.earned.get("item", &""):
 			gain += " · Trophée : " + Route.ITEMS[campaign.earned.item].name
@@ -303,7 +341,8 @@ func _row(row: Array) -> Button:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for item: Array in [[row[1], CREAM, 15], [row[2], MUTED, 13]]:
 		var label := _text(words, item[0], item[1], item[2])
-		label.custom_minimum_size.x = INNER - 100.0
+		# « Après Couvre-feu » est plus large qu'un prix : le texte lui laisse la place.
+		label.custom_minimum_size.x = INNER - (150.0 if row[3].length() > 9 else 100.0)
 	line.add_child(words)
 	var price := Label.new()
 	price.text = row[3]
@@ -347,9 +386,10 @@ func _fill(node: Control) -> void:
 ## Panneau : bandeau, titre, contenu qui défile s'il est trop haut, puis les
 ## boutons, toujours visibles.
 func _sheet(brow: String, title: String, centered := false, picture := -1) -> VBoxContainer:
-	var shade := ColorRect.new()
-	shade.color = Color(INK, .72 if centered else .55)
-	_fill(shade)
+	if not _above:      # la boutique a déjà son fond
+		var shade := ColorRect.new()
+		shade.color = Color(INK, .72 if centered else .55)
+		_fill(shade)
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("1f1527f8")
@@ -373,9 +413,10 @@ func _sheet(brow: String, title: String, centered := false, picture := -1) -> VB
 		rows.add_child(image)
 	if brow:
 		_text(rows, brow.to_upper(), AMBER, 13)
-	var head := _text(rows, title, CREAM, 31)
-	head.add_theme_font_override(&"font", _serif)
-	head.add_theme_constant_override(&"line_spacing", -6)
+	if title:
+		var head := _text(rows, title, CREAM, 31)
+		head.add_theme_font_override(&"font", _serif)
+		head.add_theme_constant_override(&"line_spacing", -6)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.scroll_deadzone = 8
@@ -395,11 +436,13 @@ func _sheet(brow: String, title: String, centered := false, picture := -1) -> VB
 func _settle(panel: PanelContainer, rows: VBoxContainer, centered: bool) -> void:
 	if not is_instance_valid(panel) or not panel.is_inside_tree() or not is_instance_valid(_scroll):
 		return
-	var top := 12.0 + _inset.x
+	var top := maxf(12.0 + _inset.x, _above)
 	var bottom := 14.0 + _inset.y
 	var fixed := rows.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y + 36.0
 	var room := _root.size.y - top - bottom - fixed
 	var tall := clampf(_body.get_combined_minimum_size().y, 0.0, maxf(TOUCH, room))
+	if _above:          # sous l'étal, le panneau occupe tout le bas
+		tall = maxf(TOUCH, room)
 	if absf(_scroll.custom_minimum_size.y - tall) > .5:
 		_scroll.custom_minimum_size.y = tall
 	panel.size = Vector2(_root.size.x - 28.0, 0)

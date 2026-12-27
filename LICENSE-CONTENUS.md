@@ -19,6 +19,8 @@ Dans un fichier de code qui contient des contenus réservés, seuls ces contenus
 
 Le nom « Neon Outlaw » et son icône ne sont pas concédés : la licence Apache 2.0 n’accorde aucun droit de marque (article 6).
 
+Les portraits des marchands (`godot/assets/marchands/odile.webp`, `jonas.webp`) ont été générés avec Google Gemini par l’auteur du jeu, puis détourés par `godot/art/marchands.py`, qui dessine aussi leur comptoir.
+
 ## Ce qui n’est pas réservé
 
 Les éléments de tiers gardent leur propre licence et ne sont pas revendiqués ici :

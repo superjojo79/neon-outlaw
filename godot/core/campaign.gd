@@ -21,12 +21,15 @@ const GIFT_LABELS := {"P": "Après le prologue", "1.1": "Après Couvre-feu", "1.
 const COSTS := [50, 80, 120]
 const SKILLS := {
 	&"gunslinger": ["As du tir", ["+3 dégâts de base.", "+0,7 tir/s.", "Chaque quatrième tir inflige ×1,65 dégâts."]],
-	&"cyber": ["Réflexes cyber", ["Bouclier de 15 PV, impulsion renforcée et élargie.", "Bouclier de 25 PV, recharge de l’impulsion −1 s.",
-		"Bouclier de 38 PV, recharge −2 s, régénération de 7 PV/s après 3 s sans dégâts."]],
+	&"cyber": ["Réflexes cyber", ["Bouclier de 15 PV.", "Bouclier de 25 PV.",
+		"Bouclier de 38 PV et régénération de 7 PV/s après 3 s sans dégâts."]],
 	&"deadeye": ["Œil mort", ["Duel 3,45 s, recharge 15 s, critique ×1,08 ; ricochet et recharge du duel sur élimination.",
 		"Duel 3,85 s, recharge 13 s, critique ×1,16 ; une élimination peut prolonger le duel.",
 		"Duel 4,25 s, recharge 11 s, critique ×1,24 ; marque une cible voisine supplémentaire."]],
 }
+## Compétences sans effet au combat tactique : plus vendues. La clé et les rangs déjà
+## achetés restent dans la sauvegarde.
+const RETIRED: Array[StringName] = [&"deadeye"]
 ## Ajouts d'armes ; les composants du corps sont dans `Route.ITEMS`.
 const UPGRADES := {
 	&"damage_1": ["Pistolet Neon", "+5 dégâts", 100, {damage = 5.0}],
@@ -346,6 +349,9 @@ func shelf(tab: StringName) -> Array:
 			for id: StringName in SKILLS:
 				var rank: int = hero.skills[id]
 				var cost := skill_cost(id)
+				if id in RETIRED:
+					rows.append([id, SKILLS[id][0], "Rang %d/3 · sans effet au nouveau combat, retiré de la vente." % rank, "Retiré", false])
+					continue
 				rows.append([id, SKILLS[id][0], "Rang %d/3 · %s" % [rank, SKILLS[id][1][mini(rank, 2)]],
 					"Maximum" if cost < 0 else "%d cr" % cost, cost >= 0 and hero.credits >= cost])
 	return rows
