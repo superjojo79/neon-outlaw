@@ -149,21 +149,22 @@ def solaire(p):
     a.save(p)
 
 
-def mannequin(p):
-    "1,2 m x 2,3 m, 150 px/m : carcasse de robot montée en cible"
+def cible_bois(p):
+    "1,2 m x 2,3 m, 150 px/m : silhouette de planches sur un piquet, pour le tir"
     a = Art(180, 345, 421)
-    a.ink(90, 230, 90, 318, 16, '#4b2823'); a.ink(90, 312, 34, 340, 14, '#4b2823'); a.ink(90, 312, 146, 340, 14, '#4b2823')
-    contour(a, [(38, 108), (142, 108), (122, 238), (58, 238)], ACIER, 8)
-    a.poly([(108, 112), (142, 108), (122, 238), (98, 238)], '#3a2030', .5)
-    for R, f in ((40, '#d8c0a0'), (28, '#a8442c'), (16, '#d8c0a0'), (7, '#a8442c')):
-        rond(a, 90, 166, R, f, 3)
-    contour(a, [(60, 34), (120, 34), (128, 92), (52, 92)], '#6a6470', 7)
-    a.box(62, 52, 56, 16, '#1d0e10'); a.box(70, 56, 16, 8, AMBRE2); lueur(a, 78, 60, 22, 14, AMBRE, .8)
-    a.ink(90, 92, 90, 108, 16, '#2a1a1a'); a.ink(116, 34, 134, 6, 6, '#2a1a1a'); rond(a, 134, 8, 6, VIOLET, 3)
-    a.ink(40, 118, 10, 196, 20, '#2a1a1a'); a.ink(40, 118, 10, 196, 9, LAITON); rond(a, 40, 118, 14, LAITON2, 6)
-    a.ink(140, 118, 158, 146, 20, '#2a1a1a'); a.ink(158, 146, 148, 160, 6, AMBRE)
-    for x, y in ((64, 130), (116, 212), (70, 214)):
-        a.add(f'<circle cx="{x}" cy="{y}" r="7" fill="#140a12" stroke="#c8c0c8" stroke-width="3"/>')
+    for x in (72, 108):
+        a.ink(x, 232, x, 326, 14, '#4b2823')
+    a.ink(20, 336, 160, 336, 14, '#4b2823')
+    q = [(62, 92), (62, 74), (40, 72), (40, 60), (60, 56), (66, 20), (114, 20), (120, 56), (140, 60), (140, 72), (118, 74), (118, 92),
+         (156, 112), (160, 238), (20, 238), (24, 112)]
+    contour(a, q, '#d0a470', 8)
+    for x in (54, 90, 126):
+        a.ink(x, 110, x, 234, 4, '#8a6238')
+    a.ink(30, 118, 150, 118, 4, '#f0cc98')
+    for R, f in ((44, '#ecd9b4'), (31, '#a8442c'), (18, '#ecd9b4'), (8, '#a8442c')):
+        rond(a, 90, 170, R, f, 3)
+    for x, y in ((72, 146), (112, 196), (100, 162), (64, 48), (132, 214)):
+        a.add(f'<circle cx="{x}" cy="{y}" r="6" fill="#140a12" stroke="#f0cc98" stroke-width="3"/>')
     a.save(p)
 
 
@@ -216,7 +217,7 @@ PIECES = {
     'abri_pieces': abri_pieces,
     'abri_pieces_abime': lambda p: abimee(abri_pieces, p, 410, [(232, 120, AMBRE2)]),
     'abri_pieces_debris': lambda p: debris(p, 411, restes_pieces),
-    'solaire': solaire, 'mannequin': mannequin, 'drone': drone, 'borne_avis': borne_avis,
+    'solaire': solaire, 'cible_bois': cible_bois, 'drone': drone, 'borne_avis': borne_avis,
 }
 if __name__ == '__main__':
     d = Path(sys.argv[1]); d.mkdir(exist_ok=True)

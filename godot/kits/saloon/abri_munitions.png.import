@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0ocd22dmm12n"
-path="res://.godot/imported/mannequin.png-bfb8e8679751d41672c737eeca61d613.ctex"
+uid="uid://ddiyqvm3nowk5"
+path="res://.godot/imported/abri_munitions.png-5bb1d4b072ec6330be171adbdcc9176e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kits/saloon/mannequin.png"
-dest_files=["res://.godot/imported/mannequin.png-bfb8e8679751d41672c737eeca61d613.ctex"]
+source_file="res://kits/saloon/abri_munitions.png"
+dest_files=["res://.godot/imported/abri_munitions.png-5bb1d4b072ec6330be171adbdcc9176e.ctex"]
 
 [params]
 
