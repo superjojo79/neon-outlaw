@@ -15,6 +15,8 @@ const TYPES := {
 	&"sniper": {reach = 24.0, lead = .90, after = .40, every = 3.0, stays = true},
 	# Ils ont déjà leur place dans la scène, d'où ils tirent sans cesse.
 	&"marshal": {reach = INF, lead = .45, after = 0.0, every = 2.15, stays = false},
+	&"cavalier": {reach = INF, lead = .9, after = 0.0, every = 2.0, stays = false},
+	&"vane": {reach = INF, lead = .55, after = 0.0, every = 2.0, stays = false},
 	&"boss": {reach = INF, lead = .45, after = 0.0, every = 0.0, stays = false},
 }
 ## À l'essai : ils viennent plus près avant de viser, chacun à sa distance, et pressent

@@ -1,6 +1,6 @@
-"""Découpe le sniper, l'enforcer, le robot, le bandit au masque et le marshal Cole d'après leurs planches.
+"""Découpe le sniper, l'enforcer, le robot, le bandit au masque, le marshal Cole et Vane d'après leurs planches.
 
-    python art/tourne.py [sniper enforcer robot masked marshal]        (depuis godot/)
+    python art/tourne.py [sniper enforcer robot masked marshal vane]        (depuis godot/)
 
 Au lieu de contours tracés à la main, chaque pixel du corps revient à l'os le plus proche :
 il suffit de placer les articulations, en pixels de la planche. Écrit pour chaque vue
@@ -18,8 +18,8 @@ from pieces import N, U, mask, pack, tidy
 from teinte import hsv, keyed
 
 K = U / N                                  # unités du dessin par pixel du canevas
-DRAWN = {'sniper': .952, 'enforcer': .943, 'robot': .944, 'masked': .941, 'marshal': .952}
-TALL = {'sniper': 1.85, 'enforcer': 2.15, 'robot': 2.2, 'masked': 1.8, 'marshal': 2.1}
+DRAWN = {'sniper': .952, 'enforcer': .943, 'robot': .944, 'masked': .941, 'marshal': .952, 'vane': .952}
+TALL = {'sniper': 1.85, 'enforcer': 2.15, 'robot': 2.2, 'masked': 1.8, 'marshal': 2.1, 'vane': 1.85}
 FEET = np.array([313.0, 606.0])            # contact au sol, dans le canevas
 OLIVE = (112, 122, 58)
 
@@ -107,7 +107,24 @@ KINDS = {
                    'mend': [[(630, 224), (652, 200), (690, 214), (708, 246), (710, 290), (622, 290), (624, 256)]],
                    'borrow': ('dos', ['upper_g', 'fore_g', 'upper_d', 'fore_d'])},
     },
+    # Vane : de profil, le bras tendu est le bras arrière (g), celui qui pend au premier plan est d.
+    # La planche la montre les mains vides : son pistolet y est posé à part (HANDGUN).
+    'vane': {
+        'face': {'feet': (159, 682), 'top': 88, 'body': (159, 300),
+                 'joints': {'bassin': (159, 372), 'torse': (159, 332), 'tete': (159, 172), 'epaule_g': (100, 225), 'coude_g': (72, 312), 'main_g': (54, 398), 'epaule_d': (218, 225), 'coude_d': (246, 312), 'main_d': (262, 398),
+                            'hanche_g': (131, 392), 'genou_g': (108, 515), 'cheville_g': (97, 630), 'hanche_d': (189, 392), 'genou_d': (209, 515), 'cheville_d': (224, 630)}},
+        'dos': {'feet': (415, 682), 'top': 88, 'body': (415, 300), 'flip': True,
+                'joints': {'bassin': (415, 372), 'torse': (415, 332), 'tete': (415, 165), 'epaule_g': (476, 225), 'coude_g': (504, 312), 'main_g': (522, 398), 'epaule_d': (354, 225), 'coude_d': (326, 312), 'main_d': (308, 398),
+                           'hanche_g': (443, 392), 'genou_g': (464, 515), 'cheville_g': (475, 630), 'hanche_d': (387, 392), 'genou_d': (367, 515), 'cheville_d': (355, 630)}},
+        'profil': {'feet': (668, 680), 'top': 103, 'body': (660, 320), 'shift': 24,
+                   'joints': {'bassin': (668, 380), 'torse': (666, 335), 'tete': (686, 175), 'epaule_g': (722, 232), 'coude_g': (782, 222), 'main_g': (846, 208), 'epaule_d': (628, 238), 'coude_d': (592, 322), 'main_d': (578, 395),
+                              'hanche_g': (645, 392), 'genou_g': (612, 520), 'cheville_g': (578, 628), 'hanche_d': (692, 392), 'genou_d': (722, 515), 'cheville_d': (723, 620)},
+                   'arm': box(728, 185, 895, 252)},
+    },
 }
+
+# Pistolet dessiné à part sur la planche : contour, poignée et bouche, taille par rapport au corps.
+HANDGUN = {'vane': {'cut': box(975, 572, 1262, 692), 'grip': (1024, 654), 'muzzle': (1250, 590), 'size': .46}}
 
 # Capes et ponchos : un point de la planche (le col) posé sur le col du corps ; `hole` : la doublure
 # ouverte, rendue transparente.
@@ -266,7 +283,7 @@ def segment(a, b, rows, cols):
 def body_parts(view, rgb, alpha):
     """Répartit les pixels du corps entre les os. Rend {pièce: (couleur, opacité)}."""
     j = {k: view.to(p) for k, p in view.spec['joints'].items()}
-    wide = {'marshal': 1.22, 'sniper': 1.0, 'enforcer': 1.45, 'robot': 1.5, 'masked': 1.12}[view.kind]
+    wide = {'marshal': 1.22, 'sniper': 1.0, 'enforcer': 1.45, 'robot': 1.5, 'masked': 1.12, 'vane': 1.1}[view.kind]
     rows, cols = np.mgrid[0:N, 0:N].astype(float)
     ankle = lambda s: j['cheville_' + s]
     ground = lambda s: np.array([ankle(s)[0], FEET[1]])
@@ -331,7 +348,7 @@ def build(kind, name, views, arts):
         done['torso'] = (c * (1 - where[..., None]) + patch * where[..., None], np.maximum(a, where))
 
     if 'arm' in spec:                       # bras armé tendu, découpé à part
-        arm_rgb, arm_alpha = warp(rgb, np.where(on_sheet(spec['arm'], own) | (weapon & (own > 0)), own, 0), spec['feet'], view.feet, s, s, flip=view.flip)
+        arm_rgb, arm_alpha = warp(rgb, np.where(on_sheet(spec['arm'], own) | ((weapon if weapon is not None else taken & False) & (own > 0)), own, 0), spec['feet'], view.feet, s, s, flip=view.flip)
         cols = np.mgrid[0:N, 0:N][1]
         # Ce que le partage avait donné aux bras n'est pas dans le cadre du bras armé : c'est le torse.
         c, a = done['torso']
@@ -411,6 +428,16 @@ def build(kind, name, views, arts):
         at = view.to(made['at'])
         done['shield'] = warp(rgb, cut_, made['from'], at, s * made['size'][0], s * made['size'][1])
         extra = {'shield': at}
+    if kind in HANDGUN:                     # pistolet posé dans la main armée : à l'horizontale de profil, pendant sinon
+        made = HANDGUN[kind]
+        big = s * made['size']
+        angle = 0.0 if name == 'profil' else 90.0
+        at = j['main_g']
+        g_rgb, g_alpha = warp(rgb, np.where(on_sheet(made['cut'], alpha), alpha, 0), made['grip'], at, big, big, angle=angle)
+        c, a = done['fore_g']
+        done['fore_g'] = (np.where(g_alpha[..., None] > .5, g_rgb, c), np.maximum(a, g_alpha))
+        turn = np.array([[np.cos(np.radians(angle)), -np.sin(np.radians(angle))], [np.sin(np.radians(angle)), np.cos(np.radians(angle))]])
+        extra['muzzle'] = at + turn @ (np.subtract(made['muzzle'], made['grip']) * big)
     if 'muzzle' not in extra:
         if 'cannon' in spec:
             made = spec['cannon']
@@ -499,7 +526,8 @@ def falls():
 
 
 def main():
-    falls()
+    if len(sys.argv) == 1:
+        falls()
     for kind in sys.argv[1:] or list(KINDS):
         rgb, alpha = sheet(kind)
         art = (paint(kind, rgb, alpha), alpha)
@@ -509,4 +537,5 @@ def main():
             print(kind, name)
 
 
-main()
+if __name__ == "__main__":
+    main()

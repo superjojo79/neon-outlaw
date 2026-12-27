@@ -123,6 +123,14 @@ func _initialize() -> void:
 					if absf(me7.x + out7.x * 2.0 - Skirmish._middle(w)) > Blueprint.HALF - .5: out7.x = -out7.x
 					w.follow_target(Skirmish.spot(me7 + out7.normalized() * 2.5)); replan = w.time + .4; dodge = .3; way = signf(out7.x)
 					if "compte" in a: gassed += World.STEP if Gas.inside(w) else 0.0
+				# Fouet de Vane : après son temps de réaction, il sort de la ligne d'un pas vif (maladroit : une fois sur deux).
+				for f: Body.Foe in w.foes:
+					if f.type == &"vane" and f.mind.state == &"whip" and f.telegraph < Vane.WHIP.lead - (.6 if clumsy else .3) and Vane.caught(w, f):
+						if not clumsy or f.id % 2 == 0 or int(f.mind.whip_at + w.time) % 2 == 0:
+							var line := (f.mind as Vane.Mind).lash - Footing.metres(f.pos)
+							var out := line.orthogonal().normalized()
+							if out.x * ((f.mind as Vane.Mind).lash.x - Skirmish._middle(w)) > 0.0: out = -out
+							w.follow_target(Skirmish.spot(Footing.metres(w.hero.pos) + out * 1.5)); replan = w.time + .4; dodge = .3; way = signf(out.x)
 				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= w.ammo.size[w.weapon] * .34 and "nr" not in a and not clumsy: w.reload()
 				if "ns" not in a and not clumsy and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
 					if w.special(): specials += 1

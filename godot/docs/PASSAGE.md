@@ -150,7 +150,7 @@ Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, 
 ## Arc 2, La Ligne (branche `claude/project-thread-n6hwgh`)
 
 - Niveaux : `generateur/arc2-{triage,depot,dette,providence}.json`, puis `livrer.py`. `Route.shipped` = 2.
-- 2.1 tireurs d'élite, 2.2 bandit au gaz, 2.3 à Providence avec la gatling. Vane (duel) et les trois scènes attendent les images de l'auteur ; le 2.3 n'a donc pas encore de lieutenant.
+- 2.1 tireurs d'élite, 2.2 bandit au gaz, 2.3 à Providence avec la gatling puis Vane (voir « Duel contre Vane »).
 - Récompenses qui agissent : étoile, éperons (`recovery`), munitions lourdes et canon long (`power`). Rivet vend `clip_dual` et `spare_shotgun`.
 - Providence : `generateur/kit-gare/mort.py` (façades éteintes, ciel pâle) et la pièce `puits`.
 - Aucun ennemi introuvable ni intouchable (`Skirmish.HUNT`) : parmi les deux derniers, repère après 3 s caché ; visé pour rien 6 s, il quitte son abri. `tests/debusquer.gd` le vérifie dans chaque niveau tactique.
@@ -187,3 +187,11 @@ Réunit la 0.49.0, les décors de l'arc 1 et le saloon d'Odile (`v0oof3`, 3ee7c2
 
 - Le mode normal de l'arc 2 est dur pour un maladroit (37 à 59 % armes offertes). À juger à l'essai.
 - `tests/gestes.gd` : ses échecs répétés venaient du test, pas des commandes. Il juge des durées de geste, et le rendu logiciel allongeait les images (234 à 305 ms mesurées pour un balayage de 110 ms). Il n'affiche plus d'images : 0 échec sur 5 passages. En jeu, un balayage parti du bouton d'arme vers l'éventail doit durer moins de 170 ms pour esquiver ; plus lent, il choisit l'arme sous le doigt.
+
+## Duel contre Vane (branche `claude/project-thread-n6hwgh`, à partir de la 0.50.0)
+
+- Règles : `godot/core/vane.gd`, réglages en tête. Quatrième vague de 2.3, seule. En selle (`cavalier`) : elle longe le fond et balaie de 5 balles ; les caisses les arrêtent. Sous 55 % de sa vie la monture tombe, elle continue à pied (`vane`) : elle court d'un flanc à l'autre, deux tirs, et un fouet toutes les 4,5 s (bande jaune au sol 0,95 s). Touché, Vesper est traîné de 2,6 m vers elle, hors de son abri. Manqué, elle reste 1,9 s à découvert (dégâts x1,8).
+- Dessin : `art/tourne.py vane` puis `art/tourne_scene.gd -- vane face|dos|profil` ; en selle, image unique `art/monture.py`. Pas de manteau à pied. Images du duel : `outils/planche_vane.gd`.
+- Simulé, 2.3 entier, 100 parties, armes offertes : prudent 87 %, maladroit 70 %, fonceur 44 % (prison de l’arc 1 : 94 / 54). Un bandit et l’enforcer de moins à la 3e vague, sans quoi le niveau ne passait plus « gagnable sans achat » (9 sur 20). Quelques parties simulées restent bloquées (bandit dans le dos qui marche sans arriver), avec ou sans Vane : à examiner.
+- Scènes : `WAGONS` (avant 2.1), `PROVIDENCE` (avant 2.3), `VANE` (après 2.3) dans `view/scenes.gd` ; images retouchées par `art/arc2_bd.py` (turquoise passé en jaune, bas de Providence assombri). Lueurs animées ; le faisceau du drone ne balaie pas.
+- Reste : son du fouet et du galop (sons empruntés), réplique d'entrée, pose à terre de Vane (elle bascule), animation de la course.

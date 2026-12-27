@@ -205,11 +205,17 @@
   },
   {
    "composition": {
-    "bandit": 3,
-    "enforcer": 1,
+    "bandit": 2,
     "gatling": 1
    },
    "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "cavalier": 1
+   },
+   "formation": "line",
    "cadence": 0.8
   }
  ]

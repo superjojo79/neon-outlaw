@@ -36,6 +36,8 @@ const FOES := {
 	&"explosive": {radius = 15.0, hp = .72, speed = 1.22, score = 170, xp = 68, credits = 15, interval = 0.0},
 	&"rider": {radius = 20.0, hp = 1.25, speed = .89, score = 210, xp = 82, credits = 17, interval = 3.2},
 	&"marshal": {radius = 30.0, hp = 3.65, speed = .55, score = 520, xp = 220, credits = 62, interval = 2.15},
+	&"cavalier": {radius = 34.0, hp = 3.65, speed = .5, score = 1400, xp = 600, credits = 180, interval = 2.0},
+	&"vane": {radius = 20.0, hp = 3.65, speed = 1.0, score = 1400, xp = 600, credits = 180, interval = 2.0},
 	&"masked": {radius = 16.0, hp = 1.0, speed = 1.0, score = 120, xp = 55, credits = 12, interval = 2.8},
 	&"gatling": {radius = 26.0, hp = 2.4, speed = .5, score = 300, xp = 110, credits = 26, interval = 0.0},
 	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
@@ -959,12 +961,15 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 		# Le tireur d'élite vise l'endroit où était Vesper quand il a visé.
 		ground = foe.aim_line
 		foe.goal = foe.aim_point.to_vector()
-	var at := Yard.aimed_muzzle(feet, foe.type, foe.goal)
+	var vane := tactic and Vane.is_vane(foe.type)
+	if vane:
+		foe.goal = Vane.goal(self, foe)
+	var at := Vane.muzzle(foe, feet, foe.goal) if vane else Yard.aimed_muzzle(feet, foe.type, foe.goal)
 	var heading := atan2(foe.goal.x - at.x, foe.goal.y - at.y)
 	# Vesper découvert : la balle passe au-dessus de son abri. S'il se baisse à temps, elle le manque.
 	var own := Skirmish.shelter(self) if tactic and ducked < .5 else null
-	var angles := Cole.fan(cole) if cole else Aiming.fan(foe)
-	var stats := Cole.shot(self, cole) if cole else _shot_stats(foe)
+	var angles := Cole.fan(cole) if cole else Vane.angles(foe) if vane else Aiming.fan(foe)
+	var stats := Cole.shot(self, cole) if cole else Vane.shot(self, foe) if vane else _shot_stats(foe)
 	if foe.type == &"sniper" and foe.mind and foe.mind.get("close_shot"):
 		var wide := float(Skirmish.SIDEARM.spread)
 		angles = [-wide, 0.0, wide]
@@ -986,7 +991,7 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 
 ## Un ennemi au sol longe les couverts dessinés au lieu d'y entrer.
 func _skirt(foe: Body.Foe, from: Vector2) -> void:
-	if foe.type in [&"drone", &"explosive", &"charger"]:
+	if foe.type in [&"drone", &"explosive", &"charger", &"cavalier"]:
 		return
 	var goal := Footing.metres(foe.pos)
 	var walls := Footing.walls(cover, Footing.half(foe.type))
@@ -1081,6 +1086,9 @@ func _update_foe(foe: Body.Foe) -> void:
 	var boss := foe.kind == &"boss"
 	if tactic and foe.type == &"gatling":
 		Gatling.update(self, foe, _dt)
+		return
+	if tactic and Vane.is_vane(foe.type):
+		Vane.update(self, foe, _dt)
 		return
 	if tactic and Skirmish.MINDS.has(foe.type):
 		Skirmish.update(self, foe, _dt)
@@ -1431,8 +1439,13 @@ func _in_bounds(shot: Body.Shot) -> bool:
 
 func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	if tactic:
-		damage *= Cole.factor(foe)
+		damage *= Cole.factor(foe) * Vane.factor(foe)
 	foe.hp = maxf(0.0, foe.hp - damage)
+	if foe.type == &"cavalier" and foe.hp <= foe.max_hp * Vane.FOOT:
+		foe.hp = ceilf(foe.max_hp * Vane.FOOT)
+		foe.hurt_at = time
+		Vane.dismount(self, foe)
+		return
 	if foe.hp > 0.0:
 		foe.hurt_at = time
 		if foe.kind == &"boss":
@@ -1653,7 +1666,7 @@ func _blast(effect: Dictionary) -> void:
 		if gap.length() > effect.reach:
 			continue
 		_damage_foe(foe, _round(shot_damage() / WEAPONS[weapon].damage * effect.damage))
-		if foe.hp > 0.0 and foe.type not in [&"boss", &"marshal"]:
+		if foe.hp > 0.0 and foe.type not in [&"boss", &"marshal", &"cavalier"]:
 			var to: Vector2 = Footing.metres(foe.pos) + gap.normalized() * float(effect.push)
 			foe.pos = Vec.new(clampf(to.x / Footing.X, foe.radius, config.width - foe.radius), maxf(foe.radius, to.y / Footing.Y))
 			foe.telegraph = 0.0
@@ -1776,7 +1789,7 @@ func _advance_all(real: float) -> void:
 			foe.hp = 0.0
 			_explode(foe)
 			continue
-		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling"]:
+		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane"]:
 			if foe.contact_ready > time:
 				continue
 			foe.contact_ready = time + .7

@@ -196,7 +196,7 @@ func _games() -> void:
 					still[1] = still[1] + 1 if still[0].distance_to(at) < .6 else 0
 					if still[1] == 0:
 						still[0] = at
-					if foe.type != &"boss" and foe.type != &"marshal" and foe.type != &"sniper":
+					if foe.type not in [&"boss", &"marshal", &"sniper", &"cavalier", &"vane"]:
 						_ok(still[1] < 600, "%s bloqué en %.0f, %.0f" % [Level.NAMES[foe.type], foe.pos.x, foe.pos.y])
 					t[1] += int(deep > .02)
 					t[2] = maxf(t[2], deep)

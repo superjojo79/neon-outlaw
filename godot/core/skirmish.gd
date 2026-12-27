@@ -23,6 +23,9 @@ const MINDS := {
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
 	&"enforcer": {pace = 3.4, near = 4.5, far = 7.5, covers = false, lead = .70, after = .50, shots = 1},
 	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
+	# Vane a ses propres règles (vane.gd) : seule `lead` sert ici, à l'anneau d'annonce.
+	&"cavalier": {pace = 2.6, near = 8.0, far = 24.0, covers = false, lead = .9, after = .45, shots = 2},
+	&"vane": {pace = 5.6, near = 8.0, far = 18.0, covers = false, lead = .95, after = .35, shots = 2},
 	# Cole tient les abris ; ses gestes propres sont dans cole.gd.
 	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
@@ -128,6 +131,7 @@ const FEW := .34             # part du chargeur sous laquelle le compteur alerte
 ## Le bandit va vite et vient en groupe, l'enforcer avance blindé, le sniper reste loin, le robot encaisse.
 const WOUND := {
 	&"bandit": {&"dual": 1.1, &"revolver": .85, &"shotgun": .9, &"carbine": .85},
+	&"cavalier": {&"carbine": 1.25, &"shotgun": .8},
 	&"masked": {&"carbine": 1.2, &"dual": 1.0, &"revolver": 1.0, &"shotgun": .9},
 	&"robot": {&"carbine": 1.6, &"shotgun": 1.15, &"revolver": .7, &"dual": .5},
 	&"enforcer": {&"shotgun": 1.8, &"carbine": .9, &"revolver": .6, &"dual": .5},
@@ -508,6 +512,10 @@ static func _risky(world: World, at: Vector2) -> bool:
 static func announce(world: World, type: StringName) -> bool:
 	if type == &"gatling":
 		return Gatling.announce(world)
+	if type == &"cavalier":
+		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) - float(Vane.RIDE.side), float(Vane.RIDE.line)),
+			cover = -1, close = false, left = 1.2, span = 1.2})
+		return true
 	var me := Footing.metres(world.hero.pos)
 	var walls := Footing.walls(world.cover, Footing.half(type))
 	var middle := _middle(world)
@@ -579,6 +587,10 @@ static func arrive(world: World, dt: float) -> void:
 		foe.pos = spot(a.at)
 		foe.origin_x = foe.pos.x
 		foe.vel = Vec.new()
+		if a.type == &"cavalier":
+			Vane.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
 		if a.type == &"gatling":
 			Gatling.enter(world, foe)
 			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})

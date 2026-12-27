@@ -633,6 +633,8 @@ func _wheel() -> void:
 
 func _snap() -> void:
 	for type: StringName in Skirmish.MINDS:
+		if Vane.is_vane(type):
+			continue      # elle ne s'arrête pas pour tirer d'instinct : son fouet est testé dans vane.gd
 		var world := _world(5, true)
 		world.cover.clear()
 		var at := Footing.metres(world.hero.pos)

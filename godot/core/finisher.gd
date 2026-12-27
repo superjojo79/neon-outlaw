@@ -32,7 +32,7 @@ static var touch := &"normale"
 ## Rafale : pendant `time`, une paire de balles toutes les `gap` secondes, sans vider les chargeurs.
 ## Deux ennemis à la fois ; un seul s'il est désigné ou s'il n'en reste qu'un à portée de vue.
 const VOLLEY := {time = 2.4, gap = .13, power = .8}
-const TOUGH := [&"boss", &"marshal"]
+const TOUGH := [&"boss", &"marshal", &"cavalier", &"vane"]
 const TOUGH_SHARE := .15     # part de leur vie qu'un coup spécial peut ôter, sans jamais les achever
 
 var gauge := 0.0
