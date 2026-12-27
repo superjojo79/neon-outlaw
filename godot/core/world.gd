@@ -964,6 +964,10 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 	var own := Skirmish.shelter(self) if tactic and ducked < .5 else null
 	var angles := Cole.fan(cole) if cole else Aiming.fan(foe)
 	var stats := Cole.shot(self, cole) if cole else _shot_stats(foe)
+	if foe.type == &"sniper" and foe.mind and foe.mind.get("close_shot"):
+		var wide := float(Skirmish.SIDEARM.spread)
+		angles = [-wide, 0.0, wide]
+		stats = [245.0, 6.0, _round(config.enemy_damage * float(Skirmish.SIDEARM.harm))]
 	var reach := maxf(10.0, at.distance_to(foe.goal))
 	var old_goal := road.project(hero.pos)
 	var old_reach := Vec.span(old_goal.x - old_tip.x, old_goal.y - old_tip.y)

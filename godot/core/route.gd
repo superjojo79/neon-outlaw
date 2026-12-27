@@ -40,7 +40,7 @@ const PLACES: Array[Dictionary] = [
 		text = "Cole occupe l’ancien bureau du shérif. Il porte toujours l’étoile de Vesper."},
 	{id = "2.1", code = "2.1", arc = 2, level = 1, title = "Le Triage", spot = Vector2(150, 790),
 		decor = "res://niveaux/arc2-triage.json",
-		tip = "Les tireurs d’élite restent au loin : la carabine les atteint. Le coffre d’acier ne cède jamais.",
+		tip = "Les tireurs d’élite restent au loin : la carabine les atteint. Serrés de près, ils tirent en éventail.",
 		text = "Les batteries de la ville partent par le rail. Il faut savoir où."},
 	{id = "2.2", code = "2.2", arc = 2, level = 1, title = "Le Dépôt", spot = Vector2(300, 700),
 		decor = "res://niveaux/arc2-depot.json",

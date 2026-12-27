@@ -921,6 +921,7 @@ func _collect(world: World, alpha: float) -> void:
 	effects.arrows.clear()
 	effects.marks.clear()
 	effects.sheltered.clear()
+	effects.hunted.clear()
 	effects.shield = Vector4.ZERO
 	effects.guard = Vector4.ZERO
 	if world.guard_left > 0.0:
@@ -940,6 +941,8 @@ func _collect(world: World, alpha: float) -> void:
 		var tall := Yard.height(at.y, Yard.TALL[foe.type])
 		var soil := at
 		at.y -= Yard.height(at.y, Yard.middle(foe.type))
+		if world.tactic and foe.mind and foe.mind.get("unseen") != null and foe.mind.unseen >= Skirmish.HUNT.mark:
+			effects.hunted.append([soil - Vector2(0.0, tall * 1.05), tall])
 		if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point:
 			var tip := _shown_tip(actor, soil, foe, foe.aim_point.to_vector())
 			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])

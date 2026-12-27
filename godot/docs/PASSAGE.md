@@ -151,7 +151,9 @@ Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, 
 - 2.1 tireurs d'élite, 2.2 bandit au gaz, 2.3 à Providence avec la gatling. Vane (duel) et les trois scènes attendent les images de l'auteur ; le 2.3 n'a donc pas encore de lieutenant.
 - Récompenses qui agissent : étoile, éperons (`recovery`), munitions lourdes et canon long (`power`). Rivet vend `clip_dual` et `spare_shotgun`.
 - Providence : `generateur/kit-gare/mort.py` (façades éteintes, ciel pâle) et la pièce `puits`.
-- Difficulté, joueurs simulés, armes offertes, 100 parties (prudent / maladroit / fonceur) : 2.1 98/60/90, 2.2 80/89/83, Q2 86/58/83, 2.3 voir ci-dessous. À régler après essai et après le réglage de l'arc 1.
+- Aucun ennemi introuvable ni intouchable (`Skirmish.HUNT`) : parmi les deux derniers, repère après 3 s caché ; visé pour rien 6 s, il quitte son abri. `tests/debusquer.gd` le vérifie dans chaque niveau tactique.
+- Tireur d'élite serré à moins de 7 m : trois balles en éventail (`Skirmish.SIDEARM`). Vaut pour tous les niveaux. Il rompt d'abord le contact s'il le peut ; l'éventail part quand il ne peut plus reculer. Vers 5 m les trois balles touchent ensemble (environ quatre fois un tir de bandit) : la parade est la roulade pendant l'annonce de 0,5 s.
+- Difficulté, joueurs simulés, armes offertes, 100 parties (prudent / maladroit / fonceur) : 2.1 95/58/57, 2.2 81/85/71, Q2 89/59/72, 2.3 87/69/50. À régler après essai.
 
 ## Version 0.49.0 (branche `claude/project-thread-jmfn5h`, part de `main` 0.48.0)
 

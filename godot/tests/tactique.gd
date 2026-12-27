@@ -398,6 +398,7 @@ func _specials() -> void:
 	_aid()
 	_snap()
 	_distant()
+	_sidearm()
 	_reach()
 	_wheel()
 	_volley()
@@ -528,6 +529,32 @@ func _scope() -> void:
 	for i in 60 * 6:
 		Skirmish._walk(world, stuck, Vector2(3.0, 16.5), 3.4, World.STEP)
 	_ok(Footing.metres(stuck.pos).distance_to(Vector2(3.0, 16.5)) < .1, "il contourne deux couverts serrés : %s" % Footing.metres(stuck.pos))
+
+
+## Le tireur d'élite serré de près sort son arme de poing : trois balles, sans attendre.
+func _sidearm() -> void:
+	for gap: float in [5.0, 12.0]:
+		var world := _world(3, true)
+		world.cover.clear()
+		world.hero.hp = 1e6
+		world.hero.pos = Skirmish.spot(Vector2(2.9, 12.0 + gap))
+		var foe := _put(world, &"sniper", Vector2(2.9, 12.0), 1e6)
+		foe.mind = Skirmish.Mind.new()
+		foe.fire_in = INF
+		var mind: Skirmish.Mind = foe.mind
+		mind.state = &"aim"
+		mind.left = Skirmish.PATIENCE
+		mind.peek = Vector2(2.9, 12.0)
+		# Acculé : il vient de rompre le contact et ne peut pas recommencer tout de suite.
+		mind.flee_at = INF
+		var salvo := 0
+		for i in 60 * 3:
+			world.step()
+			world.hero.hp = 1e6
+			if salvo == 0:
+				# De si près, les balles touchent dans le pas même du tir : on compte aussi les coups reçus.
+				salvo = world.foe_shots.size() + world.events.filter(func(e: Dictionary) -> bool: return e.type == &"hero_hit").size()
+		_ok(salvo == (3 if gap < Skirmish.SIDEARM.near else 1), "sniper à %.0f m : %d balle(s)" % [gap, salvo])
 
 
 ## Vesper fonce : l'ennemi tout proche s'arrête et tire vite, au lieu de courir sans répondre.
