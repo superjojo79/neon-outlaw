@@ -139,7 +139,7 @@ Joueur simulé, 100 parties : qui fonce, fusil à pompe 73, jumeaux 80, toutes l
 ## Retours du premier essai (0.43.0)
 
 - **Esquive** : n'importe quel doigt, dans les deux sens. Avant, la moitié gauche ne servait qu'au déplacement et les boutons de droite avalaient le geste. Le doigt qui déplace Vesper esquive d'un coup sec (`Skirmish.FLICK`) ; un bouton répond au lever ou après 0,11 s. Test : `tests/gestes.gd`.
-- **Lunette** : 7 s, ralenti ×0,10, visée 2,75 fois plus lente, plus rapide si le geste est vif ; près d'une tête, elle freine, suit l'ennemi et y glisse. Un doigt posé avant l'ouverture ne tire plus. Pause : douce, normale ou vive.
+- **Lunette** (0.49.0) : 7 s, ralenti ×0,10. La croix part du buste et reste centrée sur l'ennemi : il reste à monter jusqu'à la tête (visée 4 fois plus lente que le doigt, sans accélération). Lever le doigt ne tire que sur un ennemi ; un toucher passe au suivant. Pause : douce, normale ou vive.
 - **Conseil d'arme** près de la cible : chevron doré si l'arme convient ; sinon l'arme conseillée, cerclée de rouge si celle en main est mauvaise (`Finisher.needed`, `Finisher.poor`).
 - **Tir d'instinct** (`Skirmish.SNAP`) : à moins de 5 m, un ennemi s'arrête et tire vite, au lieu de courir sans répondre.
 

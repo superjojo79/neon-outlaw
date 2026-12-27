@@ -152,3 +152,12 @@ Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, 
 - Récompenses qui agissent : étoile, éperons (`recovery`), munitions lourdes et canon long (`power`). Rivet vend `clip_dual` et `spare_shotgun`.
 - Providence : `generateur/kit-gare/mort.py` (façades éteintes, ciel pâle) et la pièce `puits`.
 - Difficulté, joueurs simulés, armes offertes, 100 parties (prudent / maladroit / fonceur) : 2.1 98/60/90, 2.2 80/89/83, Q2 86/58/83, 2.3 voir ci-dessous. À régler après essai et après le réglage de l'arc 1.
+
+## Version 0.49.0 (branche `claude/project-thread-jmfn5h`, part de `main` 0.48.0)
+
+Trois retours de l'utilisateur après la 0.48.0. Ni PR, ni fusion, ni APK, ni installation.
+
+- **Lunette** (`core/finisher.gd`, `SCOPE`) : la croix part du buste et reste centrée sur l'ennemi ; monter jusqu'à la tête reste à faire. Visée constante (0,25 fois le doigt), plus d'accélération ni de frein. Lever le doigt dans le vide ou sur l'acier ne tire pas ; un toucher passe à l'ennemi suivant ; la fin du temps tire.
+- **Arc 1 plus dur** : plus d'ennemis du prologue au Dernier Saloon (sources dans `generateur/`), vie de Cole 2,8 → 3,1. Temps calmes et dégâts inchangés. Simulé, 100 parties, armes offertes, prudent / maladroit (avant → après) : P 100/100 → 100/100 (PV perdus 10 → 15), 1.1 100/98 → 98/94, Q1 98/88 → 95/74, 1.2 99/86 → 95/81, 1.3 94/58 → 94/54. Revolver seul, maladroit : 100, 70, 70, 74, 76 (le test exige 60).
+- **Transitions** (`view/curtain.gd`, `Curtain`) : carton d'entrée (1,15 s avant le combat, musique basse puis montante), bandeau de victoire ou de défaite avant la page, fondus entre les pages. Un toucher passe. Commun à tous les lieux, arc 2 compris. Actif en jeu seulement (`main.staged`) ; test `tests/transitions.gd`, film `outils/film.sh film_transitions`.
+- Non fait : le Terrain d'essai n'a pas de transitions ; pas de son propre au carton (celui du Duel).

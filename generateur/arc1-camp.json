@@ -55,8 +55,8 @@
  ],
  "ennemis": {"pv": 40, "degats": 6, "vitesse": 3.9, "max_presents": 2, "dernier": null},
  "vagues": [
-  {"composition": {"bandit": 1}, "formation": "line", "cadence": 0.6},
-  {"composition": {"bandit": 2}, "formation": "flanks", "cadence": 0.6},
-  {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.6}
+  {"composition": {"bandit": 2}, "formation": "line", "cadence": 0.6},
+  {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.6},
+  {"composition": {"bandit": 4}, "formation": "flanks", "cadence": 0.6}
  ]
 }

@@ -441,7 +441,7 @@ func _scope() -> void:
 		_ok(world.hero.pos.x == place.x and world.hero.pos.y == place.y, "Vesper ne bouge plus")
 		var skull := Finisher.head(prey)
 		if case[1]:
-			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain, 10.0)
+			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain)
 			_ok(world.finish.seen(world)[1], "le doigt amène la croix sur la tête")
 		world.finish.release = true
 		world.step()
@@ -462,6 +462,9 @@ func _scope() -> void:
 		world.finish.sight = feet + (case[0] as Vector2) * Yard.height(feet.y, 1.0)
 		world.finish.release = true
 		world.finish.update(world, World.STEP)
+		_ok(world.finish.kind == &"scope", "lever le doigt dans le vide ne gâche pas le coup")
+		world.duel_left = .0
+		world.finish.fan(world)
 		_ok(prey.hp == 100.0 and world.finish.echo.sort == &"miss" and (world.finish.echo.word as String).ends_with(case[1]), "manqué : %s" % world.finish.echo.word)
 	# L'acier arrête la balle, le bois non ; l'acier ne cède jamais.
 	for sort: StringName in [&"steel", &"crate"]:
@@ -620,15 +623,24 @@ func _aid() -> void:
 	_run(world, 1.5)
 	_ok(not world.finish.seen(world)[1], "sans geste, la croix ne va pas seule à la tête")
 	var skull := Finisher.head(prey)
-	world.finish.sight = Vector2(skull.x + skull.z * 1.8, skull.y)
+	world.finish.sight = Vector2(skull.x + skull.z * 1.3, skull.y)
 	_run(world, 1.0)
 	_ok(world.finish.seen(world)[1], "tout près de la tête, elle y glisse")
 	prey.pos = Skirmish.spot(Footing.metres(prey.pos) + Vector2(.15, 0.0))
 	world.step()
 	_ok(world.finish.seen(world)[1], "elle suit l'ennemi qui bouge")
 	var before := world.finish.sight
-	world.finish.pull(Vector2(100, 0), 1.0)
-	_ok(absf(world.finish.sight.x - before.x - 20.0) < .1, "100 de doigt : 20 de visée")
+	world.finish.pull(Vector2(100, 0))
+	_ok(absf(world.finish.sight.x - before.x - 100.0 * Finisher.SCOPE.gain) < .1, "le doigt garde le même pas")
+	world.finish.sight = Vector2(Finisher.head(prey).x + 6.0, before.y + 14.0)
+	_run(world, 1.0)
+	_ok(absf(world.finish.sight.x - Finisher.head(prey).x) < 1.0 and not world.finish.seen(world)[1], "doigt posé : elle se centre sans monter")
+	var other := _put(world, &"bandit", at + Vector2(-2.0, -12.0), 1e6)
+	_still(other)
+	world.finish.turn(world)
+	_ok(world.finish.seen(world)[0] == other and not world.finish.seen(world)[1], "un toucher passe à la cible suivante, au buste")
+	world.finish.turn(world)
+	_ok(world.finish.seen(world)[0] == prey, "puis revient à la première")
 
 
 func _volley() -> void:
