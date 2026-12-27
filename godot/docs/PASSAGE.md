@@ -165,3 +165,24 @@ Trois retours de l'utilisateur après la 0.48.0. Ni PR, ni fusion, ni APK, ni in
 - **Arc 1 plus dur** : plus d'ennemis du prologue au Dernier Saloon (sources dans `generateur/`), vie de Cole 2,8 → 3,1. Temps calmes et dégâts inchangés. Simulé, 100 parties, armes offertes, prudent / maladroit (avant → après) : P 100/100 → 100/100 (PV perdus 10 → 15), 1.1 100/98 → 98/94, Q1 98/88 → 95/74, 1.2 99/86 → 95/81, 1.3 94/58 → 94/54. Revolver seul, maladroit : 100, 70, 70, 74, 76 (le test exige 60).
 - **Transitions** (`view/curtain.gd`, `Curtain`) : carton d'entrée (1,15 s avant le combat, musique basse puis montante), bandeau de victoire ou de défaite avant la page, fondus entre les pages. Un toucher passe. Commun à tous les lieux, arc 2 compris. Actif en jeu seulement (`main.staged`) ; test `tests/transitions.gd`, film `outils/film.sh film_transitions`.
 - Non fait : le Terrain d'essai n'a pas de transitions ; pas de son propre au carton (celui du Duel).
+
+## Version 0.50.0 (branche `claude/project-thread-jmfn5h`)
+
+Réunit la 0.49.0, les décors de l'arc 1 et le saloon d'Odile (`v0oof3`, 3ee7c2c) et l'arc 2 sans le duel contre Vane (`n6hwgh`, 802c9a6). Code 56. Ni PR, ni fusion, ni APK, ni installation. Un seul conflit, `art/marchands.py` (portrait de Rivet et fond du saloon).
+
+- **Réglage « Aguerri »**, éteint par défaut (`Skirmish.VETERAN`, commit 2c83b15, à annuler seul au besoin) : dégâts reçus x1,3, visées des combats tactiques 20 % plus courtes. Choix du coordinateur, pas encore vu par l'utilisateur. Les rafales de la gatling et la grenade ne sont pas accélérées.
+- Simulé, 100 parties, armes offertes, victoires et PV perdus, normal → Aguerri :
+
+| Lieu | Bon joueur | Maladroit |
+| --- | --- | --- |
+| P | 100 % 15 → 100 % 22 | 100 % 25 → 98 % 45 |
+| 1.1 | 98 % 51 → 93 % 74 | 94 % 79 → 45 % 111 |
+| Q1 | 95 % 68 → 71 % 95 | 74 % 93 → 34 % 113 |
+| 1.2 | 95 % 65 → 79 % 86 | 81 % 84 → 50 % 108 |
+| 1.3 | 94 % 53 → 78 % 72 | 54 % 93 → 35 % 103 |
+| 2.1 | 95 % 60 → 72 % 87 | 59 % 98 → 34 % 110 |
+| 2.2 | 81 % 74 → 61 % 98 | 59 % 101 → 24 % 116 |
+| Q2 | 89 % 71 → 54 % 107 | 49 % 101 → 23 % 117 |
+| 2.3 | 87 % 69 → 53 % 101 | 37 % 110 → 19 % 117 |
+
+- Le mode normal de l'arc 2 est dur pour un maladroit (37 à 59 % armes offertes). À juger à l'essai.
