@@ -8,17 +8,15 @@ devant, chaque pièce est prolongée par sa couleur la plus proche. Les cuisses,
 absentes de la planche, reprennent le tissu du haut des bottes.
 Écrit pieces.webp, pieces_n.webp et pieces.json.
 """
-import json
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 from scipy import ndimage
 
-U = 1252          # unités par case
-S = 2             # pixels de travail par pixel de la planche
-N = 313 * S
+from pieces import N, U, cut, figure, mask, pack, spread
+
 TEAL = np.array([0x72, 0xff, 0xe4], np.float32)
 
 # De l'avant vers l'arrière : un pixel revient à la première pièce qui le contient.
@@ -62,17 +60,17 @@ OTHERS = {
                       (650, 592), (590, 612), (505, 645), (505, 560), (512, 500), (518, 440), (500, 400), (505, 330)], [], (-8, -4)),
     'dual_arm_r': (4, [(800, 330), (830, 350), (850, 380), (865, 375), (895, 395), (912, 430), (900, 472), (850, 497), (800, 482), (800, 400)],
                    [[(750, 375), (806, 350), (806, 480), (755, 470)], [(855, 350), (908, 350), (908, 410), (870, 410)]], (-8, -4)),
-    'dual_fore_r': (4, [(845, 303), (920, 303), (924, 400), (922, 440), (903, 452), (890, 415), (860, 385), (845, 375)], [[(856, 268), (912, 268), (914, 330), (856, 330)]], (-8, -4)),
+    'dual_fore_r': (4, [(845, 303), (920, 303), (924, 400), (922, 440), (903, 452), (890, 415), (860, 385), (845, 375)], [[(872, 290), (894, 290), (912, 304), (914, 330), (856, 330), (856, 304)]], (-8, -4)),
     'dual_gun_r': (4, [(830, 78), (888, 78), (902, 210), (938, 260), (938, 302), (915, 311), (850, 311), (832, 275)], [], (-8, -4)),
     'dual_arm_l': (4, [(395, 412), (522, 405), (518, 472), (470, 492), (430, 487), (395, 450)], [[(445, 335), (545, 320), (530, 470), (440, 480)]], (-8, -4)),
-    'dual_fore_l': (4, [(398, 302), (482, 302), (482, 345), (470, 350), (405, 330)], [[(408, 272), (474, 272), (478, 395), (420, 405), (404, 340)]], (-8, -4)),
+    'dual_fore_l': (4, [(398, 302), (482, 302), (482, 345), (470, 350), (405, 330)], [[(429, 290), (451, 290), (474, 304), (478, 395), (420, 405), (404, 340), (406, 304)]], (-8, -4)),
     'dual_gun_l': (4, [(452, 78), (502, 78), (498, 235), (498, 280), (480, 306), (410, 306), (393, 280), (400, 230), (428, 180)], [], (-8, -4)),
     # Fusil : buste, bras droit, arme et main.
     'shot_body': (8, [(480, 300), (560, 275), (700, 265), (750, 303), (790, 330), (800, 360), (796, 440), (760, 500), (750, 520), (792, 545), (802, 690), (664, 680), (672, 592),
                       (620, 585), (560, 605), (480, 640), (500, 560), (452, 490), (452, 450), (488, 440), (484, 385), (470, 370)], [], (24, 8)),
     'shot_arm': (8, [(795, 343), (815, 350), (850, 358), (892, 385), (902, 400), (897, 430), (840, 464), (785, 453), (790, 400)],
                  [[(745, 380), (800, 355), (800, 452), (748, 445)], [(820, 335), (885, 350), (890, 395), (830, 380)]], (24, 8)),
-    'shot_fore': (8, [(815, 288), (838, 281), (862, 285), (882, 320), (905, 350), (905, 385), (890, 397), (860, 365), (810, 346)], [[(824, 250), (858, 250), (868, 300), (818, 300)]], (24, 8)),
+    'shot_fore': (8, [(815, 288), (838, 281), (862, 285), (882, 320), (905, 350), (905, 385), (890, 397), (860, 365), (810, 346)], [[(832, 274), (850, 274), (864, 290), (866, 304), (818, 304), (820, 290)]], (24, 8)),
     'shot_gun': (8, [(713, 242), (750, 225), (772, 202), (800, 188), (850, 180), (925, 133), (960, 138), (980, 168), (976, 186), (880, 246), (866, 252), (861, 286), (835, 284),
                      (815, 292), (795, 275), (780, 278), (745, 302), (722, 292), (710, 264)], [], (24, 8)),
     # Carabine.
@@ -80,14 +78,14 @@ OTHERS = {
                        (640, 585), (580, 605), (495, 650), (510, 570), (450, 500), (450, 465), (468, 440), (466, 400), (475, 385)], [], (4, 0)),
     'carb_arm': (12, [(798, 328), (850, 345), (880, 365), (894, 375), (887, 410), (840, 439), (783, 431), (790, 380)],
                  [[(748, 365), (800, 340), (800, 432), (753, 430)], [(815, 320), (880, 325), (886, 375), (830, 355)]], (4, 0)),
-    'carb_fore': (12, [(812, 263), (838, 257), (864, 261), (882, 300), (902, 335), (900, 360), (886, 372), (850, 340), (806, 327)], [[(822, 228), (860, 228), (866, 275), (816, 275)]], (4, 0)),
+    'carb_fore': (12, [(812, 263), (838, 257), (864, 261), (882, 300), (902, 335), (900, 360), (886, 372), (850, 340), (806, 327)], [[(832, 249), (852, 249), (865, 263), (867, 279), (815, 279), (818, 263)]], (4, 0)),
     'carb_gun': (12, [(713, 256), (758, 215), (800, 190), (835, 168), (890, 143), (975, 92), (1005, 85), (1025, 108), (1017, 132), (985, 137), (915, 182), (885, 217), (868, 237),
                       (864, 263), (835, 261), (818, 270), (800, 255), (770, 270), (758, 303), (722, 292)], [], (4, 0)),
     # Bras levé du tir au revolver.
     'aim_arm': (3, [(738, 283), (765, 283), (805, 262), (850, 280), (875, 300), (858, 345), (815, 392), (816, 440), (798, 462), (758, 482), (752, 400), (742, 340)],
                 [(790, 255), (850, 255), (860, 300), (800, 300)], (-20, -20)),
     'aim_fore': (3, [(755, 288), (775, 245), (795, 235), (812, 200), (850, 194), (885, 205), (884, 240), (890, 300), (872, 314), (852, 288), (808, 270)],
-                 [(822, 165), (872, 165), (876, 215), (815, 215)], (-20, -20)),
+                 [(836, 184), (858, 184), (874, 198), (876, 215), (815, 215), (818, 198)], (-20, -20)),
     'aim_gun': (3, [(795, 0), (910, 0), (910, 190), (882, 212), (850, 197), (808, 202), (795, 130)], [], (-20, -20)),
     # Bottes au talon levé, semelle visible.
     'up_l': (1, [(540, 1035), (645, 1035), (645, 1120), (628, 1142), (655, 1155), (655, 1205), (535, 1205), (532, 1152), (495, 1120), (495, 1070)], [], (0, 0)),
@@ -95,43 +93,10 @@ OTHERS = {
 }
 
 
-def mask(points, soft=1.0):
-    im = Image.new('L', (N, N))
-    for shape in points if points and isinstance(points[0], list) else [points] if points else []:
-        ImageDraw.Draw(im).polygon([(x * N / U, y * N / U) for x, y in shape], fill=255)
-    return np.asarray(im.filter(ImageFilter.GaussianBlur(soft)) if soft else im).astype(np.float32) / 255
-
-
-def spread(image, known):
-    """Prolonge l'image hors de `known` par la couleur connue la plus proche."""
-    near = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
-    full = image[near[0], near[1]]
-    smooth = np.stack([ndimage.gaussian_filter(full[..., i], 2.5) for i in range(3)], -1)
-    return np.where(known[..., None], image, smooth)
-
-
-def load(path, mode, cell=0):
-    sheet = Image.open(path).convert(mode)
-    x, y = int(cell % 4 * 313.5), int(cell // 4 * 313.5)
-    return np.asarray(sheet.crop((x, y, x + 313, y + 313)).resize((N, N), Image.LANCZOS)).astype(np.float32)
-
-
-def figure(cell):
-    ink, relief = load(sys.argv[1], 'RGBA', cell), load(sys.argv[2], 'RGB', cell)
-    alpha = np.clip(ink[..., 3] / 255, 0, 1)
-    rgb = ink[..., :3]
-    # Liseré turquoise discret, posé une fois autour de la silhouette entière.
-    r = .006 * N
-    edge = np.maximum.reduce([ndimage.shift(alpha, s, order=1) for s in ((0, r), (0, -r), (r / 2, 0), (-r, 0))]) * .45
-    whole = alpha + edge * (1 - alpha)
-    colour = np.where(whole[..., None] > .003, (rgb * alpha[..., None] + TEAL / 1.5 * (edge * (1 - alpha))[..., None]) / np.maximum(whole, .003)[..., None], rgb)
-    return rgb, relief, alpha, whole, colour
-
-
 def main():
     out = Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
-    rgb, relief, alpha, whole, colour = figure(0)
+    rgb, relief, alpha, whole, colour = figure(0, TEAL)
 
     left = np.ones((N, N), np.float32)
     owner = {}
@@ -202,44 +167,10 @@ def main():
 
     shift = dict.fromkeys(order, (0, 0))
     for name, (cell, shape, under, move) in OTHERS.items():
-        rgb, relief, alpha, whole, colour = figure(cell)
-        own, fill = mask(shape), mask(under)
-        if name.endswith('body'):
-            gone = mask(SCARF[cell])
-            fill = np.maximum(fill, own * gone * (alpha > .5))
-            own = own * (1 - gone)
-        known = (own > .9) & (alpha > .97)
-        seen = ((own > .02) & ((alpha > .5) | (fill < .5)))[..., None]
-        done[name] = (np.where(seen, colour, spread(rgb, known)), np.maximum(own * whole, fill), np.where(seen & (alpha[..., None] > .5), relief, spread(relief, known)))
+        done[name] = cut(figure(cell, TEAL), shape, under, mask(SCARF[cell]) if name.endswith('body') else None)
         order.append(name)
         shift[name] = move
 
-    # Planche des pièces, marge de 4 pixels.
-    boxes = {}
-    for name in order:
-        ys, xs = np.where(done[name][1] > .01)
-        boxes[name] = [max(0, xs.min() - 4), max(0, ys.min() - 4), min(N, xs.max() + 5), min(N, ys.max() + 5)]
-    wide, x, y, tall, place = 1200, 0, 0, 0, {}
-    for name in sorted(order, key=lambda n: boxes[n][1] - boxes[n][3]):
-        w, h = boxes[name][2] - boxes[name][0], boxes[name][3] - boxes[name][1]
-        if x + w > wide:
-            x, y, tall = 0, y + tall, 0
-        place[name] = (x, y)
-        x, tall = x + w, max(tall, h)
-    sheet, normal = np.zeros((y + tall, wide, 4), np.float32), np.zeros((y + tall, wide, 3), np.float32)
-    normal[:] = (128, 128, 255)
-    data = {}
-    for name in order:
-        x0, y0, x1, y1 = boxes[name]
-        px, py = place[name]
-        c, a, n = done[name]
-        sheet[py:py + y1 - y0, px:px + x1 - x0] = np.dstack([c, a * 255])[y0:y1, x0:x1]
-        normal[py:py + y1 - y0, px:px + x1 - x0] = n[y0:y1, x0:x1]
-        data[name] = {'region': [int(v) for v in (px, py, x1 - x0, y1 - y0)], 'corner': [round(x0 * U / N + shift[name][0], 1), round(y0 * U / N + shift[name][1], 1)]}
-    Image.fromarray(sheet.clip(0, 255).astype('uint8')).save(out / 'pieces.webp', lossless=True, exact=True)
-    Image.fromarray(normal.clip(0, 255).astype('uint8')).save(out / 'pieces_n.webp', lossless=True)
-    (out / 'pieces.json').write_text(json.dumps({'unites': U / N, 'pieces': data}, indent=1), 'utf8')
-    print(sheet.shape)
-
+    pack(done, order, shift, out, 1200)
 
 main()

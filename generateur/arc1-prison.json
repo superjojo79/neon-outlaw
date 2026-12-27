@@ -1,0 +1,55 @@
+{
+ "format": 1,
+ "id": "arc1-prison",
+ "titre": "La prison",
+ "acte": 1,
+ "description": "Cole garde l’ancien bureau du shérif.",
+ "tactique": true,
+ "graine": 24,
+ "musique": "red-mesa",
+ "kit": "saloon",
+ "ambiance": "nuit-violette",
+ "zone": {"avant": 10.5, "apparition": 37.8},
+ "sol": {"matiere": "dalles", "voies": []},
+ "calme": 5.0,
+ "decor": [
+  {"piece": "bureau", "x": 0, "z": 46},
+  {"piece": "cellules", "x": -7, "z": [20, 44]},
+  {"piece": "cellules", "x": 7, "z": [20, 44]},
+  {"piece": "mirador", "x": -9.2, "z": 43},
+  {"piece": "mirador", "x": 9.2, "z": 43},
+  {"piece": "antenne", "x": 5.4, "z": 46},
+  {"piece": "avis-holo", "x": -9.4, "z": 58},
+  {"piece": "lampadaire", "x": 4.3, "z": 34},
+  {"piece": "lampadaire", "x": -4.3, "z": 20.5},
+  {"piece": "lampadaire", "x": -4.6, "z": 40},
+  {"piece": "baril", "x": -4.4, "z": 35},
+  {"piece": "baril", "x": -5.1, "z": 35.4},
+  {"piece": "abreuvoir", "x": 4.6, "z": [31.5, 33.9]}
+ ],
+ "couverts": [
+  {"piece": "caisse", "x": -1.7, "z": 30.5, "contact": "caisse"},
+  {"piece": "baril", "x": -0.6, "z": 31, "contact": "explosif"},
+  {"piece": "caisse", "x": 1.7, "z": 26.5, "contact": "caisse"},
+  {"piece": "caisse", "x": -1.0, "z": 23, "contact": "caisse"},
+  {"piece": "baril", "x": 2.3, "z": 20.5, "contact": "explosif"},
+  {"piece": "caisse", "x": 0.6, "z": 19.3, "contact": "caisse"},
+  {"piece": "caisse", "x": 1.7, "z": 15.8, "contact": "caisse"},
+  {"piece": "caisse", "x": -1.6, "z": 15.5, "contact": "caisse"}
+ ],
+ "entrees": [
+  {"sorte": "porte", "x": -6.8, "z": 26, "taille": 2.8},
+  {"sorte": "porte", "x": 6.8, "z": 30, "taille": 2.8},
+  {"sorte": "abri", "couvert": 0, "taille": 1.9},
+  {"sorte": "abri", "couvert": 5, "taille": 1.9},
+  {"sorte": "teleportation", "taille": 2.3},
+  {"sorte": "flanc", "x": -4.4, "z": 11.7, "taille": 1.9},
+  {"sorte": "flanc", "x": 4.4, "z": 11.7, "taille": 1.9}
+ ],
+ "ennemis": {"pv": 40, "degats": 6, "vitesse": 3.9, "max_presents": 3, "dernier": "marshal"},
+ "vagues": [
+  {"composition": {"bandit": 3, "robot": 1}, "formation": "flanks", "cadence": 0.8},
+  {"composition": {"bandit": 3, "enforcer": 1}, "formation": "flanks", "cadence": 0.8},
+  {"composition": {"bandit": 1}, "formation": "flanks", "cadence": 0.8}
+ ]
+}

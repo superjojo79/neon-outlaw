@@ -28,14 +28,32 @@ lance couverts --headless -- 100 4
 lance niveau --headless
 lance campagne --headless
 lance son --headless
+lance prologue --headless
+lance scenes --headless
 lance marche --headless
 lance vesper --headless
+lance bandit --headless
+lance tactique --headless
+lance sniper --headless
+lance marshal --headless
+lance cole --headless
+lance enforcer --headless
+lance robot --headless
+lance masque --headless
+lance gaz --headless
+lance visee --headless
+lance carabine --headless
+lance arrets --headless
+lance arsenal --headless
+lance duel --headless
 for cadence in 30 60 120; do lance voile "--headless --fixed-fps $cadence" -- $cadence; done
 if [ "${1:-}" = ecran ]; then
   lance niveau '--resolution 480x1000'
   lance niveaux '--resolution 480x1000'
   lance essai '--resolution 480x1000'
   lance joystick '--resolution 480x1000'
+  lance panneau '--resolution 360x640'
+  lance gestes '--resolution 480x1000'
   lance reflet '--resolution 720x1260'
   lance pages '--resolution 432x936' -- encoche
 fi

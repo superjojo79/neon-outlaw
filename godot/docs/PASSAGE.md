@@ -1,0 +1,146 @@
+# Note de passage
+
+À lire en premier par une nouvelle conversation. Écrite le 26 décembre 2026, mise à jour le 27 pour la version 0.48.0 (code 54) : voir « Version 0.48.0 » à la fin.
+
+## Où en est le dépôt
+
+- Tout le jeu est dans `godot/` (Godot 4.8, GDScript). Branche de travail : `claude/project-thread-br4048`. `main` est en retard : ne pas y pousser.
+- La campagne avance ailleurs, sur `claude/project-thread-9tzkfb` : éviter `core/campaign.gd`, `view/screens.gd`, `tests/campagne.gd`, `tests/pages.gd`. `main.gd` : seulement les parties `world.tactic` ou Terrain d'essai.
+- Le combat tactique n'existe que dans Terrain d'essai, « Combat tactique ». Tout y dépend de `world.tactic` : la campagne ne doit pas changer.
+- Téléphone : 0.47.0, installée le 26 décembre, essai en cours.
+
+## Fichiers clés du combat
+
+| Fichier | Rôle |
+| --- | --- |
+| `core/world.gd` | simulation à 60 pas par seconde, sans affichage |
+| `core/skirmish.gd` | réglages et règles tactiques : ennemis, arrivées, abris, esquive, munitions, éventail, `WOUND` (arme contre ennemi) |
+| `core/finisher.gd` | jauge, attaques spéciales, lunette (`SCOPE`, `ECHO`), arme conseillée (`needed`) |
+| `core/arms.gd` | effet de la distance sur chaque arme |
+| `niveaux/essai-tactique.json` | arène, abris, entrées, vagues |
+| `core/yard.gd`, `core/footing.gd` | passage des mètres à l'écran, tailles, bouts de canon |
+| `view/gunman.gd`, `personnages/procedural_motion.gd` | personnages articulés, vues face, dos, profil |
+| `view/controls.gd`, `view/effects.gd`, `view/stage.gd` | boutons, signaux, dessin |
+| `core/gatling.gd`, `view/cart.gd` | gatling, éteinte par défaut |
+
+## Commandes, depuis `godot/`
+
+`GODOT` est le chemin de l'exécutable console de Godot 4.8.
+
+    bash tests/tout.sh            # sans écran
+    bash tests/tout.sh ecran      # avec les tests qui dessinent
+    bash outils/mesure.sh 100     # chaque arme seule contre les quatre, prudent et fonceur
+    $GODOT --headless --path . -s outils/degats.gd        # dégâts par seconde, par arme et distance
+    bash outils/film.sh film_lunette                      # vidéo de contrôle dans build/
+    $GODOT --headless --path . --import                   # après tout nouveau dessin ou script
+    $GODOT --headless --path . --export-debug android-arm64 build/X/neon-outlaw-X-arm64.apk
+
+La version se change dans `project.godot` et `export_presets.cfg` (deux codes, deux noms). `run` compare le combat d'origine à 167 696 valeurs : elles doivent rester identiques.
+
+## Règles du poste
+
+- Travailler dans le dossier de travail Godot, jamais dans l'autre copie du dépôt, qui sert à une autre conversation. Ne rien supprimer qu'on n'a pas créé.
+- N'installer aucun logiciel sur le PC. Laisser l'émulateur et le serveur adb en place.
+- Téléphone : installer seulement avec l'accord écrit de l'utilisateur pour cette version, téléphone branché et jeu fermé ou en arrière-plan. `adb -s <série> install --user 0 -r`. En cas d'échec, ne rien désinstaller. Ne pas lancer le jeu ni simuler de geste.
+- Pousser les versions stables sur la branche de travail est permis. `main`, demandes de fusion et publication : accord à part.
+- Aucun chemin personnel dans les fichiers : le dépôt est public.
+- Parler de Vesper au masculin. Donner les défauts d'abord, avec des mesures. Économiser les tokens.
+
+## Pièges connus
+
+- Le jeu se met en pause quand la fenêtre perd le focus : un test avec fenêtre doit relancer `_play()`.
+- Un monde sans ennemi ni arrivée est gagné aussitôt : pour un essai posé, garder `to_spawn = 1` et `_spawn_timer = -INF`.
+- `--import` et l'export modifient `assets/prologue` : `git checkout -- assets/prologue` ensuite.
+- Un nouveau type d'ennemi doit figurer dans `World.FOES`, `Yard` (`TALL`, `DRAWN`, `TIPS`, `SOLID`), `Ballistics.TIPS` et `Blueprint.TYPES`.
+- Le bandit change de squelette en se tournant : relire `actor.motion` à chaque pas. Refaire ses scènes si `pieces.json` change (ordre dans le README).
+- Les joueurs simulés comparent des réglages ; ils ne disent pas si c'est amusant. Avec 100 parties, un écart de moins de 13 points ne prouve rien.
+
+## Reste à faire
+
+1. **Essai de la 0.47.0** : lunette, panneau, intérêt de changer d'arme. Le fonceur au fusil à pompe gagne 48 parties sur 100, contre 73 avant. S'il domine encore, ralentir Vesper vers l'avant est une piste, à ne pas appliquer sans l'accord de l'utilisateur.
+2. **Gatling sur chariot** (idée de l'utilisateur), dessinée (planche Gemini, `art/gatling.py`, `view/cart.gd`) : Terrain d'essai, « Gatling (3e vague) : oui ». Éteinte par défaut ; elle prend la place des deux enforcers de la dernière vague (`Gatling.added`). Un passage, deux rafales, les caisses balayées cèdent, l'acier tient. Simulé, quatre armes, 100 parties (sans → avec) : fonceur 78 → 90, mobile 88 → 83, terré 80 → 80. Jumeaux hors de portée depuis le fond (14 m). Manquent : son de rotation et de tir propre, ligne d'aide, avis de l'utilisateur. L'arme de profil se lit mal quand elle plonge presque à la verticale vers Vesper. Film : `outils/film.sh film_gatling`, `docs/gatling.mp4`.
+   « Jauge spéciale : rapide » (même panneau) remplit la jauge six fois plus vite, pour essayer les spéciaux (`Finisher.quick`).
+3. **Bandit au masque à gaz** : Terrain d'essai seulement (`core/gas.gd`). Réglage du 27 décembre : à l'abri depuis 0,5 s, il s'arrête et lance, une grenade toutes les 7 s au plus, 4 PV par seconde dans le nuage. Mesuré sur 400 parties : prudent 76 % avec, 84 % sans ; fonceur 75 % et 74 % ; 1,8 grenade par partie prudente (0,6 avant), 0,7 pour le fonceur. Le masqué rend donc la prudence à peu près égale à la charge : à juger en jeu. Le son est emprunté (celui d'une phase du Baron) ; pas de ligne d'aide ni d'avis de l'utilisateur.
+4. **Vues de dos et de profil** : sniper, enforcer et robot montés (`art/tourne.py`, `art/tourne_scene.gd`). Elles servent aussi en campagne. Restent à juger : corps du sniper sombre la nuit, acier de l'enforcer très clair.
+5. **Bandit** : il tombe toujours de face. Le départ des balles de profil est corrigé pour tous les ennemis (`Stage._lift`, dessin seulement).
+6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
+
+## Campagne sur carte (branche `claude/project-thread-zpqtej`)
+
+- `core/route.gd` : lieux, règles de difficulté par lieu, composants ; `Route.shipped` = dernier arc livré (1). `view/carte.gd` : dessin.
+- `core/campaign.gd` : sauvegarde v2 (lieux terminés, meilleur score par lieu, composants, choix), reprise de la v1. `decide()` existe, aucun choix écrit.
+- `world.gd` : une seule ligne ajoutée, `lull` (temps en plus entre deux vagues, 1,65 s par défaut).
+- Reste : trophées sans effet, décors du camp et de la prison, équilibrage à la main de l'arc 1, mode infini (issue GitHub).
+
+## Combat tactique dans l'arc 1 (branche `claude/project-thread-7o4mpo`)
+
+Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.0), aucune installation.
+
+- Un lieu passe au combat tactique dès que son fichier le dit (`tactique`) : `niveaux/arc1-*.json` donne alors tout (vagues, abris, entrées, `calme`), sans passer par les règles de `Route`. Le décor est recopié des deux niveaux du saloon, inchangé.
+- `calme` : la vague suivante attend la mort du dernier ennemi, puis ce nombre de secondes.
+- Menaces : bandit (prologue), robot (1.1), bouclier (1.2), arrivées dans le dos et Cole (1.3). Le taureau est retiré de l'arc 1 : il n'a pas de règles tactiques.
+- Cole a désormais ses règles propres (voir « Duel contre Cole » plus bas).
+- Au combat tactique, Vesper emporte toutes les armes possédées. Les arcs 2 et suivants (anciennes sauvegardes) gardent deux armes, Duel et Onde.
+- Mesure d'un lieu : `outils/partie.gd -- revolver 100 next neuf place [maladroit] lieu=1.3` ; armé : `toutes … expert lieu=1.3 armes=revolver,dual,shotgun achats=damage_1`.
+- Armes offertes : table `Campaign.GIFTS` (jumeaux après le prologue, pompe après 1.1, carabine après 1.3, comme avant), libellés `GIFT_LABELS`. Une partie enregistrée les reçoit à la reprise. La boutique ne vend donc plus aucune arme : les prix de `WEAPONS` ne servent plus.
+- Gatling au Terrain d'essai, non corrigée : garder un des deux boucliers ramène le fonceur de 91 à 82 mais fait tomber le joueur prudent de 84 à 68.
+- Reste : les rangs « Œil mort » et une partie de « Réflexes cyber » (Onde) n'ont plus d'effet au combat tactique, à traiter avec la progression et la boutique.
+
+## Réunion du 27 décembre (branche `claude/project-thread-2rgqna`)
+
+Réunit 7o4mpo (campagne, gatling, arc 1 tactique) et les planches d'ennemis. Version inchangée (0.47.0), aucune installation.
+
+- 27 tests sans écran au vert. À l'écran, seul `gestes` échoue (« droite, sur l'arme »), comme sur la 0.47.0.
+- Arc 1 et prologue : 30 mesures (cinq lieux, trois joueurs, revolver seul ou armé, 100 parties) identiques à celles de 7o4mpo avec les mêmes commandes. Avec le revolver seul à 1.1, le joueur prudent gagne 97 fois, pas 100.
+- Le Vesper redessiné (autre conversation) n'est pas réuni ici.
+
+## Duel contre Cole (branche `claude/project-thread-eak27e`, part de 2rgqna)
+
+Version inchangée (0.47.0), ni installation, ni PR.
+
+- Dessin : `art/sources/marshal-planche.png`, monté par `art/tourne.py marshal` puis `art/tourne_scene.gd -- marshal face|dos|profil`. Manches du manteau retirées, celle de droite reportée sur le bras de chair ; le bras mécanique reste nu. L'ancien marshal (scène, `squared.gd`, `marshal*.py`) est supprimé : l'historique le garde. Ce dessin sert aussi aux niveaux non tactiques.
+- Règles : `core/cole.gd`, tous les réglages en tête. Tir ajusté (trait rouge figé, au-delà de 7,5 m), éventail (trois traits orange, en deçà), recharge de 2,6 s après deux salves (dégâts x1,8, sinon x0,65), tir ajusté doublé sous la moitié de sa vie. Vie x2,8. `niveaux/arc1-prison.json` : un bandit au lieu de deux à la dernière vague.
+- Choix sans l'utilisateur, à confirmer : garde qui amortit, escorte réduite, éventail de .65 s même à bout portant (le test `_snap` l'admet).
+- Simulé, 1.3, armes offertes, 100 parties (avant → après) : prudent 95 → 94, maladroit 75 → 80, fonceur 78 → 35. Revolver seul : prudent 92 → 95, maladroit 73 → 77. Pompe seul fonceur : 42 → 2. Jumeaux seuls : 14 → 15 (leurs munitions ne suffisent pas, comme avant). Le duel dure environ 12 s en simulation, avec 1,5 recharge. Cela ne dit rien du plaisir.
+- Reste : son propre pour la recharge, réplique d'entrée et choix épargner/tuer (histoire), pose à terre (il bascule tel quel), lisibilité de Cole au loin sur téléphone. Film : `outils/film.sh film_cole` (dernière vague seule). Test : `tests/cole.gd`.
+
+## Étal des marchands (branche `claude/project-thread-sev65o`)
+
+- `view/etal.tscn` + `etal.gd` (`Stall`) : décor du lieu, portrait, comptoir, nom et mot. Styles du texte dans la scène. Un marchand de plus : son image dans `Stall.PORTRAITS`.
+- La boutique appartient au dernier lieu fini (`Screens._stall_place`), le camp au départ : son marchand et son décor.
+- `art/marchands.py` refait les images (sources dans le dossier partagé du projet, hors dépôt).
+- `Campaign.RETIRED` : « Œil mort » n'est plus vendu (sans effet au combat tactique).
+- En-tête de la boutique : toutes les armes possédées (elles partent toutes au combat tactique ; les arcs 2 et suivants des anciennes sauvegardes n'en emportent que deux).
+- Réplique d'Odile changée en « Le verre est offert. Le reste se paie. » (les armes sont offertes), à confirmer par l'auteur ; le document d'histoire garde l'ancienne.
+
+## Scènes BD de l'arc 1 (branche `claude/project-thread-5t20rb`)
+
+- `view/scenes.gd` : trois scènes d'une case (retour avant 1.1, étoile avant 1.3, chute après 1.3), jouées par `Prologue`. `tests/scenes.gd` les couvre.
+- Rien de neuf dans la sauvegarde : une scène d'entrée joue tant que le lieu n'est pas gagné (une fois par lancement), la chute à la première victoire. Le récit d'un lieu a un bouton « Revoir la scène ».
+- Les scènes ne se jouent d'office qu'en jeu (`main.scenes_on`), pas sous les autres tests.
+- `art/arc1_bd.py DOSSIER` refait les images (originaux dans le dossier partagé, hors dépôt).
+- Sons réutilisés du prologue : `crepuscule`, `trahison`, `maison`.
+- Légendes nouvelles, à valider par l'auteur.
+- Dans un shader de toile, `COLOR` contient déjà la texture : garder la teinte dans un `varying` depuis `vertex()` (`Prologue.HAZE`, `Scenes.STREET`).
+
+## Nouveau Vesper (27 décembre, en option)
+
+Réglage « Nouveau Vesper », éteint par défaut ; l'ancien reste celui du jeu tant que l'utilisateur ne les a pas comparés sur son téléphone. Construction : README, « Nouveau Vesper ». Branche `claude/project-thread-n1y5lx`, partie de `2rgqna`.
+
+- Mêmes os et mêmes animations ; les tests de canon passent avec les deux (`tests/vesper.gd -- nouveau`, `tests/carabine.gd -- nouveau`, `tests/capture.gd` avec `nouveau`).
+- Ses quatre textures ont des mipmaps (fichiers `.import`) : à garder, sinon le dessin scintille.
+- Manquent aux planches : mains tenant les quatre armes vues de dos (droite gantée, gauche mécanique) et bottes au talon levé vues de dos. Elles viennent de l'ancien dessin, reteintes.
+- À juger : chapeau aux clous moins lisibles que l'ancien galon doré ; foulard et chapeau posés sur le corps.
+
+- Suite complète : seul `tests/gestes.gd` échoue (« droite, sur l'arme »), de façon variable, de même sur la base cc00750.
+
+## Version 0.48.0 (branche `claude/project-thread-eak27e`)
+
+Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, scènes 5t20rb, crédits) et le nouveau Vesper de n1y5lx au commit dc2a43b (carrure élargie, couleurs réchauffées, pantalon nettoyé ; d'abord réuni à 7b4939a), en option éteinte (`new_hero`). C'est la base à essayer ; les sections précédentes décrivent chaque chantier. Ni PR, ni fusion dans `main`, ni installation.
+
+- Vérifié le 27 décembre : tests avec et sans écran (`gestes` a échoué dans la suite complète puis réussi relancé seul : échec intermittent, déjà vu sur la 0.47.0) ; parcours neuf P, 1.1, Q1, 1.2, 1.3 avec les trois scènes et la boutique, combats gagnés d'office ; reprise de sauvegardes écrites par le code 0.47.0 (24d1f8d) après 0 à 6 niveaux.
+- Une partie 0.47.0 ayant gagné au moins un niveau retrouve tout l'arc 1 « fait » : les scènes ne s'y jouent pas d'office, mais chaque lieu fait se rejoue depuis la carte (moitié des crédits, sans points) et « Revoir la scène » montre ses scènes, chute comprise.
+- Simulé, 100 parties, prudent / maladroit / fonceur, armes offertes : P 100/100/100, 1.1 100/99/100, Q1 97/87/93, 1.2 99/93/99, 1.3 94/80/35. Revolver seul, prudent / maladroit : P 100/100, 1.1 97/97, Q1 99/77, 1.2 96/88, 1.3 95/77.
+- `generateur/kit-gare` contient de nouveau le coffre d'acier. `livrer.py --controle` signale encore les niveaux `arc1-*` et `essai-tactique`, sans source dans le générateur : c'est attendu.
+- APK non construit : il doit l'être sur le poste de l'utilisateur, avec la même clé que la version installée (sinon Android refuse la mise à jour sans désinstaller, ce qui efface la partie). `--import` puis `--export-debug android-arm64`.
+- Points à essayer : `docs/A-ESSAYER-0.48.0.md`.

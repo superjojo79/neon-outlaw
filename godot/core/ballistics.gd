@@ -5,10 +5,11 @@ extends RefCounted
 const TIPS := {
 	&"revolver": [10.0, -26.0], &"dual": [9.0, -26.0], &"left": [-7.0, -26.0],
 	&"shotgun": [10.0, -24.0], &"carbine": [11.0, -26.0],
-	&"bandit": [-7.5, -16.0], &"robot": [-10.0, -14.0], &"drone": [0.0, 1.0],
+	&"bandit": [-7.5, -16.0], &"masked": [-7.5, -16.0], &"robot": [-10.0, -14.0], &"drone": [0.0, 1.0],
 	&"enforcer": [-4.0, -10.0], &"sniper": [12.0, 5.0], &"rider": [0.0, -10.0],
 	&"marshal": [14.0, 6.0], &"boss": [0.0, -5.0],
 	&"port": [-15.0, -15.0], &"starboard": [15.0, -15.0],
+	&"gatling": [0.0, -12.0],
 	# Contact seulement, jamais de tir.
 	&"charger": [0.0, 0.0], &"explosive": [0.0, 0.0],
 }

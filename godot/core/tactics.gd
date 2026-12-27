@@ -204,6 +204,12 @@ static func _clear(foe: Body.Foe, cover: Array[Body], sideways: bool, amount: fl
 	return end
 
 
+## Arrêté pour viser : il se redresse et son élan retombe.
+static func stand(foe: Body.Foe, dt: float) -> void:
+	foe.vel.x = move_toward(foe.vel.x, 0.0, SIDE_ACCELERATION * dt)
+	foe.crouch = maxf(0.0, foe.crouch - dt * 6.0)
+
+
 static func move_ground(foe: Body.Foe, group: Array[Body.Foe], cover: Array[Body], hero: Body, width: float, dt: float) -> void:
 	if dt <= 0.0 or foe.speed <= 0.0 or (foe.type == &"sniper" and foe.telegraph > 0.0):
 		return

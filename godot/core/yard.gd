@@ -20,35 +20,43 @@ const RUN := SIGHT / (BACK - HORIZON) - SIGHT / (FRONT - HORIZON)   # profondeur
 const ACROSS := 400.0 / (METRE * (FRONT - HORIZON))                  # largeur, en mètres
 ## Taille réelle, chapeau, casque ou cornes compris, en mètres.
 const TALL := {
-	&"hero": 1.8, &"bandit": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
+	&"hero": 1.8, &"bandit": 1.8, &"masked": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
 	&"drone": .75, &"explosive": 1.0, &"rider": 2.5, &"marshal": 2.1, &"boss": 2.4,
+	&"gatling": 2.4,
 }
 ## Hauteur de vol, sous le corps, en mètres.
 const LIFT := {&"drone": 1.4, &"explosive": .9}
 ## Hauteur dessinée dans la case de la planche, en part de sa largeur.
 const DRAWN := {
-	&"hero": .884, &"bandit": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
-	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .974, &"boss": .977,
+	&"hero": .884, &"bandit": .941, &"masked": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
+	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .952, &"boss": .977,
+	&"gatling": .95,
 }
 ## Bout du canon depuis les pieds, en part de la largeur de la case.
 const TIPS := {
 	&"hero": Vector2(.204, -.922), &"dual": Vector2(.198, -.877), &"left": Vector2(-.127, -.877),
 	&"shotgun": Vector2(.275, -.811), &"carbine": Vector2(.307, -.852),
-	&"bandit": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774), &"sniper": Vector2(.447, -.417),
+	&"bandit": Vector2(-.195, -.785), &"masked": Vector2(-.195, -.785), &"robot": Vector2(-.313, -.774), &"sniper": Vector2(.447, -.417),
 	&"enforcer": Vector2(-.165, -.749), &"drone": Vector2(0, -.06), &"rider": Vector2(0, -.76), &"marshal": Vector2(.46, -.298),
 	&"boss": Vector2(.002, -.621), &"port": Vector2(-.336, -.843), &"starboard": Vector2(.344, -.852),
 	# Phase 3 du Baron : ses canons sont arrachés, il tire des poings.
 	&"port_fist": Vector2(-.385, -.341), &"starboard_fist": Vector2(.365, -.341),
-	&"charger": Vector2(0, -.4), &"explosive": Vector2(0, -.4),
+	&"charger": Vector2(0, -.4), &"explosive": Vector2(0, -.4), &"gatling": Vector2(0, -.653),
 }
+## Bras qui pivote à l'épaule : place de l'épaule, puis longueur jusqu'au bout du canon,
+## en part de la case. Le canon, l'épaule et le but sont alignés.
+const SWING := {&"bandit": [Vector2(-.150, -.690), .31], &"masked": [Vector2(-.150, -.690), .31], &"sniper": [Vector2(0, -.697), .358],
+	&"marshal": [Vector2(-.110, -.650), .44], &"enforcer": [Vector2(-.290, -.605), .30],
+	&"robot": [Vector2(-.272, -.555), .287]}
 ## Demi-largeur pleine, en mètres, un peu plus étroite que le dessin : robot bras
 ## compris, bandit sans cape, Vesper sans écharpe ni revolver, à son avantage.
 const SOLID := {
-	&"hero": .38, &"bandit": .55, &"robot": .95, &"cover": .53, &"sniper": .5, &"enforcer": .8, &"charger": .65,
+	&"hero": .38, &"bandit": .55, &"masked": .55, &"robot": .95, &"cover": .53, &"sniper": .5, &"enforcer": .8, &"charger": .65,
 	&"drone": .55, &"explosive": .42, &"rider": .5, &"marshal": .85, &"boss": .9,
+	&"gatling": 1.0,
 }
 ## Hauteur visée sur chaque ennemi, en mètres. CHEST pour les autres.
-const AIMED := {&"enforcer": 1.2, &"charger": .9, &"drone": 1.75, &"explosive": 1.35, &"rider": 1.5, &"marshal": 1.2, &"boss": 1.3}
+const AIMED := {&"enforcer": 1.2, &"charger": .9, &"drone": 1.75, &"explosive": 1.35, &"rider": 1.5, &"marshal": 1.2, &"boss": 1.3, &"gatling": 1.75, &"barrel": .5}
 ## Corps plein de Vesper dans sa case, pieds à l'origine, en part de la largeur :
 ## tête, buste et bras, manteau, jambes. Ni écharpe, ni bord du chapeau, ni revolver.
 const FLESH: Array[Rect2] = [
@@ -119,6 +127,29 @@ static func depth(v: float) -> float:
 
 static func muzzle(feet: Vector2, type: StringName, barrel := &"") -> Vector2:
 	return feet - Vector2(0, height(feet.y, lift(type))) + TIPS.get(barrel, TIPS[type]) * width(feet.y, type)
+
+
+## Prototype : Vesper tire derrière lui, au revolver, bras tendu en arrière du côté droit.
+## `goal` est relatif à ses pieds, `size` la largeur de sa case.
+static func rear(goal: Vector2, size: float) -> bool:
+	return goal.is_finite() and goal.y > -.3 * size
+
+
+static func rear_tip(goal: Vector2, size: float) -> Vector2:
+	var pivot := Vector2(.12, -.64) * size
+	var way := goal - pivot
+	var angle := clampf(wrapf(atan2(way.x, -way.y), 0.0, TAU), 1.8, 3.2)
+	return pivot + Vector2(sin(angle), -cos(angle)) * .38 * size
+
+
+## Bout du canon quand l'arme vise `goal`, à l'écran.
+static func aimed_muzzle(feet: Vector2, type: StringName, goal: Vector2, barrel := &"") -> Vector2:
+	if barrel or not SWING.has(type) or not goal.is_finite():
+		return muzzle(feet, type, barrel)
+	var arm: Array = SWING[type]
+	var size := width(feet.y, type)
+	var pivot := feet + (arm[0] as Vector2) * size
+	return pivot + (goal - pivot).normalized() * float(arm[1]) * size
 
 
 static func chest_of(type: StringName) -> float:

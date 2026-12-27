@@ -107,33 +107,43 @@ func _run() -> void:
 	await _look("menu")
 	await _press("Commandes")
 	await _press("Compris")
+	await _press("Crédits")
+	await _press("Licences de tiers")
+	await _press("Retour")
+	_ok(_main.screens.page == &"credits", "retour aux crédits")
+	await _press("Retour")
+	_ok(_main.screens.page == &"menu", "retour au menu")
 	await _press("Visée")
 	_ok(_main.settings.on(&"stick"), "joystick choisi")
 	await _press("Nouvelle partie")
 	await _press("Équipement")
-	await _press("Retour à la mission")
+	await _press("Retour")
 	await _press("Entrer en jeu")
 	await _finish(false)
 	_ok(_main.screens.page == &"lost", "défaite")
 	await _press("Réessayer")
-	for level in 6:
+	# Tous les arcs ouverts : le parcours vérifie chaque page de l'histoire.
+	Route.shipped = 5
+	var mains := Route.mains()
+	for index in mains.size():
+		var id: String = mains[index].id
 		await _press("Entrer en jeu")
-		_ok(_main.playing and _main.campaign.level == level, "niveau %d lancé" % level)
-		if level == 0:
+		_ok(_main.playing and _main.campaign.place == id, "lieu %s lancé" % id)
+		if index == 0:
 			_main._pause()
 			await _look("pause")
 			await _press("Commandes")
 			await _press("Compris")
 			await _press("Reprendre")
 			_ok(_main.playing, "reprise")
-		if level == 5:
+		if index == mains.size() - 1:
 			for i in 60:
 				await process_frame
 			_main.world.start_duel()
 		await _finish(true)
-		_ok(_main.screens.page == &"done", "niveau %d gagné" % level)
-		if level == 0:
-			for tab: StringName in [&"arsenal", &"skills", &"upgrades"]:
+		_ok(_main.screens.page == &"done", "lieu %s gagné" % id)
+		if index == 0:
+			for tab: StringName in [&"arsenal", &"skills", &"body", &"upgrades"]:
 				_main.screens.tab = tab
 				_main.screens.open(&"done")
 				await _look("atelier " + tab)
@@ -144,9 +154,16 @@ func _run() -> void:
 			await _press("Nouvelle partie")
 			await _press("Annuler")
 			await _press("Reprendre")
-			_ok(_main.screens.page == &"done", "reprise dans l'atelier")
-		await _press("Voir le bilan" if level == 5 else "Niveau suivant")
-	_ok(_main.screens.page == &"won", "campagne finie")
+			_ok(_main.screens.page == &"map", "reprise sur la carte")
+			await _look("carte au départ")
+		else:
+			await _press("Voir le bilan" if index == mains.size() - 1 else "Retour à la carte")
+		if index < mains.size() - 1:
+			_ok(_main.screens.page == &"map", "carte après %s" % id)
+			_main._pick(mains[index + 1].id)
+	_ok(_main.screens.page == &"won", "histoire finie")
+	await _press("Retour à la carte")
+	await _look("carte complète")
 	await _press("Menu principal")
 	await _press("Terrain d’essai")
 	_ok(_main.trials, "terrain d'essai")

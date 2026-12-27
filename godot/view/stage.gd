@@ -8,19 +8,28 @@ const FALLS := preload("res://assets/falls.webp")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
 ## Rangée de la planche des chutes, et point le plus bas de chaque pose.
-const FALL_ROWS := {&"bandit": 0, &"sniper": 1, &"enforcer": 2, &"marshal": 3}
+## Armes de poing qui échappent à leur porteur quand il tombe.
+const SIDEARMS := [^"Bandit/Dessin/Pieces/gun", ^"Enforcer/Dessin/Pieces/gun"]
+const FALL_ROWS := {&"bandit": 0, &"sniper": 1, &"enforcer": 2}
 const FALL_FLOOR := [.96, .95, .95, .92, .96, .94, .94, .92, .96, .92, .92, .89, .96, .94, .94, .91]
 ## Case de repos, pieds dans la case, longueur du pas en mètres et ampleur.
 const POSES := {
 	&"drone": [2, .709, 0.0, 0.0], &"enforcer": [3, .965, .8, .035], &"sniper": [4, .968, .75, .045], &"charger": [5, .958, .9, .05],
 	&"explosive": [6, .840, 0.0, 0.0], &"rider": [7, .968, 1.1, .04], &"marshal": [12, .984, .85, .035], &"boss": [13, .987, .9, .035],
 	&"robot": [1, .965, 0.0, 0.0], &"bandit": [0, .962, 0.0, 0.0],
+	&"masked": [0, .962, 0.0, 0.0],
 }
 ## Case de tir, pour ceux qui en ont une, et ses pieds.
-const ACTIONS := {&"drone": [10, .601], &"enforcer": [11, .974]}
+const ACTIONS := {&"drone": [10, .601]}
 ## Bascule à la chute, en radians, pour ceux que la planche des chutes ne montre pas.
 const TILTS := {&"drone": .5, &"rider": 1.13, &"charger": 1.5, &"boss": 1.36}
 const FALL_HOLD := 1.94
+## Un corps articulé cède la place à la pose dessinée en touchant le sol, entre ces
+## deux instants ; LAID : milieu du corps couché, en part de la largeur.
+const LANDING := Vector2(.47, .58)
+const LAID := .155
+## Ramène les bruns de la pose à terre vers ceux du bandit debout.
+const LAID_TINT := Vector3(.93, .80, .80)
 const FALL_FADE := .42
 const LANTERNS := 8        # lampes du décor qui éclairent les personnages
 const VEIL := .15          # secondes pour poser ou lever le voile du Duel
@@ -33,11 +42,18 @@ var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
 var _shown := {}
 var _fallen: Array[Actor] = []
+var _hulks: Array[Node2D] = []      # épaves de chariot, effacées d'elles-mêmes
+var _leaving := {}               # articulés retirés du jeu à ce pas, au cas où ils tombent
+var _down := 0.0                 # temps d'horloge depuis la défaite
+var _clock := 0.0
 var _lanterns: Array[PointLight2D] = []
 var _bursts: Array[PointLight2D] = []
 var _burst_ends := PackedFloat64Array()
 var _next_burst := 0
 var _marks := {}
+## De profil, le bras part de sa propre épaule : le bout du canon dessiné n'est pas celui
+## de la simulation. Par balle : son tireur, puis l'écart et la distance au but.
+var _lifts := {}
 var _hero_from := Vector2.ZERO
 var _dusk := Polygon2D.new()      # voile du Duel, derrière les personnages
 var _veiled := false
@@ -168,15 +184,21 @@ func set_lit(value: bool) -> void:
 
 
 func reset(world: World) -> void:
+	for hulk in _hulks:
+		hulk.queue_free()
+	_hulks.clear()
 	for id: int in _shown:
 		_shown[id].queue_free()
 	for actor in _fallen:
-		actor.queue_free()
+		_drop(actor)
 	for wreck in _wrecks.get_children():
 		wreck.queue_free()
 	_shown.clear()
 	_fallen.clear()
+	_dismiss()
+	_down = 0.0
 	_marks.clear()
+	_lifts.clear()
 	_veil(false, true)
 	effects.clear()
 	effects.target = Vector3.ZERO
@@ -188,6 +210,7 @@ func reset(world: World) -> void:
 
 func capture(world: World) -> void:
 	var alive := {}
+	_dismiss()
 	_track(world.hero, world, alive)
 	for foe in world.foes:
 		if foe.pos.y >= 0.0:
@@ -198,15 +221,35 @@ func capture(world: World) -> void:
 		if not alive.has(id):
 			if _shown[id].has_meta(&"prop"):
 				_wreck(_shown[id])
-			_shown[id].queue_free()
+			if _shown[id] is Gunman:
+				_leaving[id] = _shown[id]
+			else:
+				_shown[id].queue_free()
 			_shown.erase(id)
 	var marks := {}
 	for shot: Body.Shot in world.shots + world.foe_shots:
+		if shot.kind == &"enemyBullet" and not _marks.has(shot.id):
+			_claim(world, shot)
 		marks[shot.id] = [_marks[shot.id][1] if _marks.has(shot.id) else shot.flight.origin.to_vector(), shot.flight.point.to_vector()]
 	for item in world.loot:
 		var now := _feet(item.pos)
 		marks[item.id] = [_marks[item.id][1] if _marks.has(item.id) else now, now]
 	_marks = marks
+	for id: int in _lifts.keys():
+		if not marks.has(id):
+			_lifts.erase(id)
+
+
+func _drop(actor: Actor) -> void:
+	if actor.has_meta(&"laid"):
+		(actor.get_meta(&"laid") as Actor).queue_free()
+	actor.queue_free()
+
+
+func _dismiss() -> void:
+	for id: int in _leaving:
+		_leaving[id].queue_free()
+	_leaving.clear()
 
 
 func _feet(pos: Vec) -> Vector2:
@@ -221,13 +264,21 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	alive[body.id] = true
 	var at := _feet(body.pos)
 	var actor: Actor = _shown.get(body.id)
+	# Le réglage a changé pendant la pause : Vesper change de dessin.
+	if actor and body.kind == &"hero" and (actor as Gunman).fresh != Gunman.chosen:
+		actor.queue_free()
+		actor = null
 	if not actor:
 		if body.kind == &"cover" and not body.boxes.is_empty():
 			actor = _prop(world.cover.find(body))
 		elif body.kind == &"cover":
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
-			actor = Gunman.new()
+			actor = Gunman.new(&"hero")
+		elif Gunman.SCENES.has(_type(body)):
+			actor = Gunman.new(_type(body))
+		elif _type(body) == &"gatling":
+			actor = Cart.new()
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
@@ -241,7 +292,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	if actor is Walker:
 		var walker := actor as Walker
 		walker.advance(body.pos)
-		if walker.landed >= 0 and (body as Body.Foe).type != &"bandit":
+		if walker.landed >= 0:
 			var foot: Vector3 = walker.feet_to[walker.landed]
 			effects.dust(walker.position + walker._see(foot.x, foot.y, 0.0), Yard.depth(at.y))
 		return
@@ -264,21 +315,48 @@ func consume(world: World) -> void:
 				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
 				effects.sparks(at, color, 7, 95.0 * k)
 				effects.flash(at, 15.0 * k, color, .12)
+			&"dodge":
+				effects.sparks(_feet(world.hero.pos), Color("c9a27a"), 14, 90.0)
+			&"arrival":
+				if event.kind == &"teleport":
+					effects.flash(_middle(event.foe), Yard.height(_feet(event.pos).y, 2.6), Color("c58bff"), .35)
+					effects.sparks(_middle(event.foe), Color("d9b3ff"), 26, 170.0)
+				elif event.kind == &"cover":
+					effects.sparks(_middle(event.foe), Color("c9a27a"), 10, 80.0)
+			&"guard":
+				var foot := _feet(world.hero.pos)
+				effects.ring(foot, Yard.height(foot.y, .8), Color("76ffd8"), .5)
+				effects.flash(Yard.chest(foot), 46.0, Color("76ffd8"), .3)
 			&"cover_break":
 				var at := _feet(event.pos)
 				at.y -= Yard.height(at.y, .6)
 				effects.sparks(at, Color("d98d4e"), 26, 150.0)
 				effects.flash(at, 42.0, Color("ffad5c"), .3)
 			&"kill", &"contact":
-				if event.foe.type == &"explosive":
+				if event.foe.type == &"gatling":
+					var hulk := Cart.wreck(_feet(event.foe.pos))
+					_actors.add_child(hulk)
+					_hulks.append(hulk)
+					var fade := hulk.create_tween()
+					fade.tween_property(hulk, "modulate:a", 0.0, .8).set_delay(2.2)
+					var wreck := _middle(event.foe)
+					effects.flash(wreck, 90.0, Color("ff9a4a"), .5)
+					effects.sparks(wreck, Color("ffc070"), 60, 190.0)
+					effects.ring(_feet(event.foe.pos), 60.0, Color("ff9a4a"), .5)
+				elif event.foe.type == &"explosive":
 					effects.sparks(_middle(event.foe), Color("ffb060"), 12, 120.0)
 				else:
 					_fall(event.foe, world)
 			&"explosion":
-				var at := _middle(event.foe)
-				var reach := Yard.height(_feet(event.pos).y, 1.6)
+				var barrel: bool = event.get("barrel", false)
+				var at := _feet(event.pos)
+				var reach := Yard.height(at.y, 3.0 if barrel else 1.6)
+				if barrel:
+					at.y -= Yard.height(at.y, .6)
+				else:
+					at = _middle(event.foe)
 				effects.flash(at, reach * 2.4, Color("ff9a4a"), .4)
-				effects.sparks(at, Color("ffc070"), 34, 210.0)
+				effects.sparks(at, Color("ffc070"), 60 if barrel else 34, 210.0)
 				effects.ring(_feet(event.pos), reach * 1.6, Color("ff9a4a"), .45)
 			&"special":
 				var from := _feet(event.pos)
@@ -287,9 +365,37 @@ func consume(world: World) -> void:
 			&"boss_phase":
 				effects.flash(_middle(event.foe), 120.0, Color("ec93ff"), .5)
 				effects.ring(_feet(event.foe.pos), 120.0, Color("ec93ff"), .6)
+			&"mark_denied":
+				effects.ring(_middle(event.foe), 26.0, Color("ff8f7a"), .3)
+			&"verdict_denied", &"dry":
+				var place := _feet(world.hero.pos)
+				effects.denied.assign([[place - Vector2(0.0, Yard.height(place.y, 2.1)), "TOUS ABRITÉS" if event.type == &"verdict_denied" else "PLUS DE CARTOUCHES", effects.clock + 1.4]])
+			&"verdict_stopped":
+				effects.beam(_tip(world), event.at, Color("ffd884"), .22)
 			&"critical":
 				effects.beam(_tip(world), _middle(event.foe), Color("ffd884"), .22)
 				effects.flash(_middle(event.foe), 40.0, Color("ffd884"), .3)
+			&"showdown":
+				var from := _feet(event.pos)
+				var chest := Yard.chest(from)
+				match event.weapon:
+					&"shotgun":
+						effects.ring(from, Yard.height(from.y, Showdown.EFFECTS[&"shotgun"].reach * .5), Color("ffad5c"), .6)
+						effects.flash(chest, 130.0, Color("ffb060"), .35)
+						effects.sparks(_tip(world), Color("ffc070"), 40, 330.0)
+						if world.tactic:
+							for i in 3:
+								effects.ring(from, Yard.height(from.y, event.reach * (.4 + .3 * i)), Color("ffd9a0"), .35 + .2 * i)
+							effects.dust(from, 3.0)
+					&"dual": effects.flash(chest, 80.0, Color("ffd884"), .3)
+			&"duel_ray":
+				# Il continue derrière la cible, jusqu'au bord de l'image.
+				var tip := _tip(world)
+				effects.beam(tip, tip + (_middle(event.foe) - tip).normalized() * 900.0, Color("76ffd8"), .4)
+			&"scope_shot":
+				effects.beam(_tip(world), event.at, Color("76ffd8"), .9)
+				effects.flash(event.at, 46.0 if event.head else 22.0, Color("ff5f4a") if event.head else Color("9fe8ff"), .35)
+				effects.sparks(event.at, Color("cfe0f0") if event.steel else Color("ff8a6a"), 26 if event.head or event.steel else 10, 160.0)
 			&"ricochet":
 				effects.beam(_middle(event.from), _middle(event.foe), Color("9fe8ff"), .25)
 			&"hero_hit":
@@ -344,14 +450,24 @@ func _middle(foe: Body.Foe) -> Vector2:
 
 
 func _tip(world: World) -> Vector2:
-	return Yard.muzzle(_feet(world.hero.pos), &"hero", world.weapon)
+	if world.finish.busy():
+		# Attaque spéciale : la pose est dessinée seulement, le coup part de l'arme montrée.
+		return _actors.get_global_transform().affine_inverse() * (_shown[world.hero.id] as Gunman).motion.barrel()
+	return world.hero_tip(world.hero.goal if world.hero.fired_at == world.time else world.hero_goal())
 
 
 func _burst(world: World, body: Body, color: Color, size: float) -> void:
+	# De profil, l'éclair attend que le bras soit posé, voir `_lift`.
+	if body != world.hero and _sideways(body.id):
+		return
 	var feet := _feet(body.pos)
-	var at := _tip(world) if body == world.hero else Yard.muzzle(feet, _type(body))
+	var at := _tip(world) if body == world.hero else Yard.aimed_muzzle(feet, _type(body), body.goal)
 	if body == world.hero and world.weapon == &"dual":
 		effects.flash(Yard.muzzle(feet, &"hero", &"left"), size, color, .09)
+	_flare(world, at, feet, color, size)
+
+
+func _flare(world: World, at: Vector2, feet: Vector2, color: Color, size: float) -> void:
 	var k := maxf(.35, Yard.depth(feet.y))
 	size *= k
 	effects.flash(at, size, color, .09)
@@ -399,12 +515,18 @@ func warm() -> void:
 		_actors.add_child(actor)
 		actor.pose(0, 60.0, .46)
 		ghosts.append(actor)
-	for type: StringName in [&"bandit", &"robot", &"boss"]:
+	for type: StringName in [&"boss"]:
 		var walker := Walker.new().raise(type)
 		walker.position = at
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
+	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer", &"robot", &"masked"]:
+		var gunman := Gunman.new(type)
+		gunman.position = at
+		gunman.modulate.a = .01
+		_actors.add_child(gunman)
+		ghosts.append(gunman)
 	for prop in _props:
 		for view: SubViewport in [prop.get("hurt"), prop.debris.view if prop.has("debris") else null]:
 			if view:
@@ -434,6 +556,16 @@ func warm() -> void:
 
 
 func _fall(foe: Body.Foe, world: World) -> void:
+	if _leaving.has(foe.id):
+		var gunman: Gunman = _leaving[foe.id]
+		_leaving.erase(foe.id)
+		gunman.born = world.time
+		gunman.set_meta(&"foe", foe)
+		gunman.motion.side = 1.0 if foe.impact_side >= 0.0 else -1.0
+		if FALL_ROWS.has(foe.type):
+			gunman.set_meta(&"laid", _lay(foe, gunman.motion.side))
+		_fallen.append(gunman)
+		return
 	var drawn := FALL_ROWS.has(foe.type)
 	var actor := Actor.new().setup(FALLS if drawn else FOES, null)
 	actor.position = _feet(foe.pos)
@@ -452,12 +584,60 @@ func _fall(foe: Body.Foe, world: World) -> void:
 	_fallen.append(actor)
 
 
+## Son revolver lui échappe et finit à plat devant lui.
+func _slip_gun(gunman: Gunman, t: float) -> void:
+	var laid: Actor = gunman.get_meta(&"laid")
+	var gun: Sprite2D = laid.get_meta(&"gun") if laid.has_meta(&"gun") else null
+	if not gun:
+		var held: Sprite2D
+		for path: NodePath in SIDEARMS:
+			held = held if held else gunman.get_node_or_null(path) as Sprite2D
+		if not held:
+			return
+		gun = held.duplicate()
+		gun.visible = true
+		laid.add_child(gun)
+		gun.global_transform = held.global_transform
+		held.self_modulate.a = 0.0
+		laid.set_meta(&"gun", gun)
+		laid.set_meta(&"from", gun.transform)
+	var from: Transform2D = laid.get_meta(&"from")
+	var half := gun.region_rect.size / 2.0
+	var size: float = laid.get_meta(&"size")
+	# Le canon est dessiné vers le bas : couché, il pointe du côté le plus proche.
+	var flat := -1.35 if angle_difference(from.get_rotation(), -1.35) < 1.57 and angle_difference(from.get_rotation(), -1.35) > -1.57 else 1.70
+	var middle := (from * half).lerp(Vector2((from * half).x, size * .035), t)
+	var made := Transform2D(lerp_angle(from.get_rotation(), flat, t), from.get_scale(), 0.0, Vector2.ZERO)
+	made.origin = middle - made * half
+	gun.transform = made
+
+
+## Pose à terre dessinée, qui remplace le corps articulé quand il touche le sol.
+func _lay(foe: Body.Foe, side: float) -> Actor:
+	var laid := Actor.new().setup(FALLS, null)
+	laid.position = _feet(foe.pos)
+	laid.modulate.a = 0.0
+	laid.paint.set_shader_parameter(&"rim", Color(Actor.EMBER, .4))
+	laid.paint.set_shader_parameter(&"gain", 1.25)
+	laid.paint.set_shader_parameter(&"ambient", _tone * LAID_TINT)
+	var size := Yard.width(laid.position.y, foe.type)
+	var frame: int = FALL_ROWS[foe.type] * 4 + 3
+	laid.pose(frame, size, FALL_FLOOR[frame] - .5)
+	laid.body.scale.x *= side
+	laid.body.position.x = side * size * LAID
+	laid.set_meta(&"size", size)
+	laid.shadow.position.x = laid.body.position.x
+	laid.ground(size * .57, .25)
+	_actors.add_child(laid)
+	return laid
+
+
 # ------------------------------------------------------------- à chaque image
 
 func render(world: World, alpha: float, clock: float) -> void:
 	var now := world.time - World.STEP * (1.0 - alpha)
 	backdrop.animate(clock)
-	_veil(world.duel_left > 0.0)
+	_veil(world.duel_left > 0.0 and world.finish.kind != &"scope")
 	_draw_hero(world, alpha, now, clock)
 	for foe in world.foes:
 		if _shown.has(foe.id):
@@ -502,12 +682,50 @@ func _walk(actor: Actor, step: float) -> float:
 
 
 func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
-	var foe := world.aimed_foe()
-	(_shown[world.hero.id] as Gunman).play(world, alpha, now, clock, _middle(foe) if foe else Vector2.INF)
+	var hero: Gunman = _shown[world.hero.id]
+	# Après la défaite, la simulation s'arrête : la chute suit l'horloge.
+	var down := world.hero.hp <= 0.0
+	_down = _down + clampf(clock - _clock, 0.0, .1) if down else 0.0
+	_clock = clock
+	hero.motion.weapon = world.weapon
+	hero.motion.bearing = world.free_bearing()
+	hero.motion.side_to = world.hero.side
+	var low := Skirmish.low(world)
+	hero.motion.heel = low.x
+	hero.motion.rears = world.tactic and low.x == 0.0
+	hero.motion.crouch = .5 if world.dodge_kind == &"roll" else low.y
+	hero.motion.fanning = world.tactic and (world.finish.kind == &"verdict" or world.duel_left > 0.0)
+	hero.motion.loading = world.finish.loading()
+	hero.motion.second = world.finish.second
+	if world.finish.loading() > 0.0 and world.finish.loading() < 1.0:
+		# La charge monte au bout du canon.
+		effects.flash(_tip(world), 14.0 + 46.0 * world.finish.loading(), Color("ffb060"), .06)
+	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty() and world.ducked < .5, world.hero_goal())
+	hero.flare(.3, now + _down - world.hero.impact_at, .16)
+	hero.rotation = low.x
+	if world.dodge_kind == &"roll":
+		# Un tour complet autour du corps ramassé, du côté du geste.
+		var turn := (1.0 - world.dodge_left / world.dodge_time) * TAU * world.dodge_way
+		var heart := Vector2(0, -Yard.height(hero.position.y, .62))
+		hero.position += heart - heart.rotated(turn)
+		hero.rotation = turn
 
 
-func _draw_foe(foe: Body.Foe, _world: World, alpha: float, now: float) -> void:
-	if not _shown[foe.id] is Walker:
+func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
+	var figure: Actor = _shown[foe.id]
+	if figure is Cart:
+		(figure as Cart).roll(foe, alpha, now)
+		return
+	if figure is Gunman:
+		var gunman := figure as Gunman
+		gunman.modulate.a = clampf(foe.age / .15, 0.0, 1.0) if world.tactic else clampf(foe.pos.y / 30.0, 0.0, 1.0)
+		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
+		gunman.watch = ProceduralMotion.ground(world.hero.pos)
+		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
+			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)) - Fumes.raise(foe))
+		gunman.flare(.32 * (.35 if foe.type == &"marshal" and world.tactic and not Cole.reloading(foe) else 1.0), now - foe.hurt_at, .15)
+		return
+	if not figure is Walker:
 		_draw_plain(foe, alpha, now)
 		return
 	var actor: Walker = _shown[foe.id]
@@ -569,13 +787,60 @@ func _draw_crate(crate: Body, now: float) -> void:
 	actor.ground(size * .55, .28)
 
 
+func _sideways(id: int) -> bool:
+	return _shown.get(id) is Gunman and (_shown[id] as Gunman)._view == &"side"
+
+
+## Une balle neuve : quel ennemi de profil l'a tirée.
+func _claim(world: World, shot: Body.Shot) -> void:
+	for foe in world.foes:
+		if foe.fired_at == world.time and Yard.aimed_muzzle(_feet(foe.pos), foe.type, foe.goal).distance_to(shot.flight.origin.to_vector()) < 1.0:
+			_lifts[shot.id] = {foe = foe.id, goal = foe.goal}
+			return
+
+
+## Écart (x, y) entre le canon montré et le départ simulé, et distance au but (z). Fixé
+## à la première image de la balle, le bras étant alors posé sur son but.
+func _lift(world: World, shot: Body.Shot, origin: Vector2) -> Vector3:
+	var claim: Dictionary = _lifts.get(shot.id, {})
+	if claim.is_empty():
+		return Vector3.ZERO
+	if not claim.has("lift"):
+		claim.lift = Vector3.ZERO
+		if _sideways(claim.foe):
+			var actor := _shown[claim.foe] as Gunman
+			var tip := _actors.get_global_transform().affine_inverse() * actor.motion.barrel()
+			if tip.is_finite():
+				claim.lift = Vector3(tip.x - origin.x, tip.y - origin.y, maxf(1.0, origin.distance_to(claim.goal)))
+				_flare(world, tip, Vector2(actor.position.x, actor.position.y), Color(1, .62, .4), 22.0)
+	return claim.lift
+
+
+## Bout du canon tel qu'il est montré, même pendant que l'arme se lève.
+func _shown_tip(actor: Actor, soil: Vector2, foe: Body.Foe, goal: Vector2) -> Vector2:
+	if actor is Gunman:
+		return _actors.get_global_transform().affine_inverse() * (actor as Gunman).motion.barrel()
+	return Yard.aimed_muzzle(soil, foe.type, goal)
+
+
 func _draw_fallen(now: float) -> void:
 	for i in range(_fallen.size() - 1, -1, -1):
 		var actor := _fallen[i]
 		var age := now - actor.born
 		if age > FALL_HOLD + FALL_FADE:
-			actor.queue_free()
+			_drop(actor)
 			_fallen.remove_at(i)
+			continue
+		if actor is Gunman:
+			var gunman := actor as Gunman
+			gunman.play(actor.get_meta(&"foe"), 1.0, now, now, true, false)
+			gunman.flare(.32, age, .15)
+			var left := minf(1.0, 1.0 - (age - FALL_HOLD) / FALL_FADE)
+			var landed := smoothstep(LANDING.x, LANDING.y, age) if actor.has_meta(&"laid") else 0.0
+			actor.modulate.a = left * (1.0 - landed * landed)
+			if landed > 0.0:
+				(actor.get_meta(&"laid") as Actor).modulate.a = left * sqrt(landed)
+				_slip_gun(gunman, smoothstep(LANDING.x, LANDING.y + .16, age))
 			continue
 		var size: float = actor.get_meta(&"size")
 		var side: float = actor.get_meta(&"side")
@@ -608,7 +873,17 @@ func _collect(world: World, alpha: float) -> void:
 			var ground := shot.line
 			var ours := shot.kind == &"bullet"
 			var k := Yard.depth(ground)
-			var length := minf(at.distance_to(shot.flight.origin.to_vector()), (34.0 if ours else 17.0) * k)
+			var origin := shot.flight.origin.to_vector()
+			if not ours:
+				var lift := _lift(world, shot, origin)
+				if lift.x != 0.0 or lift.y != 0.0:
+					# Du canon dessiné, en ligne droite, jusqu'au but de la balle.
+					var left := maxf(0.0, 1.0 - at.distance_to(origin) / lift.z)
+					if left > 0.0:
+						heading = (heading - Vector2(lift.x, lift.y) / lift.z).normalized()
+					at += Vector2(lift.x, lift.y) * left
+					origin += Vector2(lift.x, lift.y)
+			var length := minf(at.distance_to(origin), (34.0 if ours else 17.0) * k)
 			effects.streaks.append([at, heading, length, shot.radius * maxf(.45, k), Effects.TEAL if ours else Effects.PINK, k, maxf(0.0, ground - at.y)])
 	for item in world.loot:
 		var mark: Array = _marks[item.id]
@@ -616,9 +891,42 @@ func _collect(world: World, alpha: float) -> void:
 		effects.gems.append([at - Vector2(0, Yard.height(at.y, .35)), item.kind, item.radius * maxf(.5, Yard.depth(at.y))])
 	effects.target = Vector3.ZERO
 	effects.sights.clear()
+	effects.arrivals.clear()
+	effects.refused = ""
+	effects.lamps.clear()
+	if world.tactic:
+		for c in world.cover:
+			if c.sort == &"barrel" and c.hp > 0.0:
+				var soil := _feet(c.pos)
+				effects.lamps.append([soil, Yard.height(soil.y, 1.0)])
+	for a: Dictionary in world.arrivals:
+		var soil := _feet(Skirmish.spot(a.at))
+		effects.arrivals.append([a.kind, soil, Yard.height(soil.y, 1.0), 1.0 - clampf(a.left / a.span, 0.0, 1.0)])
+	effects.warnings.clear()
+	effects.tags.clear()
+	effects.bands.clear()
+	effects.fumes.clear()
+	if world.tactic:
+		Fumes.gather(effects.fumes, world)
+	for foe in world.foes:
+		if foe.type == &"gatling" and Gatling.band(foe):
+			var band := Gatling.band(foe)
+			var deep := Footing.metres(world.hero.pos).y
+			var one := _feet(Skirmish.spot(Vector2(band[0], deep)))
+			effects.bands.append([one, _feet(Skirmish.spot(Vector2(band[1], deep))), band[2], foe.mind.state == &"burst", Yard.height(one.y, 1.0)])
+	var barrel := world.aimed_barrel()
+	if barrel:
+		var foot := _feet(barrel.pos)
+		effects.target = Vector3(foot.x, foot.y - Yard.height(foot.y, .5), maxf(13.0, Yard.height(foot.y, .75)))
 	effects.arrows.clear()
 	effects.marks.clear()
+	effects.sheltered.clear()
 	effects.shield = Vector4.ZERO
+	effects.guard = Vector4.ZERO
+	if world.guard_left > 0.0:
+		var actor: Actor = _shown[world.hero.id]
+		var soil := actor.from.lerp(actor.to, alpha)
+		effects.guard = Vector4(soil.x, soil.y, Yard.height(soil.y, .6), world.guard_left / float(Skirmish.ROLL.guard))
 	if world.shield > 0.0:
 		var self_actor: Actor = _shown[world.hero.id]
 		var spot := self_actor.from.lerp(self_actor.to, alpha)
@@ -633,13 +941,41 @@ func _collect(world: World, alpha: float) -> void:
 		var soil := at
 		at.y -= Yard.height(at.y, Yard.middle(foe.type))
 		if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point:
-			var tip := Yard.muzzle(soil, &"sniper")
+			var tip := _shown_tip(actor, soil, foe, foe.aim_point.to_vector())
 			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])
+		if foe.type == &"marshal" and world.tactic and foe.mind:
+			_cole(world, foe, actor, soil, tall)
 		if foe.type == &"charger" and foe.telegraph > 0.0:
 			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
-		if foe.id in world.marked:
+		if foe.id in world.marked or world.rush_left > 0.0 and foe.id in world.chased:
 			effects.marks.append([at, maxf(11.0, tall * .4)])
+		elif world.tactic and world.duel_left > 0.0 and world.finish.kind != &"scope" and world.screen(foe):
+			effects.sheltered.append(at - Vector2(0.0, tall * .62))
 		if foe.telegraph > 0.0:
-			effects.dots.append([at, maxf(1.6, tall * .05)])
+			# Le signal du tir est au bout du canon.
+			if world.tactic:
+				# Prototype : l'anneau se referme jusqu'au départ du coup.
+				var share := clampf(foe.telegraph / float(Skirmish.MINDS[foe.type].lead), 0.0, 1.0)
+				effects.warnings.append([at - Vector2(0, tall * .62), maxf(5.0, tall * (.1 + .22 * share)), 1.0 - share])
+			var spark := _shown_tip(actor, soil, foe, Yard.chest(_feet(world.hero.pos))) if Aiming.TYPES.has(foe.type) else at
+			effects.dots.append([spark, maxf(1.6, tall * .05)])
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))
+			effects.refused = "REVOLVER !" if world.turned_away() else "ACIER" if world.walled() else ""
+
+
+## Les gestes de Cole se lisent avant de frapper : un trait figé, trois traits en éventail, ou sa recharge.
+func _cole(world: World, foe: Body.Foe, actor: Actor, soil: Vector2, tall: float) -> void:
+	var mind: Skirmish.Mind = foe.mind
+	var head := soil - Vector2(0.0, tall * 1.08)
+	if Cole.reloading(foe):
+		effects.tags.append([head, "RECHARGE !", Effects.GOLD])
+		return
+	if foe.telegraph <= 0.0:
+		return
+	var aim := foe.aim_point.to_vector() if mind.heavy and foe.aim_point else Yard.chest(_feet(world.hero.pos))
+	var tip := _shown_tip(actor, soil, foe, aim)
+	var colour := Color(1.0, .22, .18) if mind.heavy else Color(1.0, .66, .25)
+	for angle: float in Cole.fan(mind):
+		effects.sights.append([tip, tip + (aim - tip).rotated(-angle) * 1.3, foe.telegraph, colour])
+	effects.tags.append([head, "TIR AJUSTÉ" if mind.heavy else "ÉVENTAIL", colour])

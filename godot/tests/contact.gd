@@ -54,7 +54,9 @@ func _types(first: int, count: int) -> void:
 				_play(source, "va-et-vient", t, Level.trial(type), weapon)
 			print("CONTACT essai %s, %s : reçues %d, traversent %d, écart %.1f dont jour %.1f ; données %d, écart %.1f, passent sans toucher %d : %d déjà abattu, %d portée, %d bord, %d plein corps" % [
 				Level.NAMES[type], Level.WEAPONS[weapon], t.hero.hits, t.hero.through, t.hero.gap, t.hero.get("light", 0.0), t.foe.hits, t.foe.gap, t.foe.through, t.foe.get("abattu", 0), t.foe.get("portée", 0), t.foe.get("bord", 0), t.foe.get("plein corps", 0)])
-			_failures += int(t.hero.through > 0) + int(t.hero.get("light", 0.0) > 4.0) + int(t.foe.hits == 0)
+			# Qui tire de loin sans avancer peut rester hors de portée d'une arme courte.
+			var far: bool = Aiming.TYPES.get(type, {}).get("stays", false) and Arms.reach(weapon) < Aiming.reach(type)
+			_failures += int(t.hero.through > 0) + int(t.hero.get("light", 0.0) > 4.0) + int(t.foe.hits == 0 and not far)
 
 
 func _tally() -> Dictionary:

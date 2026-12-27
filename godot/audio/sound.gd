@@ -8,10 +8,12 @@ const MUFFLED := 650.0   # pendant le Duel
 
 const BY_EVENT := {
 	&"hero_hit": &"hit", &"special": &"special", &"pickup": &"pickup", &"boss_phase": &"phase",
-	&"duel_start": &"duel", &"critical": &"critical", &"ricochet": &"ricochet", &"explosion": &"blast",
+	&"duel_start": &"duel", &"swap": &"metal", &"critical": &"critical", &"scope_shot": &"critical", &"ricochet": &"ricochet", &"explosion": &"blast",
+	&"gas_throw": &"phase", &"gas_burst": &"blast",
 }
 
 var settings: Settings
+var hushed := false     # le prologue a sa propre musique
 var music := Jukebox.new()
 var board := Soundboard.new()
 var haptics := Haptics.new()
@@ -75,7 +77,7 @@ func tick(delta: float, place: StringName, song: StringName, world: World, activ
 		tension.reset()
 	elif not duel:
 		tension.update(Tension.pressure(world), _clock)
-	var heard := settings.on(&"music")
+	var heard := settings.on(&"music") and not hushed
 	music.play((song if place == &"level" else place) if heard else &"")
 	music.intensity = tension.level
 	music.volume = 0.0 if not heard else .23 if duel else .56 if active else .4 if place == &"shop" else .17
@@ -89,6 +91,8 @@ func consume(world: World) -> void:
 		match event.type:
 			&"impact":
 				_impact(event)
+			&"showdown":
+				board.play({&"shotgun": &"blast", &"carbine": &"critical"}.get(event.weapon, &"dual"), 200.0)
 			&"kill":
 				var heavy: bool = event.foe.type in [&"boss", &"marshal"]
 				board.play(&"blast" if heavy else &"hit", 200.0, &"" if heavy else &"hit")
