@@ -2,10 +2,11 @@
 
     python art/trois_quarts.py <sortie.png> [angles en degrés]
 """
-import json, sys, numpy as np
+import json, os, sys, numpy as np
 from PIL import Image
 from scipy import ndimage
-D='personnages/vesper/'
+NEW=os.environ.get('VESPER')=='vesper2'     # le nouveau dessin, voir art/vesper2.py
+D='personnages/vesper2/' if NEW else 'personnages/vesper/'
 meta=json.load(open(D+'pieces.json'))['pieces']; sheet=np.asarray(Image.open(D+'pieces.webp').convert('RGBA')).astype(np.float32)
 M=60; H=640; W=700    # toile, 1 px = 2 unités, marge à gauche
 def piece(n):
@@ -106,7 +107,7 @@ def cloth():
     q=np.zeros((H,W),np.float32)      # sous l'écharpe
     from PIL import ImageDraw
     im=Image.new('L',(W,H)); ImageDraw.Draw(im).polygon([tuple(P(k)) for k in SCARF_ZONE],fill=255); q=ndimage.gaussian_filter(np.asarray(im)/255.,1.2)[...,None]
-    return t*(1-q)+plain*q,plain
+    return (t if NEW else t*(1-q)+plain*q),plain   # le nouveau buste est peint jusque sous l'écharpe
 SCARF_ZONE=[(384,272),(484,300),(534,283),(644,268),(752,285),(746,303),(694,338),(624,374),(574,405),(484,400),(384,400)]
 def sleeve(a,b,flip=False,wide=1.0):
     global SLEEVE

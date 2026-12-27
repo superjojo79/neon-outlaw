@@ -49,6 +49,21 @@ Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/ech
 
 APK : `godot --headless --path . --export-debug android-arm64 build/neon-outlaw-arm64.apk` (`android-x86_64` pour l’émulateur)
 
+## Nouveau Vesper (en option, pas encore validé sur téléphone)
+
+Réglage « Nouveau Vesper », éteint par défaut : `personnages/vesper2/Vesper2.tscn`, mêmes os et mêmes animations que l'ancien.
+
+- `art/vesper2_dessin.py <sortie.png>` : détoure les planches `art/sources/vesper-corps-planche.png` et `vesper-accessoires-planche.png`, teint, et assemble les vues de dos, trois quarts et profil.
+- `art/vesper2.py` : les pièces du jeu. Les armes, les mains qui les tiennent et les bottes au talon levé viennent encore de l'ancien dessin.
+- Le bras gauche est mécanique, le droit porte un brassard : `Turned.arts` donne à chaque bras son dessin.
+
+      python art/vesper2.py
+      VESPER=vesper2 python art/vesper_tourne.py
+      godot --headless --path . --import
+      godot --headless --path . -s art/vesper_scene.gd -- vesper2
+
+`tests/vesper.gd` et `tests/carabine.gd` acceptent `nouveau` pour vérifier ou filmer ce dessin.
+
 ## Vesper articulé (0.19.0)
 
 Vesper est la scène `personnages/vesper/Vesper.tscn`, avec ses quatre armes, partout dans le jeu.

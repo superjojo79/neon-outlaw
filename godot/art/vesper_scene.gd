@@ -44,9 +44,13 @@ const LEGS := {"thigh_l": "Jambe_g", "shin_l": "Jambe_g", "foot_l": "Jambe_g", "
 
 
 func _plan() -> void:
-	title = "Vesper"
+	# « -- vesper2 » : la scène du nouveau dessin, mêmes os et mêmes animations.
+	var drawing := "vesper2" if "vesper2" in OS.get_cmdline_user_args() else "vesper"
+	title = drawing.capitalize().replace(" ", "")
 	kind = &"hero"
-	folder = "res://personnages/vesper/"
+	folder = "res://personnages/%s/" % drawing
+	# Le nouveau dessin est plus clair que l'ancien : moins d'appoint.
+	gain = 1.45 if drawing == "vesper2" else gain
 	centre = Vector2(626.0, 1180.6)
 	bones = BONES
 	toes = TOES
@@ -122,6 +126,12 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 	turned.sleeves.append(limb.call("manche_devant", "sleeve", "fore_r"))
 	turned.fores.append(limb.call("avant_devant", "fore", "fore_r"))
 	turned.fores.append(under)
+	# Deux bras différents : la planche des vues tournées donne alors aussi ceux de droite.
+	if data.pieces.has("sleeve_r"):
+		for limb_name: String in ["sleeve", "sleeve_far", "fore", "fore_far"]:
+			for ending: String in ["", "_r"]:
+				var art: Dictionary = data.pieces[limb_name + ending]
+				turned.arts[StringName(limb_name + ending)] = [Rect2(art.region[0], art.region[1], art.region[2], art.region[3]), Vector2(art.corner[0], art.corner[1])]
 	for leg: Array in [["foot_r", "pied_d", "pied_g", "Jambe_g"], ["foot_l", "pied_g", "pied_d", "Jambe_d"]]:
 		var from := pieces.find_child(leg[0]) as Sprite2D
 		var sole := _cut(from.texture, from.region_rect, from.material)

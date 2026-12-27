@@ -12,6 +12,9 @@ const SCENES := {
 	&"marshal": preload("res://personnages/marshal/Marshal.tscn"),
 	&"masked": preload("res://personnages/masked/face/Masked.tscn"),
 }
+## Nouveau dessin de Vesper (art/vesper2.py), mêmes os et animations. Réglage « Nouveau Vesper ».
+const NEW_HERO := preload("res://personnages/vesper2/Vesper2.tscn")
+static var chosen := false
 ## Le panneau de défaite attend la fin de la chute, en secondes.
 const FALL := 1.3
 
@@ -34,11 +37,13 @@ var _views := {}
 var _view := &"front"
 var _turned := false
 var motion: ProceduralMotion
+var fresh := false          # Vesper : porte le nouveau dessin
 var _now := NAN
 
 
 func _init(kind: StringName) -> void:
-	var figure: Node2D = SCENES[kind].instantiate()
+	fresh = kind == &"hero" and chosen
+	var figure: Node2D = (NEW_HERO if fresh else SCENES[kind]).instantiate()
 	add_child(figure)
 	motion = figure.get_node(^"Appuis")
 	paint = (figure.get_node(^"Dessin/Pieces/torso") as Sprite2D).material

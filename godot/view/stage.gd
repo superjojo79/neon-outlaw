@@ -251,6 +251,10 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	alive[body.id] = true
 	var at := _feet(body.pos)
 	var actor: Actor = _shown.get(body.id)
+	# Le réglage a changé pendant la pause : Vesper change de dessin.
+	if actor and body.kind == &"hero" and (actor as Gunman).fresh != Gunman.chosen:
+		actor.queue_free()
+		actor = null
 	if not actor:
 		if body.kind == &"cover" and not body.boxes.is_empty():
 			actor = _prop(world.cover.find(body))

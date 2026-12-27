@@ -20,7 +20,7 @@ const COVER := preload("res://assets/vesper.webp")
 
 const TABS := {&"upgrades": "Améliorations", &"arsenal": "Arsenal", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
-	&"still": "Images fixes"}
+	&"still": "Images fixes", &"new_hero": "Nouveau Vesper"}
 const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
 	["Tir automatique", "Vesper tire en continu. Sans cible choisie, il vise l’ennemi aligné devant lui. Esquivez les projectiles roses."],
