@@ -108,6 +108,7 @@ Version inchangée (0.47.0), ni installation, ni PR.
 
 - `view/etal.tscn` + `etal.gd` (`Stall`) : décor du lieu, portrait, comptoir, nom et mot. Styles du texte dans la scène. Un marchand de plus : son image dans `Stall.PORTRAITS`.
 - La boutique appartient au dernier lieu fini (`Screens._stall_place`), le camp au départ : son marchand et son décor. Un marchand peut avoir son propre fond (`Stall.DECORS`) : Odile a son intérieur de saloon (`python3 art/marchands.py saloon`).
+- Identité du camp (`generateur/kit-saloon/identite_camp.py`) : abris `abri-accu` et `abri-pieces` au volume de la caisse, panneaux solaires, cibles-robots, drone abattu, avis de recherche posé sur une borne. La prison et les autres lieux attendent l'avis de l'auteur.
 - `art/marchands.py` refait les images (sources dans le dossier partagé du projet, hors dépôt).
 - `Campaign.RETIRED` : « Œil mort » n'est plus vendu (sans effet au combat tactique).
 - En-tête de la boutique : toutes les armes possédées (elles partent toutes au combat tactique ; les arcs 2 et suivants des anciennes sauvegardes n'en emportent que deux).
