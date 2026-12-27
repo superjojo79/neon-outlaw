@@ -50,5 +50,32 @@ func _initialize() -> void:
 				if not found:
 					late += 1
 					print("ÉCHEC %s abri %d %s : %s en %s" % [spot.id, behind, type, foe.mind.state, Footing.metres(foe.pos)])
+	# Passé dans le dos sans jamais pouvoir tirer : il revient devant, au lieu d'errer au fond hors de l'écran.
+	var lost := World.new(Campaign.plan_of("2.3"), 12)
+	lost.fitted = true
+	lost.equip(&"revolver")
+	lost.to_spawn = 1
+	lost._spawn_timer = -INF
+	lost._spawn(&"bandit")
+	var stray: Body.Foe = lost.foes[-1]
+	stray.mind = Skirmish.Mind.new()
+	stray.mind.rear = true
+	stray.fire_in = INF
+	var middle: float = lost.config.width / 2.0 * Footing.X
+	var stand := Skirmish.spot(Vector2(middle, 12.0))
+	stray.pos = Skirmish.spot(Vector2(middle + 1.4, 25.8))
+	var waited := 0.0
+	while waited < LIMIT and Footing.metres(stray.pos).y > 12.0:
+		lost.hero.pos = stand.copy()
+		lost.hero.hp = lost.hero.max_hp
+		lost.next_aim = INF      # aucun tour de tir ne lui vient
+		lost.step()
+		waited += World.STEP
+	cases += 1
+	if Footing.metres(stray.pos).y > 12.0:
+		late += 1
+		print("ÉCHEC ennemi resté dans le dos : %s en %s" % [stray.mind.state, Footing.metres(stray.pos)])
+	else:
+		print("ennemi passé dans le dos : revenu devant en %.1f s" % waited)
 	print("DÉBUSQUER %d cas, pire attente %.1f s, %d échecs" % [cases, worst, late])
 	quit(1 if late or cases == 0 else 0)

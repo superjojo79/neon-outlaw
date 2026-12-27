@@ -76,7 +76,9 @@ const CLOSE_RANGE := [3.6, 8.0]  # il reste ensuite à cette distance
 ## toucher l'un d'eux, un repère le signale après `mark` secondes. S'il le vise et que ses balles sont arrêtées
 ## pendant `wait` secondes en tout, celui-là est débusqué : il quitte son abri et vient se poster
 ## où les balles de Vesper passent, le temps d'y tirer.
-const HUNT := {last = 2, mark = 3.0, wait = 6.0}
+## Passé dans le dos, il peut errer au fond, hors de l'écran, sans jamais trouver de ligne de tir : parmi les
+## derniers, après `rear` secondes sans tirer, il est débusqué de la même façon, devant Vesper.
+const HUNT := {last = 2, mark = 3.0, wait = 6.0, rear = 10.0}
 
 # --------------------------------------------------------------------- décor
 
@@ -251,6 +253,7 @@ class Mind:
 	var close_shot := false  # tireur d'élite : la salve préparée part de son arme de poing
 	var blocked := 0.0       # dont le temps passé à le viser pour rien
 	var flushed := false     # débusqué : à découvert jusqu'à son prochain tir
+	var quiet := 0.0         # dans le dos, depuis combien de temps il n'a pas tiré (les derniers seulement)
 	var again := false       # Cole : second tir ajusté en cours
 	var salvos := 0          # Cole : salves depuis la dernière recharge
 
@@ -435,6 +438,10 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 ## L'un des derniers, visé trop longtemps pour rien : le voilà débusqué.
 static func _hunt(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 	var few: bool = world.arrivals.is_empty() and world.foes.size() <= HUNT.last
+	mind.quiet = mind.quiet + dt if few and mind.rear else 0.0
+	if mind.quiet >= HUNT.rear and foe.telegraph <= 0.0:
+		_drive_out(world, foe, mind)
+		return
 	if not few or not world._masked(foe):
 		mind.unseen = 0.0
 		mind.blocked = 0.0
@@ -445,6 +452,11 @@ static func _hunt(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 	if mind.blocked < HUNT.wait or foe.telegraph > 0.0:
 		return
 	mind.blocked = 0.0      # nouvel essai s'il reste caché
+	_drive_out(world, foe, mind)
+
+
+static func _drive_out(world: World, foe: Body.Foe, mind: Mind) -> void:
+	mind.quiet = 0.0
 	mind.flushed = true
 	mind.rear = false
 	mind.close = false
@@ -768,6 +780,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			else:
 				world._fire_foe(foe)
 			mind.shots += 1
+			mind.quiet = 0.0
 			mind.flushed = false
 			mind.state = &"rest"
 			mind.left = plan.after
