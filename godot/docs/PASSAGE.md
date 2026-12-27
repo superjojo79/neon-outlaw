@@ -192,6 +192,12 @@ Réunit la 0.49.0, les décors de l'arc 1 et le saloon d'Odile (`v0oof3`, 3ee7c2
 
 - Règles : `godot/core/vane.gd`, réglages en tête. Quatrième vague de 2.3, seule. En selle (`cavalier`) : elle longe le fond et balaie de 5 balles ; les caisses les arrêtent. Sous 55 % de sa vie la monture tombe, elle continue à pied (`vane`) : elle court d'un flanc à l'autre, deux tirs, et un fouet toutes les 4,5 s (bande jaune au sol 0,95 s). Touché, Vesper est traîné de 2,6 m vers elle, hors de son abri. Manqué, elle reste 1,9 s à découvert (dégâts x1,8).
 - Dessin : `art/tourne.py vane` puis `art/tourne_scene.gd -- vane face|dos|profil` ; en selle, image unique `art/monture.py`. Pas de manteau à pied. Images du duel : `outils/planche_vane.gd`.
-- Simulé, 2.3 entier, 100 parties, armes offertes : prudent 87 %, maladroit 70 %, fonceur 44 % (prison de l’arc 1 : 94 / 54). Un bandit et l’enforcer de moins à la 3e vague, sans quoi le niveau ne passait plus « gagnable sans achat » (9 sur 20). Quelques parties simulées restent bloquées (bandit dans le dos qui marche sans arriver), avec ou sans Vane : à examiner.
+- Simulé, 2.3 entier, 100 parties, armes offertes : prudent 87 %, maladroit 70 %, fonceur 44 % (prison de l’arc 1 : 94 / 54). Un bandit et l’enforcer de moins à la 3e vague, sans quoi le niveau ne passait plus « gagnable sans achat » (9 sur 20). Bandit resté dans le dos : corrigé en 0.51.0.
 - Scènes : `WAGONS` (avant 2.1), `PROVIDENCE` (avant 2.3), `VANE` (après 2.3) dans `view/scenes.gd` ; images retouchées par `art/arc2_bd.py` (turquoise passé en jaune, bas de Providence assombri). Lueurs animées ; le faisceau du drone ne balaie pas.
 - Reste : son du fouet et du galop (sons empruntés), réplique d'entrée, pose à terre de Vane (elle bascule), animation de la course.
+
+## Version 0.51.0 (branche `claude/project-thread-n6hwgh`)
+
+Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints avec Gemini (`v0oof3-camp-lumiere`, 38bce39). Code 57. Ni PR, ni fusion dans `main`, ni APK, ni installation. Aucun conflit. Points à essayer : `A-ESSAYER-0.51.0.md`.
+
+- **Parties qui ne finissaient plus** : un bandit passé dans le dos pouvait alterner sans fin entre deux couloirs, au fond, sans ligne de tir (4 parties sur 100 en 2.3, joueur maladroit). Parmi les deux derniers, après 10 s dans le dos sans tirer, il revient devant (`Skirmish.HUNT.rear`). Après correction : 0 bloquée ; victoires inchangées (87 / 70 / 44). `tests/debusquer.gd` le vérifie.

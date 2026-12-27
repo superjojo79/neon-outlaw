@@ -210,15 +210,8 @@ def borne_avis(p):
     a.save(p)
 
 
-PIECES = {
-    'abri_accu': abri_accu,
-    'abri_accu_abime': lambda p: abimee(abri_accu, p, 402, [(128, 148, VIOLET)]),
-    'abri_accu_debris': lambda p: debris(p, 403, restes_accu),
-    'abri_pieces': abri_pieces,
-    'abri_pieces_abime': lambda p: abimee(abri_pieces, p, 410, [(232, 120, AMBRE2)]),
-    'abri_pieces_debris': lambda p: debris(p, 411, restes_pieces),
-    'solaire': solaire, 'cible_bois': cible_bois, 'drone': drone, 'borne_avis': borne_avis,
-}
+# Les abris, le robot, les panneaux et le drone sont peints : voir gemini_camp.py.
+PIECES = {'borne_avis': borne_avis}
 if __name__ == '__main__':
     d = Path(sys.argv[1]); d.mkdir(exist_ok=True)
     for n, f in PIECES.items():

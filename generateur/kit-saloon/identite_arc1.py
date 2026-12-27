@@ -301,16 +301,8 @@ def creuset(p):
 
 
 ABRIS = {
-    'abri_syndicat': (abri_syndicat, 502, [(180, 180, ROUGE2)], lambda a: None),
-    'abri_planches': (abri_planches, 506, [], lambda a: None),
-    'abri_whisky': (abri_whisky, 522, [(180, 190, AMBRE2)], restes_bouteilles),
-    'abri_piano': (abri_piano, 526, [(150, 110, VIOLET)], restes_piano),
-    'abri_scelles': (abri_scelles, 542, [(250, 170, AMBRE2)], restes_scelles),
-    'abri_munitions': (abri_munitions, 546, [(220, 180, AMBRE)], douilles),
-    'abri_lingots': (abri_lingots, 562, [(150, 120, AMBRE2)], restes_lingots),
-    'abri_bancs': (abri_bancs, 566, [], restes_bancs),
 }
-PIECES = {f.__name__: f for f in (guetteur, herse, arche, projecteur, cloche, creuset)}
+PIECES = {f.__name__: f for f in (creuset,)}
 for _n, (_f, _g, _l, _r) in ABRIS.items():
     PIECES[_n] = _f
     PIECES[_n + '_abime'] = lambda p, f=_f, g=_g, l=_l: k.abimee(f, p, g, l)

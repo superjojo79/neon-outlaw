@@ -144,11 +144,14 @@ static func _top(texture: Texture2D) -> Color:
 
 ## Ombres et lumières au sol, puis pièces fixes de la plus lointaine à la plus proche.
 func _dress(all: Rect2) -> void:
+	for p in _it.pieces:      # le sol d'abord : les ombres le recouvrent
+		if p.look.type == "plat":
+			_flat(p, 0.0, _image(p.look.image).merged({span = Vector4(p.x0, p.x1, p.z0, p.z1), extra = Vector4(0, 0, 0, 1)}))
 	for p in _it.pieces:      # dans l'ordre du niveau, comme assembler.py
-		if not p.cover:
+		if not p.cover and p.look.type != "plat":
 			_grounded(p, all)
 	for p in _decor():
-		if not PULSES.has(p.name):
+		if not PULSES.has(p.name) and p.look.type != "plat":
 			_raise(p)
 
 
@@ -201,7 +204,8 @@ func moving() -> Dictionary:
 		var over := _open(box, true)
 		_veil = true
 		for q in decor.slice(i + 1):
-			_raise(q)
+			if q.look.type != "plat":
+				_raise(q)
 		_veil = false
 		_canvas = null
 		made.views.append(over)
@@ -227,6 +231,8 @@ func _grounded(p: Dictionary, all: Rect2) -> void:
 	if p.look.has("lueur"):
 		var c := _rgb(p.look.lueur)
 		_put(SPILL, all, {span = Vector4(p.x1 if p.x1 < 0.0 else p.x0, 0, p.z0, p.z1), extra = Vector4(c.r, c.g, c.b, 0) * glow}, &"blend_add")
+	if p.look.has("foyer"):   # nappe chaude, jusqu'au milieu de la voie
+		_put(POOL, all, {span = Vector4(p.x, 0, p.z0, 0), rise = Vector2(0, 3.6), extra = Vector4(58, 26, 2, 0) / 255.0 * glow}, &"blend_add")
 	if p.look.type == "dresse":
 		for lamp: Array in p.look.get("lampes", []):
 			_put(POOL, _around(p.x + lamp[0] - 5.7, p.x + lamp[0] + 5.7, p.z0 - 5.7, p.z0 + 5.7, 0.0, 0.0),

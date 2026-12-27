@@ -25,6 +25,7 @@ def controler(n,kit):
             m=(z[1]-z[0])/p.get('module',1)
             if p['type']!='volume' or m<.99 or abs(m-round(m))>.01: e.append(f"{d['piece']} : longueur {z} non multiple de {p.get('module')} m")
         if d in n.get('decor',[]):
+            if p['type']=='plat': continue
             bord=abs(d['x'])-(p['largeur']/2 if p.get('ancre')!='face' else 0)
             if bord<DEMI and (z[0] if isinstance(z,list) else z)<ap+2: e.append(f"{d['piece']} en x={d['x']} : empiète sur la zone de jeu")
     for c in n.get('couverts',[]):
@@ -122,6 +123,7 @@ class Scene:
             if p['type']=='volume':
                 z0,z1=z if isinstance(z,list) else (z,z+p['module']); x0,x1=(d['x'],d['x']+w) if p['ancre']=='face' and d['x']>0 else (d['x']-w,d['x']) if p['ancre']=='face' else (d['x']-w/2,d['x']+w/2)
             else: z0=z1=z; x0,x1=d['x']-w/2,d['x']+w/2
+            if p['type']=='plat': s.plan(x0,x1,z0,z0+p['profondeur'],0,ref=p['image']); continue
             L.append((z0,d,p,x0,x1,z1))
         for z0,d,p,x0,x1,z1 in L:
             if z0<80 and not p.get('base'): s.ombre(x0,x1,z0,max(z1,z0+.15),.75,.28 if x1-x0<1.5 else .55)
