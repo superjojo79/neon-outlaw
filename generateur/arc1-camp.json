@@ -1,0 +1,62 @@
+{
+ "format": 1,
+ "id": "arc1-camp",
+ "titre": "Le camp",
+ "acte": 1,
+ "description": "Trois cibles, puis trois autres.",
+ "tactique": true,
+ "graine": 21,
+ "musique": "red-mesa",
+ "kit": "saloon",
+ "ambiance": "crepuscule-rouge",
+ "zone": {"avant": 10.5, "apparition": 37.8},
+ "sol": {"matiere": "sable", "voies": []},
+ "calme": 4.0,
+ "decor": [
+  {"piece": "caravane", "x": -5.8, "z": 34},
+  {"piece": "antenne-basse", "x": -6.9, "z": 33.9},
+  {"piece": "tente", "x": -7.2, "z": 26},
+  {"piece": "tente", "x": 5.95, "z": 30},
+  {"piece": "feu", "x": 4.1, "z": 19},
+  {"piece": "etabli", "x": -4.1, "z": 18},
+  {"piece": "lanterne", "x": 3.7, "z": 25},
+  {"piece": "lanterne", "x": -3.6, "z": 40},
+  {"piece": "rocher", "x": -6.4, "z": 19.5},
+  {"piece": "rocher", "x": 6.8, "z": 23.5},
+  {"piece": "rocher", "x": 6.2, "z": 42},
+  {"piece": "rocher", "x": -10, "z": 48},
+  {"piece": "rocher", "x": 4.6, "z": 56},
+  {"piece": "rocher", "x": -6, "z": 66},
+  {"piece": "cactus", "x": 5.0, "z": 38},
+  {"piece": "cactus", "x": -8.4, "z": 42},
+  {"piece": "cactus", "x": 9.5, "z": 50},
+  {"piece": "cactus", "x": -4.2, "z": 54},
+  {"piece": "cactus", "x": 8, "z": 70},
+  {"piece": "eolienne", "x": 9.5, "z": 58},
+  {"piece": "avis-holo", "x": -9.6, "z": 56},
+  {"piece": "aiguille", "x": -17, "z": 96},
+  {"piece": "aiguille", "x": 20, "z": 112},
+  {"piece": "aiguille", "x": 9, "z": 140}
+ ],
+ "couverts": [
+  {"piece": "caisse", "x": -1.9, "z": 19.5, "contact": "caisse"},
+  {"piece": "caisse", "x": 0.2, "z": 24.5, "contact": "caisse"},
+  {"piece": "caisse", "x": 2.2, "z": 18.5, "contact": "caisse"},
+  {"piece": "caisse", "x": -1.2, "z": 29.5, "contact": "caisse"},
+  {"piece": "caisse", "x": 1.7, "z": 28.0, "contact": "caisse"},
+  {"piece": "caisse", "x": 1.4, "z": 15.5, "contact": "caisse"},
+  {"piece": "caisse", "x": -1.7, "z": 15.0, "contact": "caisse"}
+ ],
+ "entrees": [
+  {"sorte": "porte", "x": -6.8, "z": 26, "taille": 2.8},
+  {"sorte": "porte", "x": 6.8, "z": 30, "taille": 2.8},
+  {"sorte": "abri", "couvert": 3, "taille": 1.9},
+  {"sorte": "abri", "couvert": 4, "taille": 1.9}
+ ],
+ "ennemis": {"pv": 40, "degats": 6, "vitesse": 3.9, "max_presents": 2, "dernier": null},
+ "vagues": [
+  {"composition": {"bandit": 1}, "formation": "line", "cadence": 0.6},
+  {"composition": {"bandit": 2}, "formation": "flanks", "cadence": 0.6},
+  {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.6}
+ ]
+}
