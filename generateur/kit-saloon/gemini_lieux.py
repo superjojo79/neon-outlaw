@@ -7,7 +7,7 @@ import random
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
 
-from gemini_camp import ICI, INK, objet, face, abimee, debris
+from gemini_camp import ICI, INK, detoure, objet, face, abimee, debris
 
 # fichier : {image : (boîte sur la planche, hauteur écrite en px, pièces, largeur m, hauteur m, lampes en px de la planche)}
 PLANCHES = {
@@ -70,7 +70,29 @@ def caisse():
     debris(image, 31).save(ICI / 'caisse_debris.png')
 
 
+def allumee(image):
+    a = np.asarray(image).astype(np.float32)
+    clair = np.clip((a[..., 0] - 150) / 70, 0, 1) * np.clip((a[..., 1] - 90) / 60, 0, 1)
+    f = (.66 + .42 * clair)[..., None]
+    a[..., :3] = a[..., :3] * f * np.array([1.04, .93, .92])
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def saloon():
+    "façade le long de la rue, et pignon fait de ses deux travées latérales (sans la porte)"
+    planche = detoure(Image.open(ICI / 'sources' / 'saloon-facade-gemini.png').convert('RGB'))
+    # assombrie pour se fondre dans la rue du soir, les fenêtres allumées gardant leur éclat
+    planche = allumee(planche)
+    facade = planche.crop((47, 47, 1043, 875))
+    facade.resize((1300, 1105), Image.LANCZOS).save(ICI / 'saloon.png')
+    pignon = Image.new('RGBA', (630, 747))
+    pignon.paste(planche.crop((83, 128, 398, 875)), (0, 0))
+    pignon.paste(planche.crop((692, 128, 1007, 875)), (315, 0))
+    pignon.resize((800, 700), Image.LANCZOS).save(ICI / 'pignon_saloon.png')
+
+
 def main():
+    saloon()
     caisse()
     chemin = ICI / 'kit.json'
     kit = json.loads(chemin.read_text(encoding='utf8'))
@@ -106,7 +128,6 @@ def main():
 
 def plein(planche, boite):
     "coin haut gauche de l'objet détouré, en pixels de la planche"
-    from gemini_camp import detoure
     x, y = detoure(planche.crop(boite)).getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()[:2]
     return boite[0] + x, boite[1] + y
 
