@@ -5,8 +5,8 @@ Categories:
 License: Apache-2.0
 AntiFeatures:
   NonFreeAssets:
-    en-US: Art, sounds and music are CC BY-NC-ND 4.0. Story and characters are all rights reserved.
-    fr-FR: Images, sons et musique sous CC BY-NC-ND 4.0. Histoire et personnages réservés.
+    en-US: Art, sounds, music, characters and story are CC BY-NC-ND 4.0.
+    fr-FR: Images, sons, musique, personnages et histoire sous CC BY-NC-ND 4.0.
 SourceCode: https://github.com/superjojo79/neon-outlaw
 IssueTracker: https://github.com/superjojo79/neon-outlaw/issues
 
