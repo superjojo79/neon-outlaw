@@ -1,6 +1,6 @@
 # Note de passage
 
-À lire en premier par une nouvelle conversation. Écrite le 26 décembre 2026, version 0.47.0 (code 53).
+À lire en premier par une nouvelle conversation. Écrite le 26 décembre 2026, mise à jour le 27 pour la version 0.48.0 (code 54) : voir « Version 0.48.0 » à la fin.
 
 ## Où en est le dépôt
 
@@ -122,3 +122,14 @@ Version inchangée (0.47.0), ni installation, ni PR.
 - Sons réutilisés du prologue : `crepuscule`, `trahison`, `maison`.
 - Légendes nouvelles, à valider par l'auteur.
 - Défaut connu, non corrigé : le shader `Prologue.HAZE` multiplie deux fois la texture (`COLOR` la contient déjà) ; les cases 05 et 06 du prologue sont bien plus sombres que les originaux. Correction : garder la teinte dans un `varying` depuis `vertex()`, comme `Scenes.STREET`.
+
+## Version 0.48.0 (branche `claude/project-thread-eak27e`)
+
+Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, scènes 5t20rb, crédits) et le nouveau Vesper de n1y5lx au commit 7b4939a, en option éteinte (`new_hero`). C'est la base à essayer ; les sections précédentes décrivent chaque chantier. Ni PR, ni fusion dans `main`, ni installation.
+
+- Vérifié le 27 décembre : tests avec et sans écran (`gestes` a échoué dans la suite complète puis réussi relancé seul : échec intermittent, déjà vu sur la 0.47.0) ; parcours neuf P, 1.1, Q1, 1.2, 1.3 avec les trois scènes et la boutique, combats gagnés d'office ; reprise de sauvegardes écrites par le code 0.47.0 (24d1f8d) après 0 à 6 niveaux.
+- Une partie 0.47.0 ayant gagné au moins un niveau retrouve tout l'arc 1 « fait » : les scènes d'entrée ne s'y jouent pas d'office.
+- Simulé, 100 parties, prudent / maladroit / fonceur, armes offertes : P 100/100/100, 1.1 100/99/100, Q1 97/87/93, 1.2 99/93/99, 1.3 94/80/35. Revolver seul, prudent / maladroit : P 100/100, 1.1 97/97, Q1 99/77, 1.2 96/88, 1.3 95/77.
+- `generateur/kit-gare` contient de nouveau le coffre d'acier. `livrer.py --controle` signale encore les niveaux `arc1-*` et `essai-tactique`, sans source dans le générateur : c'est attendu.
+- APK non construit : il doit l'être sur le poste de l'utilisateur, avec la même clé que la version installée (sinon Android refuse la mise à jour sans désinstaller, ce qui efface la partie). `--import` puis `--export-debug android-arm64`.
+- Points à essayer : `docs/A-ESSAYER-0.48.0.md`.
