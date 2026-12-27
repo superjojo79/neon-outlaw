@@ -1,11 +1,11 @@
-"""Objets du camp peints avec Gemini : détourage du fond vert et états abîmés, écrits à côté des autres pièces.
+"""Objets du camp et abris de l'arc 1 peints avec Gemini : détourage du fond vert et états abîmés, écrits à côté des autres pièces.
 usage : python gemini_camp.py   (numpy, Pillow, scipy)"""
 import random
 from math import cos, sin, pi
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from scipy import ndimage
 
 ICI = Path(__file__).resolve().parent
@@ -127,6 +127,29 @@ def sol():
         print(nom, image.size)
 
 
+# Planches des abris des autres lieux : nom, boîte sur la planche, graine des dégâts.
+ABRIS = {
+    'arc1-abris-a-gemini.png': (('syndicat', (39, 234, 330, 525)), ('planches', (366, 235, 653, 523)),
+                                ('whisky', (689, 234, 980, 525)), ('piano', (1012, 236, 1308, 522))),
+    'arc1-abris-b-gemini.png': (('scelles', (41, 230, 342, 528)), ('munitions', (362, 237, 663, 522)),
+                                ('lingots', (691, 238, 975, 522)), ('bancs', (1012, 240, 1299, 523))),
+}
+
+
+def abris():
+    graine = 20
+    for fichier, liste in ABRIS.items():
+        planche = Image.open(ICI / 'sources' / fichier).convert('RGB')
+        for nom, boite in liste:
+            image = face(planche, boite)
+            # La peinture de Gemini est sourde : ravivée pour rester lisible sous les teintes du soir et de la nuit.
+            image = ImageEnhance.Brightness(ImageEnhance.Color(image).enhance(1.45)).enhance(1.14)
+            image.save(ICI / f'abri_{nom}.png')
+            abimee(image, graine).save(ICI / f'abri_{nom}_abime.png')
+            debris(image, graine + 10).save(ICI / f'abri_{nom}_debris.png')
+            graine += 1
+
+
 def main():
     sol()
     planche = Image.open(PLANCHE).convert('RGB')
@@ -136,6 +159,7 @@ def main():
         abimee(image, graine).save(ICI / f'{nom}_abime.png')
         debris(image, graine + 10).save(ICI / f'{nom}_debris.png')
     couvercle(accu, pieces).save(ICI / 'abri_dessus.png')
+    abris()
     for nom, boite in (('cible_robot', (560, 180, 772, 575)), ('solaire', (790, 255, 1058, 505)), ('drone', (1055, 296, 1344, 488))):
         image = objet(planche, boite)
         image.save(ICI / f'{nom}.png')

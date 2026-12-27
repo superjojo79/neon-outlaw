@@ -151,8 +151,8 @@
   "eolienne": {
    "type": "dresse",
    "image": "eolienne.png",
-   "largeur": 4.2,
-   "hauteur": 11
+   "largeur": 5.77,
+   "hauteur": 11.0
   },
   "abreuvoir": {
    "type": "volume",
@@ -179,16 +179,16 @@
   "lampadaire": {
    "type": "dresse",
    "image": "lampadaire.png",
-   "largeur": 1.4,
-   "hauteur": 4,
+   "largeur": 2.05,
+   "hauteur": 4.0,
    "lampes": [
     [
-     -0.35,
-     3.24
+     -0.77,
+     2.86
     ],
     [
-     0.35,
-     3.24
+     0.77,
+     2.86
     ]
    ]
   },
@@ -264,36 +264,36 @@
   "caravane": {
    "type": "dresse",
    "image": "caravane.png",
-   "largeur": 5.4,
+   "largeur": 5.06,
    "hauteur": 3.6,
    "lampes": [
     [
-     -0.91,
-     1.68
+     -1.44,
+     2.2
     ]
    ]
   },
   "tente": {
    "type": "dresse",
    "image": "tente.png",
-   "largeur": 4.4,
+   "largeur": 3.82,
    "hauteur": 3.0,
    "lampes": [
     [
-     0.25,
-     1.35
+     -0.44,
+     1.27
     ]
    ]
   },
   "feu": {
    "type": "dresse",
    "image": "feu.png",
-   "largeur": 1.8,
+   "largeur": 1.5,
    "hauteur": 1.9,
    "lampes": [
     [
-     0.0,
-     0.45
+     -0.02,
+     0.32
     ]
    ],
    "foyer": [
@@ -304,13 +304,13 @@
   "etabli": {
    "type": "dresse",
    "image": "etabli.png",
-   "largeur": 1.6,
+   "largeur": 1.82,
    "hauteur": 1.2
   },
   "rocher": {
    "type": "dresse",
    "image": "rocher.png",
-   "largeur": 3.4,
+   "largeur": 3.31,
    "hauteur": 2.2
   },
   "aiguille": {
@@ -322,7 +322,7 @@
   "cactus": {
    "type": "dresse",
    "image": "cactus.png",
-   "largeur": 1.8,
+   "largeur": 2.2,
    "hauteur": 4.2
   },
   "lanterne": {
@@ -394,12 +394,12 @@
   "mirador": {
    "type": "dresse",
    "image": "mirador.png",
-   "largeur": 3.6,
-   "hauteur": 10,
+   "largeur": 4.58,
+   "hauteur": 10.0,
    "lampes": [
     [
-     0.0,
-     8.2
+     -1.99,
+     7.74
     ]
    ]
   },
@@ -467,7 +467,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_syndicat.png",
-   "dessus": "abri_syndicat.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_syndicat_abime.png",
@@ -486,7 +486,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_planches.png",
-   "dessus": "abri_planches.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_planches_abime.png",
@@ -505,7 +505,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_whisky.png",
-   "dessus": "abri_whisky.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_whisky_abime.png",
@@ -524,7 +524,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_piano.png",
-   "dessus": "abri_piano.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_piano_abime.png",
@@ -543,7 +543,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_scelles.png",
-   "dessus": "abri_scelles.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_scelles_abime.png",
@@ -562,7 +562,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_munitions.png",
-   "dessus": "abri_munitions.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_munitions_abime.png",
@@ -581,7 +581,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_lingots.png",
-   "dessus": "abri_lingots.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_lingots_abime.png",
@@ -600,7 +600,7 @@
    "largeur": 1.2,
    "hauteur": 1.2,
    "bout": "abri_bancs.png",
-   "dessus": "abri_bancs.png",
+   "dessus": "abri_dessus.png",
    "couvert": "caisse",
    "etats": {
     "abime": "abri_bancs_abime.png",
@@ -614,28 +614,38 @@
   "guetteur": {
    "type": "dresse",
    "image": "guetteur.png",
-   "largeur": 4,
-   "hauteur": 9
+   "largeur": 3.03,
+   "hauteur": 9.0,
+   "lampes": [
+    [
+     -1.12,
+     6.91
+    ],
+    [
+     1.06,
+     6.91
+    ],
+    [
+     0.0,
+     8.58
+    ]
+   ]
   },
   "herse": {
    "type": "dresse",
    "image": "herse.png",
-   "largeur": 1.4,
+   "largeur": 1.44,
    "hauteur": 1.0
   },
   "arche-odile": {
    "type": "dresse",
    "image": "arche.png",
-   "largeur": 9.6,
-   "hauteur": 6.1,
+   "largeur": 7.8,
+   "hauteur": 6.2,
    "lampes": [
     [
-     -3.28,
-     4.57
-    ],
-    [
-     3.48,
-     4.57
+     -0.06,
+     5.62
     ]
    ]
   },
@@ -643,19 +653,19 @@
    "type": "dresse",
    "image": "projecteur.png",
    "largeur": 1.4,
-   "hauteur": 2.6,
+   "hauteur": 2.3,
    "lampes": [
     [
-     0.0,
-     2.03
+     -0.19,
+     1.88
     ]
    ]
   },
   "cloche": {
    "type": "dresse",
    "image": "cloche.png",
-   "largeur": 7,
-   "hauteur": 8
+   "largeur": 6.27,
+   "hauteur": 8.0
   },
   "creuset": {
    "type": "dresse",
