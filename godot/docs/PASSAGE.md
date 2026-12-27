@@ -144,3 +144,11 @@ Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, 
 - `generateur/kit-gare` contient de nouveau le coffre d'acier. `livrer.py --controle` signale encore les niveaux `arc1-*` et `essai-tactique`, sans source dans le générateur : c'est attendu.
 - APK non construit : il doit l'être sur le poste de l'utilisateur, avec la même clé que la version installée (sinon Android refuse la mise à jour sans désinstaller, ce qui efface la partie). `--import` puis `--export-debug android-arm64`.
 - Points à essayer : `docs/A-ESSAYER-0.48.0.md`.
+
+## Arc 2, La Ligne (branche `claude/project-thread-n6hwgh`)
+
+- Niveaux : `generateur/arc2-{triage,depot,dette,providence}.json`, puis `livrer.py`. `Route.shipped` = 2.
+- 2.1 tireurs d'élite, 2.2 bandit au gaz, 2.3 à Providence avec la gatling. Vane (duel) et les trois scènes attendent les images de l'auteur ; le 2.3 n'a donc pas encore de lieutenant.
+- Récompenses qui agissent : étoile, éperons (`recovery`), munitions lourdes et canon long (`power`). Rivet vend `clip_dual` et `spare_shotgun`.
+- Providence : `generateur/kit-gare/mort.py` (façades éteintes, ciel pâle) et la pièce `puits`.
+- Difficulté, joueurs simulés, armes offertes, 100 parties (prudent / maladroit / fonceur) : 2.1 98/60/90, 2.2 80/89/83, Q2 86/58/83, 2.3 voir ci-dessous. À régler après essai et après le réglage de l'arc 1.

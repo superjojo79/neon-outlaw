@@ -1,8 +1,8 @@
 """Portraits des marchands et leur comptoir, écrits dans assets/marchands/.
 
-    python3 art/marchands.py odile-detouree.png jonas-marchand-gemini.png
+    python3 art/marchands.py odile-detouree.png jonas-marchand-gemini.png rivet-detoure.png
 
-Odile arrive détourée. Jonas est sur fond vert : on retire le vert, le trait de
+Odile et Rivet arrivent détourés. Jonas est sur fond vert : on retire le vert, le trait de
 table et le liseré jaune, sans passer le trait d'encre.
 """
 import random
@@ -92,9 +92,10 @@ def counter(width=1200, height=450, top=192):
     return image
 
 
-def main(odile, jonas):
+def main(odile, jonas, rivet):
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, image in (("odile", Image.open(odile).convert("RGBA")), ("jonas", keyed(jonas))):
+    for name, image in (("odile", Image.open(odile).convert("RGBA")), ("jonas", keyed(jonas)),
+                        ("rivet", Image.open(rivet).convert("RGBA"))):
         box = image.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
         image = image.crop(box)
         image.save(OUT / f"{name}.webp", quality=92, method=6)
@@ -104,4 +105,4 @@ def main(odile, jonas):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

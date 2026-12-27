@@ -8,6 +8,7 @@ extends Control
 const PORTRAITS := {
 	"Jonas": preload("res://assets/marchands/jonas.webp"),
 	"Odile": preload("res://assets/marchands/odile.webp"),
+	"Rivet": preload("res://assets/marchands/rivet.webp"),
 }
 const COUNTER := 150.0       # hauteur du comptoir à l'écran
 const FRONT := 86.0          # dont la façade
