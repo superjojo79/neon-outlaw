@@ -295,9 +295,17 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()
-	_text(purse, "%s crédits" % number(hero.credits), AMBER, 16)
-	_text(purse, " + ".join([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String:
-		return Campaign.WEAPONS[StringName(id)][0])), TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	purse.add_theme_constant_override(&"separation", 12)
+	var money := _text(purse, "%s crédits" % number(hero.credits), AMBER, 16)
+	money.autowrap_mode = TextServer.AUTOWRAP_OFF
+	money.size_flags_horizontal = Control.SIZE_FILL
+	# Toutes les armes possédées partent au combat, celle en main d'abord.
+	var owned: Array = hero.weapons.duplicate()
+	owned.erase(hero.weapon)
+	owned.push_front(hero.weapon)
+	# Des espaces insécables : la ligne ne se coupe qu'entre deux armes.
+	_text(purse, " · ".join(owned.map(func(id: String) -> String:
+		return Campaign.WEAPONS[StringName(id)][0].replace(" ", "\u00a0"))), TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 4)
 	for key: StringName in TABS:

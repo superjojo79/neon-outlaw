@@ -100,3 +100,5 @@ Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.
 - La boutique appartient au dernier lieu fini (`Screens._stall_place`), le camp au départ : son marchand et son décor.
 - `art/marchands.py` refait les images (sources dans le dossier partagé du projet, hors dépôt).
 - `Campaign.RETIRED` : « Œil mort » n'est plus vendu (sans effet au combat tactique).
+- En-tête de la boutique : toutes les armes possédées (elles partent toutes au combat tactique ; les arcs 2 et suivants des anciennes sauvegardes n'en emportent que deux).
+- Réplique d'Odile changée en « Le verre est offert. Le reste se paie. » (les armes sont offertes), à confirmer par l'auteur ; le document d'histoire garde l'ancienne.

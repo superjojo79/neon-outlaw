@@ -6,7 +6,7 @@ extends RefCounted
 ## Marchand de chaque arc : il s'installe dans le décor du niveau fini.
 const ARCS := [
 	["Le camp de Jonas", "Jonas", "« Prends. Tu me paieras en restant vivant. »"],
-	["Red Mesa", "Odile", "« Le verre est offert. Les pétoires, non. »"],
+	["Red Mesa", "Odile", "« Le verre est offert. Le reste se paie. »"],
 	["La Ligne", "Rivet", "« J’ai réparé pire. Montrez-moi ce qui grince. »"],
 	["Le Canyon de verre", "Salomé", "« Tout ce que je vends est tombé d’un drone. »"],
 	["La Citadelle", "Docteur Abel", "« Je soigne et je facture, dans cet ordre. »"],
