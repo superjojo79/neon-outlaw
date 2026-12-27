@@ -19,6 +19,29 @@ Les champs `[À REMPLIR : …]` restent vides dans ce dépôt public : remplisse
 4. **Le contenu est court** : prologue, arc 1 et une quête. Le « Terrain d'essai » est encore au menu.
 5. **L'identifiant `io.github.superjojo79.neonoutlaw` devient définitif au premier envoi.** Le changer après, c'est publier une autre application.
 
+## Repris de NextGlyph
+
+Choix lus dans son dépôt le 27/12 ([PLAY-CONSOLE](https://github.com/superjojo79/nextglyph/blob/main/docs/PLAY-CONSOLE.md), [PUBLISHING](https://github.com/superjojo79/nextglyph/blob/main/docs/PUBLISHING.md)) :
+
+- Identifiant sur le même modèle (`io.github.superjojo79.…`) : celui de Neon Outlaw peut rester.
+- Application gratuite, 13 ans et plus.
+- Politique de confidentialité servie par la page GitHub du fichier : pas besoin de GitHub Pages.
+- Signature avec **votre** clé, importée dans Play (PEPK) et non générée par Google, pour une même signature sur F-Droid, GitHub et Play. À préférer à l'étape 4 ci-dessous ; une clé distincte de celle de NextGlyph.
+- AAB et APK signés par GitHub Actions sur étiquette, clé dans les secrets d'un environnement protégé.
+- Non notés dans son dépôt : type de compte Play et e-mail de contact.
+
+## F-Droid d'abord
+
+- **Bloquant : la licence.** F-Droid exige un logiciel libre et des contenus qu'il a le droit de redistribuer, même sous licence non commerciale ([règles](https://f-droid.org/docs/Inclusion_Policy/)). « Tous droits réservés » est donc refusé. La licence la plus restrictive qui devrait convenir : CC BY-NC-ND 4.0 sur les contenus embarqués, signalée « [NonFreeAssets](https://f-droid.org/docs/Anti-Features/) ». **Elle est irrévocable.** À confirmer avec les relecteurs.
+- Godot est géré : un [modèle de recette](https://gitlab.com/fdroid/fdroiddata/-/blob/master/templates/build-godot.yml) compile le moteur depuis les sources.
+- **Choix du 27/12 : CC BY-NC-ND 4.0 pour les images, les sons, les personnages et l'histoire**, écrit dans `LICENSE-CONTENUS.md` (sur cette branche).
+- **Point à surveiller** : les partitions (`scripts/music/`) et le code de dessin restent réservés. Ils sont dans le dépôt, pas dans l'APK, mais un relecteur F-Droid peut le relever.
+- Préparé, **jamais construit** : préréglage d'export « F-Droid », fiche `fastlane/` (fr-FR, en-US, icône), [projet de recette](fdroid/io.github.superjojo79.neonoutlaw.yml).
+- Restent : la clé, des captures, fusion sur `main`, étiquette, essai de la recette (compilation de Godot, longue), demande d'ajout sur GitLab.
+- Ni compte Play, ni AAB, ni 12 testeurs. Les testeurs F-Droid ne comptent pas pour Play.
+- La vérification des développeurs Android vise aussi les APK hors Play : dans le monde en 2027 (source : la fiche NextGlyph, non revérifiée).
+- L'origine IA des images laisse un doute sur les droits qu'une licence peut accorder : le signaler dans la demande.
+
 ## Vos étapes (vous seul)
 
 1. **Compte.** Existe-t-il ? Sinon choisir son type. 25 USD une fois, 18 ans au moins ([Google](https://support.google.com/googleplay/android-developer/answer/6112435)).
