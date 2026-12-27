@@ -51,6 +51,9 @@ var _bursts: Array[PointLight2D] = []
 var _burst_ends := PackedFloat64Array()
 var _next_burst := 0
 var _marks := {}
+## De profil, le bras part de sa propre épaule : le bout du canon dessiné n'est pas celui
+## de la simulation. Par balle : son tireur, puis l'écart et la distance au but.
+var _lifts := {}
 var _hero_from := Vector2.ZERO
 var _dusk := Polygon2D.new()      # voile du Duel, derrière les personnages
 var _veiled := false
@@ -195,6 +198,7 @@ func reset(world: World) -> void:
 	_dismiss()
 	_down = 0.0
 	_marks.clear()
+	_lifts.clear()
 	_veil(false, true)
 	effects.clear()
 	effects.target = Vector3.ZERO
@@ -224,11 +228,16 @@ func capture(world: World) -> void:
 			_shown.erase(id)
 	var marks := {}
 	for shot: Body.Shot in world.shots + world.foe_shots:
+		if shot.kind == &"enemyBullet" and not _marks.has(shot.id):
+			_claim(world, shot)
 		marks[shot.id] = [_marks[shot.id][1] if _marks.has(shot.id) else shot.flight.origin.to_vector(), shot.flight.point.to_vector()]
 	for item in world.loot:
 		var now := _feet(item.pos)
 		marks[item.id] = [_marks[item.id][1] if _marks.has(item.id) else now, now]
 	_marks = marks
+	for id: int in _lifts.keys():
+		if not marks.has(id):
+			_lifts.erase(id)
 
 
 func _drop(actor: Actor) -> void:
@@ -444,10 +453,17 @@ func _tip(world: World) -> Vector2:
 
 
 func _burst(world: World, body: Body, color: Color, size: float) -> void:
+	# De profil, l'éclair attend que le bras soit posé, voir `_lift`.
+	if body != world.hero and _sideways(body.id):
+		return
 	var feet := _feet(body.pos)
 	var at := _tip(world) if body == world.hero else Yard.aimed_muzzle(feet, _type(body), body.goal)
 	if body == world.hero and world.weapon == &"dual":
 		effects.flash(Yard.muzzle(feet, &"hero", &"left"), size, color, .09)
+	_flare(world, at, feet, color, size)
+
+
+func _flare(world: World, at: Vector2, feet: Vector2, color: Color, size: float) -> void:
 	var k := maxf(.35, Yard.depth(feet.y))
 	size *= k
 	effects.flash(at, size, color, .09)
@@ -767,6 +783,35 @@ func _draw_crate(crate: Body, now: float) -> void:
 	actor.ground(size * .55, .28)
 
 
+func _sideways(id: int) -> bool:
+	return _shown.get(id) is Gunman and (_shown[id] as Gunman)._view == &"side"
+
+
+## Une balle neuve : quel ennemi de profil l'a tirée.
+func _claim(world: World, shot: Body.Shot) -> void:
+	for foe in world.foes:
+		if foe.fired_at == world.time and Yard.aimed_muzzle(_feet(foe.pos), foe.type, foe.goal).distance_to(shot.flight.origin.to_vector()) < 1.0:
+			_lifts[shot.id] = {foe = foe.id, goal = foe.goal}
+			return
+
+
+## Écart (x, y) entre le canon montré et le départ simulé, et distance au but (z). Fixé
+## à la première image de la balle, le bras étant alors posé sur son but.
+func _lift(world: World, shot: Body.Shot, origin: Vector2) -> Vector3:
+	var claim: Dictionary = _lifts.get(shot.id, {})
+	if claim.is_empty():
+		return Vector3.ZERO
+	if not claim.has("lift"):
+		claim.lift = Vector3.ZERO
+		if _sideways(claim.foe):
+			var actor := _shown[claim.foe] as Gunman
+			var tip := _actors.get_global_transform().affine_inverse() * actor.motion.barrel()
+			if tip.is_finite():
+				claim.lift = Vector3(tip.x - origin.x, tip.y - origin.y, maxf(1.0, origin.distance_to(claim.goal)))
+				_flare(world, tip, Vector2(actor.position.x, actor.position.y), Color(1, .62, .4), 22.0)
+	return claim.lift
+
+
 ## Bout du canon tel qu'il est montré, même pendant que l'arme se lève.
 func _shown_tip(actor: Actor, soil: Vector2, foe: Body.Foe, goal: Vector2) -> Vector2:
 	if actor is Gunman:
@@ -824,7 +869,17 @@ func _collect(world: World, alpha: float) -> void:
 			var ground := shot.line
 			var ours := shot.kind == &"bullet"
 			var k := Yard.depth(ground)
-			var length := minf(at.distance_to(shot.flight.origin.to_vector()), (34.0 if ours else 17.0) * k)
+			var origin := shot.flight.origin.to_vector()
+			if not ours:
+				var lift := _lift(world, shot, origin)
+				if lift.x != 0.0 or lift.y != 0.0:
+					# Du canon dessiné, en ligne droite, jusqu'au but de la balle.
+					var left := maxf(0.0, 1.0 - at.distance_to(origin) / lift.z)
+					if left > 0.0:
+						heading = (heading - Vector2(lift.x, lift.y) / lift.z).normalized()
+					at += Vector2(lift.x, lift.y) * left
+					origin += Vector2(lift.x, lift.y)
+			var length := minf(at.distance_to(origin), (34.0 if ours else 17.0) * k)
 			effects.streaks.append([at, heading, length, shot.radius * maxf(.45, k), Effects.TEAL if ours else Effects.PINK, k, maxf(0.0, ground - at.y)])
 	for item in world.loot:
 		var mark: Array = _marks[item.id]

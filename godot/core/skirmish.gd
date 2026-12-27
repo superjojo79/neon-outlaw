@@ -545,6 +545,12 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 			and me.distance_to(Footing.metres(world.hero.pos)) < ALOOF[foe.type].flee:
 		mind.flee_at = world.time + float(ALOOF[foe.type].again)
 		_choose(world, foe)
+	# Le lanceur n'attend pas d'être posté : dès que Vesper s'incruste, il s'arrête et lance.
+	if foe.telegraph <= 0.0 and mind.state in [&"choose", &"go", &"hide", &"peek", &"back", &"rest"] and Gas.wants(world, foe):
+		mind.state = &"aim"
+		mind.left = PATIENCE
+		mind.snap = false
+		_lob(world, foe, mind)
 	var low := 0.0
 	foe.halted = false
 	foe.sheltered = false
@@ -617,6 +623,13 @@ static func _turn(mind: Mind, plan: Dictionary) -> void:
 		mind.left = 1.5
 
 
+## Le point de chute est celui où Vesper se trouve au début du geste.
+static func _lob(world: World, foe: Body.Foe, mind: Mind) -> void:
+	Gas.begin(world)
+	mind.lob = Footing.metres(world.hero.pos)
+	foe.telegraph = Gas.LEAD
+
+
 static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: float) -> void:
 	if foe.telegraph > 0.0:
 		foe.telegraph -= dt
@@ -646,9 +659,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			return
 	# La grenade passe par-dessus l'abri : nul besoin de voir Vesper.
 	if Gas.wants(world, foe):
-		Gas.begin(world)
-		mind.lob = Footing.metres(world.hero.pos)
-		foe.telegraph = Gas.LEAD
+		_lob(world, foe, mind)
 		return
 	if not clear(world, foe.type, Footing.metres(foe.pos)) and not _pounding(world, foe, mind) or not mind.rear and foe.pos.y > world.hero.pos.y - 35.0:
 		if mind.left < PATIENCE - .3:

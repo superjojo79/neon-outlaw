@@ -18,6 +18,19 @@ static func gather(into: Array, world: World) -> void:
 			var ground := _soil(can.from.lerp(can.at, part))
 			flying = ground - Vector2(0, Yard.height(ground.y, 1.4 * (1.0 - part) + 3.0 * sin(PI * part)))
 		into.append(_entry(can.at, can.cloud, part, flying))
+	# Vesper dans la zone : on le lui dit au-dessus de la tête.
+	var me := Footing.metres(world.hero.pos)
+	if into and _spots(world).any(func(at: Vector2) -> bool: return me.distance_to(at) < Gas.RADIUS):
+		var soil := _soil(me)
+		into.append([soil - Vector2(0, Yard.height(soil.y, 2.15))])
+
+
+static func _spots(world: World) -> Array:
+	var all: Array = world.gas.cans.map(func(c: Gas.Can) -> Vector2: return c.at)
+	for foe in world.foes:
+		if foe.mind and foe.telegraph > 0.0 and (foe.mind as Skirmish.Mind).lob.is_finite():
+			all.append((foe.mind as Skirmish.Mind).lob)
+	return all
 
 
 static func _soil(at: Vector2) -> Vector2:
@@ -40,6 +53,13 @@ static func raise(foe: Body.Foe) -> Vector2:
 static func paint(on: Effects) -> void:
 	for f: Array in on.fumes:
 		var at: Vector2 = f[0]
+		if f.size() == 1:
+			on.draw_set_transform(Vector2.ZERO)
+			var font := ThemeDB.fallback_font
+			var tint := Color(.85, .95, .45).lerp(Color.WHITE, .5 + .5 * sin(on.clock * 14.0))
+			on.draw_string_outline(font, at - Vector2(100.0, 0.0), "GAZ : SORTEZ !", HORIZONTAL_ALIGNMENT_CENTER, 200, 20, 7, Color(.04, .05, .08))
+			on.draw_string(font, at - Vector2(100.0, 0.0), "GAZ : SORTEZ !", HORIZONTAL_ALIGNMENT_CENTER, 200, 20, tint)
+			continue
 		var r: float = f[1]
 		if not f[2]:
 			var beat := .5 + .5 * sin(on.clock * 12.0)

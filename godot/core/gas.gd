@@ -11,9 +11,9 @@ const LIFE := 3.5         # le nuage reste
 const RADIUS := 1.7
 const GRACE := .6         # le temps de sortir avant la première quinte
 const TICK := .5
-const HARM := 3.0         # PV par quinte, soit 6 par seconde
-const WAIT := 10.0        # entre deux grenades, tous lanceurs confondus
-const SEEN := 1.0         # Vesper doit être resté à l'abri ce temps-là
+const HARM := 2.0         # PV par quinte, soit 6 par seconde
+const WAIT := 7.0         # entre deux grenades, tous lanceurs confondus
+const SEEN := .5          # Vesper doit être resté à l'abri ce temps-là
 const REACH := Vector2(4.0, 22.0)
 
 

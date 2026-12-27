@@ -68,6 +68,8 @@ func _check() -> void:
 	var slip := 0.0
 	var gap := 0.0
 	var aside := 0.0
+	var drawn := 0.0
+	var sides := 0
 	var turn := 0.0
 	var seen := {}
 	var reach := 0.0
@@ -91,6 +93,11 @@ func _check() -> void:
 			foe.fired_at = world.time
 			foe.goal = Yard.chest(Yard.project(world.hero.pos).to_vector())
 			shots += 1
+			var feet := Yard.project(foe.pos).to_vector()
+			var muzzle := Yard.aimed_muzzle(feet, type, foe.goal)
+			world.foe_shots.clear()
+			world._shoot_drawn(world.foe_shots, &"enemyBullet", foe, Vec.new(muzzle.x, muzzle.y), Vec.new(foe.goal.x, foe.goal.y),
+				feet.y, Vec.new(muzzle.x, muzzle.y), Vec.new(foe.goal.x, foe.goal.y), 400.0, 4.0, 4.0, 4.0)
 		var fresh := not motion._placed
 		var before := motion.feet_to.duplicate()
 		var held := motion.planted.duplicate()
@@ -112,10 +119,16 @@ func _check() -> void:
 			var off := tip.distance_to(Yard.aimed_muzzle(Yard.project(foe.pos).to_vector(), type, foe.goal))
 			if actor._view == &"side":
 				aside = maxf(aside, off / Yard.height(Yard.project(foe.pos).y, 1.0))
+				# La balle dessinée, elle, part du canon montré.
+				var shot := world.foe_shots[-1]
+				var origin := shot.flight.origin.to_vector()
+				var lift: Vector3 = stage._lift(world, shot, origin)
+				drawn = maxf(drawn, tip.distance_to(origin + Vector2(lift.x, lift.y)))
+				sides += 1
 			else:
 				gap = maxf(gap, off)
 	_ok(gap < .05, "départ des balles au canon dessiné : %.3f px" % gap)
-	_ok(aside < .9, "de profil, balle à moins de 90 cm du canon : %.2f m" % aside)
+	_ok(sides == 0 or drawn < .5, "de profil, la balle dessinée part du canon : %.2f px sur %d tirs" % [drawn, sides])
 	_ok(turn < .25, "il se tourne sans saut : %.2f rad par image" % turn)
 	_ok(not Gunman.VIEWS.has(type) or seen.size() == 3 and seen.values().min() > 200, "face, dos et profil vus : %s" % seen)
 	_ok(slip == 0.0, "pied posé immobile : %.4f m" % slip)
@@ -180,7 +193,7 @@ func _check() -> void:
 		_ok(not is_instance_valid(figure) and not is_instance_valid(laid) and stage._leaving.is_empty(), "disparaît après la chute")
 	stage.queue_free()
 	_still()
-	print(type.to_upper() + " de profil %.2f m ; " % aside + "%d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
+	print(type.to_upper() + " de profil : bras à %.2f m de la simulation, balle au canon ; " % aside + "%d tirs, écart au canon %.4f px, glissement %.4f m, %d pas, %d vérifications, %d échecs" % [shots, gap, slip, lifted, _checks, _failures])
 
 
 ## Ce que fait le bandit : début, déplacement par pas, légende.

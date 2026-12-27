@@ -60,9 +60,9 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 1. **Essai de la 0.47.0** : lunette, panneau, intérêt de changer d'arme. Le fonceur au fusil à pompe gagne 48 parties sur 100, contre 73 avant. S'il domine encore, ralentir Vesper vers l'avant est une piste, à ne pas appliquer sans l'accord de l'utilisateur.
 2. **Gatling sur chariot** (idée de l'utilisateur), dessinée (planche Gemini, `art/gatling.py`, `view/cart.gd`) : Terrain d'essai, « Gatling (3e vague) : oui ». Éteinte par défaut ; elle prend la place des deux enforcers de la dernière vague (`Gatling.added`). Un passage, deux rafales, les caisses balayées cèdent, l'acier tient. Simulé, quatre armes, 100 parties (sans → avec) : fonceur 78 → 90, mobile 88 → 83, terré 80 → 80. Jumeaux hors de portée depuis le fond (14 m). Manquent : son de rotation et de tir propre, ligne d'aide, avis de l'utilisateur. L'arme de profil se lit mal quand elle plonge presque à la verticale vers Vesper. Film : `outils/film.sh film_gatling`, `docs/gatling.mp4`.
    « Jauge spéciale : rapide » (même panneau) remplit la jauge six fois plus vite, pour essayer les spéciaux (`Finisher.quick`).
-3. **Bandit au masque à gaz** : monté (branche `claude/project-thread-2rgqna`), Terrain d'essai seulement, voir `core/gas.gd`. Mesuré sur 400 parties : prudent 85 % avec, 84 % sans ; fonceur 75 % et 74 % ; 0,6 grenade par partie prudente. Manquent un son, une ligne d'aide et l'avis de l'utilisateur.
-4. **Vues de dos et de profil** : sniper, enforcer et robot montés sur la même branche (`art/tourne.py`, `art/tourne_scene.gd`). Elles servent aussi en campagne. De profil, la balle part jusqu'à 57 cm du canon (enforcer), 49 (robot), 45 (masqué), 21 (sniper). Restent à juger : corps du sniper sombre la nuit, acier de l'enforcer très clair.
-5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
+3. **Bandit au masque à gaz** : Terrain d'essai seulement (`core/gas.gd`). Réglage du 27 décembre : à l'abri depuis 0,5 s, il s'arrête et lance, une grenade toutes les 7 s au plus, 4 PV par seconde dans le nuage. Mesuré sur 400 parties : prudent 76 % avec, 84 % sans ; fonceur 75 % et 74 % ; 1,8 grenade par partie prudente (0,6 avant), 0,7 pour le fonceur. Le masqué rend donc la prudence à peu près égale à la charge : à juger en jeu. Le son est emprunté (celui d'une phase du Baron) ; pas de ligne d'aide ni d'avis de l'utilisateur.
+4. **Vues de dos et de profil** : sniper, enforcer et robot montés (`art/tourne.py`, `art/tourne_scene.gd`). Elles servent aussi en campagne. Restent à juger : corps du sniper sombre la nuit, acier de l'enforcer très clair.
+5. **Bandit** : il tombe toujours de face. Le départ des balles de profil est corrigé pour tous les ennemis (`Stage._lift`, dessin seulement).
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
 
 ## Campagne sur carte (branche `claude/project-thread-zpqtej`)
@@ -85,3 +85,11 @@ Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.
 - Armes offertes : table `Campaign.GIFTS` (jumeaux après le prologue, pompe après 1.1, carabine après 1.3, comme avant), libellés `GIFT_LABELS`. Une partie enregistrée les reçoit à la reprise. La boutique ne vend donc plus aucune arme : les prix de `WEAPONS` ne servent plus.
 - Gatling au Terrain d'essai, non corrigée : garder un des deux boucliers ramène le fonceur de 91 à 82 mais fait tomber le joueur prudent de 84 à 68.
 - Reste : les rangs « Œil mort » et une partie de « Réflexes cyber » (Onde) n'ont plus d'effet au combat tactique, à traiter avec la progression et la boutique.
+
+## Réunion du 27 décembre (branche `claude/project-thread-2rgqna`)
+
+Réunit 7o4mpo (campagne, gatling, arc 1 tactique) et les planches d'ennemis. Version inchangée (0.47.0), aucune installation.
+
+- 27 tests sans écran au vert. À l'écran, seul `gestes` échoue (« droite, sur l'arme »), comme sur la 0.47.0.
+- Arc 1 et prologue : 30 mesures (cinq lieux, trois joueurs, revolver seul ou armé, 100 parties) identiques à celles de 7o4mpo avec les mêmes commandes. Avec le revolver seul à 1.1, le joueur prudent gagne 97 fois, pas 100.
+- Le Vesper redessiné (autre conversation) n'est pas réuni ici.

@@ -92,7 +92,7 @@ Terrain d'essai seulement ; la campagne ne change pas.
 
 - Il se tourne vers sa marche, ou vers Vesper quand il vise ou s'arrête (`Gunman._face`), à 11 radians par seconde, toujours en passant par le profil. Dans la campagne aussi ; aucune règle de tir ne change.
 - Trois squelettes, un seul visible : `Bandit.tscn`, `dos/BanditDos.tscn`, `profil/BanditProfil.tscn`. `ProceduralMotion.adopt` passe pas, visée et couvert de l'un à l'autre. Le profil gauche est le miroir du droit.
-- De dos le dessin est retourné : le revolver reste du côté de l'image d'où part la balle. De profil vers la droite, elle part à 65 cm au plus derrière le canon dessiné.
+- De dos le dessin est retourné : le revolver reste du côté de l'image d'où part la balle. De profil, le bras part de sa propre épaule : la balle dessinée part du canon montré et rejoint le but en ligne droite (`Stage._lift`) ; la simulation, elle, ne change pas.
 - Il tombe toujours de face, seule pose à terre dessinée.
 - Cape et écharpe moutarde, chapeau gris (`art/teinte.py`) ; le chevron de l'arme conseillée est blanc.
 - Refaire les dessins, dans cet ordre, avec Python :
@@ -222,7 +222,7 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 
 ## Bandit au masque (Terrain d'essai)
 
-- Il lance une grenade à gaz sur un Vesper resté 1 s à l'abri (`core/gas.gd`) : point de chute marqué 1,8 s avant le nuage, qui relève Vesper et lui prend 6 PV par seconde. Dessin : `view/fumes.gd`. Film : `outils/film.sh film_gaz`.
+- Il lance une grenade à gaz sur un Vesper resté une demi-seconde à l'abri (`core/gas.gd`), même sans être encore posté, au plus une toutes les 7 s : point de chute marqué 1,8 s avant le nuage, qui relève Vesper et lui prend 4 PV par seconde. Annonce : cercle « GAZ », « GAZ : SORTEZ ! » au-dessus de Vesper tant qu'il est dans la zone, un son au lancer et à l'éclatement. Dessin : `view/fumes.gd`. Film : `outils/film.sh film_gaz`.
 - `outils/partie.gd` accepte `sans-masque` (chaque masqué redevient un bandit) et `compte` (grenades, secondes dans le nuage).
 
 ## Robot articulé (0.32.0)
