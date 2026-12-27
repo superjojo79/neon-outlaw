@@ -125,6 +125,11 @@ func _strip(views: Array) -> void:
 ## tranche de profondeur, de chaque côté, avec 8 m de portée.
 func _lamp_spots(blueprint: Blueprint) -> Array:
 	var spots := []
+	# Un foyer éclaire large et passe avant les lampes : il est toujours retenu.
+	for p in blueprint.pieces:
+		if p.look.has("foyer"):
+			var k: float = Kit.FOCAL / p.z0
+			spots.append([205.0 + (p.x - Yard.DRIFT) * k, Yard.HORIZON + (Kit.EYE - .6) * k, float(p.look.foyer[0]) * k, float(p.look.foyer[1])])
 	for side: float in [-1.0, 1.0]:
 		var depth := 0.0
 		var found: Array[Dictionary] = []

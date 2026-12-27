@@ -295,6 +295,10 @@
      0.0,
      0.45
     ]
+   ],
+   "foyer": [
+    14.0,
+    1.9
    ]
   },
   "etabli": {
@@ -676,6 +680,42 @@
    "image": "borne_avis.png",
    "largeur": 2,
    "hauteur": 4.62
+  },
+  "sol-ornieres": {
+   "type": "plat",
+   "image": "sol_ornieres.png",
+   "largeur": 2.2,
+   "profondeur": 9
+  },
+  "sol-pas": {
+   "type": "plat",
+   "image": "sol_pas.png",
+   "largeur": 1.2,
+   "profondeur": 5
+  },
+  "sol-douilles": {
+   "type": "plat",
+   "image": "sol_douilles.png",
+   "largeur": 2,
+   "profondeur": 2
+  },
+  "sol-ligne-tir": {
+   "type": "plat",
+   "image": "sol_ligne_tir.png",
+   "largeur": 5.4,
+   "profondeur": 0.5
+  },
+  "sol-cables": {
+   "type": "plat",
+   "image": "sol_cables.png",
+   "largeur": 3,
+   "profondeur": 4
+  },
+  "sol-plaque": {
+   "type": "plat",
+   "image": "sol_plaque.png",
+   "largeur": 1.8,
+   "profondeur": 1.8
   }
  }
 }

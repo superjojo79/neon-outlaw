@@ -131,13 +131,13 @@ func _piece(entry: Variant, where: String, cover: bool) -> void:
 		_expect(not span and start > Yard.away(Yard.FRONT) + 3.0 and start < Yard.away(Yard.BACK) - 3.0 and absf(x) + wide / 2.0 <= HALF + .05,
 			"%s : hors de la zone, x=%s z=%s" % [name, x, z])
 		_expect(entry.get("contact") in ["caisse", "barriere", "explosif", "acier"], name + " : contact absent ou inconnu")
-	else:
+	elif p.type != "plat":   # à plat au sol : ne gêne pas le jeu
 		var edge := absf(x) - (0.0 if p.get("ancre") == "face" else wide / 2.0)
 		_expect(edge >= HALF or start >= Yard.away(Yard.BACK) + 2.0, "%s : empiète sur la zone de jeu, x=%s" % [name, x])
 	var left := x - wide / 2.0
 	if p.get("ancre") == "face":
 		left = x if x > 0.0 else x - wide
-	var finish: float = z[1] if span else start + (p.module if p.type == "volume" else 0.0)
+	var finish: float = z[1] if span else start + (p.module if p.type == "volume" else p.get("profondeur", 0.0))
 	pieces.append({name = entry.piece, look = p, x = x, x0 = left, x1 = left + wide, z0 = start, z1 = finish, cover = cover, contact = entry.get("contact", "")})
 
 
