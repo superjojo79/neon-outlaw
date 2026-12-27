@@ -1,6 +1,6 @@
 # 0.48.0 : à essayer sur le téléphone
 
-Avant de commencer : ta partie 0.47.0 est reprise, mais si elle avait déjà fini des niveaux, l'arc 1 y figure comme terminé. Les scènes d'entrée ne se jouent alors pas d'elles-mêmes (bouton « Revoir la scène »). Pour le parcours complet, choisis « Nouvelle partie » : **cela remplace la campagne sauvegardée, sans retour.**
+Avant de commencer : ta partie 0.47.0 est reprise, mais si elle avait déjà fini des niveaux, l'arc 1 y figure comme terminé. Sans rien effacer, un lieu terminé se rejoue depuis la carte (moitié des crédits, sans points) et « Revoir la scène » montre ses scènes. « Nouvelle partie » ne sert que pour le parcours d’un nouveau joueur : **cela remplace la campagne sauvegardée, sans retour.**
 
 1. **Enchaînement** : prologue, puis chaque lieu jusqu'à la prison. Scène, récit, combat, boutique, sans écran bloqué ni texte coupé.
 2. **Cole** : les trois annonces (tir ajusté, éventail, recharge) se lisent-elles à temps ? La recharge donne-t-elle envie de frapper ? Le duel est-il trop court, trop dur ?
