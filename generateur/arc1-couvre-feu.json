@@ -51,8 +51,8 @@
  "ennemis": {"pv": 40, "degats": 7, "vitesse": 3.9, "max_presents": 3, "dernier": null},
  "vagues": [
   {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.7},
-  {"composition": {"robot": 1}, "formation": "line", "cadence": 0.7},
-  {"composition": {"bandit": 3, "robot": 1}, "formation": "flanks", "cadence": 0.7},
-  {"composition": {"bandit": 4, "robot": 1}, "formation": "flanks", "cadence": 0.8}
+  {"composition": {"robot": 1, "bandit": 1}, "formation": "line", "cadence": 0.7},
+  {"composition": {"bandit": 4, "robot": 1}, "formation": "flanks", "cadence": 0.7},
+  {"composition": {"bandit": 5, "robot": 1}, "formation": "flanks", "cadence": 0.8}
  ]
 }
