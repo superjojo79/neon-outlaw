@@ -235,17 +235,43 @@
   },
   "carte-holo": {
    "type": "dresse",
-   "image": "carte_holo.png",
+   "image": [
+    "carte_holo.png",
+    0,
+    0,
+    0.125,
+    0.125
+   ],
    "largeur": 3.4,
-   "hauteur": 5,
-   "base": 8.6
+   "hauteur": 5.1,
+   "base": 8.6,
+   "alterne": "carte_holo_2.png",
+   "film": [
+    8,
+    8,
+    62,
+    12
+   ]
   },
   "avis-holo": {
    "type": "dresse",
-   "image": "avis_holo.png",
+   "image": [
+    "avis_holo.png",
+    0,
+    0,
+    0.125,
+    0.125
+   ],
    "largeur": 3.2,
    "hauteur": 4.8,
-   "base": 8.6
+   "base": 8.6,
+   "alterne": "avis_holo_2.png",
+   "film": [
+    8,
+    8,
+    62,
+    12
+   ]
   },
   "enseigne-bar": {
    "type": "dresse",
@@ -455,9 +481,23 @@
   },
   "borne-avis": {
    "type": "dresse",
-   "image": "borne_avis.png",
+   "image": [
+    "avis_holo.png",
+    0,
+    0,
+    0.125,
+    0.125
+   ],
+   "alterne": "avis_holo_2.png",
+   "film": [
+    8,
+    8,
+    62,
+    12
+   ],
    "largeur": 3.2,
-   "hauteur": 7.4
+   "hauteur": 4.8,
+   "base": 3.0
   },
   "abri-syndicat": {
    "type": "volume",
@@ -681,9 +721,23 @@
   },
   "borne-avis-basse": {
    "type": "dresse",
-   "image": "borne_avis.png",
+   "image": [
+    "avis_holo.png",
+    0,
+    0,
+    0.125,
+    0.125
+   ],
+   "alterne": "avis_holo_2.png",
+   "film": [
+    8,
+    8,
+    62,
+    12
+   ],
    "largeur": 2,
-   "hauteur": 4.62
+   "hauteur": 3,
+   "base": 1.85
   },
   "sol-ornieres": {
    "type": "plat",
@@ -732,6 +786,18 @@
    "image": "cloture.png",
    "largeur": 2.61,
    "hauteur": 1.35
+  },
+  "projecteur-holo": {
+   "type": "dresse",
+   "image": "projecteur_holo.png",
+   "largeur": 3.2,
+   "hauteur": 3.1
+  },
+  "projecteur-holo-bas": {
+   "type": "dresse",
+   "image": "projecteur_holo.png",
+   "largeur": 2,
+   "hauteur": 1.94
   }
  }
 }
