@@ -58,6 +58,7 @@ void fragment() {
 	COLOR = texture(TEXTURE, UV + wave * fire * strength) * COLOR;
 }"
 
+var panels: Array
 var index := -1
 var still := false
 var _music := true
@@ -75,7 +76,9 @@ var _inset := Vector2.ZERO
 var _over := false
 
 
-func _init(fixed := false, inset := Vector2.ZERO, music := true, effects := true) -> void:
+## `story` : les cases à jouer, le prologue par défaut, sinon une scène de `Scenes`.
+func _init(fixed := false, inset := Vector2.ZERO, music := true, effects := true, story: Array = PANELS) -> void:
+	panels = story
 	_music = music
 	_effects = effects
 	still = fixed
@@ -113,24 +116,24 @@ func _ready() -> void:
 func advance() -> void:
 	if _over:
 		return
-	if index + 1 >= PANELS.size():
+	if index + 1 >= panels.size():
 		skip()
 		return
 	index += 1
 	var old: Control = _page.get("node")
-	_page = _build(PANELS[index])
+	_page = _build(panels[index])
 	_t = 0.0
 	_animate()
-	_score(PANELS[index])
+	_score(panels[index])
 	var node: Control = _page.node
 	if old:
 		node.modulate.a = 0.0
 		var tween := node.create_tween()
-		tween.tween_property(node, "modulate:a", 1.0, LAST_FADE if index == PANELS.size() - 1 else FADE)
+		tween.tween_property(node, "modulate:a", 1.0, LAST_FADE if index == panels.size() - 1 else FADE)
 		tween.tween_callback(old.queue_free)
 	# La case suivante se charge pendant que celle-ci est à l'écran.
-	if index + 1 < PANELS.size() and PANELS[index + 1].has("image"):
-		ResourceLoader.load_threaded_request(_path(PANELS[index + 1]))
+	if index + 1 < panels.size() and panels[index + 1].has("image"):
+		ResourceLoader.load_threaded_request(_path(panels[index + 1]))
 
 
 func skip() -> void:
@@ -185,12 +188,12 @@ func _release(seconds: float) -> void:
 
 
 static func _path(panel: Dictionary) -> String:
-	return "res://assets/prologue/%s.webp" % panel.image
+	return "res://assets/%s/%s.webp" % [panel.get("folder", "prologue"), panel.image]
 
 
 func _on_input(event: InputEvent) -> void:
 	# Un doigt arrive aussi comme un clic : un seul des deux compte.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _t > .4:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _t > panels[index].get("guard", .4):
 		advance()
 
 
@@ -200,12 +203,12 @@ func _process(delta: float) -> void:
 	var before := _t
 	_t += minf(delta, .1)
 	_animate()
-	var panel: Dictionary = PANELS[index]
+	var panel: Dictionary = panels[index]
 	if _effects and panel.has("collapse") and before < panel.shake and _t >= panel.shake:
 		var crash := _player("effondrement", &"Effets")
 		crash.finished.connect(crash.queue_free)
 		crash.play()
-	if _t >= PANELS[index].time:
+	if _t >= panels[index].time:
 		advance()
 
 
@@ -247,11 +250,15 @@ func _build(panel: Dictionary) -> Dictionary:
 		sprite.centered = false
 		frame.add_child(sprite)
 		built.sprite = sprite
+		# La retouche animée reste en images fixes : c'est elle qui dessine le faisceau.
+		if panel.has("fx"):
+			sprite.material = _material(panel.fx)
+			sprite.material.set_shader_parameter(&"motion", 0.0 if still else 1.0)
 		if not still:
+			for spot: Array in panel.get("smoke", []):
+				sprite.add_child(_smoke(Vector2(spot[0], spot[1]) * (sprite.texture.get_width() / 756.0)))
 			if panel.has("haze"):
-				var material := ShaderMaterial.new()
-				material.shader = Shader.new()
-				material.shader.code = HAZE
+				var material := _material(HAZE)
 				material.set_shader_parameter(&"strength", panel.haze)
 				sprite.material = material
 			var scale: float = sprite.texture.get_width() / panel.get("wide", 756.0)
@@ -295,7 +302,7 @@ func _build(panel: Dictionary) -> Dictionary:
 
 ## Position de la caméra et opacité des textes à l'instant `_t`.
 func _animate() -> void:
-	var panel: Dictionary = PANELS[index]
+	var panel: Dictionary = panels[index]
 	for data: Array in _page.labels:
 		data[0].modulate.a = clampf(minf(_t - data[1], data[2] - _t), 0.0, 1.0)
 	if not _page.has("sprite"):
@@ -311,6 +318,8 @@ func _animate() -> void:
 	var corner := (Vector2(view[1], view[2]) * picture - seen / 2.0).clamp(Vector2.ZERO, (picture - seen).max(Vector2.ZERO))
 	sprite.scale = Vector2(scale, scale)
 	sprite.position = -corner * scale
+	if panel.has("fx"):
+		sprite.material.set_shader_parameter(&"t", _t)
 	if not still and panel.has("shake") and _t > panel.shake:
 		var force := clampf(_t - panel.shake, 0.0, 1.0) * 3.0
 		sprite.position += Vector2(sin(_t * 47.0), sin(_t * 61.0)) * force
@@ -331,6 +340,36 @@ static func _camera(keys: Array, t: float) -> Array:
 			return [lerpf(before[1], key[1], k), lerpf(before[2], key[2], k), lerpf(before[3], key[3], k)]
 		before = key
 	return [before[1], before[2], before[3]]
+
+
+func _material(code: String) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = code
+	return material
+
+
+## Filet de fumée qui monte, en pixels de l'image.
+func _smoke(at: Vector2) -> CPUParticles2D:
+	var smoke := CPUParticles2D.new()
+	smoke.position = at
+	smoke.amount = 14
+	smoke.lifetime = 3.2
+	smoke.preprocess = 3.2
+	smoke.direction = Vector2.UP
+	smoke.spread = 14.0
+	smoke.gravity = Vector2.ZERO
+	smoke.initial_velocity_min = 36.0
+	smoke.initial_velocity_max = 70.0
+	smoke.texture = _glow(Color.WHITE).texture
+	smoke.scale_amount_min = .5
+	smoke.scale_amount_max = 1.1
+	smoke.color = Color(.93, .9, .86, .16)
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, .2, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
+	smoke.color_ramp = fade
+	return smoke
 
 
 func _shade(parent: Control, box: Rect2, colors: Array) -> void:

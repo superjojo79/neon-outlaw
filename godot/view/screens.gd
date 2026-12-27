@@ -18,10 +18,20 @@ const TOUCH := 54.0
 const INNER := 328.0         # largeur de texte dans un panneau
 const CHAPTERS := preload("res://assets/chapitres.webp")
 const COVER := preload("res://assets/vesper.webp")
+const STALL := preload("res://view/etal.tscn")
 
 const TABS := {&"upgrades": "Ajouts", &"arsenal": "Arsenal", &"body": "Corps", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
 	&"still": "Images fixes"}
+## Page « Crédits » : mention des outils d’IA, politique de confidentialité et
+## licences de tiers. Même texte que docs/publication/, à tenir à jour ensemble.
+const CREDITS := [
+	["Neon Outlaw", "© 2026 Benoit JOSEPH. Code sous licence Apache 2.0. Images, musique, sons, personnages et histoire : tous droits réservés."],
+	["Outils d’intelligence artificielle", "Une partie des images a été générée avec Google Gemini et OpenAI ImageGen, puis retouchée et animée. Une partie de la musique a été produite avec l’aide d’ACE-Step. Le code a été écrit avec l’aide d’assistants d’IA. Les personnages et les événements sont fictifs."],
+	["Politique de confidentialité", "Le jeu fonctionne hors ligne, sans compte ni publicité. Son éditeur ne collecte, ne reçoit et ne partage aucune donnée personnelle. La partie et les réglages restent sur votre appareil ; désinstaller le jeu les efface. Pour adapter son affichage et mettre la partie en pause pendant un appel, le jeu lit deux réglages du téléphone (réduction des animations, mode audio), sans les conserver ni les transmettre. Seule permission demandée : le vibreur. Questions : utilisez le contact indiqué sur la fiche Google Play du jeu."],
+	["Moteur et instruments", "Godot Engine (licence MIT). Musique rendue en partie avec les banques d’instruments FluidR3 GM, © 2000-2002, 2008 Frank Wen, et MuseScore General, © 2018-2021 S. Christian Collins (licence MIT). Les textes complets sont dans « Licences de tiers »."],
+]
+
 const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
 	["Cible", "Vesper ne tire que sur la cible désignée. Touchez un ennemi ou un baril ; touchez-le encore pour cesser le feu. Le réglage Visée permet aussi un joystick à droite."],
@@ -30,7 +40,6 @@ const HELP := [
 	["Armes", "Le bouton de l’arme ouvre le choix entre toutes les armes possédées. Un chevron blanc près de la cible : la bonne arme est en main."],
 	["Recharge", "Rechargez avant d’être à vide : c’est deux fois plus rapide. Trop souvent, l’arme s’enraye."],
 	["Attaque spéciale", "La jauge pleine lance une attaque selon l’arme : Verdict (revolver), Rafale (jumeaux), Souffle (pompe), Lunette (carabine)."],
-	["Crédits", "Les images et une partie de la musique ont été produites avec des outils d’intelligence artificielle : OpenAI ImageGen, Google Gemini et ACE-Step."],
 ]
 
 var page := &""
@@ -44,6 +53,9 @@ var _inset := Vector2.ZERO      # encoche en haut, barre de gestes en bas
 var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _kept := 0                  # défilement gardé après un achat
+var _above := 0.0               # hauteur prise par l'étal au-dessus du panneau
+var _decor: SubViewport         # décor de la boutique, assemblé une fois par lieu
+var _decor_of := ""
 
 
 func _init(it: Campaign, choices: Settings) -> void:
@@ -74,6 +86,7 @@ func open(which: StringName) -> void:
 	for child in _root.get_children():
 		_root.remove_child(child)
 		child.queue_free()
+	_above = 0.0
 	visible = which != &""
 	if not visible:
 		return
@@ -81,10 +94,10 @@ func open(which: StringName) -> void:
 		&"menu": _menu()
 		&"map": _map()
 		&"story": _story()
-		&"shop": _shop(_merchant_at(campaign.place if campaign.phase == &"story" else Route.next(campaign.done))[1], "", "Retour", &"close")
+		&"shop": _shop("Boutique", "Retour", &"close")
 		&"done":
 			var finale: bool = campaign.place == Route.LAST and not campaign.replay
-			_shop(_merchant()[1], "Niveau terminé", "Voir le bilan" if finale else "Retour à la carte", &"next")
+			_shop("Niveau terminé", "Voir le bilan" if finale else "Retour à la carte", &"next")
 		&"pause":
 			var stack := _sheet("Partie interrompue", "En pause", true)
 			_options(stack)
@@ -104,6 +117,17 @@ func open(which: StringName) -> void:
 				_text(stack, item[0], CREAM, 15)
 				_text(stack, item[1])
 			_foot([["Compris", &"close", true]])
+		&"credits":
+			_ink()
+			var stack := _sheet("À propos", "Crédits", true)
+			for item: Array in CREDITS:
+				_text(stack, item[0], CREAM, 15)
+				_text(stack, item[1])
+			_foot([["Licences de tiers", &"licenses", false], ["Retour", &"menu", true]])
+		&"licenses":
+			_ink()
+			_licenses(_sheet("Logiciels et sons", "Licences de tiers", true))
+			_foot([["Retour", &"credits", true]])
 		&"confirm":
 			var stack := _sheet("Sauvegarde", "Nouvelle partie", true)
 			_text(stack, "Remplacer la campagne sauvegardée par une nouvelle partie ?")
@@ -210,7 +234,7 @@ func _map() -> void:
 	var chart := Carte.new(campaign.done, _root.size.x - 8.0)    # la barre de défilement
 	chart.picked.connect(func(id: String) -> void: picked.emit(id))
 	_scroll.add_child(chart)
-	for item: Array in [["Boutique · %s" % _merchant_at(next)[1], &"shop"], ["Menu principal", &"menu"]]:
+	for item: Array in [["Boutique · %s" % _merchant_at(_stall_place())[1], &"shop"], ["Menu principal", &"menu"]]:
 		rows.add_child(_button(item[0], item[1], false, 14))
 	# Le prochain lieu au milieu de l'écran.
 	var aim: String = next if next else Route.LAST
@@ -225,8 +249,32 @@ func _merchant_at(id: String) -> Array:
 	return Route.ARCS[mini(Route.find(id if id else Route.LAST).arc, Route.shipped)]
 
 
-func _merchant() -> Array:
-	return _merchant_at(campaign.place)
+## Lieu où le marchand s'est installé : celui qu'on vient de finir, le camp au départ.
+func _stall_place() -> String:
+	if campaign.phase == &"done":
+		return campaign.place
+	return campaign.done.back() if campaign.done else "P"
+
+
+## Image du décor d'un lieu : assemblé depuis son fichier, sinon sa vignette.
+func _backdrop(id: String) -> Texture2D:
+	var cut := AtlasTexture.new()
+	var plan := Campaign.decor_of(id)
+	if not plan:
+		var index: int = Route.find(id).level
+		cut.atlas = CHAPTERS
+		cut.region = Rect2(index % 2 * 512, index / 2 * 512, 512, 512)
+		return cut
+	if id != _decor_of:
+		if _decor:
+			_decor.queue_free()
+		_decor = Kit.new(plan, 2.0).scenery()
+		_decor_of = id
+		add_child(_decor)
+	var grain := _decor.size.x / 400.0
+	cut.atlas = _decor.get_texture()
+	cut.region = Rect2(Vector2(0, Yard.HORIZON - 105.0 - Kit.TOP) * grain, Vector2(400, 340) * grain)
+	return cut
 
 
 func _story() -> void:
@@ -241,13 +289,35 @@ func _story() -> void:
 	if campaign.replay:
 		_text(stack, "Lieu déjà libéré : moitié des crédits, sans points.", TEAL)
 	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false], ["Retour à la carte", &"map", false]])
+	if Scenes.seen_at(campaign.place, campaign.done).is_empty():
+		return
+	# Côte à côte avec le retour : une quatrième rangée ne tiendrait pas en 9:16.
+	var rows := _scroll.get_parent()
+	var back := rows.get_child(-1)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override(&"separation", 8)
+	rows.add_child(pair)
+	for button: Control in [_button("Revoir la scène", &"scene", false), back]:
+		if button.get_parent():
+			button.get_parent().remove_child(button)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(button)
 
 
-func _shop(title: String, brow: String, action: String, what: StringName) -> void:
+func _shop(brow: String, action: String, what: StringName) -> void:
 	var hero := campaign.hero
-	var stack := _sheet(brow, title)
-	if brow:
-		_text(stack, _merchant()[2], CREAM, 15)
+	var place := _stall_place()
+	var seller := _merchant_at(place)
+	var back := ColorRect.new()
+	back.color = INK
+	_fill(back)
+	var stall: Stall = STALL.instantiate()
+	stall.size = Vector2(_root.size.x, clampf(_root.size.y * .66 - 190.0, 270.0, 390.0))
+	_root.add_child(stall)
+	stall.present(seller[1], seller[2], _backdrop(place), _inset.x)
+	_above = stall.size.y
+	var stack := _sheet("%s · %s" % [brow, Route.find(place).title], "")
+	if campaign.phase == &"done":
 		var gain := "+%s crédits" % number(campaign.earned.get("credits", 0))
 		if campaign.earned.get("item", &""):
 			gain += " · Trophée : " + Route.ITEMS[campaign.earned.item].name
@@ -257,9 +327,17 @@ func _shop(title: String, brow: String, action: String, what: StringName) -> voi
 		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()
-	_text(purse, "%s crédits" % number(hero.credits), AMBER, 16)
-	_text(purse, " + ".join([hero.weapon, hero.second].filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String:
-		return Campaign.WEAPONS[StringName(id)][0])), TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	purse.add_theme_constant_override(&"separation", 12)
+	var money := _text(purse, "%s crédits" % number(hero.credits), AMBER, 16)
+	money.autowrap_mode = TextServer.AUTOWRAP_OFF
+	money.size_flags_horizontal = Control.SIZE_FILL
+	# Toutes les armes possédées partent au combat, celle en main d'abord.
+	var owned: Array = hero.weapons.duplicate()
+	owned.erase(hero.weapon)
+	owned.push_front(hero.weapon)
+	# Des espaces insécables : la ligne ne se coupe qu'entre deux armes.
+	_text(purse, " · ".join(owned.map(func(id: String) -> String:
+		return Campaign.WEAPONS[StringName(id)][0].replace(" ", "\u00a0"))), TEAL, 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override(&"separation", 4)
 	for key: StringName in TABS:
@@ -303,7 +381,8 @@ func _row(row: Array) -> Button:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for item: Array in [[row[1], CREAM, 15], [row[2], MUTED, 13]]:
 		var label := _text(words, item[0], item[1], item[2])
-		label.custom_minimum_size.x = INNER - 100.0
+		# « Après Couvre-feu » est plus large qu'un prix : le texte lui laisse la place.
+		label.custom_minimum_size.x = INNER - (150.0 if row[3].length() > 9 else 100.0)
 	line.add_child(words)
 	var price := Label.new()
 	price.text = row[3]
@@ -330,11 +409,38 @@ func _options(stack: Control) -> void:
 		list.append([CHOICES[key] + (" : " + ("joystick" if on else "toucher") if key == &"stick" else " ✓" if on else " ×"), key])
 	if page == &"menu":
 		list.append(["Prologue", &"prologue"])
+		list.append(["Crédits", &"credits"])
 	for item: Array in list:
 		var button := _button(item[0], item[1], false, 13)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(button)
 	stack.add_child(grid)
+
+
+func _ink() -> void:
+	var back := ColorRect.new()
+	back.color = INK
+	_fill(back)
+
+
+## Textes exigés par les licences MIT et des composants embarqués par Godot. Lus
+## dans le moteur : ils suivent ses mises à jour.
+func _licenses(stack: Control) -> void:
+	_text(stack, "Banques FluidR3 GM (© 2000-2002, 2008 Frank Wen), FluidR3 Mono (© 2014-2017 Michael Cowgill) et MuseScore General (© 2018-2021 S. Christian Collins) : licence MIT, dont le texte est celui de Godot ci-dessous.", MUTED, 12)
+	_text(stack, "Godot Engine", CREAM, 15)
+	_text(stack, Engine.get_license_text(), MUTED, 12)
+	_text(stack, "Composants embarqués", CREAM, 15)
+	for part: Dictionary in Engine.get_copyright_info():
+		var lines := PackedStringArray()
+		for piece: Dictionary in part.parts:
+			for holder: String in piece.copyright:
+				lines.append("© " + holder)
+			lines.append("Licence : " + str(piece.license))
+		_text(stack, "%s\n%s" % [part.name, "\n".join(lines)], MUTED, 12)
+	var texts := Engine.get_license_info()
+	for label: String in texts:
+		_text(stack, label, CREAM, 14)
+		_text(stack, texts[label], MUTED, 12)
 
 
 # ------------------------------------------------------------------ pièces
@@ -347,9 +453,10 @@ func _fill(node: Control) -> void:
 ## Panneau : bandeau, titre, contenu qui défile s'il est trop haut, puis les
 ## boutons, toujours visibles.
 func _sheet(brow: String, title: String, centered := false, picture := -1) -> VBoxContainer:
-	var shade := ColorRect.new()
-	shade.color = Color(INK, .72 if centered else .55)
-	_fill(shade)
+	if not _above:      # la boutique a déjà son fond
+		var shade := ColorRect.new()
+		shade.color = Color(INK, .72 if centered else .55)
+		_fill(shade)
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("1f1527f8")
@@ -373,9 +480,10 @@ func _sheet(brow: String, title: String, centered := false, picture := -1) -> VB
 		rows.add_child(image)
 	if brow:
 		_text(rows, brow.to_upper(), AMBER, 13)
-	var head := _text(rows, title, CREAM, 31)
-	head.add_theme_font_override(&"font", _serif)
-	head.add_theme_constant_override(&"line_spacing", -6)
+	if title:
+		var head := _text(rows, title, CREAM, 31)
+		head.add_theme_font_override(&"font", _serif)
+		head.add_theme_constant_override(&"line_spacing", -6)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.scroll_deadzone = 8
@@ -395,11 +503,13 @@ func _sheet(brow: String, title: String, centered := false, picture := -1) -> VB
 func _settle(panel: PanelContainer, rows: VBoxContainer, centered: bool) -> void:
 	if not is_instance_valid(panel) or not panel.is_inside_tree() or not is_instance_valid(_scroll):
 		return
-	var top := 12.0 + _inset.x
+	var top := maxf(12.0 + _inset.x, _above)
 	var bottom := 14.0 + _inset.y
 	var fixed := rows.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y + 36.0
 	var room := _root.size.y - top - bottom - fixed
 	var tall := clampf(_body.get_combined_minimum_size().y, 0.0, maxf(TOUCH, room))
+	if _above:          # sous l'étal, le panneau occupe tout le bas
+		tall = maxf(TOUCH, room)
 	if absf(_scroll.custom_minimum_size.y - tall) > .5:
 		_scroll.custom_minimum_size.y = tall
 	panel.size = Vector2(_root.size.x - 28.0, 0)
