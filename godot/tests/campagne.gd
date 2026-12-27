@@ -16,9 +16,10 @@ func _initialize() -> void:
 		# La première passe parcourt toute l'histoire, comme si tous les arcs étaient livrés.
 		Route.shipped = 5
 		_rules()
-		Route.shipped = 1
+		Route.shipped = 2
 		_delivery()
 		_beatable()
+		_rewards()
 		Route.shipped = 5
 		_map_rules()
 		_shop()
@@ -153,13 +154,13 @@ func _map_rules() -> void:
 	_ok(it.take(&"body", &"heart") and it.hero.worn.torso == "heart", "premier torse porté d’office")
 	_ok(it.take(&"body", &"plating") and it.hero.worn.torso == "plating" and it.hero.credits == 750, "un seul composant par emplacement")
 	_ok(it.take(&"body", &"heart") and it.hero.worn.torso == "heart" and it.hero.credits == 750, "changer sans repayer")
-	_ok(not it.take(&"body", &"star") and not it.take(&"body", &"scope"), "pas de pièce sans effet ni de trophée acheté")
+	_ok(not it.take(&"body", &"medallion") and not it.take(&"body", &"scope"), "pas de pièce sans effet ni de trophée acheté")
 	it.choose("2.1")
 	it.start_level()
 	_ok(it.world.hero.max_hp == 125.0 and it.world.hero_armor == 0.0, "seul le composant porté agit")
 
 
-## Seuls le prologue et l'arc 1 sont livrés ; un choix pris ne change plus.
+## Le prologue et les arcs 1 et 2 sont livrés ; un choix pris ne change plus.
 func _delivery() -> void:
 	var it := Campaign.new()
 	it.new_game()
@@ -168,8 +169,9 @@ func _delivery() -> void:
 			_ok(it.choose(id), "lieu livré %s" % id)
 		_win(it)
 		it.next_level()
-	_ok(it.phase == &"map" and Route.is_shown("2.1", it.done) and Route.is_shown("2.3", it.done) and not it.choose("2.1"), "arc 2 visible mais fermé")
-	_ok(not Route.is_shown("3.1", it.done) and not Route.is_shown("Q2", it.done) and not Route.is_shown("F.2", it.done), "la suite reste masquée")
+	_ok(it.phase == &"map" and it.choose("2.1"), "arc 2 ouvert")
+	it.to_map()
+	_ok(Route.is_shown("3.1", it.done) == false and not Route.is_shown("F.2", it.done), "la suite reste masquée")
 	_ok(Route.is_playable("2.1", ["P", "1.1", "1.2", "1.3", "2.1"]), "un lieu déjà gagné se rejoue")
 	_ok(it.best.size() == 4 and Campaign.load_save().best == it.best, "meilleur score par lieu")
 	_ok(it.decide("cole", "epargne") and not it.decide("cole", "tue") and not it.decide("", "x"), "choix définitif")
@@ -191,7 +193,7 @@ func _beatable() -> void:
 		if not Route.is_ready(spot.id):
 			continue
 		var plan := Campaign.plan_of(spot.id)
-		_ok(plan.tactic and plan.calm >= 4.0 and not plan.entries.is_empty() and &"gatling" not in _foes(plan), "%s : combat tactique, temps calmes, sans gatling" % spot.id)
+		_ok(plan.tactic and plan.calm >= 4.0 and not plan.entries.is_empty() and (&"gatling" in _foes(plan)) == (spot.id == "2.3"), "%s : combat tactique, temps calmes, gatling au seul 2.3" % spot.id)
 		var out := []
 		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--",
 			"revolver", "20", "next", "neuf", "place", "maladroit", "lieu=" + spot.id], out, true)
@@ -222,7 +224,7 @@ func _beatable() -> void:
 	var tactic := World.new(Campaign.plan_of("1.2"), 1)
 	it.outfit(tactic)
 	_ok(tactic.carried == [&"revolver", &"dual", &"carbine"], "toutes les armes possédées")
-	var former := World.new(Campaign.plan_of("2.1"), 1)
+	var former := World.new(Campaign.plan_of("3.1"), 1)
 	it.outfit(former)
 	_ok(former.carried == [&"revolver", &"dual"], "deux armes hors combat tactique")
 	_wipe()
@@ -233,6 +235,28 @@ static func _foes(plan: Dictionary) -> Array:
 	for wave: Dictionary in plan.waves:
 		all.append_array(wave.order)
 	return all
+
+
+## Trophées, récompenses de quête et ajouts de Rivet agissent en jeu.
+func _rewards() -> void:
+	var it := Campaign.new()
+	it.new_game()
+	_ok(not it.shelf(&"upgrades").any(func(row: Array) -> bool: return row[0] == &"clip_dual"), "Rivet pas encore là")
+	for id: String in ["P", "1.1", "1.2", "1.3"]:
+		if id != "P":
+			it.choose(id)
+		_win(it)
+		it.next_level()
+	it.hero.credits = 1000
+	_ok(it.take(&"upgrades", &"clip_dual") and it.take(&"upgrades", &"spare_shotgun"), "ajouts de Rivet")
+	it.hero.items.append_array(["heavy_rounds", "long_barrel", "spurs"])
+	it.hero.worn["legs"] = "spurs"
+	var world := World.new(Campaign.plan_of("2.1"), 1)
+	it.outfit(world)
+	_ok(world.ammo.clip[&"dual"] == 20 and world.ammo.size[&"dual"] == 20 and world.ammo.stock[&"shotgun"] == 12, "chargeur et réserve")
+	_ok(world.hero_power == {&"revolver": .2, &"carbine": .2} and world.hero_recovery == 1.0, "munitions, canon, éperons")
+	_ok(it.shelf(&"body").any(func(row: Array) -> bool: return row[0] == &"long_barrel" and row[3] == "Installé"), "ajout montré installé")
+	_wipe()
 
 
 ## La campagne en six niveaux se relit sur la carte.
@@ -315,7 +339,7 @@ func _pair() -> void:
 	_ok(back.resume_save() and back.hero.weapons == ["revolver", "dual", "shotgun"] and back.hero.second == "", "cadeaux rattrapés")
 	it.choose("2.1")
 	it.start_level()
-	_ok(it.world.carried == [&"dual", &"revolver"] and it.hero.weapons.count("carbine") == 1, "paire portée à la gare")
+	_ok(it.world.carried.size() == it.hero.weapons.size() and it.hero.weapons.count("carbine") == 1, "toutes les armes à la gare")
 
 
 func _saves() -> void:

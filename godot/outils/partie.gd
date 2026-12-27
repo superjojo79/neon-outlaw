@@ -122,7 +122,7 @@ func _initialize() -> void:
 					if absf(me7.x + out7.x * 2.0 - Skirmish._middle(w)) > Blueprint.HALF - .5: out7.x = -out7.x
 					w.follow_target(Skirmish.spot(me7 + out7.normalized() * 2.5)); replan = w.time + .4; dodge = .3; way = signf(out7.x)
 					if "compte" in a: gassed += World.STEP if Gas.inside(w) else 0.0
-				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a and not clumsy: w.reload()
+				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= w.ammo.size[w.weapon] * .34 and "nr" not in a and not clumsy: w.reload()
 				if "ns" not in a and not clumsy and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
 					if w.special(): specials += 1
 				if w.finish.kind == &"scope" and w.duel_left < 3.6:

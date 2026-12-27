@@ -57,6 +57,8 @@ var hero_rate := 4.0
 var hero_speed := 260.0
 var hero_volley := 1
 var hero_armor := 0.0
+var hero_power := {}             # part de dégâts en plus, par arme : ajouts et trophées
+var hero_recovery := 0.0        # secondes retirées au délai de protection de la roulade
 var weapon := &"revolver"
 ## Armes emportées, dans l'ordre où le bouton les parcourt.
 var carried: Array[StringName] = []
@@ -303,7 +305,7 @@ func dodge(way: int) -> bool:
 		dodge_time = Skirmish.ROLL.time
 		if guard_wait <= 0.0:
 			guard_left = Skirmish.ROLL.guard
-			guard_wait = Skirmish.ROLL.wait
+			guard_wait = Skirmish.ROLL.wait - hero_recovery
 			finish.graze = true
 	dodge_left = dodge_time
 	_early.append({type = &"dodge", kind = dodge_kind, way = way, guarded = guard_left > 0.0})
@@ -481,6 +483,12 @@ func upgrade(gain: Dictionary) -> void:
 	hero_volley += gain.get("volley", 0)
 	hero_armor += gain.get("armor", 0.0)
 	hero_speed += gain.get("speed", 0.0)
+	hero_recovery += gain.get("recovery", 0.0)
+	for id: StringName in gain.get("power", {}):
+		hero_power[id] = hero_power.get(id, 0.0) + gain.power[id]
+	if ammo:
+		for id: StringName in Skirmish.AMMO:
+			ammo.enlarge(id, gain.get("clip", {}).get(id, 0), gain.get("spare", {}).get(id, 0))
 	if gain.get("max_hp", 0.0) > 0.0:
 		hero.max_hp += gain.max_hp
 		hero.hp = minf(hero.hp + gain.max_hp, hero.max_hp)
@@ -1384,7 +1392,7 @@ func _update_shots(frozen := false) -> void:
 			continue
 		if best:
 			_impact(start, shot, best, best_time)
-			_damage_foe(best, shot.damage * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0) * (Skirmish.wound(best.type, shot.weapon) * Gatling.armour(best, shot.weapon) if tactic else 1.0))
+			_damage_foe(best, shot.damage * (1.0 + hero_power.get(shot.weapon, 0.0)) * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0) * (Skirmish.wound(best.type, shot.weapon) * Gatling.armour(best, shot.weapon) if tactic else 1.0))
 			if fitted and best.hp <= 0.0 and best.type != &"explosive":
 				_felled.append([best, shot.volley, time])
 			if shot.pierce > 0:

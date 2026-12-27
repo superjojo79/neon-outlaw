@@ -127,11 +127,23 @@ class Ammo:
 	var sheltered := false
 	var hasty := {}          # date de la dernière recharge trop précoce, par arme
 	var jammed := {}         # fin de l'enrayage, par arme : il court même rangée
+	var size := {}           # chargeur, par arme : les ajouts l'agrandissent
+	var reserve := {}        # réserve au départ et au plus, par arme ; -1 : sans limite
 
 	func _init() -> void:
 		for id: StringName in AMMO:
 			clip[id] = AMMO[id].clip
 			stock[id] = AMMO[id].stock
+			size[id] = AMMO[id].clip
+			reserve[id] = AMMO[id].stock
+
+	## Ajout de boutique ou trophée : `clip` cartouches de plus au chargeur, `spare` en réserve.
+	func enlarge(id: StringName, more_clip: int, spare: int) -> void:
+		size[id] += more_clip
+		clip[id] += more_clip
+		if reserve[id] >= 0:
+			reserve[id] += spare
+			stock[id] += spare
 
 	func dry(id: StringName) -> bool:
 		return clip[id] == 0 and stock[id] == 0
@@ -144,16 +156,16 @@ class Ammo:
 
 	## Le chargeur est encore trop plein pour recharger sans risque.
 	func early(id: StringName) -> bool:
-		return clip[id] > AMMO[id].clip * HASTE.half
+		return clip[id] > size[id] * HASTE.half
 
 	## Une recharge de plus maintenant enrayerait l'arme.
 	func risky(id: StringName) -> bool:
-		return early(id) and clip[id] < AMMO[id].clip and now - hasty.get(id, -INF) < HASTE.within
+		return early(id) and clip[id] < size[id] and now - hasty.get(id, -INF) < HASTE.within
 
 	func ask(id: StringName, time: float, covered: bool) -> void:
 		now = time
 		sheltered = covered
-		if jam(id) or clip[id] >= AMMO[id].clip or stock[id] == 0:
+		if jam(id) or clip[id] >= size[id] or stock[id] == 0:
 			return
 		if risky(id):
 			jammed[id] = now + HASTE.jam
@@ -169,7 +181,7 @@ class Ammo:
 			load_up(id)
 
 	func load_up(id: StringName) -> void:
-		if left <= 0.0 and clip[id] < AMMO[id].clip and stock[id] != 0:
+		if left <= 0.0 and clip[id] < size[id] and stock[id] != 0:
 			span = (AMMO[id].reload if clip[id] > 0 else AMMO[id].dry) * (COVERED if sheltered else 1.0)
 			left = span
 
@@ -177,7 +189,7 @@ class Ammo:
 		if left > 0.0:
 			left = maxf(0.0, left - dt)
 			if left == 0.0:
-				var need: int = AMMO[id].clip - clip[id]
+				var need: int = size[id] - clip[id]
 				var got: int = need if stock[id] < 0 else mini(need, stock[id])
 				clip[id] += got
 				if stock[id] > 0:
@@ -192,7 +204,7 @@ class Ammo:
 	func gain() -> void:
 		for id: StringName in stock:
 			if stock[id] >= 0:
-				stock[id] = mini(stock[id] + AMMO[id].spoil, AMMO[id].stock)
+				stock[id] = mini(stock[id] + AMMO[id].spoil, reserve[id])
 
 
 class Mind:

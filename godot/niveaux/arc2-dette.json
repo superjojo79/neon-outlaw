@@ -1,0 +1,221 @@
+{
+ "format": 1,
+ "id": "arc2-dette",
+ "titre": "La dette de Rivet",
+ "acte": 1,
+ "description": "Les chasseurs de primes viennent encaisser.",
+ "tactique": true,
+ "graine": 33,
+ "musique": "rails",
+ "kit": "gare",
+ "ambiance": "nuit-turquoise",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "ballast",
+  "voies": [
+   0
+  ]
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "atelier",
+   "x": -6,
+   "z": [
+    20,
+    30.5
+   ]
+  },
+  {
+   "piece": "atelier",
+   "x": -6,
+   "z": [
+    36,
+    46.5
+   ]
+  },
+  {
+   "piece": "atelier",
+   "x": 6,
+   "z": [
+    27,
+    37.5
+   ]
+  },
+  {
+   "piece": "atelier",
+   "x": 6,
+   "z": [
+    44,
+    54.5
+   ]
+  },
+  {
+   "piece": "chateau-eau",
+   "x": -10.5,
+   "z": 33
+  },
+  {
+   "piece": "chateau-eau",
+   "x": 13,
+   "z": 62
+  },
+  {
+   "piece": "motrice",
+   "x": 0,
+   "z": 62
+  },
+  {
+   "piece": "rame",
+   "x": 0,
+   "z": [
+    62.5,
+    206.5
+   ]
+  },
+  {
+   "piece": "quai-couvert",
+   "x": -6.5,
+   "z": [
+    52,
+    72
+   ]
+  },
+  {
+   "piece": "lampadaire",
+   "x": -4.6,
+   "z": 33
+  },
+  {
+   "piece": "lampadaire",
+   "x": 4.7,
+   "z": 24
+  },
+  {
+   "piece": "baril",
+   "x": 5.0,
+   "z": 28.5
+  },
+  {
+   "piece": "baril",
+   "x": -5.0,
+   "z": 24
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "caisse",
+   "x": -1.7,
+   "z": 28,
+   "contact": "caisse"
+  },
+  {
+   "piece": "coffre",
+   "x": 1.5,
+   "z": 25,
+   "contact": "acier"
+  },
+  {
+   "piece": "baril",
+   "x": -0.3,
+   "z": 23,
+   "contact": "explosif"
+  },
+  {
+   "piece": "caisse",
+   "x": -1.5,
+   "z": 19.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": 1.4,
+   "z": 18,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": 0.0,
+   "z": 14.8,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 4,
+   "taille": 1.9
+  },
+  {
+   "sorte": "teleportation",
+   "taille": 2.3
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 42,
+  "degats": 7,
+  "vitesse": 3.9,
+  "max_presents": 4,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 4,
+    "enforcer": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "masked": 1,
+    "sniper": 1
+   },
+   "formation": "wedge",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "robot": 2,
+    "enforcer": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  }
+ ]
+}
