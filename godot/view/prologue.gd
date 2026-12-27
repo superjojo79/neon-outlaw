@@ -51,11 +51,16 @@ const PANELS := [
 
 const HAZE := "shader_type canvas_item;
 uniform float strength = 0.0;
+// COLOR arrive dans fragment() déjà multipliée par la texture : garder le fondu à part.
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
 void fragment() {
 	vec4 base = texture(TEXTURE, UV);
 	float fire = smoothstep(.75, .9, base.r) * smoothstep(.25, .45, base.g) * (1.0 - smoothstep(.5, .65, base.b));
 	vec2 wave = vec2(sin(UV.y * 110.0 + TIME * 11.0), sin(UV.x * 80.0 + TIME * 9.0)) * .004;
-	COLOR = texture(TEXTURE, UV + wave * fire * strength) * COLOR;
+	COLOR = texture(TEXTURE, UV + wave * fire * strength) * tint;
 }"
 
 var panels: Array

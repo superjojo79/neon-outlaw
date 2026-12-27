@@ -121,7 +121,7 @@ Version inchangée (0.47.0), ni installation, ni PR.
 - `art/arc1_bd.py DOSSIER` refait les images (originaux dans le dossier partagé, hors dépôt).
 - Sons réutilisés du prologue : `crepuscule`, `trahison`, `maison`.
 - Légendes nouvelles, à valider par l'auteur.
-- Défaut connu, non corrigé : le shader `Prologue.HAZE` multiplie deux fois la texture (`COLOR` la contient déjà) ; les cases 05 et 06 du prologue sont bien plus sombres que les originaux. Correction : garder la teinte dans un `varying` depuis `vertex()`, comme `Scenes.STREET`.
+- Dans un shader de toile, `COLOR` contient déjà la texture : garder la teinte dans un `varying` depuis `vertex()` (`Prologue.HAZE`, `Scenes.STREET`).
 
 ## Nouveau Vesper (27 décembre, en option)
 

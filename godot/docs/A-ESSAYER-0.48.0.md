@@ -8,6 +8,6 @@ Avant de commencer : ta partie 0.47.0 est reprise, mais si elle avait déjà fin
 4. **Boutique** : marchand visible, textes lisibles.
 5. **Camp et prison** : nouveaux décors. La prison est une cour extérieure, alors que la BD montre un intérieur.
 6. **Nouveau Vesper** : menu, « Nouveau Vesper ✓ ». Le comparer à l'ancien, puis dire lequel garder.
-7. **Prologue**, cases 5 et 6 : elles sont plus sombres que les images d'origine. Les garder ou les corriger ?
+7. **Prologue**, cases 5 et 6 : l'affichage trop sombre est corrigé, les images sont maintenant fidèles aux originaux. L'ambiance de nuit te convient-elle toujours ?
 8. **Crédits** : page lisible jusqu'en bas.
 9. **Fluidité et chauffe** sur une partie entière.
