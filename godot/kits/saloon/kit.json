@@ -43,6 +43,14 @@
   "terre": {
    "image": "terre.png",
    "metres": 4
+  },
+  "sable": {
+   "image": "sable.png",
+   "metres": 4
+  },
+  "dalles": {
+   "image": "dalles.png",
+   "metres": 4
   }
  },
  "pieces": {
@@ -252,6 +260,144 @@
    "largeur": 2.4,
    "hauteur": 1.0,
    "base": 3.9
+  },
+  "caravane": {
+   "type": "dresse",
+   "image": "caravane.png",
+   "largeur": 5.4,
+   "hauteur": 3.6,
+   "lampes": [
+    [
+     -0.91,
+     1.68
+    ]
+   ]
+  },
+  "tente": {
+   "type": "dresse",
+   "image": "tente.png",
+   "largeur": 4.4,
+   "hauteur": 3.0,
+   "lampes": [
+    [
+     0.25,
+     1.35
+    ]
+   ]
+  },
+  "feu": {
+   "type": "dresse",
+   "image": "feu.png",
+   "largeur": 1.8,
+   "hauteur": 1.9,
+   "lampes": [
+    [
+     0.0,
+     0.45
+    ]
+   ]
+  },
+  "etabli": {
+   "type": "dresse",
+   "image": "etabli.png",
+   "largeur": 1.6,
+   "hauteur": 1.2
+  },
+  "rocher": {
+   "type": "dresse",
+   "image": "rocher.png",
+   "largeur": 3.4,
+   "hauteur": 2.2
+  },
+  "aiguille": {
+   "type": "dresse",
+   "image": "aiguille.png",
+   "largeur": 6,
+   "hauteur": 11
+  },
+  "cactus": {
+   "type": "dresse",
+   "image": "cactus.png",
+   "largeur": 1.8,
+   "hauteur": 4.2
+  },
+  "lanterne": {
+   "type": "dresse",
+   "image": "lanterne.png",
+   "largeur": 0.9,
+   "hauteur": 2.6,
+   "lampes": [
+    [
+     0.22,
+     1.9
+    ]
+   ]
+  },
+  "antenne-basse": {
+   "type": "dresse",
+   "image": "antenne.png",
+   "largeur": 1.4,
+   "hauteur": 2.1,
+   "base": 3.3
+  },
+  "cellules": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "cellules.png",
+   "module": 4,
+   "largeur": 1.2,
+   "hauteur": 4,
+   "bout": [
+    "cellules.png",
+    0.05,
+    0.0,
+    0.27,
+    1
+   ],
+   "toit": [
+    84,
+    56,
+    62
+   ],
+   "lueur": [
+    56,
+    30,
+    8
+   ],
+   "lampes": [
+    [
+     2.0,
+     3.35
+    ]
+   ]
+  },
+  "bureau": {
+   "type": "dresse",
+   "image": "bureau.png",
+   "largeur": 16,
+   "hauteur": 9,
+   "lampes": [
+    [
+     -2.29,
+     3.4
+    ],
+    [
+     2.29,
+     3.4
+    ]
+   ]
+  },
+  "mirador": {
+   "type": "dresse",
+   "image": "mirador.png",
+   "largeur": 3.6,
+   "hauteur": 10,
+   "lampes": [
+    [
+     0.0,
+     8.2
+    ]
+   ]
   }
  }
 }
