@@ -25,7 +25,7 @@ Tous droits réservés sur ce qui suit. Sans autorisation écrite préalable du 
 2. **Partitions** : les mélodies, partitions et arrangements, y compris quand ils sont écrits dans du code (`scripts/music/`).
 3. **Dessins écrits en code** : les formes, couleurs et compositions décrites par les scripts qui dessinent les images ou les personnages (`generateur/`, `godot/art/`).
 
-Les portraits des marchands (`godot/assets/marchands/odile.webp`, `jonas.webp`) ont été générés avec Google Gemini par l’auteur du jeu, puis détourés par `godot/art/marchands.py`, qui dessine aussi leur comptoir.
+Les portraits des marchands (`godot/assets/marchands/odile.webp`, `jonas.webp`) ont été générés avec Google Gemini par l’auteur du jeu, puis détourés par `godot/art/marchands.py`, qui dessine aussi leur comptoir. L'intérieur de saloon derrière Odile (`godot/art/sources/saloon-odile-planche.png`, `godot/assets/marchands/saloon-odile.webp`) a été généré de la même façon, puis recadré et adouci par ce script.
 
 Les trois images des scènes de l’arc 1 (`godot/assets/arc1/`) ont été générées avec Google Gemini par l’auteur du jeu, puis retouchées et agrandies par `godot/art/arc1_bd.py`.
 
