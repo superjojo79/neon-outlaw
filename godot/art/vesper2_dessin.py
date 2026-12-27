@@ -15,9 +15,10 @@ from scipy import ndimage
 
 HERE = Path(__file__).parent
 Z = 4                                   # agrandissement de travail
-LISERE = np.array([222, 122, 44], np.float32)
+LISERE = np.array([240, 128, 36], np.float32)
+LUEUR = np.array([232, 112, 36], np.float32)       # reflet chaud, à l'intérieur du trait
 # Drap du manteau, du plus sombre au plus clair : prune.
-PRUNE = [(0, (14, 7, 13)), (.30, (37, 18, 31)), (.55, (62, 31, 48)), (.80, (92, 50, 66)), (1, (150, 98, 104))]
+PRUNE = [(0, (16, 6, 9)), (.30, (46, 19, 27)), (.55, (72, 31, 42)), (.80, (120, 56, 52)), (1, (212, 122, 72))]
 
 
 def poly(shape, points, z=Z, soft=1.0):
@@ -40,6 +41,9 @@ def keyed(name):
     solid = ~ground
     solid = ndimage.binary_opening(solid, iterations=1)
     a[..., 1] = np.where(g > np.maximum(r, b) + 6, np.maximum(r, b) + 6, g)      # reflet vert du fond
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    olive = (g >= r) & (g > b * 1.3) & (g > 90)                                  # halo pris dans un creux
+    a[olive] *= .3
     return a, ndimage.gaussian_filter(solid.astype(np.float32), 1.2)
 
 
@@ -95,7 +99,7 @@ def body():
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     hair = heads * al * ((lum(a) < 115) & (r < b * 1.45 + 6) & (lum(a) > 9) & ~purple(a))
     a = browns(a, ndimage.gaussian_filter(hair, 1.0), (1.42, .98, .70))
-    return a, al
+    return warm(a), al
 
 
 def part(a, al, box):
@@ -122,6 +126,9 @@ def accessories():
     brass = (g > b * 1.6) & (r > 135) & (g > 90)
     hats = np.clip(hat + hat34 + side, 0, 1)
     a = dye(a, hats * ~brass * (lum(a) > 8), [(0, (10, 5, 9)), (.45, (50, 24, 32)), (.7, (80, 42, 46)), (1, (150, 100, 92))], .44)
+    # Les clous du chapeau : laiton clair, pour se lire de loin comme l'ancien galon.
+    studs = ndimage.binary_dilation((hats > .5) & brass, iterations=3)
+    a = a + (np.clip(a * np.array([1.6, 1.45, 1.0], np.float32), 0, 255) - a) * ndimage.gaussian_filter(studs.astype(np.float32), 1.0)[..., None]
     # Foulard : rouge profond.
     scarves = np.clip(scarf + scarf_flat, 0, 1)
     a = dye(a, scarves * (lum(a) > 14), [(0, (14, 3, 6)), (.3, (66, 8, 18)), (.55, (130, 18, 28)), (.8, (176, 36, 36)), (1, (226, 96, 72))], .53)
@@ -129,13 +136,40 @@ def accessories():
     y = np.arange(al.shape[0])[:, None] / Z
     cloth = np.clip(sum(tails), 0, 1) * (y > 502)
     a = dye(a, cloth * (lum(a) > 10), PRUNE, .48)
-    return a, dict(hat=hat, hat34=hat34, hat_side=side, scarf=scarf, tail_l=tails[0], tail_r=tails[1], tail_side=tails[2])
+    return warm(a), dict(hat=hat, hat34=hat34, hat_side=side, scarf=scarf, tail_l=tails[0], tail_r=tails[1], tail_side=tails[2])
 
 
-def rim(a, al, width=1.7 * Z, force=.9):
+def brass(a):
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (r > 95) & (g > r * .62) & (g < r * .93) & (b < r * .58)
+
+
+def warm(a):
+    """Laiton plus chaud et plus vif."""
+    k = ndimage.gaussian_filter(brass(a).astype(np.float32), 1.0)[..., None]
+    return a + (np.clip(a * np.array([1.16, 1.04, .80], np.float32), 0, 255) - a) * k
+
+
+def trousers(a, zone, top=336, bottom=425):
+    """Le pantalon gris qui dépassait sous la ceinture devient le manteau dans l'ombre."""
+    r, b = a[..., 0], a[..., 2]
+    y = np.arange(a.shape[0])[:, None] / Z
+    inside = np.zeros(a.shape[:2], np.float32)
+    xs = [p[0] for p in zone]
+    inside[:, (min(xs) - 4) * Z:(max(xs) + 6) * Z] = 1
+    grey = (r - b < 30) & (b - r < 8) & (lum(a) > 26) & (lum(a) < 135) & (y > top) & (y < bottom)
+    grey = ndimage.binary_closing(grey & (inside > 0), iterations=2)
+    return dye(a, ndimage.gaussian_filter(grey.astype(np.float32), 1.0), PRUNE, .34)
+
+
+def rim(a, al, width=1.7 * Z, force=.9, glow=.46):
     """Liseré orange de la BD, posé autour de la silhouette entière."""
     solid = al > .5
     d = ndimage.distance_transform_edt(~solid)
+    # Lueur sur le tissu et le cuir, sous le trait noir, qui reste intact.
+    deep = ndimage.distance_transform_edt(solid)
+    near = np.clip(1 - np.abs(deep - 2.4 * Z) / (2.2 * Z), 0, 1) * glow * np.clip((lum(a) - 14) / 30, 0, 1) * solid
+    a = a + (LUEUR - a) * near[..., None]
     edge = ndimage.gaussian_filter(((d > 0) & (d <= width)).astype(np.float32), 1.0) * force * (1 - al)
     out = al + edge * (1 - al)
     colour = (a * al[..., None] + LISERE * (edge * (1 - al))[..., None]) / np.maximum(out, .003)[..., None]
@@ -188,7 +222,7 @@ def weave(shape, fabric, mask_):
 # Par vue : cadre, ceinture et ce qui repasse devant les pans, pans, écharpe, chapeau.
 VIEWS = {
     'dos': {
-        'box': (0, 20, 338, 735),
+        'box': (0, 20, 338, 735), 'belt': 3,
         'waist': [(128, 300), (256, 300), (262, 376), (122, 376)],
         'front': [[(160, 345), (250, 357), (250, 382), (160, 368)], [(111, 342), (126, 338), (160, 342), (159, 393), (110, 391)],
                   [(250, 348), (269, 347), (276, 362), (276, 398), (251, 399)],
@@ -198,7 +232,7 @@ VIEWS = {
         'scarf': (45, 132, 232, 224), 'hat': ('hat', (127, 38, 249, 100)),
     },
     'trois_quarts': {
-        'box': (335, 20, 680, 735),
+        'box': (335, 20, 680, 735), 'belt': 3,
         'waist': [(452, 300), (573, 300), (580, 376), (445, 376)],
         'front': [[(462, 345), (558, 357), (558, 383), (462, 369)], [(433, 340), (466, 342), (464, 393), (433, 391)], [(553, 347), (589, 350), (591, 399), (553, 400)],
                   [(432, 185), (440, 220), (430, 270), (420, 320), (415, 440), (375, 445), (385, 340), (395, 260), (410, 200)],
@@ -207,10 +241,10 @@ VIEWS = {
         'scarf': (378, 132, 562, 224), 'hat': ('hat34', (455, 38, 577, 100)),
     },
     'profil': {
-        'box': (665, 20, 1045, 735),
+        'box': (665, 20, 1045, 735), 'belt': 2,
         'waist': [(775, 300), (846, 300), (848, 376), (772, 376)],
         'front': [[(772, 347), (868, 345), (868, 380), (772, 374)], [(788, 345), (829, 345), (828, 398), (787, 396)],
-                  [(752, 180), (782, 190), (778, 240), (762, 280), (778, 340), (790, 385), (800, 450), (738, 452), (718, 370), (722, 300), (735, 250), (735, 200)]],
+                  [(752, 180), (782, 190), (778, 240), (762, 280), (778, 340), (782, 385), (787, 444), (740, 450), (718, 370), (722, 300), (735, 250), (735, 200)]],
         'tails': [('tail_side', (708, 346, 846, 590))],
         'scarf': (676, 140, 862, 232), 'hat': ('hat_side', (762, 40, 894, 98)),
     },
@@ -263,6 +297,7 @@ def view(name, B, A):
     y = np.arange(shape[0])[:, None] / Z
     back = ndimage.gaussian_filter((purple_like(fig[0]) & (y > 175) & (y < 345)).astype(np.float32), 2)
     fig = (wear(fig[0], fig[1], back, swatch), fig[1])
+    fig = (trousers(fig[0], spec['waist']), fig[1])
     before = fig
     for piece, dst in spec['tails']:
         src = bbox(parts[piece])
@@ -270,8 +305,10 @@ def view(name, B, A):
         fig = lay(fig, move(acc, cut, shape, (src[0], 505, src[2], src[3]), dst))
     # Manteau continu : sous le blouson, les plis des pans remontent jusqu'à son ourlet.
     fig = waist(fig, before, spec['waist'])
-    for shape_ in spec['front']:
+    for i, shape_ in enumerate(spec['front']):
         keep = poly(shape, shape_) * before[1]
+        if i < spec['belt']:                        # du ceinturon, seul le cuir repasse : pas le drap
+            keep = keep * (1 - ndimage.gaussian_filter(ndimage.binary_opening(purple_like(before[0]), iterations=2).astype(np.float32), 1.0))
         fig = lay(fig, (before[0], keep))
     s = parts['scarf']
     fig = lay(fig, move(acc, s, shape, bbox(s), spec['scarf']))

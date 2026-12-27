@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
 	_run.call_deferred(Array(args).filter(func(a: String) -> bool: return a.begins_with("campagne")), "sans-lumiere" in args)
+	(func() -> void: Gunman.chosen = "nouveau" in args).call_deferred()
 
 
 ## Options : triage, depot, campagne=<niveau>, sans-lumiere.

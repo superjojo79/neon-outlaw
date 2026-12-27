@@ -123,9 +123,20 @@ Version inchangée (0.47.0), ni installation, ni PR.
 - Légendes nouvelles, à valider par l'auteur.
 - Défaut connu, non corrigé : le shader `Prologue.HAZE` multiplie deux fois la texture (`COLOR` la contient déjà) ; les cases 05 et 06 du prologue sont bien plus sombres que les originaux. Correction : garder la teinte dans un `varying` depuis `vertex()`, comme `Scenes.STREET`.
 
+## Nouveau Vesper (27 décembre, en option)
+
+Réglage « Nouveau Vesper », éteint par défaut ; l'ancien reste celui du jeu tant que l'utilisateur ne les a pas comparés sur son téléphone. Construction : README, « Nouveau Vesper ». Branche `claude/project-thread-n1y5lx`, partie de `2rgqna`.
+
+- Mêmes os et mêmes animations ; les tests de canon passent avec les deux (`tests/vesper.gd -- nouveau`, `tests/carabine.gd -- nouveau`, `tests/capture.gd` avec `nouveau`).
+- Ses quatre textures ont des mipmaps (fichiers `.import`) : à garder, sinon le dessin scintille.
+- Manquent aux planches : mains tenant les quatre armes vues de dos (droite gantée, gauche mécanique) et bottes au talon levé vues de dos. Elles viennent de l'ancien dessin, reteintes.
+- À juger : chapeau aux clous moins lisibles que l'ancien galon doré ; foulard et chapeau posés sur le corps.
+
+- Suite complète : seul `tests/gestes.gd` échoue (« droite, sur l'arme »), de façon variable, de même sur la base cc00750.
+
 ## Version 0.48.0 (branche `claude/project-thread-eak27e`)
 
-Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, scènes 5t20rb, crédits) et le nouveau Vesper de n1y5lx au commit 7b4939a, en option éteinte (`new_hero`). C'est la base à essayer ; les sections précédentes décrivent chaque chantier. Ni PR, ni fusion dans `main`, ni installation.
+Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, scènes 5t20rb, crédits) et le nouveau Vesper de n1y5lx au commit dc2a43b (carrure élargie, couleurs réchauffées, pantalon nettoyé ; d'abord réuni à 7b4939a), en option éteinte (`new_hero`). C'est la base à essayer ; les sections précédentes décrivent chaque chantier. Ni PR, ni fusion dans `main`, ni installation.
 
 - Vérifié le 27 décembre : tests avec et sans écran (`gestes` a échoué dans la suite complète puis réussi relancé seul : échec intermittent, déjà vu sur la 0.47.0) ; parcours neuf P, 1.1, Q1, 1.2, 1.3 avec les trois scènes et la boutique, combats gagnés d'office ; reprise de sauvegardes écrites par le code 0.47.0 (24d1f8d) après 0 à 6 niveaux.
 - Une partie 0.47.0 ayant gagné au moins un niveau retrouve tout l'arc 1 « fait » : les scènes d'entrée ne s'y jouent pas d'office.

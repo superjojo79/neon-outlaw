@@ -50,7 +50,7 @@ func _plan() -> void:
 	kind = &"hero"
 	folder = "res://personnages/%s/" % drawing
 	# Le nouveau dessin est plus clair que l'ancien : moins d'appoint.
-	gain = 1.45 if drawing == "vesper2" else gain
+	gain = 1.28 if drawing == "vesper2" else gain
 	centre = Vector2(626.0, 1180.6)
 	bones = BONES
 	toes = TOES
@@ -70,6 +70,9 @@ func _hold(piece: String, at: Vector2) -> Dictionary:
 
 ## Vues tournées de la carabine, voir Turned : leur propre planche, rangée entre les pièces.
 func _finish(motion: ProceduralMotion, pieces: Node) -> void:
+	# Le nouveau dessin, plus fin que l'écran, a des réductions (mipmaps) contre le grain.
+	if folder.ends_with("vesper2/"):
+		_root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	motion.limbs = [pieces.get_node(^"Jambe_g"), pieces.get_node(^"Jambe_d")] as Array[Node2D]
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "tourne.json"))
 	var sheet := CanvasTexture.new()
