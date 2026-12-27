@@ -1,15 +1,24 @@
 # Licence des contenus
 
-Ce dépôt a deux régimes :
+Ce dépôt a trois régimes :
 
 - **le code** est sous [Apache License 2.0](LICENSE) ;
-- **les contenus réservés** décrits ci-dessous ne le sont pas. Copyright © 2026 Benoit JOSEPH. Tous droits réservés.
+- **les images et les sons** sont sous [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.fr) ;
+- **les autres contenus réservés** décrits ci-dessous ne sont sous aucune de ces deux licences.
 
-Sans autorisation écrite préalable du titulaire, il est interdit de copier, modifier, distribuer, publier ou exploiter les contenus réservés, gratuitement ou contre paiement, seuls ou dans une autre œuvre. Restent permis les usages que la loi autorise sans accord, ainsi que la consultation et le fork sur GitHub prévus par ses conditions d’utilisation.
+Copyright © 2026 Benoit JOSEPH.
+
+## Images et sons : CC BY-NC-ND 4.0
+
+Tous les fichiers d’images et de sons du dépôt (`png`, `webp`, `jpg`, `svg`, `ogg`, `opus`, `wav`, `flac`, `mp3`), quel que soit leur dossier, musique enregistrée comprise, sont mis à disposition sous la licence [Creative Commons Attribution - Pas d’Utilisation Commerciale - Pas de Modification 4.0 International](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr). Vous pouvez les copier et les redistribuer sans les modifier, à des fins non commerciales, en citant « Neon Outlaw, © Benoit JOSEPH » et la licence.
+
+Cette licence porte sur ces fichiers. Elle ne donne aucun droit de réutiliser à part l’histoire, les personnages, les partitions ou le code de dessin, ni le nom et l’icône comme marque.
 
 ## Contenus réservés
 
-1. **Images, sons et vidéos** : tous les fichiers de ces types, quel que soit leur dossier (`png`, `webp`, `jpg`, `svg`, `ogg`, `opus`, `wav`, `flac`, `mp3`, `mp4`). Cela comprend les planches, décors, kits, icônes, captures, musiques et bruitages.
+Tous droits réservés sur ce qui suit. Sans autorisation écrite préalable du titulaire, il est interdit de copier, modifier, distribuer, publier ou exploiter les contenus réservés, gratuitement ou contre paiement, seuls ou dans une autre œuvre. Restent permis les usages que la loi autorise sans accord, ainsi que la consultation et le fork sur GitHub prévus par ses conditions d’utilisation.
+
+1. **Vidéos** (`mp4`).
 2. **Personnages** : leur apparence, et les scènes de `godot/personnages/` (`.tscn` : découpes, squelettes, animations).
 3. **Musique** : les mélodies, partitions et arrangements, y compris quand ils sont écrits dans du code (`scripts/music/`).
 4. **Dessins écrits en code** : les formes, couleurs et compositions décrites par les scripts qui dessinent les images ou les personnages (`generateur/`, `godot/art/`).

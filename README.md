@@ -56,4 +56,5 @@ Jusqu’à la 0.15.0, le jeu était écrit en TypeScript avec Capacitor. Son der
 ## Licence
 
 - **Code** : [Apache License 2.0](LICENSE).
-- **Images, musique, sons et histoire** : tous droits réservés, voir [LICENSE-CONTENUS.md](LICENSE-CONTENUS.md). Ils ne peuvent pas être réutilisés sans autorisation.
+- **Images et sons** (musique comprise) : [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr).
+- **Histoire, personnages, partitions** : tous droits réservés. Détails dans [LICENSE-CONTENUS.md](LICENSE-CONTENUS.md).
