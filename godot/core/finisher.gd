@@ -390,7 +390,9 @@ func update(world: World, dt: float) -> void:
 
 static func _hurt(world: World, foe: Body.Foe, damage: float) -> void:
 	if foe.type in TOUGH:
-		damage = minf(damage, minf(foe.max_hp * TOUGH_SHARE, foe.hp - 1.0))
+		# La garde de Cole s'applique après : le plafond en tient compte.
+		var guard := Cole.factor(foe) if world.tactic else 1.0
+		damage = minf(damage, minf(foe.max_hp * TOUGH_SHARE, foe.hp - 1.0) / guard)
 	world._damage_foe(foe, damage)
 
 

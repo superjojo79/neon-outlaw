@@ -1,11 +1,13 @@
 extends "res://art/bandit_tourne_scene.gd"
-## Écrit les scènes du sniper, de l'enforcer, du robot et du bandit au masque d'après les pièces de tourne.py :
-##   godot --headless --path . -s art/tourne_scene.gd -- sniper|enforcer|robot|masked face|dos|profil
+## Écrit les scènes du sniper, de l'enforcer, du robot, du bandit au masque et du marshal Cole d'après les pièces de tourne.py :
+##   godot --headless --path . -s art/tourne_scene.gd -- sniper|enforcer|robot|masked|marshal face|dos|profil
 ## La vue de face est la scène principale du personnage (le robot garde la sienne, robot_scene.gd).
 
-const TITLES := {"sniper": "Sniper", "enforcer": "Enforcer", "robot": "Robot", "masked": "Masked"}
+const TITLES := {"sniper": "Sniper", "enforcer": "Enforcer", "robot": "Robot", "masked": "Masked", "marshal": "Marshal"}
+## Tirent à la carabine, à deux mains.
+const RIFLED := ["sniper", "marshal"]
 ## Écart des pieds, en part du dessin : de face, de dos et de profil.
-const NEAR := {"sniper": [1.1, .7, .6], "enforcer": [.85, .7, .5], "robot": [.85, .7, .5], "masked": [.8, .5, .45]}
+const NEAR := {"sniper": [1.1, .7, .6], "enforcer": [.85, .7, .5], "robot": [.85, .7, .5], "masked": [.8, .5, .45], "marshal": [.95, .7, .6]}
 
 var _data := {}
 var _who := ""
@@ -52,7 +54,7 @@ func _plan() -> void:
 			var x := lerpf(box[0], box[2], .25 if s == "g" else .75)
 			parts["cape_%s1" % s] = ["cape", Vector2(x, box[1] + tall * .4)]
 			parts["cape_%s2" % s] = ["cape_%s1" % s, Vector2(x, box[1] + tall * .72)]
-	if _who == "sniper":
+	if _who in RIFLED:
 		parts["porte"] = ["torse", _p("epaule_g") + Vector2(0, 90)]
 		parts["fusil"] = ["porte", _p("grip")]
 		parts["canon"] = ["fusil", _p("grip").lerp(_p("muzzle"), .5)]
@@ -67,12 +69,12 @@ func _plan() -> void:
 
 func _arms() -> void:
 	var muzzle := _p("muzzle")
-	if _who == "sniper":
+	if _who in RIFLED:
 		var arm := ["porte", "fusil", "canon"]
 		var axis: float = _data.axis
 		grips = {
-			"Repos": [&"revolver", &"sniper", false, arm, muzzle, ["gun"], 0.0, 0.0, 0.0, Vector2.ZERO],
-			"Visee": [&"revolver", &"sniper", true, arm, muzzle, ["gun"], axis, .95 if _view == "profil" else .7, .06, Vector2(-34, -21)],
+			"Repos": [&"revolver", StringName(_who), false, arm, muzzle, ["gun"], 0.0, 0.0, 0.0, Vector2.ZERO],
+			"Visee": [&"revolver", StringName(_who), true, arm, muzzle, ["gun"], axis, .95 if _view == "profil" else .7, .06, Vector2(-34, -21)],
 		}
 		return
 	# Cap du canon dessiné, depuis la verticale.
@@ -102,11 +104,17 @@ func _order() -> void:
 	var free_fore := [["fore_r", "avant_bras_d", "fore_d"]]
 	var up := [["upper_l", "bras_g", "upper_g"]]
 	var fore := [["fore_l", "avant_bras_g", "fore_g"]]
-	var gun := [["gun", "fusil"]] if _who == "sniper" else []
+	var gun := [["gun", "fusil"]] if _who in RIFLED else []
 	var shield := [["shield", "avant_bras_d"]] if _who == "enforcer" else []
 	var made: Array = []
 	var rows: Array
-	if _view == "dos":
+	if _who == "marshal":
+		# Le bras mécanique sort du manteau : il passe toujours par-dessus, l'autre reste dessous de face et de dos.
+		match _view:
+			"dos": rows = [gun, fore, free_fore, legs, torso, free_up, cape, up, head]
+			"profil": rows = [free_up, free_fore, legs, torso, cape, head, gun, up, fore]
+			_: rows = [legs, torso, free_up, cape, up, head, gun, free_fore, fore]
+	elif _view == "dos":
 		# Ce qui est devant lui passe derrière son dos.
 		rows = [shield, gun, fore, free_fore] if _who == "sniper" else [shield, fore, up]
 		rows.append_array([legs, torso])
@@ -138,7 +146,7 @@ func _finish(motion: ProceduralMotion, pieces: Node) -> void:
 		motion.droop.append(_bones[bone])
 	if _view != "profil":
 		motion.limbs = [pieces.get_node(^"jambe_l"), pieces.get_node(^"jambe_r")] as Array[Node2D]
-	if _who != "sniper":
+	if _who not in RIFLED:
 		return
 	motion.rolls = _view == "face"
 	motion.support = [_bones.bras_g, _bones.avant_bras_g, _bones.main_g, _bones.bras_d, _bones.avant_bras_d, _bones.main_d] as Array[Bone2D]

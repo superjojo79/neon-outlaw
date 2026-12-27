@@ -602,7 +602,9 @@ func _snap() -> void:
 			world.step()
 			if foe.fired_at == world.time:
 				first = minf(first, i * World.STEP)
-		_ok(first < Skirmish.MINDS[type].lead * Skirmish.SNAP.lead + .1, "%s répond de près en %.2f s" % [type, first])
+		# Cole garde la durée de son éventail : un geste de maître se lit.
+		var lead: float = Cole.FAN.lead if type == &"marshal" else Skirmish.MINDS[type].lead * Skirmish.SNAP.lead
+		_ok(first < lead + .1, "%s répond de près en %.2f s" % [type, first])
 
 
 ## La croix aide près de la tête : elle suit l'ennemi, sans viser à la place du joueur.

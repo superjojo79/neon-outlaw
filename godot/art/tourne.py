@@ -1,6 +1,6 @@
-"""Découpe le sniper, l'enforcer, le robot et le bandit au masque d'après leurs planches.
+"""Découpe le sniper, l'enforcer, le robot, le bandit au masque et le marshal Cole d'après leurs planches.
 
-    python art/tourne.py [sniper enforcer robot masked]        (depuis godot/)
+    python art/tourne.py [sniper enforcer robot masked marshal]        (depuis godot/)
 
 Au lieu de contours tracés à la main, chaque pixel du corps revient à l'os le plus proche :
 il suffit de placer les articulations, en pixels de la planche. Écrit pour chaque vue
@@ -18,8 +18,8 @@ from pieces import N, U, mask, pack, tidy
 from teinte import hsv, keyed
 
 K = U / N                                  # unités du dessin par pixel du canevas
-DRAWN = {'sniper': .952, 'enforcer': .943, 'robot': .944, 'masked': .941}
-TALL = {'sniper': 1.85, 'enforcer': 2.15, 'robot': 2.2, 'masked': 1.8}
+DRAWN = {'sniper': .952, 'enforcer': .943, 'robot': .944, 'masked': .941, 'marshal': .952}
+TALL = {'sniper': 1.85, 'enforcer': 2.15, 'robot': 2.2, 'masked': 1.8, 'marshal': 2.1}
 FEET = np.array([313.0, 606.0])            # contact au sol, dans le canevas
 OLIVE = (112, 122, 58)
 
@@ -92,6 +92,21 @@ KINDS = {
                               'hanche_g': (645, 402), 'genou_g': (618, 498), 'cheville_g': (582, 578), 'hanche_d': (680, 402), 'genou_d': (716, 495), 'cheville_d': (734, 578)},
                    'arm': box(690, 222, 930, 305), 'mend': [[(618, 250), (712, 258), (718, 320), (618, 320)]], 'weapon': box(808, 212, 930, 292)},
     },
+    'marshal': {
+        'face': {'feet': (160, 682), 'top': 88, 'body': (160, 320),
+                 'joints': {'bassin': (159, 385), 'torse': (159, 348), 'tete': (158, 178), 'epaule_g': (92, 222), 'coude_g': (70, 300), 'main_g': (52, 400), 'epaule_d': (222, 222), 'coude_d': (245, 312), 'main_d': (262, 400),
+                            'hanche_g': (132, 390), 'genou_g': (112, 510), 'cheville_g': (100, 626), 'hanche_d': (188, 390), 'genou_d': (204, 510), 'cheville_d': (219, 626)}},
+        'dos': {'feet': (415, 682), 'top': 88, 'body': (415, 320), 'flip': True,
+                'joints': {'bassin': (415, 385), 'torse': (415, 348), 'tete': (415, 172), 'epaule_g': (482, 222), 'coude_g': (503, 302), 'main_g': (522, 400), 'epaule_d': (350, 222), 'coude_d': (327, 312), 'main_d': (310, 400),
+                           'hanche_g': (444, 390), 'genou_g': (462, 510), 'cheville_g': (477, 626), 'hanche_d': (388, 390), 'genou_d': (368, 510), 'cheville_d': (354, 626)}},
+        'profil': {'feet': (668, 680), 'top': 108, 'body': (660, 330),
+                   'joints': {'bassin': (668, 385), 'torse': (668, 348), 'tete': (692, 182), 'epaule_g': (655, 225), 'coude_g': (645, 310), 'main_g': (668, 398), 'epaule_d': (645, 225), 'coude_d': (628, 310), 'main_d': (642, 398),
+                              'hanche_g': (650, 390), 'genou_g': (614, 515), 'cheville_g': (580, 626), 'hanche_d': (690, 390), 'genou_d': (724, 508), 'cheville_d': (722, 622)},
+                   # Le bras mécanique dessiné devant le torse est retiré, le gilet rebouché ; ceux de dos le remplacent.
+                   'erase': [[(590, 194), (615, 185), (648, 194), (668, 222), (688, 224), (702, 212), (716, 190), (740, 185), (772, 202), (764, 218), (748, 232), (762, 242), (792, 224), (830, 176), (874, 176), (874, 218), (815, 288), (776, 294), (732, 280), (712, 268), (700, 250), (692, 272), (660, 292), (625, 290), (598, 245)]],
+                   'mend': [[(630, 224), (652, 200), (690, 214), (708, 246), (710, 290), (622, 290), (624, 256)]],
+                   'borrow': ('dos', ['upper_g', 'fore_g', 'upper_d', 'fore_d'])},
+    },
 }
 
 # Capes et ponchos : un point de la planche (le col) posé sur le col du corps ; `hole` : la doublure
@@ -103,10 +118,24 @@ CLOTH = {
     'masked': {'face': {'from': (1022, 170), 'to': (165, 250), 'size': .84},
                'dos': {'from': (1218, 170), 'to': (415, 245), 'size': .84},
                'profil': {'from': (1122, 398), 'to': (652, 242), 'size': .80}},
+    # Manteau long de Cole : manches retirées (le bras mécanique reste nu), ouvert devant, l'étoile au revers.
+    'marshal': {'face': {'from': (995, 100), 'to': (159, 192), 'size': 1.12,
+                         'hole': [(975, 92), (1014, 92), (1024, 112), (1012, 170), (1010, 200), (1013, 245), (1028, 430), (1029, 458), (960, 458), (961, 428), (972, 245), (975, 200), (961, 137), (971, 103)],
+                         'cut': [[(912, 172), (945, 176), (940, 230), (932, 275), (925, 310), (885, 308), (896, 230)], [(1045, 175), (1078, 172), (1088, 230), (1100, 302), (1064, 309), (1060, 265), (1050, 220)]]},
+                'dos': {'from': (1215, 100), 'to': (415, 192), 'size': 1.12,
+                        'cut': [[(1134, 174), (1161, 175), (1158, 230), (1150, 308), (1114, 305), (1120, 230)], [(1269, 174), (1298, 174), (1308, 230), (1319, 305), (1283, 308), (1273, 255)]]},
+                'profil': {'from': (858, 352), 'to': (662, 194), 'size': 1.18,
+                           'patch': [(822, 425), (855, 427), (857, 470), (866, 520), (874, 548), (840, 553), (825, 510), (820, 460)]}},
 }
+# Manche droite du manteau de face, reportée sur le bras de chair : épaule, coude, poignet sur la planche.
+SLEEVE = {'marshal': {'cut': [(1042, 150), (1080, 165), (1089, 230), (1101, 302), (1063, 310), (1059, 265), (1048, 215), (1040, 180)],
+                      'at': [(1060, 168), (1072, 232), (1083, 303)]}}
 # Fusil du sniper : sa crosse (grip) et son bout ; `rest` : place de la crosse, `angle` : pente du canon au repos.
 RIFLE = {'cut': box(992, 500, 1322, 605), 'grip': (1045, 565), 'fore': (1150, 556), 'muzzle': (1316, 540),
          'face': {'at': (112, 318), 'angle': 16}, 'dos': {'at': (342, 318), 'angle': 16}, 'profil': {'at': (640, 322), 'angle': 14}}
+RIFLES = {'sniper': RIFLE,
+          'marshal': {'cut': box(934, 542, 1314, 632), 'grip': (1068, 590), 'fore': (1178, 573), 'muzzle': (1306, 556), 'size': .86,
+                      'face': {'at': (119, 318), 'angle': 20}, 'dos': {'at': (356, 318), 'angle': 20}, 'profil': {'at': (662, 322), 'angle': 18}}}
 SHIELD = {'face': {'cut': box(950, 92, 1120, 385), 'from': (1033, 235), 'at': (256, 392), 'size': (.62, .62)},
           'dos': {'cut': box(1140, 92, 1312, 385), 'from': (1227, 235), 'at': (340, 392), 'size': (.62, .62)},
           'profil': {'cut': box(1088, 402, 1200, 705), 'from': (1140, 550), 'at': (768, 392), 'size': (.66, .66)}}
@@ -120,6 +149,19 @@ def sheet(kind):
     hue, sat, light = hsv(rgb)
     rim = near & (hue > 12) & (hue < 75) & (sat > .28) & (light > .34)
     rim = ndimage.binary_dilation(rim) & near
+    if kind == 'marshal':
+        # Planche plus chargée : le liseré vire au jaune vert dans les creux étroits (fentes du manteau, aisselles).
+        wide = ndimage.distance_transform_edt(alpha > .5) <= 8.0
+        rim = rim | (wide & (hue > 40) & (hue < 100) & (sat > .45) & (light > .45))
+        # Creux trop fins pour être détourés : il y reste du jaune vert franc, absent du dessin (l'étoile exceptée).
+        stray = (hue > 46) & (hue < 110) & (sat > .5) & (light > .45)
+        coats = np.zeros_like(stray)
+        coats[:540, 850:] = True
+        coats[330:, 790:930] = True
+        stray |= coats & (hue > 28) & (hue < 65) & (sat > .4) & (light > .82)      # cuir sombre : rien d'aussi clair
+        stray[135:172, 1008:1044] = False
+        stray[540:, 930:] = False      # la carabine garde ses cuivres
+        alpha = np.where(stray, 0, alpha)
     alpha = alpha * (1 - ndimage.gaussian_filter(rim.astype(float), .6))
     return rgb, alpha
 
@@ -135,6 +177,12 @@ def paint(kind, rgb, alpha):
         # Corps relevé pour la nuit ; cape écrue un peu baissée pour ne pas voler l'œil à Vesper.
         rgb = np.where(body[..., None] > 0, np.clip(rgb ** .82 * 1.04, 0, 1), rgb)
         rgb = np.where(cloth[..., None] > 0, rgb * .86, rgb)
+    if kind == 'marshal':
+        coat = np.zeros_like(alpha)
+        coat[:540, 850:] = 1
+        coat[330:, 790:930] = 1
+        # Manteau noir relevé pour rester lisible la nuit.
+        rgb = np.where(coat[..., None] > 0, np.clip(rgb ** .95 * .96, 0, 1), rgb)
     if kind == 'enforcer':
         shield = np.zeros_like(alpha)
         shield[:, 940:] = 1
@@ -218,7 +266,7 @@ def segment(a, b, rows, cols):
 def body_parts(view, rgb, alpha):
     """Répartit les pixels du corps entre les os. Rend {pièce: (couleur, opacité)}."""
     j = {k: view.to(p) for k, p in view.spec['joints'].items()}
-    wide = {'sniper': 1.0, 'enforcer': 1.45, 'robot': 1.5, 'masked': 1.12}[view.kind]
+    wide = {'marshal': 1.22, 'sniper': 1.0, 'enforcer': 1.45, 'robot': 1.5, 'masked': 1.12}[view.kind]
     rows, cols = np.mgrid[0:N, 0:N].astype(float)
     ankle = lambda s: j['cheville_' + s]
     ground = lambda s: np.array([ankle(s)[0], FEET[1]])
@@ -333,19 +381,30 @@ def build(kind, name, views, arts):
         piece = np.where(marks_at(view, made['from']), alpha, 0)
         if 'hole' in made:
             piece = piece * ~on_sheet(made['hole'], alpha)
-        c, a = warp(rgb, piece, made['from'], flat, s * made['size'], s * made['size'], flip=view.flip)
+        if 'cut' in made:
+            piece = piece * ~on_sheet(made['cut'], alpha)
+        cloth = rgb
+        if 'patch' in made:                 # manche peinte sur le pan : recouverte du cuir voisin
+            over = ndimage.binary_dilation(on_sheet(made['patch'], alpha), iterations=2)
+            cloth = np.where(over[..., None], np.roll(rgb, -96, 0) * .96, rgb)
+        c, a = warp(cloth, piece, made['from'], flat, s * made['size'], s * made['size'], flip=view.flip)
         done['cape'] = (c, a)
-    if kind == 'sniper':
-        made = RIFLE[name]
+    if kind in SLEEVE:
+        dress(kind, rgb, alpha, s, done, j)
+    if kind in RIFLES:
+        rifle = RIFLES[kind]
+        made = rifle[name]
         at = view.to(made['at'])
-        cut_ = np.where(on_sheet(RIFLE['cut'], alpha), alpha, 0)
+        cut_ = np.where(on_sheet(rifle['cut'], alpha), alpha, 0)
+        big = s * rifle.get('size', 1.05)
         # De dos le canon reste vers la droite de l'image, comme de face.
         angle = made['angle']
-        c, a = warp(rgb, cut_, RIFLE['grip'], at, s * 1.05, s * 1.05, angle=angle)
+        c, a = warp(rgb, cut_, rifle['grip'], at, big, big, angle=angle)
         done['gun'] = (c, a)
         turn = np.array([[np.cos(np.radians(angle)), -np.sin(np.radians(angle))], [np.sin(np.radians(angle)), np.cos(np.radians(angle))]])
-        spot = lambda p: at + turn @ (np.subtract(p, RIFLE['grip']) * s * 1.05)
-        extra = {'grip': at, 'fore': spot(RIFLE['fore']), 'muzzle': spot(RIFLE['muzzle']), 'axis': 90 + angle}
+        spot = lambda p: at + turn @ (np.subtract(p, rifle['grip']) * big)
+        rise = np.degrees(np.arctan2(rifle['muzzle'][1] - rifle['grip'][1], rifle['muzzle'][0] - rifle['grip'][0]))
+        extra = {'grip': at, 'fore': spot(rifle['fore']), 'muzzle': spot(rifle['muzzle']), 'axis': 90 + angle + (0 if kind == 'sniper' else round(float(rise), 1))}
     elif kind == 'enforcer':
         made = SHIELD[name]
         cut_ = np.where(on_sheet(made['cut'], alpha), alpha, 0)
@@ -381,6 +440,21 @@ def build(kind, name, views, arts):
         ys, xs = np.where(pieces['cape'][1] > .2)
         scene['cape'] = [round(float(v) * K, 1) for v in (xs.min(), ys.min(), xs.max(), ys.max())]
     (out / 'scene.json').write_text(json.dumps(scene, indent=1), 'utf8')
+
+
+def dress(kind, rgb, alpha, s, done, j):
+    """Enfile la manche du manteau sur le bras de chair (d) : la main reste nue."""
+    made = SLEEVE[kind]
+    cloth = np.where(on_sheet(made['cut'], alpha), alpha, 0)
+    at = np.array(made['at'], float)
+    rows = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]][0]
+    for piece, a, b, keep, joint in (('upper_d', 'epaule_d', 'coude_d', (rows < at[1][1] + 8) & (rows > at[0][1] - 4), 0), ('fore_d', 'coude_d', 'main_d', rows > at[1][1] - 8, 1)):
+        source, goal = at[joint + 1] - at[joint], j[b] - j[a]
+        turn = np.degrees(np.arctan2(goal[1], goal[0]) - np.arctan2(source[1], source[0]))
+        length = np.linalg.norm(goal) / np.linalg.norm(source) * (.96 if joint else 1.06)
+        c, w = warp(rgb, cloth * keep, at[joint], j[a], s * .96, length, angle=turn)
+        under, a0 = done[piece]
+        done[piece] = (under * (1 - w[..., None]) + c * w[..., None], np.maximum(a0, w) if joint else w)
 
 
 def marks_at(view, p):

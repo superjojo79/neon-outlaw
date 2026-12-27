@@ -79,7 +79,7 @@ Réunit la campagne (3fee418) et la gatling (676a56d). Version inchangée (0.47.
 - Un lieu passe au combat tactique dès que son fichier le dit (`tactique`) : `niveaux/arc1-*.json` donne alors tout (vagues, abris, entrées, `calme`), sans passer par les règles de `Route`. Le décor est recopié des deux niveaux du saloon, inchangé.
 - `calme` : la vague suivante attend la mort du dernier ennemi, puis ce nombre de secondes.
 - Menaces : bandit (prologue), robot (1.1), bouclier (1.2), arrivées dans le dos et Cole (1.3). Le taureau est retiré de l'arc 1 : il n'a pas de règles tactiques.
-- Cole a des règles provisoires (`Skirmish.MINDS`, `marshal`) ; son vrai combat reste à écrire.
+- Cole a désormais ses règles propres (voir « Duel contre Cole » plus bas).
 - Au combat tactique, Vesper emporte toutes les armes possédées. Les arcs 2 et suivants (anciennes sauvegardes) gardent deux armes, Duel et Onde.
 - Mesure d'un lieu : `outils/partie.gd -- revolver 100 next neuf place [maladroit] lieu=1.3` ; armé : `toutes … expert lieu=1.3 armes=revolver,dual,shotgun achats=damage_1`.
 - Armes offertes : table `Campaign.GIFTS` (jumeaux après le prologue, pompe après 1.1, carabine après 1.3, comme avant), libellés `GIFT_LABELS`. Une partie enregistrée les reçoit à la reprise. La boutique ne vend donc plus aucune arme : les prix de `WEAPONS` ne servent plus.
@@ -93,3 +93,13 @@ Réunit 7o4mpo (campagne, gatling, arc 1 tactique) et les planches d'ennemis. Ve
 - 27 tests sans écran au vert. À l'écran, seul `gestes` échoue (« droite, sur l'arme »), comme sur la 0.47.0.
 - Arc 1 et prologue : 30 mesures (cinq lieux, trois joueurs, revolver seul ou armé, 100 parties) identiques à celles de 7o4mpo avec les mêmes commandes. Avec le revolver seul à 1.1, le joueur prudent gagne 97 fois, pas 100.
 - Le Vesper redessiné (autre conversation) n'est pas réuni ici.
+
+## Duel contre Cole (branche `claude/project-thread-eak27e`, part de 2rgqna)
+
+Version inchangée (0.47.0), ni installation, ni PR.
+
+- Dessin : `art/sources/marshal-planche.png`, monté par `art/tourne.py marshal` puis `art/tourne_scene.gd -- marshal face|dos|profil`. Manches du manteau retirées, celle de droite reportée sur le bras de chair ; le bras mécanique reste nu. L'ancien marshal (scène, `squared.gd`, `marshal*.py`) est supprimé : l'historique le garde. Ce dessin sert aussi aux niveaux non tactiques.
+- Règles : `core/cole.gd`, tous les réglages en tête. Tir ajusté (trait rouge figé, au-delà de 7,5 m), éventail (trois traits orange, en deçà), recharge de 2,6 s après deux salves (dégâts x1,8, sinon x0,65), tir ajusté doublé sous la moitié de sa vie. Vie x2,8. `niveaux/arc1-prison.json` : un bandit au lieu de deux à la dernière vague.
+- Choix sans l'utilisateur, à confirmer : garde qui amortit, escorte réduite, éventail de .65 s même à bout portant (le test `_snap` l'admet).
+- Simulé, 1.3, armes offertes, 100 parties (avant → après) : prudent 95 → 94, maladroit 75 → 80, fonceur 78 → 35. Revolver seul : prudent 92 → 95, maladroit 73 → 77. Pompe seul fonceur : 42 → 2. Jumeaux seuls : 14 → 15 (leurs munitions ne suffisent pas, comme avant). Le duel dure environ 12 s en simulation, avec 1,5 recharge. Cela ne dit rien du plaisir.
+- Reste : son propre pour la recharge, réplique d'entrée et choix épargner/tuer (histoire), pose à terre (il bascule tel quel), lisibilité de Cole au loin sur téléphone. Film : `outils/film.sh film_cole` (dernière vague seule). Test : `tests/cole.gd`.

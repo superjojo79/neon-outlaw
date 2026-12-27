@@ -10,7 +10,7 @@ const CRATES_N := preload("res://assets/caisses_n.webp")
 ## Rangée de la planche des chutes, et point le plus bas de chaque pose.
 ## Armes de poing qui échappent à leur porteur quand il tombe.
 const SIDEARMS := [^"Bandit/Dessin/Pieces/gun", ^"Enforcer/Dessin/Pieces/gun"]
-const FALL_ROWS := {&"bandit": 0, &"sniper": 1, &"enforcer": 2, &"marshal": 3}
+const FALL_ROWS := {&"bandit": 0, &"sniper": 1, &"enforcer": 2}
 const FALL_FLOOR := [.96, .95, .95, .92, .96, .94, .94, .92, .96, .92, .92, .89, .96, .94, .94, .91]
 ## Case de repos, pieds dans la case, longueur du pas en mètres et ampleur.
 const POSES := {
@@ -719,7 +719,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		gunman.watch = ProceduralMotion.ground(world.hero.pos)
 		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
 			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)) - Fumes.raise(foe))
-		gunman.flare(.32, now - foe.hurt_at, .15)
+		gunman.flare(.32 * (.35 if foe.type == &"marshal" and world.tactic and not Cole.reloading(foe) else 1.0), now - foe.hurt_at, .15)
 		return
 	if not figure is Walker:
 		_draw_plain(foe, alpha, now)
@@ -899,6 +899,7 @@ func _collect(world: World, alpha: float) -> void:
 		var soil := _feet(Skirmish.spot(a.at))
 		effects.arrivals.append([a.kind, soil, Yard.height(soil.y, 1.0), 1.0 - clampf(a.left / a.span, 0.0, 1.0)])
 	effects.warnings.clear()
+	effects.tags.clear()
 	effects.bands.clear()
 	effects.fumes.clear()
 	if world.tactic:
@@ -938,6 +939,8 @@ func _collect(world: World, alpha: float) -> void:
 		if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point:
 			var tip := _shown_tip(actor, soil, foe, foe.aim_point.to_vector())
 			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])
+		if foe.type == &"marshal" and world.tactic and foe.mind:
+			_cole(world, foe, actor, soil, tall)
 		if foe.type == &"charger" and foe.telegraph > 0.0:
 			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
 		if foe.id in world.marked or world.rush_left > 0.0 and foe.id in world.chased:
@@ -955,3 +958,20 @@ func _collect(world: World, alpha: float) -> void:
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))
 			effects.refused = "REVOLVER !" if world.turned_away() else "ACIER" if world.walled() else ""
+
+
+## Les gestes de Cole se lisent avant de frapper : un trait figé, trois traits en éventail, ou sa recharge.
+func _cole(world: World, foe: Body.Foe, actor: Actor, soil: Vector2, tall: float) -> void:
+	var mind: Skirmish.Mind = foe.mind
+	var head := soil - Vector2(0.0, tall * 1.08)
+	if Cole.reloading(foe):
+		effects.tags.append([head, "RECHARGE !", Effects.GOLD])
+		return
+	if foe.telegraph <= 0.0:
+		return
+	var aim := foe.aim_point.to_vector() if mind.heavy and foe.aim_point else Yard.chest(_feet(world.hero.pos))
+	var tip := _shown_tip(actor, soil, foe, aim)
+	var colour := Color(1.0, .22, .18) if mind.heavy else Color(1.0, .66, .25)
+	for angle: float in Cole.fan(mind):
+		effects.sights.append([tip, tip + (aim - tip).rotated(-angle) * 1.3, foe.telegraph, colour])
+	effects.tags.append([head, "TIR AJUSTÉ" if mind.heavy else "ÉVENTAIL", colour])

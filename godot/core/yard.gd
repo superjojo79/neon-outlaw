@@ -29,7 +29,7 @@ const LIFT := {&"drone": 1.4, &"explosive": .9}
 ## Hauteur dessinée dans la case de la planche, en part de sa largeur.
 const DRAWN := {
 	&"hero": .884, &"bandit": .941, &"masked": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
-	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .974, &"boss": .977,
+	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .952, &"boss": .977,
 	&"gatling": .95,
 }
 ## Bout du canon depuis les pieds, en part de la largeur de la case.

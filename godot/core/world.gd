@@ -939,13 +939,14 @@ func _fire_foe(foe: Body.Foe) -> void:
 
 ## Même salve, depuis le canon dessiné et vers la ligne au sol de Vesper.
 func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
+	var cole: Skirmish.Mind = foe.mind if tactic and foe.type == &"marshal" else null
 	var feet := Yard.project(foe.pos).to_vector()
 	var spot := Yard.project(hero.pos)
 	var line := spot.y
 	var chest := hero_chest().y
 	foe.goal = Vector2(spot.x, chest)
 	var ground := line
-	if foe.type == &"sniper" and foe.aim_point:
+	if (foe.type == &"sniper" or cole and cole.heavy) and foe.aim_point:
 		# Le tireur d'élite vise l'endroit où était Vesper quand il a visé.
 		ground = foe.aim_line
 		foe.goal = foe.aim_point.to_vector()
@@ -953,8 +954,8 @@ func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 	var heading := atan2(foe.goal.x - at.x, foe.goal.y - at.y)
 	# Vesper découvert : la balle passe au-dessus de son abri. S'il se baisse à temps, elle le manque.
 	var own := Skirmish.shelter(self) if tactic and ducked < .5 else null
-	var angles := Aiming.fan(foe)
-	var stats := _shot_stats(foe)
+	var angles := Cole.fan(cole) if cole else Aiming.fan(foe)
+	var stats := Cole.shot(self, cole) if cole else _shot_stats(foe)
 	var reach := maxf(10.0, at.distance_to(foe.goal))
 	var old_goal := road.project(hero.pos)
 	var old_reach := Vec.span(old_goal.x - old_tip.x, old_goal.y - old_tip.y)
@@ -1416,6 +1417,8 @@ func _in_bounds(shot: Body.Shot) -> bool:
 # --------------------------------------------------------------------- dégâts
 
 func _damage_foe(foe: Body.Foe, damage: float) -> void:
+	if tactic:
+		damage *= Cole.factor(foe)
 	foe.hp = maxf(0.0, foe.hp - damage)
 	if foe.hp > 0.0:
 		foe.hurt_at = time

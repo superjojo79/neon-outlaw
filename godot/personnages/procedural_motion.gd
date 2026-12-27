@@ -265,9 +265,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 ## droite. Son buste l'accompagne, les pieds restent en place.
 func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 	if facing > 0.0:
-		if turned:
-			_square(target, elapsed, down)
-		elif rolls:
+		if rolls:
 			_roll(target, elapsed, down)
 		return
 	if kind != &"hero":
@@ -329,18 +327,6 @@ func _brace(target: Vector2, elapsed: float, down: bool) -> void:
 
 
 ## Vu de face, tout le corps tourne vers le but ; il n'y a plus qu'à poser l'arme et les bras.
-func _square(target: Vector2, elapsed: float, down: bool) -> void:
-	var was := turned.on
-	turned.show(not down or turned.on and not turned.settle(elapsed))
-	if was and not turned.on:
-		for grip in grips:
-			for bone: Bone2D in [grip.upper, grip.fore, grip.hand]:
-				bone.transform = bone.rest
-	if not down:
-		var way := target - (Yard.SWING[kind][0] as Vector2) * float(Yard.TALL[kind] * metre / Yard.DRAWN[kind])
-		turned.follow(atan2(way.x, way.y) if target.is_finite() else 0.0, _aim, elapsed, _snap)
-
-
 func _roll(target: Vector2, elapsed: float, down: bool) -> void:
 	var way: Vector2 = target - (Yard.SWING[kind][0] as Vector2) * float(Yard.TALL[kind] * metre / Yard.DRAWN[kind])
 	if not down and target.is_finite() and absf(way.x) > .10 * absf(way.y):
@@ -572,10 +558,7 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 	for grip in grips:
 		grip.show(false)
 	if turned and turned.on:
-		if facing > 0.0:
-			_level(elapsed, target)
-		else:
-			_shoulder(now, elapsed, target)
+		_shoulder(now, elapsed, target)
 		_snap = false
 		return
 	var straight := target
@@ -653,23 +636,6 @@ func _hammer(chest: Transform2D, muzzle: Vector2, angle: float) -> void:
 func _exit_tree() -> void:
 	if _palm:
 		_palm.free()
-
-
-## Vu de face, arme à deux mains : la crosse à l'épaule, le bout du canon où Yard fait partir la balle.
-func _level(elapsed: float, target: Vector2) -> void:
-	var grip: Grip = grips.filter(func(g: Grip) -> bool: return g.aimed)[0]
-	var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
-	var arm: Array = Yard.SWING[kind]
-	var from := (arm[0] as Vector2) * size
-	# Cap compté depuis le bas de l'image, vers la droite.
-	var angle := atan2(target.x - from.x, target.y - from.y) if target.is_finite() else 0.0
-	if _angle.has(grip) and not _snap:
-		angle = lerp_angle(_angle[grip], angle, 1.0 - exp(-elapsed / .05))
-	_angle[grip] = angle
-	var bust := head.get_parent() as Bone2D
-	var chest := _in_skeleton(bust) * Transform2D(0.0, -(bust.rest.origin + pelvis.rest.origin))
-	var gun := (turned as Squared).level(chest, from + centre, angle, float(arm[1]) * size, recoil, smoothstep(0.0, 1.0, _aim))
-	grip.hand.transform = _in_skeleton(grip.fore).affine_inverse() * gun * Transform2D(0.0, turned.muzzle - grip.barrel.position)
 
 
 ## Arme à deux mains : l'arme est posée sur la ligne de tir, les bras la rejoignent.

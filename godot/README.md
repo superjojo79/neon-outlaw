@@ -192,13 +192,9 @@ dessiné, qui reste sous l'épaulière : avant-bras, canon et balle sont aligné
 donc de plus bas. 2 880 parties simulées sur les six niveaux, comparées à la 0.34.0 : 2 788 gagnées contre 2 791.
 Films avant/après : `docs/enforcer.mp4`, `docs/robot.mp4`. Leur corps, lui, reste de face.
 
-## Marshal tourné vers sa cible (0.35.0)
+## Marshal Cole (remplace les marshals de la 0.30.0 et de la 0.35.0)
 
-Le buste, la tête, les jambes, les bottes et la cape du marshal tournent vers Vesper. La crosse reste
-du côté de son épaule droite et la main gauche soutient le canon. `art/marshal_tourne.py` peint 17 vues,
-`personnages/squared.gd` place les bras et l'arme. Le bout du canon a changé de place (`Yard.SWING`) :
-480 parties simulées au niveau 4 avant et après, 474 gagnées contre 473. Film avant/après : `docs/marshal.mp4`.
-Limites : la tête pivote peu, et le col et le poignet montrent encore de petits raccords sombres.
+Trois vues peintes, comme le sniper : `art/tourne.py marshal` puis `art/tourne_scene.gd -- marshal face|dos|profil`. Ses règles de duel : `core/cole.gd`, `tests/cole.gd`.
 
 ## Fusil à pompe à deux mains (0.34.0)
 
@@ -235,14 +231,6 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 ## Enforcer articulé (0.31.0)
 
 - Dessiné depuis sa planche : voir « Planches à trois vues ». Valeurs de `Yard` inchangées : les tirs et les contacts sont les mêmes qu'avant.
-
-## Marshal articulé (0.30.0)
-
-- `python art/marshal.py assets/syndicate.webp assets/syndicate_n.webp personnages/marshal`, puis `godot --headless --path . -s art/marshal_scene.gd`.
-- Ses deux bras partent de l'épaule et suivent le fusil (`ProceduralMotion.support`) ; la main gauche glisse sur le fût pour ne pas étirer le bras.
-- Le ventre que le fusil cachait est composé de lames d'armure prises à sa planche de chute ; le pan droit de la cape est complété par le gauche.
-- Son tir part du canon dessiné. `Grip` garde l'angle donné par l'animation : une animation arrêtée ne fait plus dériver l'arme.
-- `tests/marshal.gd` ; `-- film <dossier>` écrit les images de `docs/marshal.mp4`.
 
 ## Tireur d'élite articulé (0.29.0)
 
@@ -295,7 +283,7 @@ Limites : la tête pivote peu, et le col et le poignet montrent encore de petits
 
 ## Ennemis, armes et essais (0.4.0)
 
-Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Le bandit est une scène articulée comme Vesper ; robot, enforcer, marshal et Baron ont une marche calculée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
+Les dix ennemis, les quatre armes, le Duel, l'onde et le bouclier suivent les règles du moteur TypeScript (`tests/combat.json`). Tailles et hauteurs de vol, en mètres : `TALL` et `LIFT` dans `core/yard.gd` ; `tests/tailles.gd` en dessine la planche. Le bandit est une scène articulée comme Vesper ; robot, enforcer et Baron ont une marche calculée (`view/walker.gd`, pièces découpées par `art/decoupe.py`) ; sniper, taureau et cavalier sont d'une seule pièce.
 
 Le panneau du terrain d’essai choisit le niveau, l'arme, le rang des trois compétences (0 à 3) et un ennemi à essayer seul. `Stage.warm()` dessine une fois, presque invisible, tout ce qui n'apparaît qu'en combat, pour que rien ne se compile pendant la partie. Un blocage de plus de 100 ms s'écrit dans le journal (`BLOCAGE`).
 

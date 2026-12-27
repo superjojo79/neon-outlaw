@@ -20,7 +20,8 @@ var fumes: Array = []        # grenades et nuages de gaz, voir Fumes
 var bands: Array = []        # bandes visées par la gatling : [début, fin, part balayée, tir, mètre]
 var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
-var sights: Array = []       # visée du sniper : départ, bout, temps restant
+var sights: Array = []       # visée du sniper et de Cole : départ, bout, temps restant, couleur
+var tags: Array = []         # mots au-dessus d'un ennemi : [point, texte, couleur]
 var arrows: Array = []       # charge du taureau : place au sol, taille
 var denied: Array = []       # [point, texte, fin] : coup spécial refusé
 var sheltered: Array = []    # ennemis que le Verdict ne peut pas atteindre
@@ -187,7 +188,8 @@ func _draw() -> void:
 		draw_line(b[0], b[1], Color(b[2], fade * .5), 6.0 * fade, true)
 		draw_line(b[0], b[1], Color(1, 1, .92, fade), 1.6, true)
 	for s: Array in sights:
-		draw_dashed_line(s[0], s[1], Color(.97, .5, 1, .55 + .3 * sin(clock * 40.0)), 1.6, 7.0)
+		var tint: Color = s[3] if s.size() > 3 else Color(.97, .5, 1)
+		draw_dashed_line(s[0], s[1], Color(tint, .55 + .3 * sin(clock * 40.0)), 2.4 if s.size() > 3 else 1.6, 7.0)
 	for a: Array in arrows:
 		var pulse: float = .55 + .35 * sin(clock * 35.0)
 		for i in 2:
@@ -209,6 +211,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	for at: Vector2 in sheltered:
 		_tag(at, "ABRITÉ", Color(.72, .78, .82))
+	for t: Array in tags:
+		_tag(t[0], t[1], t[2])
 	for d: Array in denied:
 		if clock < d[2]:
 			_tag(d[0], d[1], EMBER)

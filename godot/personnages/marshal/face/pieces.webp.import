@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvol7u5l0wldr"
-path="res://.godot/imported/tourne_n.webp-909b01e4acf89d1767fd9c0f241db7cf.ctex"
+uid="uid://cpkj03oavouvt"
+path="res://.godot/imported/pieces.webp-b53ccc0dd3901d192c502d708491918c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/marshal/tourne_n.webp"
-dest_files=["res://.godot/imported/tourne_n.webp-909b01e4acf89d1767fd9c0f241db7cf.ctex"]
+source_file="res://personnages/marshal/face/pieces.webp"
+dest_files=["res://.godot/imported/pieces.webp-b53ccc0dd3901d192c502d708491918c.ctex"]
 
 [params]
 

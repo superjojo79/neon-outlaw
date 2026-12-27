@@ -9,7 +9,7 @@ const SCENES := {
 	&"sniper": preload("res://personnages/sniper/face/Sniper.tscn"),
 	&"robot": preload("res://personnages/robot/Robot.tscn"),
 	&"enforcer": preload("res://personnages/enforcer/face/Enforcer.tscn"),
-	&"marshal": preload("res://personnages/marshal/Marshal.tscn"),
+	&"marshal": preload("res://personnages/marshal/face/Marshal.tscn"),
 	&"masked": preload("res://personnages/masked/face/Masked.tscn"),
 }
 ## Le panneau de défaite attend la fin de la chute, en secondes.
@@ -21,6 +21,7 @@ const VIEWS := {
 	&"sniper": {&"back": preload("res://personnages/sniper/dos/SniperDos.tscn"), &"side": preload("res://personnages/sniper/profil/SniperProfil.tscn")},
 	&"enforcer": {&"back": preload("res://personnages/enforcer/dos/EnforcerDos.tscn"), &"side": preload("res://personnages/enforcer/profil/EnforcerProfil.tscn")},
 	&"robot": {&"back": preload("res://personnages/robot/dos/RobotDos.tscn"), &"side": preload("res://personnages/robot/profil/RobotProfil.tscn")},
+	&"marshal": {&"back": preload("res://personnages/marshal/dos/MarshalDos.tscn"), &"side": preload("res://personnages/marshal/profil/MarshalProfil.tscn")},
 	&"masked": {&"back": preload("res://personnages/masked/dos/MaskedDos.tscn"), &"side": preload("res://personnages/masked/profil/MaskedProfil.tscn")},
 }
 const TURN := 11.0          # demi-tour, en radians par seconde

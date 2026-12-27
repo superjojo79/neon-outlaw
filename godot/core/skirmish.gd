@@ -23,7 +23,7 @@ const MINDS := {
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
 	&"enforcer": {pace = 3.4, near = 4.5, far = 7.5, covers = false, lead = .70, after = .50, shots = 1},
 	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
-	# Cole, en attendant ses règles propres : un duelliste qui tient les abris et encaisse.
+	# Cole tient les abris ; ses gestes propres sont dans cole.gd.
 	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
 ## Le sniper reste au loin : il ne se rapproche jamais, ne vient ni de flanc ni dans le dos, change de poste
@@ -213,6 +213,9 @@ class Mind:
 	var close := false       # arrivé tout près : il y reste
 	var lob := Vector2.INF   # grenade en préparation : son point de chute
 	var rear := false        # passé derrière Vesper
+	var heavy := false       # Cole : la salve préparée est un tir ajusté
+	var again := false       # Cole : second tir ajusté en cours
+	var salvos := 0          # Cole : salves depuis la dernière recharge
 
 
 ## Sens d'un balayage : -1, 1, ou 0 si ce n'en est pas un. Un toucher bouge moins de 12.
@@ -470,6 +473,9 @@ static func arrive(world: World, dt: float) -> void:
 		world.arrivals.erase(a)
 		world._spawn(a.type)
 		var foe: Body.Foe = world.foes[-1]
+		if a.type == &"marshal":
+			foe.hp = ceilf(foe.hp * Cole.HEALTH)
+			foe.max_hp = foe.hp
 		var mind := Mind.new()
 		foe.mind = mind
 		foe.fire_in = INF
@@ -533,7 +539,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 			mind.state = &"choose"
 		return
 	var aiming := foe.telegraph > 0.0
-	if mind.cover >= 0 and mind.state != &"rest" and not aiming and not Tactics._standing(world.cover, mind.cover):
+	if mind.cover >= 0 and mind.state not in [&"rest", &"reload"] and not aiming and not Tactics._standing(world.cover, mind.cover):
 		mind.state = &"choose"      # son abri a cédé
 	if mind.state == &"choose":
 		_choose(world, foe)
@@ -597,9 +603,15 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 			_stop(foe)
 			if mind.left <= 0.0:
 				_turn(mind, plan)
+		&"reload":
+			low = .45
+			foe.halted = true
+			_stop(foe)
+			if mind.left <= 0.0:
+				mind.state = &"choose"
 	foe.crouch = move_toward(foe.crouch, low, dt * 5.0)
 	foe.cover_id = mind.cover
-	foe.cover_phase = {&"go": &"approach", &"hide": &"shelter", &"back": &"approach", &"peek": &"peek", &"aim": &"fire", &"rest": &"fire"}.get(mind.state, &"approach") if mind.cover >= 0 else &""
+	foe.cover_phase = {&"go": &"approach", &"hide": &"shelter", &"back": &"approach", &"peek": &"peek", &"aim": &"fire", &"rest": &"fire", &"reload": &"fire"}.get(mind.state, &"approach") if mind.cover >= 0 else &""
 	foe.cover_side = 0 if mind.cover < 0 else -1 if mind.peek.x < mind.goal.x else 1
 
 
@@ -646,10 +658,17 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			if mind.snap:
 				mind.snap = false
 				mind.snap_at = world.time + SNAP.rest
+			if foe.type == &"marshal":
+				Cole.fired(world, foe, mind)
+				if foe.telegraph > 0.0:
+					mind.state = &"aim"      # second tir ajusté
 		return
 	if mind.snap:
 		if not _pressed(world, foe):
 			mind.snap = false
+		elif foe.type == &"marshal":
+			Cole.ready(world, foe, mind)
+			return
 		elif world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.telegraph > 0.0).size() < SNAP.shooters:
 			foe.telegraph = plan.lead * SNAP.lead
 			foe.aim_line = Yard.project(world.hero.pos).y
@@ -670,6 +689,9 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			_turn(mind, plan)
 		return
 	world.next_aim = world.time + STAGGER
+	if foe.type == &"marshal":
+		Cole.ready(world, foe, mind)
+		return
 	foe.telegraph = plan.lead + (REAR_LEAD if mind.rear else 0.0)
 	if foe.type == &"sniper":
 		var at := Yard.project(world.hero.pos)

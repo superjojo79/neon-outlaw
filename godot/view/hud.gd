@@ -345,7 +345,7 @@ func update(world: World, delta: float, info: String) -> void:
 	if rival:
 		_rival.max_value = rival.max_hp
 		_rival.value = rival.hp
-		_name.text = "Baron Neon · " + ["Blindage", "Surcharge", "Furie"][rival.phase - 1] if rival.type == &"boss" else "Le Marshal"
+		_name.text = "Baron Neon · " + ["Blindage", "Surcharge", "Furie"][rival.phase - 1] if rival.type == &"boss" else "Marshal Cole · RECHARGE, frappe !" if Cole.reloading(rival) else "Marshal Cole"
 	controls.visible = not _panel.visible
 	_hold.visible = controls.visible
 	controls.show_state(world)
