@@ -187,14 +187,13 @@
   "pv": 42,
   "degats": 7,
   "vitesse": 3.9,
-  "max_presents": 4,
+  "max_presents": 3,
   "dernier": null
  },
  "vagues": [
   {
    "composition": {
-    "bandit": 4,
-    "enforcer": 1
+    "bandit": 4
    },
    "formation": "flanks",
    "cadence": 0.8
@@ -211,7 +210,7 @@
   {
    "composition": {
     "bandit": 3,
-    "robot": 2,
+    "robot": 1,
     "enforcer": 1
    },
    "formation": "flanks",

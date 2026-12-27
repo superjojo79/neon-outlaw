@@ -182,7 +182,8 @@ func _delivery() -> void:
 	_wipe()
 
 
-## Chaque lieu livré se gagne avec l'équipement attendu : revolver seul, niveau 0, aucun achat.
+## Chaque lieu livré se gagne avec l'équipement attendu, sans aucun achat : au prologue et à l'arc 1, le
+## revolver seul suffit ; ensuite, avec les armes offertes, que le joueur a forcément.
 ## Le joueur automatique maladroit de outils/partie.gd (il vise et esquive tard, n'esquive
 ## qu'un tir sur trois, ne recharge pas au bouton, sans spécial) doit réussir au moins
 ## 12 parties sur 20.
@@ -195,8 +196,11 @@ func _beatable() -> void:
 		var plan := Campaign.plan_of(spot.id)
 		_ok(plan.tactic and plan.calm >= 4.0 and not plan.entries.is_empty() and (&"gatling" in _foes(plan)) == (spot.id == "2.3"), "%s : combat tactique, temps calmes, gatling au seul 2.3" % spot.id)
 		var out := []
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--",
-			"revolver", "20", "next", "neuf", "place", "maladroit", "lieu=" + spot.id], out, true)
+		var gear := ["revolver", "20", "next", "neuf", "place", "maladroit", "lieu=" + spot.id]
+		if spot.arc >= 2:
+			gear[0] = "toutes"
+			gear.append_array(["expert", "armes=" + ",".join(["revolver"] + Campaign.GIFTS.values())])
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--"] + gear, out, true)
 		var found := RegEx.create_from_string("victoires (\\d+)/20").search("\n".join(out))
 		var wins := int(found.get_string(1)) if found else 0
 		_ok(wins >= 12, "%s gagnable sans achat : %d/20" % [spot.id, wins])

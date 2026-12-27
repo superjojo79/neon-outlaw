@@ -1,0 +1,190 @@
+{
+ "format": 1,
+ "id": "arc2-providence",
+ "titre": "Providence",
+ "acte": 1,
+ "description": "Le convoi s’arrête dans la ville morte.",
+ "tactique": true,
+ "graine": 34,
+ "musique": "rails",
+ "kit": "gare",
+ "ambiance": "aube-orange",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "ballast",
+  "voies": [
+   0,
+   -4.3
+  ]
+ },
+ "calme": 6.0,
+ "decor": [
+  {
+   "piece": "halle",
+   "x": 0,
+   "z": 125
+  },
+  {
+   "piece": "chateau-eau",
+   "x": 21,
+   "z": 72
+  },
+  {
+   "piece": "wagon",
+   "x": 7,
+   "z": [
+    24,
+    36
+   ]
+  },
+  {
+   "piece": "wagon",
+   "x": 7,
+   "z": [
+    37,
+    49
+   ]
+  },
+  {
+   "piece": "wagon",
+   "x": 7,
+   "z": [
+    56,
+    68
+   ]
+  },
+  {
+   "piece": "lampadaire",
+   "x": 5.6,
+   "z": 30
+  },
+  {
+   "piece": "lampadaire",
+   "x": -6.6,
+   "z": 46
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "caisse",
+   "x": -1.7,
+   "z": 30.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": 1.6,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": -0.6,
+   "z": 24,
+   "contact": "caisse"
+  },
+  {
+   "piece": "coffre",
+   "x": 1.4,
+   "z": 20.5,
+   "contact": "acier"
+  },
+  {
+   "piece": "coffre",
+   "x": -1.5,
+   "z": 18,
+   "contact": "acier"
+  },
+  {
+   "piece": "caisse",
+   "x": 0.8,
+   "z": 15.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": -1.7,
+   "z": 14,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 4,
+   "taille": 1.9
+  },
+  {
+   "sorte": "teleportation",
+   "taille": 2.3
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 42,
+  "degats": 8,
+  "vitesse": 3.9,
+  "max_presents": 3,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "sniper": 1
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "masked": 1,
+    "robot": 1,
+    "sniper": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "enforcer": 1,
+    "gatling": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  }
+ ]
+}
