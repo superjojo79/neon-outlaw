@@ -14,7 +14,7 @@ from PIL import Image
 from scipy import ndimage
 
 from pieces import N, U, pack
-from vesper2_dessin import VIEWS, Z, accessories, bbox, body, lay, move, poly, rim, waist
+from vesper2_dessin import VIEWS, Z, accessories, bbox, body, brass, lay, lum, move, poly, purple_like, rim, trousers, waist
 
 HERE = Path(__file__).parent
 OLD = HERE.parent / 'personnages' / 'vesper'
@@ -49,7 +49,7 @@ def onto(src, dst):
     return np.array([[sx, 0, dst[0] - src[0] * sx], [0, sy, dst[1] - src[1] * sy], [0, 0, 1]])
 
 
-def bone(a, b, qa, qb, wide=1.22):
+def bone(a, b, qa, qb, wide=1.34):
     """L'axe a -> b de la planche va sur qa -> qb des os."""
     a, b, qa, qb = (np.array(v, float) for v in (a, b, qa, qb))
     u, q = b - a, qb - qa
@@ -61,7 +61,7 @@ def bone(a, b, qa, qb, wide=1.22):
     return m
 
 
-def lean(a, b, xa, xb, wide=1.08):
+def lean(a, b, xa, xb, wide=1.3):
     """Jambe : même hauteur que la planche, penchée pour que a et b tombent sur les os."""
     px = (b[0] - a[0]) / (b[1] - a[1])
     ya, yb = units(0, a[1])[1], units(0, b[1])[1]
@@ -72,6 +72,9 @@ def lean(a, b, xa, xb, wide=1.08):
 
 WIDE = 1.2                                 # carrure élargie autour de la colonne
 BROAD = np.array([[S * WIDE, 0, 655 - 193 * S * WIDE], [0, S, 285 - 151 * S], [0, 0, 1]])
+
+
+BOOT = 1.2                                 # bottes agrandies d'un bloc, la semelle ne bouge pas
 
 
 def cut(art, shape):
@@ -113,8 +116,29 @@ GLOVES = {
 }
 
 
-def old(name, data, sheet):
-    """Pièce de l'ancien dessin, sans son halo turquoise."""
+def swatch(art, zone, keep):
+    """Couleurs d'une matière du nouveau dessin, rangées de la plus sombre à la plus claire."""
+    a, al = art
+    px = a[(poly(al.shape, zone) > .9) & (al > .9) & keep(a)]
+    px = px[np.argsort(lum(px))]
+    k = max(1, len(px) // 64)
+    return np.array([px[i:i + k].mean(0) for i in range(0, len(px) - k + 1, k)])
+
+
+def recolour(a, where, ramp_):
+    """Chaque pixel prend la couleur de même rang de clarté dans la matière neuve."""
+    if not where.any():
+        return a
+    v = lum(a)
+    order = np.sort(v[where])
+    rank = np.searchsorted(order, v) / len(order)
+    new = np.stack([np.interp(rank, np.linspace(0, 1, len(ramp_)), ramp_[:, i]) for i in range(3)], -1)
+    soft = ndimage.gaussian_filter(where.astype(np.float32), .7)[..., None]
+    return a + (new - a) * soft
+
+
+def old(name, data, sheet, stuff):
+    """Pièce de l'ancien dessin, sans son halo turquoise, aux matières du nouveau."""
     x, y, w, h = data[name]['region']
     cx, cy = (int(round(v / STEP)) for v in data[name]['corner'])
     canvas = np.zeros((N, N, 4), np.float32)
@@ -123,10 +147,15 @@ def old(name, data, sheet):
     a, al = canvas[..., :3], canvas[..., 3] / 255
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     al = np.where((g > r * 1.12) & (b > r * 1.02), 0, al)
-    if GLOVES[name]:
-        hand = poly(al.shape, GLOVES[name], 1 / STEP) * ((r > g) & (g > b * 1.15) & (r - b > 35))
-        v = (r * .299 + g * .587 + b * .114)[..., None]
-        a = a + (np.clip(v * np.array([.98, .68, .50], np.float32), 0, 255) - a) * ndimage.gaussian_filter(hand.astype(np.float32), .7)[..., None]
+    skin = (r > g * 1.04) & (g > b * 1.1) & (r - b > 28) & (al > .3)
+    if name.startswith('up_'):
+        spur = skin & (r > 125) & (g > 85)
+        a = recolour(recolour(a, skin & ~spur, stuff['boot']), spur, stuff['brass'])
+    elif name == 'dual_gun_l':                     # main mécanique
+        hand = skin & (poly(al.shape, [(370, 222), (520, 222), (520, 320), (370, 320)], 1 / STEP) > .5)
+        a = recolour(a, hand, stuff['brass'])
+    else:                                          # main droite gantée
+        a = recolour(a, skin & (poly(al.shape, GLOVES[name], 1 / STEP) > .5), stuff['glove'])
     return a, al
 
 
@@ -148,7 +177,7 @@ def plank_waist(B, A):
     """Le corps de dos, pans remontés sous le blouson : la taille devient un long manteau."""
     a, al = B
     acc, parts = A
-    fig = (a.copy(), al * poly(al.shape, [(0, 20), (338, 20), (338, 735), (0, 735)], soft=0))
+    fig = (trousers(a, VIEWS['dos']['waist']), al * poly(al.shape, [(0, 20), (338, 20), (338, 735), (0, 735)], soft=0))
     before = fig
     y = np.arange(al.shape[0])[:, None] / Z
     for piece, dst in VIEWS['dos']['tails']:
@@ -156,6 +185,8 @@ def plank_waist(B, A):
         fig = lay(fig, move(acc, parts[piece] * (y > 505), al.shape, (src[0], 505, src[2], src[3]), dst))
     filled = waist(fig, before, VIEWS['dos']['waist'])
     belt = np.clip(sum(poly(al.shape, p) for p in VIEWS['dos']['front'][:3]), 0, 1) * before[1]
+    cloth = ndimage.binary_opening(purple_like(before[0]), iterations=2)     # seul le cuir repasse
+    belt = belt * (1 - ndimage.gaussian_filter(cloth.astype(np.float32), 1.0))
     return lay(filled, (before[0], belt))
 
 
@@ -163,8 +194,8 @@ def main():
     OUT.mkdir(exist_ok=True)
     B, A = body(), accessories()
     acc, parts = A
-    lined = rim(*B, width=2.5 * Z, force=1.0)
-    torso = rim(*cut(plank_waist(B, A), TORSO), width=2.0 * Z, force=.75)
+    lined = rim(*B, width=2.2 * Z, force=.62)
+    torso = rim(*cut(plank_waist(B, A), TORSO), width=2.0 * Z, force=.55)
     done, extra = {}, {}
     for name in ('torso', 'dual_body', 'shot_body', 'carb_body'):
         done[name] = render(torso, BROAD)
@@ -174,35 +205,41 @@ def main():
     for name, (shape, a, b, xa, xb) in LEGS.items():
         done[name] = render(cut(lined, shape), lean(a, b, xa, xb))
     for name, (shape, px, qx) in FEET.items():
-        m = PLAIN.copy()
-        m[0, 2] = qx - px * S
+        sole = 716
+        m = np.array([[S * BOOT, 0, qx - px * S * BOOT], [0, S * BOOT, units(0, sole)[1] - sole * S * BOOT], [0, 0, 1]])
         done[name] = render(cut(lined, shape), m)
 
     def thing(key, dst, below=0):
         al = parts[key] * (np.arange(parts[key].shape[0])[:, None] / Z > below)
         src = bbox(parts[key])
         src = (src[0], max(src[1], below), src[2], src[3])
-        return render(rim(acc, al, width=2.4 * Z, force=1.0), onto(src, dst))
+        return render(rim(acc, al, width=2.2 * Z, force=.62), onto(src, dst))
 
     done['hat'] = thing('hat', (482, 78, 828, 262))
-    done['scarf'] = thing('scarf', (292, 240, 732, 446))
+    done['scarf'] = thing('scarf', (222, 228, 738, 466))
     done['coat_l'] = thing('tail_l', (372, 600, 668, 992), 505)
     done['coat_r'] = thing('tail_r', (648, 600, 928, 992), 505)
     # Doublure : le même drap dans l'ombre, entre les pans.
     lining = thing('tail_l', (560, 560, 760, 935), 560)
-    inside = poly((N, N), [(588, 600), (722, 600), (730, 820), (700, 848), (610, 848), (580, 820)], 1 / STEP)
+    inside = poly((N, N), [(590, 600), (720, 600), (696, 790), (660, 815), (624, 790)], 1 / STEP)
     done['lining'] = (lining[0] * .55, inside)
 
     # Le bras droit (brassard) sur les mêmes axes, en miroir : Turned le retourne au montage.
     for name, shape, axis, qa, qb, side in (('turn_sleeve_r', UPPER_R, R1, (482, 392), (448, 556), -1),
                                             ('turn_fore_r', FORE_R, R2, (452, 548), (432, 660), -1)):
-        c, al = render(cut(lined, shape), bone(*axis, qa, qb, wide=1.22 * side))
+        c, al = render(cut(lined, shape), bone(*axis, qa, qb, wide=1.34 * side))
         extra[name] = (c, al, relief(c, al))
 
     data = json.loads((OLD / 'pieces.json').read_text('utf8'))['pieces']
     sheet = np.asarray(Image.open(OLD / 'pieces.webp').convert('RGBA')).astype(np.float32)
+    brown = lambda a: (a[..., 0] > a[..., 2] * 1.25) & (lum(a) > 16)
+    stuff = {
+        'glove': swatch(B, [(300, 385), (345, 385), (345, 442), (300, 442)], brown),
+        'boot': swatch(B, [(70, 560), (160, 560), (160, 720), (70, 720)], brown),
+        'brass': swatch(B, [(50, 260), (110, 260), (100, 370), (40, 370)], lambda a: brass(a) | (lum(a) < 60)),
+    }
     for name in GLOVES:
-        done[name] = old(name, data, sheet)
+        done[name] = old(name, data, sheet, stuff)
 
     order = [n for n in data if n in done]
     missing = set(data) - set(done)

@@ -63,3 +63,14 @@ La version se change dans `project.godot` et `export_presets.cfg` (deux codes, d
 4. **Vues de dos et de profil** : sniper, enforcer et robot montés sur la même branche (`art/tourne.py`, `art/tourne_scene.gd`). Elles servent aussi en campagne. De profil, la balle part jusqu'à 57 cm du canon (enforcer), 49 (robot), 45 (masqué), 21 (sniper). Restent à juger : corps du sniper sombre la nuit, acier de l'enforcer très clair.
 5. **Bandit** : de profil vers la droite, la balle part jusqu'à 65 cm derrière le canon ; il tombe toujours de face.
 6. **Vesper** : rien à changer sans demande. Restent sa chute (« on en parle plus tard »), la main droite peu lisible au fusil à pompe côté gauche, l'écharpe toujours à gauche.
+
+## Nouveau Vesper (27 décembre, en option)
+
+Réglage « Nouveau Vesper », éteint par défaut ; l'ancien reste celui du jeu tant que l'utilisateur ne les a pas comparés sur son téléphone. Construction : README, « Nouveau Vesper ». Branche `claude/project-thread-n1y5lx`, partie de `2rgqna`.
+
+- Mêmes os et mêmes animations ; les tests de canon passent avec les deux (`tests/vesper.gd -- nouveau`, `tests/carabine.gd -- nouveau`, `tests/capture.gd` avec `nouveau`).
+- Ses quatre textures ont des mipmaps (fichiers `.import`) : à garder, sinon le dessin scintille.
+- Manquent aux planches : mains tenant les quatre armes vues de dos (droite gantée, gauche mécanique) et bottes au talon levé vues de dos. Elles viennent de l'ancien dessin, reteintes.
+- À juger : chapeau aux clous moins lisibles que l'ancien galon doré ; foulard et chapeau posés sur le corps.
+
+- Suite complète : seul `tests/gestes.gd` échoue (« droite, sur l'arme »), de façon variable, de même sur la base cc00750.
