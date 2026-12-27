@@ -224,7 +224,9 @@ func _lens() -> void:
 	var font := get_theme_default_font()
 	var text: String = {&"head": "TÊTE", &"body": "corps", &"steel": "acier"}.get(lens_state, "")
 	draw_string(font, at + Vector2(-60.0, radius - 26.0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 15, color)
-	draw_string(font, at + Vector2(-150.0, radius + 34.0), "Glisse pour viser, lève le doigt pour tirer", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, Color(.85, .9, .92, lens.z))
+	var ink := Color(.85, .9, .92, lens.z)
+	draw_string(font, at + Vector2(-150.0, radius + 34.0), "Monte jusqu’à la tête, lève le doigt", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, ink)
+	draw_string(font, at + Vector2(-150.0, radius + 52.0), "Touche : cible suivante", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, ink)
 
 
 ## Résultat du coup : la marque de l'impact au centre, et un mot sous le verre.

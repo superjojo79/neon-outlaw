@@ -17,12 +17,13 @@ const VERDICT := {time = 2.8, marks = 3, gap = .20, draw = .22, power = 8.0}
 ## Souffle : l'arme se charge `load` secondes, puis l'onde blesse, repousse de `push`, brise les
 ## abris à moins de `cover`, efface les balles à moins de `reach` et sonne les ennemis.
 const BREATH := {load = .75, reach = 6.0, push = 3.0, cover = 4.0, power = 3.0, stun = 1.2, rest = .3}
-## Lunette : ralenti de `time`, image grossie `zoom` fois. Le doigt déplace la visée de `gain` fois
-## son trajet ; le lever tire, la fin du temps aussi. La balle perce le bois, l'acier l'arrête.
-## Tête : mortel ; corps : `body` de la vie. `head` : rayon de la tête, `nape` : sa hauteur, en part du corps.
-## Un trajet vif va plus vite que `gain`, jusqu'à `brisk` fois. Près d'une tête, à moins de `near` rayons,
-## la visée ralentit (`sticky`), suit l'ennemi et glisse vers elle (`draw`, par seconde).
-const SCOPE := {time = 7.0, slow = .10, zoom = 2.8, gain = .20, brisk = 2.2, near = 2.6, sticky = .5, draw = 1.6,
+## Lunette : ralenti de `time`, image grossie `zoom` fois. La croix part du buste et reste dans la colonne
+## de l'ennemi : il reste à monter jusqu'à la tête. Le doigt déplace la visée de `gain` fois son trajet,
+## toujours pareil. Le lever tire seulement si la croix couvre un ennemi ; toucher passe au suivant ; la fin
+## du temps tire. La balle perce le bois, l'acier l'arrête. Tête : mortel ; corps : `body` de la vie.
+## `head` : rayon de la tête, `nape` : sa hauteur, en part du corps. Doigt immobile depuis `rest` secondes :
+## la croix se centre sur l'ennemi (`align`, par seconde) et, à moins de `lock` rayons de la tête, s'y pose.
+const SCOPE := {time = 7.0, slow = .10, zoom = 2.8, gain = .25, align = 8.0, lock = 1.5, rest = .12, draw = 5.0,
 	body = .6, head = .24, nape = .90, half = .34}
 ## Après le coup, la vue reste sur la cible `time` secondes, au ralenti `slow`, pour en lire le résultat. Toucher l'écran y met fin.
 const ECHO := {time = 1.1, slow = .45}
@@ -47,6 +48,7 @@ var echo := {}                # résultat du dernier coup de lunette : word, sor
 var release := false         # le doigt vient de se lever
 var _held_foe := -1          # lunette : ennemi suivi, et sa tête à l'écran
 var _held_at := Vector2.ZERO
+var _idle := 0.0            # lunette : temps depuis le dernier geste
 var second := Vector2.INF    # rafale : but de la main gauche
 var chosen_one := -1         # rafale : ennemi désigné avant ou pendant
 
@@ -117,11 +119,8 @@ func start(world: World) -> bool:
 		var foe := world.aimed_foe()
 		if not foe or foe.type == &"barrel":
 			foe = _near(world)[0]
-		var feet := Yard.project(foe.pos).to_vector()
-		# Il part du corps : aller chercher la tête reste l'affaire du joueur.
-		sight = feet - Vector2(0.0, Yard.height(feet.y, world._chest(foe)))
+		_aim(world, foe)
 		release = false
-		_held_foe = -1
 		kind = &"scope"
 		world.duel_duration = SCOPE.time
 		world.duel_left = SCOPE.time
@@ -188,10 +187,29 @@ static func _bare(world: World) -> Array[Body.Foe]:
 
 
 ## Le doigt glisse : la visée suit, plus lentement, sans quitter le terrain.
-## `spent` : durée du trajet, en secondes ; `slack` : frein près d'une tête.
-func pull(by: Vector2, spent := .016, slack := 1.0) -> void:
-	sight += by * SCOPE.gain * TOUCHES[touch] * slack * lerpf(1.0, SCOPE.brisk, smoothstep(200.0, 1000.0, by.length() / maxf(.004, spent)))
+func pull(by: Vector2) -> void:
+	_idle = 0.0
+	sight += by * SCOPE.gain * TOUCHES[touch]
 	sight = Vector2(clampf(sight.x, 5.0, 395.0), clampf(sight.y, Yard.BACK - 80.0, 700.0))
+
+
+## Toucher sans glisser : la croix passe au buste de l'ennemi suivant, de gauche à droite.
+func turn(world: World) -> void:
+	var row := world.foes.filter(world._selectable)
+	if row.size() < 2:
+		return
+	row.sort_custom(func(a: Body.Foe, b: Body.Foe) -> bool: return Yard.project(a.pos).x < Yard.project(b.pos).x)
+	var now := _find(world, _held_foe)
+	_aim(world, row[(row.find(now) + 1) % row.size()] if now else row[0])
+
+
+## Il part du buste : aller chercher la tête reste l'affaire du joueur.
+func _aim(world: World, foe: Body.Foe) -> void:
+	var feet := Yard.project(foe.pos).to_vector()
+	sight = feet - Vector2(0.0, Yard.height(feet.y, world._chest(foe)))
+	_held_foe = foe.id
+	_held_at = Vector2(head(foe).x, head(foe).y)
+	_idle = 0.0
 
 
 ## Tête d'un ennemi à l'écran : centre et rayon.
@@ -201,35 +219,28 @@ static func head(foe: Body.Foe) -> Vector3:
 	return Vector3(feet.x, feet.y - tall * SCOPE.nape, Yard.height(feet.y, SCOPE.head))
 
 
-## Tête la plus proche de la croix, si elle est à portée d'aide : [ennemi, centre et rayon], ou rien.
-func cling(world: World) -> Array:
-	var best := []
-	var least: float = SCOPE.near
-	for foe: Body.Foe in world.foes:
-		if world._selectable(foe):
-			var skull := head(foe)
-			var gap := sight.distance_to(Vector2(skull.x, skull.y)) / skull.z
-			if gap < least:
-				least = gap
-				best = [foe, skull]
-	return best
-
-
-## La croix suit l'ennemi qu'elle couvre et glisse doucement vers sa tête.
+## L'ennemi que la croix couvre suit ses déplacements. Doigt posé sans bouger, elle se centre sur lui,
+## puis se pose sur la tête si le geste l'en a assez approchée : monter reste à faire.
 func _steady(world: World) -> void:
-	var got := cling(world)
-	var foe: Body.Foe = got[0] if got else seen(world)[0]
+	_idle += World.STEP
+	var foe: Body.Foe = seen(world)[0]
 	if not foe:
-		_held_foe = -1
-		return
+		foe = _find(world, _held_foe)
+		if not foe or sight.distance_to(Vector2(head(foe).x, head(foe).y)) > head(foe).z * SCOPE.lock:
+			_held_foe = -1
+			return
 	var skull := head(foe)
 	var at := Vector2(skull.x, skull.y)
 	if foe.id == _held_foe:
 		sight += at - _held_at
 	_held_foe = foe.id
 	_held_at = at
-	if got:
+	if _idle < SCOPE.rest:
+		return
+	if sight.distance_to(at) <= skull.z * SCOPE.lock:
 		sight = sight.move_toward(at, sight.distance_to(at) * float(SCOPE.draw) * World.STEP)
+	else:
+		sight.x = move_toward(sight.x, at.x, absf(sight.x - at.x) * float(SCOPE.align) * World.STEP)
 
 
 ## Ce que la balle toucherait : [ennemi ou null, à la tête, arrêtée par l'acier].
@@ -344,7 +355,10 @@ func update(world: World, dt: float) -> void:
 	if kind == &"scope":
 		_steady(world)
 		if release:
-			_snipe(world)
+			# Dans le vide ou sur l'acier, lever le doigt ne gâche pas le coup : on le repose.
+			release = false
+			if seen(world)[0]:
+				_snipe(world)
 		return
 	var before := left
 	left -= dt

@@ -789,10 +789,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if world.finish.kind == &"scope":
 			# Lunette : lever le doigt tire.
-			# Un simple effleurement ne compte pas.
+			# Un simple effleurement ne tire pas : il passe à la cible suivante.
 			var press: Array = _presses.get(event.index, [])
 			if press and not event.canceled and (Time.get_ticks_msec() - press[0] > 250 or Vec.span(point.x - press[1].x, point.y - press[1].y) > 8.0):
 				world.finish.release = true
+			elif press and not event.canceled:
+				world.finish.turn(world)
 			_presses.erase(event.index)
 			return
 		if _presses.has(event.index) and not event.canceled:
@@ -809,10 +811,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_drag = -1
 	elif event is InputEventScreenDrag and world.finish.kind == &"scope":
 		if _presses.has(event.index):
-			var now := Time.get_ticks_msec()
-			var last: int = _trail.get(event.index, [[now - 16, null]])[-1][0]
-			_trail[event.index] = [[now, _scene(event.position)]]
-			world.finish.pull(event.relative, maxi(4, now - last) / 1000.0, Finisher.SCOPE.sticky if world.finish.cling(world) else 1.0)
+			world.finish.pull(event.relative)
 	elif event is InputEventScreenDrag and event.index == hud.controls.finger:
 		hud.controls.pull(event.position)
 	elif event is InputEventScreenDrag and world.tactic:
