@@ -30,6 +30,7 @@ lance campagne --headless
 lance son --headless
 lance prologue --headless
 lance scenes --headless
+lance transitions --headless
 lance marche --headless
 lance vesper --headless
 lance bandit --headless

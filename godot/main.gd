@@ -37,6 +37,8 @@ var screens := Screens.new(campaign, settings)
 var jolt := Jolt.new()
 var prologue: Prologue      # la bande dessinée en cours : prologue ou scène
 var scenes_on := false      # scènes jouées d'office : en jeu, pas sous un test
+var curtain := Curtain.new()   # entrées et sorties de niveau
+var staged := false        # transitions jouées : en jeu, pas sous les autres tests
 var _watched := {}          # lieux dont la scène d'entrée a été jouée depuis le lancement
 var _inset := Vector2.ZERO
 var trials := false      # terrain d'essai plutôt que campagne
@@ -60,6 +62,7 @@ func _ready() -> void:
 	add_child(hud)
 	add_child(sound)
 	add_child(screens)
+	add_child(curtain)
 	screens.chosen.connect(_choose_page)
 	screens.wanted.connect(_shop)
 	screens.picked.connect(_pick)
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_menu()
 	# Une seule fois, au premier lancement du jeu (pas quand un test le charge).
 	scenes_on = get_tree().current_scene == self
+	staged = scenes_on
 	if scenes_on and not settings.on(&"prologue_seen"):
 		play_prologue()
 
@@ -256,6 +260,7 @@ func _change(key: StringName) -> void:
 # ---------------------------------------------------------------- campagne
 
 func _menu() -> void:
+	curtain.drop()
 	trials = false
 	playing = false
 	_release()
@@ -272,6 +277,11 @@ func open_trials() -> void:
 
 
 func _show(page: StringName) -> void:
+	if page != screens.page:
+		curtain.drop()
+		# La pause et les pages ouvertes par-dessus une autre restent immédiates.
+		if staged and page in [&"map", &"story", &"done", &"lost", &"won"] and screens.page not in [&"shop", &"help"]:
+			curtain.dip()
 	screens.open(page)
 	hud.mode(false)
 	hud.visible = page == &""
@@ -353,6 +363,15 @@ func _enter() -> void:
 	hud.caption("%s  %s" % ["Quête" if code == "?" else code, _level.title])
 	_show(&"")
 	_play()
+	if staged:
+		curtain.entry(_brow(), _level.title)
+		sound.board.play(&"duel")
+
+
+## Surtitre des cartons : l'arc, et le numéro du lieu.
+func _brow() -> String:
+	var spot := Route.find(campaign.place)
+	return Route.ARCS[spot.arc][0] + (" · Quête" if spot.has("after") else "" if spot.code == "P" else " · " + spot.code)
 
 
 func _pick(id: String) -> void:
@@ -372,6 +391,11 @@ func _shop(tab: StringName, id: StringName) -> void:
 
 ## Touche retour d'Android ou Échap.
 func _back() -> void:
+	if curtain.busy() and not prologue:
+		var at_exit := curtain.mode == &"exit"
+		curtain.skip()
+		if at_exit:
+			return
 	if prologue:
 		_paused_at = Time.get_ticks_msec()
 		prologue.skip()
@@ -405,6 +429,7 @@ func _pause() -> void:
 	playing = false
 	_paused_at = Time.get_ticks_msec()
 	_release()
+	curtain.drop()
 	if trials:
 		hud.ask("Pause", "", "Reprendre", TACTIC_MORE if _level.get("tactic", false) else "")
 	else:
@@ -465,13 +490,14 @@ func _process(delta: float) -> void:
 			print("BLOCAGE %.0f ms à %.2f s de jeu, %d ennemis, %d balles" % [delta * 1000.0, world.time, world.foes.size(), world.shots.size() + world.foe_shots.size()])
 	else:
 		hud.pace.rest()
-	if playing:
+	if playing and not curtain.holding():
 		_rest += minf(delta, .09)
 		while _rest >= World.STEP and playing:
 			_rest -= World.STEP
 			_simulate()
 	sound.hushed = prologue != null
-	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing)
+	# Sous le carton d'entrée la musique reste basse, puis monte avec le combat.
+	sound.tick(delta, _place(), _level.get("music", &"rails"), world, playing and not curtain.holding())
 	_tend_fan()
 	for index: int in _held.keys():
 		if playing and _held[index][0] != &"weapon" and Time.get_ticks_msec() - _held[index][1] > 110 and not _wandered(index):
@@ -662,6 +688,9 @@ func _simulate() -> void:
 	sound.finish(won)
 	if not trials:
 		campaign.settle()
+	if staged and not trials:
+		_close_level(won)
+		return
 	if not won:
 		# Laisse voir la chute, sauf s'il est déjà parti ailleurs.
 		var fallen := world
@@ -682,6 +711,19 @@ func _simulate() -> void:
 		return
 	hud.ask("Ligne sécurisée" if won else "Vesper est tombé",
 		"Score %d\n%d éliminations, série de %d" % [world.score, world.kills, world.max_combo], "Rejouer")
+
+
+## Fin de combat : la chute, le bandeau, puis la page de résultat sous le noir.
+func _close_level(won: bool) -> void:
+	var title := "Vesper à terre" if not won else "Quête accomplie" if Route.find(campaign.place).has("after") else "Lieu libéré"
+	var after: Array = Scenes.AFTER.get(campaign.place, []) if scenes_on and won and not campaign.replay else []
+	var fallen := world
+	curtain.exit(won, _level.title, title, func() -> void:
+		if world != fallen or playing or screens.page != &"":
+			return
+		_show(campaign.phase)
+		screens.shelter(.4 if won else .6)
+		play_scene(after))
 
 
 # -------------------------------------------------- toucher, comme input.ts
