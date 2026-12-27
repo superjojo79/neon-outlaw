@@ -186,3 +186,4 @@ Réunit la 0.49.0, les décors de l'arc 1 et le saloon d'Odile (`v0oof3`, 3ee7c2
 | 2.3 | 87 % 69 → 53 % 101 | 37 % 110 → 19 % 117 |
 
 - Le mode normal de l'arc 2 est dur pour un maladroit (37 à 59 % armes offertes). À juger à l'essai.
+- `tests/gestes.gd` : ses échecs répétés venaient du test, pas des commandes. Il juge des durées de geste, et le rendu logiciel allongeait les images (234 à 305 ms mesurées pour un balayage de 110 ms). Il n'affiche plus d'images : 0 échec sur 5 passages. En jeu, un balayage parti du bouton d'arme vers l'éventail doit durer moins de 170 ms pour esquiver ; plus lent, il choisit l'arme sous le doigt.
