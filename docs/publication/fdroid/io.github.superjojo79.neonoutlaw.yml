@@ -1,0 +1,51 @@
+# PROJET, jamais construit. À copier dans fdroiddata/metadata/ après essai, sans les commentaires.
+# Modèle : https://gitlab.com/fdroid/fdroiddata/-/blob/master/templates/build-godot.yml
+Categories:
+  - Games
+License: Apache-2.0
+AntiFeatures:
+  NonFreeAssets:
+    en-US: Art, sounds, music and story are under CC BY-NC-ND 4.0.
+    fr-FR: Images, sons, musique et histoire sous CC BY-NC-ND 4.0.
+SourceCode: https://github.com/superjojo79/neon-outlaw
+IssueTracker: https://github.com/superjojo79/neon-outlaw/issues
+
+AutoName: Neon Outlaw
+
+RepoType: git
+Repo: https://github.com/superjojo79/neon-outlaw.git
+
+Builds:
+  - versionName: 0.47.0
+    versionCode: 53
+    commit: "[À REMPLIR : hachage du commit étiqueté]"
+    subdir: godot
+    sudo:
+      - apt-get update
+      - apt-get install -y pkgconf scons g++
+    output: output.apk
+    srclibs:
+      - Godot@6b1d9928daae3867beddb1110a99468b4b09cf34
+    build:
+      - pushd $$Godot$$
+      - export ANDROID_NDK_ROOT=$$NDK$$
+      - export ANDROID_HOME=$$SDK$$
+      - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+      - export SCONS="scons -j `nproc` verbose=no warnings=no progress=no"
+      - $SCONS target=editor platform=linux
+      - $SCONS target=template_release platform=android arch=arm64 production=yes swappy=no
+        generate_android_binaries=yes generate_apk=yes
+      - popd
+      - mv $$Godot$$/bin/android_release.apk ./android_release.apk
+      - $$Godot$$/bin/godot.linuxbsd.editor.x86_64 --headless --import
+      - $$Godot$$/bin/godot.linuxbsd.editor.x86_64 --headless --export-release "F-Droid" output.apk
+    ndk: r29b
+
+# Sans AllowedAPKSigningKeys, F-Droid signe avec sa propre clé : une mise à jour depuis Play ou
+# GitHub serait alors impossible sans désinstaller. Pour garder votre signature, il faut un build
+# reproductible et l'empreinte de votre certificat (voir le modèle).
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: godot/export_presets.cfg|version/code=(\d+)|godot/export_presets.cfg|version/name="([\d.]+)"
+CurrentVersion: 0.47.0
+CurrentVersionCode: 53

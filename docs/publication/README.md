@@ -34,7 +34,9 @@ Choix lus dans son dépôt le 27/12 ([PLAY-CONSOLE](https://github.com/superjojo
 
 - **Bloquant : la licence.** F-Droid exige un logiciel libre et des contenus qu'il a le droit de redistribuer, même sous licence non commerciale ([règles](https://f-droid.org/docs/Inclusion_Policy/)). « Tous droits réservés » est donc refusé. La licence la plus restrictive qui devrait convenir : CC BY-NC-ND 4.0 sur les contenus embarqués, signalée « [NonFreeAssets](https://f-droid.org/docs/Anti-Features/) ». **Elle est irrévocable.** À confirmer avec les relecteurs.
 - Godot est géré : un [modèle de recette](https://gitlab.com/fdroid/fdroiddata/-/blob/master/templates/build-godot.yml) compile le moteur depuis les sources.
-- À faire : clé, préréglage d'export « F-Droid », métadonnées `fastlane`, étiquettes, demande d'ajout sur GitLab.
+- **Choix du 27/12 : CC BY-NC-ND 4.0.** À écrire dans `LICENSE-CONTENUS.md`, une fois son périmètre confirmé (histoire et personnages compris ou non).
+- Préparé, **jamais construit** : préréglage d'export « F-Droid », fiche `fastlane/` (fr-FR, en-US, icône), [projet de recette](fdroid/io.github.superjojo79.neonoutlaw.yml).
+- Restent : la clé, des captures, fusion sur `main`, étiquette, essai de la recette (compilation de Godot, longue), demande d'ajout sur GitLab.
 - Ni compte Play, ni AAB, ni 12 testeurs. Les testeurs F-Droid ne comptent pas pour Play.
 - La vérification des développeurs Android vise aussi les APK hors Play : dans le monde en 2027 (source : la fiche NextGlyph, non revérifiée).
 - L'origine IA des images laisse un doute sur les droits qu'une licence peut accorder : le signaler dans la demande.
