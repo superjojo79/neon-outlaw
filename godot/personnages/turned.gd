@@ -35,6 +35,7 @@ const FORE: Array[Vector2] = [Vector2(452, 548), Vector2(420, 715)]
 @export var fores: Array[Sprite2D]           # derrière sur l'arme, devant, derrière sous l'arme
 @export var soles: Array[Sprite2D]           # bottes de l'autre côté, une par pied
 @export var hidden: Array[CanvasItem]        # pièces du buste de dos
+@export var arts := {}                       # bras droit distinct du gauche : case et coin, par nom
 
 var on := false
 var weapon := &""
@@ -142,6 +143,17 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 	fores[2].visible = not facing_left
 	sleeves[1].visible = facing_left
 	sleeves[2].visible = not facing_left
+	# Le bras droit est celui de la crosse : au fond et en appui quand il vise à gauche.
+	if facing_left:
+		_dress(sleeves[0], "sleeve_far", true)
+		_dress(fores[0], "fore_far", true)
+		_dress(sleeves[1], "sleeve", false)
+		_dress(fores[1], "fore", false)
+	else:
+		_dress(sleeves[0], "sleeve_far", false)
+		_dress(fores[2], "fore_far", false)
+		_dress(sleeves[2], "sleeve", true)
+		_dress(fores[1], "fore", true)
 	if facing_left:
 		_arm(sleeves[0], SLEEVE, _near(at_r + Vector2(-8, 12), elbow_r), elbow_r, 1.0, true)
 		_arm(fores[0], FORE, elbow_r, grip, 1.0, true)
@@ -166,6 +178,14 @@ func _view(pair: Array, at: PackedVector2Array) -> void:
 			(pair[i] as Sprite2D).region_rect.position = spot
 	(pair[1] as CanvasItem).self_modulate.a = where - first
 	(pair[1] as CanvasItem).visible = where - first > .02
+
+
+func _dress(sprite: Sprite2D, part: String, right: bool) -> void:
+	if arts.is_empty():
+		return
+	var art: Array = arts[StringName(part + ("_r" if right else ""))]
+	sprite.region_rect = art[0]
+	sprite.set_meta(&"corner", art[1])
 
 
 ## Le haut du bras est caché par le buste ou l'écharpe : il part d'où il peut sans s'étirer.

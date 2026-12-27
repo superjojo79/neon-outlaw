@@ -6,6 +6,7 @@ extends "res://tests/visee.gd"
 
 
 func _run() -> void:
+	Gunman.chosen = OS.get_cmdline_user_args().has("nouveau")
 	var args := OS.get_cmdline_user_args()
 	if args and args[0] == "film":
 		Stance.whole = not args.has("avant")

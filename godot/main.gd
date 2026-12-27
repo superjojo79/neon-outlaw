@@ -66,6 +66,7 @@ func _ready() -> void:
 	hud.left.connect(_menu)
 	hud.halted.connect(_pause)
 	jolt.enabled = settings.on(&"shake")
+	Gunman.chosen = settings.on(&"new_hero")
 	hud.show_settings(settings)
 	hud.changed.connect(_change)
 	hud.play.connect(_play)
@@ -248,6 +249,7 @@ func _change(key: StringName) -> void:
 	settings.toggle(key)
 	sound.refresh()
 	jolt.enabled = settings.on(&"shake")
+	Gunman.chosen = settings.on(&"new_hero")
 	hud.show_settings(settings)
 
 

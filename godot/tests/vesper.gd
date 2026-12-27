@@ -23,6 +23,7 @@ func _ok(good: bool, label: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	Stance.used = Stance.TURNED or args.has("tourne")
+	Gunman.chosen = args.has("nouveau")
 	if args and args[0] == "chute":
 		await _tumble(args[1])
 	elif args and args[0] == "film":

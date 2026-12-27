@@ -13,7 +13,7 @@ from PIL import Image
 from scipy import ndimage
 
 import trois_quarts as essai
-from trois_quarts import AX, D, H, W, cloth, meta, outline, over, piece, trim
+from trois_quarts import AX, D, H, NEW, W, cloth, meta, outline, over, piece, trim
 
 STEP, LAST = 5, 60
 relief = np.asarray(Image.open(D + 'pieces_n.webp').convert('RGB')).astype(np.float32)
@@ -96,9 +96,22 @@ def hips(c, light, cut=366):
 
 def finish(c, k, fade=H * 2):
     """Bord propre, liseré du dessin, puis halo turquoise."""
+    if NEW:                             # le nouveau dessin porte déjà son liseré
+        return c * np.clip((fade + 12 - np.arange(H)) / 12, 0, 1)[:, None, None]
     k = k * np.clip((fade - np.arange(H)) / 8, 0, 1)[:, None, None]
     done = c * (1 - k) + outline(trim(c)) * k
     return over(essai.halo(done) * k, done) * np.clip((fade + 24 - np.arange(H)) / 16, 0, 1)[:, None, None]
+
+
+def swing(c, yaw, flat=False):
+    """Le long manteau du nouveau dessin : un pan déchiqueté enroulé sur un volume se déforme.
+    Il pivote d'un bloc, resserré autour de la colonne, le bas en retard sur la taille."""
+    k = 1 - .30 * (1 - np.cos(yaw))
+    lag = -46 * np.sin(yaw) / 250                        # pixels de décalage par rang sous la taille
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    at = AX + (x - AX - lag * np.clip(y - 320, 0, None)) / k
+    out = np.stack([ndimage.map_coordinates(c[..., i], [y, at], order=1, cval=128 if flat else 0) for i in range(c.shape[2])], -1)
+    return out
 
 
 def views():
@@ -113,7 +126,7 @@ def views():
     body = normals('carb_body')
     for deg in range(-LAST, LAST + 1, STEP):
         yaw, k = np.radians(deg), np.clip((abs(deg) - 5) / 20, 0, 1)
-        coat, coat_n = turn(under, light, AX, yaw, .72, AX)
+        coat, coat_n = (swing(under, yaw), swing(light, yaw, True)) if NEW else turn(under, light, AX, yaw, .72, AX)
         bust, bust_n = turn(torso, body, AX - 8, yaw, .66, AX - 8 * (1 - k), plain)
         yield finish(coat, k), coat_n, finish(bust, k, 332), bust_n
 
@@ -135,10 +148,14 @@ def plainer(c):
 def main():
     all_ = list(views())
     shelves = {'coat': [(c, n) for c, n, _, _ in all_], 'torso': [(b, n) for _, _, b, n in all_]}
-    sleeve = essai.clean('arm_l', (478, 410), (452, 540), 25)
+    sleeve = essai.clean('arm_l', (478, 410), (452, 540), 40 if NEW else 25)
     arm = piece('fore_l')
     dim = lambda c, k: np.concatenate([c[..., :3] * k, c[..., 3:]], -1)
     single = {'sleeve': (sleeve, normals('arm_l')), 'fore': (arm, normals('fore_l')), 'sleeve_far': (dim(sleeve, .72), normals('arm_l')), 'fore_far': (dim(arm, .82), normals('fore_l'))}
+    if NEW:                             # le bras droit a son propre dessin
+        cuff, hand = piece('turn_sleeve_r'), piece('turn_fore_r')
+        single |= {'sleeve_r': (cuff, normals('turn_sleeve_r')), 'fore_r': (hand, normals('turn_fore_r')),
+                   'sleeve_far_r': (dim(cuff, .72), normals('turn_sleeve_r')), 'fore_far_r': (dim(hand, .82), normals('turn_fore_r'))}
     wide, cells, info, y, x, tall = 2048, [], {'step': STEP, 'last': LAST, 'views': {}, 'pieces': {}}, 0, 0, 0
     for name, items in list(shelves.items()) + [(n, [v]) for n, v in single.items()]:
         x0, y0, x1, y1 = box([i for i, _ in items])
