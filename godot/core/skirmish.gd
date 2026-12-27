@@ -32,6 +32,14 @@ const ALOOF := {&"sniper": {flee = 10.0, again = 4.0, enter = 12.0}}
 ## Arme de poing des tireurs d'élite : Vesper à moins de `near` mètres, ils tirent trois balles en éventail,
 ## vite. Ils ne viennent toujours pas au contact ; c'est foncer sur eux qui coûte.
 const SIDEARM := {near = 7.0, lead = .5, spread = .2, harm = 1.3}
+## Mode « Aguerri » des réglages, éteint par défaut : dégâts reçus multipliés par `harm`, visées par `lead`.
+const VETERAN := {harm = 1.3, lead = .8}
+
+
+static func lead(world: World, seconds: float) -> float:
+	return seconds * (VETERAN.lead if world.veteran else 1.0)
+
+
 const SHOOTERS := 2          # ennemis qui visent en même temps
 const STAGGER := .35         # écart entre deux débuts de visée
 const HIDE := [.6, 1.4]      # attente à l'abri, tirée au hasard entre les deux
@@ -764,7 +772,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 		mind.snap = false
 		mind.close_shot = true
 		mind.snap_at = world.time + SNAP.rest
-		foe.telegraph = SIDEARM.lead
+		foe.telegraph = lead(world, SIDEARM.lead)
 		foe.aim_point = null
 		return
 	mind.close_shot = false
@@ -775,7 +783,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			Cole.ready(world, foe, mind)
 			return
 		elif world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.telegraph > 0.0).size() < SNAP.shooters:
-			foe.telegraph = plan.lead * SNAP.lead
+			foe.telegraph = lead(world, plan.lead * SNAP.lead)
 			foe.aim_line = Yard.project(world.hero.pos).y
 			foe.aim_point = Vec.new(Yard.project(world.hero.pos).x, world.hero_chest().y) if foe.type == &"sniper" else null
 			return
@@ -797,7 +805,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 	if foe.type == &"marshal":
 		Cole.ready(world, foe, mind)
 		return
-	foe.telegraph = plan.lead + (REAR_LEAD if mind.rear else 0.0)
+	foe.telegraph = lead(world, plan.lead + (REAR_LEAD if mind.rear else 0.0))
 	if foe.type == &"sniper":
 		var at := Yard.project(world.hero.pos)
 		foe.aim_line = at.y

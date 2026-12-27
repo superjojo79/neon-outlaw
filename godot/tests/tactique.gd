@@ -395,6 +395,7 @@ func _specials() -> void:
 	_ok(Footing.metres(near.pos).distance_to(Footing.metres(world.hero.pos)) > 5.0, "il recule")
 	_ok(world.foe_shots.is_empty() and crates > 0 and world.cover.size() <= all - crates, "balles effacées, abris brisés : %d" % crates)
 	_scope()
+	_veteran()
 	_aid()
 	_snap()
 	_distant()
@@ -423,6 +424,17 @@ func _specials() -> void:
 		best = maxf(best, world.finish.gauge)
 		world.foe_shots.clear()
 	_ok(best > Finisher.GAUGE.late and best < Finisher.GAUGE.late * 1.5, "l'esquive tardive rapporte une fois : %.2f" % best)
+
+
+func _veteran() -> void:
+	for hard: bool in [false, true]:
+		var world := _world(5, true)
+		world.cover.clear()
+		world.veteran = hard
+		var hp := world.hero.hp
+		world._damage_hero(10.0)
+		_ok(absf(hp - world.hero.hp - (13.0 if hard else 10.0)) < .01, "Aguerri %s : dégâts %.1f" % [hard, hp - world.hero.hp])
+		_ok(absf(Skirmish.lead(world, 1.0) - (.8 if hard else 1.0)) < .001, "Aguerri %s : visée" % hard)
 
 
 func _scope() -> void:

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Joueur automatique du combat tactique : -- <arme|toutes> <graines> <next|stop> [styles] [sans-masque] [compte]. Mesure victoires, durée, PV, tirs.
 ## lieu=1.2 : un lieu de campagne au lieu de l'arène ; armes=revolver,dual : les armes possédées ; achats=damage_1 :
-## ajouts de boutique ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
+## ajouts de boutique ; aguerri : le mode des réglages ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	Skirmish.on_fall = &"next" if a.size() > 2 and a[2] == "next" else &"stop"
@@ -21,6 +21,7 @@ func _initialize() -> void:
 			for bought in String(opts.get("achats", "")).split(",", false):
 				w.upgrade(Campaign.UPGRADES[StringName(bought)][3])
 			w.fitted = true
+			w.veteran = "aguerri" in a
 			if "sans-masque" in a:
 				# Comparaison : chaque bandit au masque redevient un bandit ordinaire.
 				w.config.waves = w.config.waves.duplicate(true)

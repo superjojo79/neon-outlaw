@@ -131,6 +131,7 @@ var dodge_left := 0.0
 var dodge_time := 1.0
 var dodge_way := 1
 var guard_left := 0.0          # protection de la roulade en cours
+var veteran := false           # mode « Aguerri » : voir Skirmish.VETERAN
 var guard_wait := 0.0          # avant qu'une roulade protège de nouveau
 var _dodge_rest := 0.0
 var finish := Finisher.new()   # attaque spéciale du prototype
@@ -1474,7 +1475,7 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 func _damage_hero(raw: float) -> void:
 	if guard_left > 0.0:
 		return
-	var impact := maxf(0.0, raw - hero_armor)
+	var impact := maxf(0.0, raw * (Skirmish.VETERAN.harm if veteran else 1.0) - hero_armor)
 	var absorbed := minf(shield, impact)
 	shield -= absorbed
 	if impact > 0.0:
