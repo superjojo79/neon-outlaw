@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d41gpuj2b0rs"
-path="res://.godot/imported/cible_bois.png-61cb34e79cca4bc3e0a749a06741c34c.ctex"
+uid="uid://bfx4pu4s5ryle"
+path="res://.godot/imported/cible_robot.png-921c85a079d89b88e2ad92934c74c5cd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kits/saloon/cible_bois.png"
-dest_files=["res://.godot/imported/cible_bois.png-61cb34e79cca4bc3e0a749a06741c34c.ctex"]
+source_file="res://kits/saloon/cible_robot.png"
+dest_files=["res://.godot/imported/cible_robot.png-921c85a079d89b88e2ad92934c74c5cd.ctex"]
 
 [params]
 

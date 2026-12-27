@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgwhkfxi4xop5"
-path="res://.godot/imported/sol_pas.png-e0abecbb9a949472dfc33d053c3aebc0.ctex"
+uid="uid://t2v4pt526pwj"
+path="res://.godot/imported/abri_dessus.png-2bd8383db00fd5b4c1709624f2e6b78c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kits/saloon/sol_pas.png"
-dest_files=["res://.godot/imported/sol_pas.png-e0abecbb9a949472dfc33d053c3aebc0.ctex"]
+source_file="res://kits/saloon/abri_dessus.png"
+dest_files=["res://.godot/imported/abri_dessus.png-2bd8383db00fd5b4c1709624f2e6b78c.ctex"]
 
 [params]
 
