@@ -274,7 +274,7 @@ func _show(page: StringName) -> void:
 	hud.mode(false)
 	hud.visible = page == &""
 	# Les pages qui couvrent tout n'ont pas besoin du décor derrière elles.
-	stage.visible = page not in [&"menu", &"map"]
+	stage.visible = page not in [&"menu", &"map", &"credits", &"licenses"]
 
 
 func _choose_page(what: StringName) -> void:
@@ -283,6 +283,7 @@ func _choose_page(what: StringName) -> void:
 			_from = screens.page
 			_show(what)
 		&"close": _show(_from)
+		&"credits", &"licenses": _show(what)
 		&"map":
 			campaign.to_map()
 			_show(&"map")
@@ -388,6 +389,8 @@ func _back() -> void:
 		return
 	match screens.page:
 		&"help", &"shop", &"confirm": _show(_from)
+		&"credits": _show(&"menu")
+		&"licenses": _show(&"credits")
 		&"pause": _choose_page(&"resume")
 		&"story", &"lost", &"won": _choose_page(&"map")
 		&"menu": get_tree().quit()
@@ -628,7 +631,7 @@ func _place() -> StringName:
 	var page := screens.page
 	if page in [&"help", &"confirm"]:
 		page = _from
-	return &"menu" if page in [&"menu", &"won"] else &"shop" if page in [&"shop", &"done"] else &"level"
+	return &"menu" if page in [&"menu", &"won", &"credits", &"licenses"] else &"shop" if page in [&"shop", &"done"] else &"level"
 
 
 func _simulate() -> void:

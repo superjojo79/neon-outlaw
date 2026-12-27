@@ -23,6 +23,15 @@ const STALL := preload("res://view/etal.tscn")
 const TABS := {&"upgrades": "Ajouts", &"arsenal": "Arsenal", &"body": "Corps", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
 	&"still": "Images fixes"}
+## Page « Crédits » : mention des outils d’IA, politique de confidentialité et
+## licences de tiers. Même texte que docs/publication/, à tenir à jour ensemble.
+const CREDITS := [
+	["Neon Outlaw", "© 2026 Benoit JOSEPH. Code sous licence Apache 2.0. Images, musique, sons, personnages et histoire : tous droits réservés."],
+	["Outils d’intelligence artificielle", "Une partie des images a été générée avec Google Gemini et OpenAI ImageGen, puis retouchée et animée. Une partie de la musique a été produite avec l’aide d’ACE-Step. Le code a été écrit avec l’aide d’assistants d’IA. Les personnages et les événements sont fictifs."],
+	["Politique de confidentialité", "Le jeu fonctionne hors ligne, sans compte ni publicité. Son éditeur ne collecte, ne reçoit et ne partage aucune donnée personnelle. La partie et les réglages restent sur votre appareil ; désinstaller le jeu les efface. Pour adapter son affichage et mettre la partie en pause pendant un appel, le jeu lit deux réglages du téléphone (réduction des animations, mode audio), sans les conserver ni les transmettre. Seule permission demandée : le vibreur. Questions : utilisez le contact indiqué sur la fiche Google Play du jeu."],
+	["Moteur et instruments", "Godot Engine (licence MIT). Musique rendue en partie avec les banques d’instruments FluidR3 GM, © 2000-2002, 2008 Frank Wen, et MuseScore General, © 2018-2021 S. Christian Collins (licence MIT). Les textes complets sont dans « Licences de tiers »."],
+]
+
 const HELP := [
 	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
 	["Cible", "Vesper ne tire que sur la cible désignée. Touchez un ennemi ou un baril ; touchez-le encore pour cesser le feu. Le réglage Visée permet aussi un joystick à droite."],
@@ -31,7 +40,6 @@ const HELP := [
 	["Armes", "Le bouton de l’arme ouvre le choix entre toutes les armes possédées. Un chevron blanc près de la cible : la bonne arme est en main."],
 	["Recharge", "Rechargez avant d’être à vide : c’est deux fois plus rapide. Trop souvent, l’arme s’enraye."],
 	["Attaque spéciale", "La jauge pleine lance une attaque selon l’arme : Verdict (revolver), Rafale (jumeaux), Souffle (pompe), Lunette (carabine)."],
-	["Crédits", "Les images et une partie de la musique ont été produites avec des outils d’intelligence artificielle : OpenAI ImageGen, Google Gemini et ACE-Step."],
 ]
 
 var page := &""
@@ -109,6 +117,17 @@ func open(which: StringName) -> void:
 				_text(stack, item[0], CREAM, 15)
 				_text(stack, item[1])
 			_foot([["Compris", &"close", true]])
+		&"credits":
+			_ink()
+			var stack := _sheet("À propos", "Crédits", true)
+			for item: Array in CREDITS:
+				_text(stack, item[0], CREAM, 15)
+				_text(stack, item[1])
+			_foot([["Licences de tiers", &"licenses", false], ["Retour", &"menu", true]])
+		&"licenses":
+			_ink()
+			_licenses(_sheet("Logiciels et sons", "Licences de tiers", true))
+			_foot([["Retour", &"credits", true]])
 		&"confirm":
 			var stack := _sheet("Sauvegarde", "Nouvelle partie", true)
 			_text(stack, "Remplacer la campagne sauvegardée par une nouvelle partie ?")
@@ -390,11 +409,38 @@ func _options(stack: Control) -> void:
 		list.append([CHOICES[key] + (" : " + ("joystick" if on else "toucher") if key == &"stick" else " ✓" if on else " ×"), key])
 	if page == &"menu":
 		list.append(["Prologue", &"prologue"])
+		list.append(["Crédits", &"credits"])
 	for item: Array in list:
 		var button := _button(item[0], item[1], false, 13)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(button)
 	stack.add_child(grid)
+
+
+func _ink() -> void:
+	var back := ColorRect.new()
+	back.color = INK
+	_fill(back)
+
+
+## Textes exigés par les licences MIT et des composants embarqués par Godot. Lus
+## dans le moteur : ils suivent ses mises à jour.
+func _licenses(stack: Control) -> void:
+	_text(stack, "Banques FluidR3 GM (© 2000-2002, 2008 Frank Wen), FluidR3 Mono (© 2014-2017 Michael Cowgill) et MuseScore General (© 2018-2021 S. Christian Collins) : licence MIT, dont le texte est celui de Godot ci-dessous.", MUTED, 12)
+	_text(stack, "Godot Engine", CREAM, 15)
+	_text(stack, Engine.get_license_text(), MUTED, 12)
+	_text(stack, "Composants embarqués", CREAM, 15)
+	for part: Dictionary in Engine.get_copyright_info():
+		var lines := PackedStringArray()
+		for piece: Dictionary in part.parts:
+			for holder: String in piece.copyright:
+				lines.append("© " + holder)
+			lines.append("Licence : " + str(piece.license))
+		_text(stack, "%s\n%s" % [part.name, "\n".join(lines)], MUTED, 12)
+	var texts := Engine.get_license_info()
+	for label: String in texts:
+		_text(stack, label, CREAM, 14)
+		_text(stack, texts[label], MUTED, 12)
 
 
 # ------------------------------------------------------------------ pièces
