@@ -25,6 +25,7 @@ var tags: Array = []         # mots au-dessus d'un ennemi : [point, texte, coule
 var arrows: Array = []       # charge du taureau : place au sol, taille
 var denied: Array = []       # [point, texte, fin] : coup spécial refusé
 var sheltered: Array = []    # ennemis que le Verdict ne peut pas atteindre
+var hunted: Array = []       # [tête, hauteur] : les derniers ennemis cachés, à trouver
 var marks: Array = []        # ennemis marqués pendant le Duel
 var shield := Vector4.ZERO   # centre, un mètre à l'écran, part restante
 var _rings: Array = []
@@ -209,6 +210,12 @@ func _draw() -> void:
 			var way := Vector2.from_angle(i * PI / 2.0)
 			draw_line(m[0] + way * m[1] * .55, m[0] + way * m[1] * 1.35, Color(1, .8, .4), 2.0, true)
 	draw_set_transform(Vector2.ZERO)
+	for h: Array in hunted:
+		# Chevron qui descend au-dessus de l'ennemi caché, visible par-dessus les abris.
+		var tip: Vector2 = h[0] - Vector2(0.0, 10.0 - absf(sin(clock * 5.0)) * 7.0)
+		var arrow := PackedVector2Array([tip - Vector2(9, 12), tip, tip - Vector2(-9, 12)])
+		draw_polyline(arrow, Color(.04, .05, .08), 7.0, true)
+		draw_polyline(arrow, EMBER, 3.5, true)
 	for at: Vector2 in sheltered:
 		_tag(at, "ABRITÉ", Color(.72, .78, .82))
 	for t: Array in tags:

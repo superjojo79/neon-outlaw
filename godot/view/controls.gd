@@ -179,7 +179,7 @@ func show_state(world: World) -> void:
 			_rows[id] = [world.ammo.clip[id], "∞" if world.ammo.stock[id] < 0 else str(world.ammo.stock[id]), _dry[id]]
 		_stock = "∞" if stock < 0 else str(stock)
 		_loading = world.ammo.left / world.ammo.span
-		_few = world.ammo.clip[_weapon] <= Skirmish.AMMO[_weapon].clip * Skirmish.FEW
+		_few = world.ammo.clip[_weapon] <= world.ammo.size[_weapon] * Skirmish.FEW
 		_slow = world.ammo.clip[_weapon] == 0
 		_risky = world.ammo.risky(_weapon)
 		_jam = clampf((world.ammo.jammed.get(_weapon, -INF) - world.time) / Skirmish.HASTE.jam, 0.0, 1.0)

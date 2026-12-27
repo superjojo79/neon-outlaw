@@ -1,9 +1,9 @@
 """Portraits des marchands et leur comptoir, écrits dans assets/marchands/.
 
-    python3 art/marchands.py odile-detouree.png jonas-marchand-gemini.png
+    python3 art/marchands.py odile-detouree.png jonas-marchand-gemini.png rivet-detoure.png
     python3 art/marchands.py saloon
 
-Odile arrive détourée. Jonas est sur fond vert : on retire le vert, le trait de
+Odile et Rivet arrivent détourés. Jonas est sur fond vert : on retire le vert, le trait de
 table et le liseré jaune, sans passer le trait d'encre.
 """
 import random
@@ -109,9 +109,10 @@ def saloon():
     Image.fromarray(pixels.astype(np.uint8)).save(OUT / "saloon-odile.webp", quality=92, method=6)
 
 
-def main(odile, jonas):
+def main(odile, jonas, rivet):
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, image in (("odile", Image.open(odile).convert("RGBA")), ("jonas", keyed(jonas))):
+    for name, image in (("odile", Image.open(odile).convert("RGBA")), ("jonas", keyed(jonas)),
+                        ("rivet", Image.open(rivet).convert("RGBA"))):
         box = image.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
         image = image.crop(box)
         image.save(OUT / f"{name}.webp", quality=92, method=6)
@@ -124,4 +125,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["saloon"]:
         saloon()
     else:
-        main(*sys.argv[1:3])
+        main(*sys.argv[1:4])

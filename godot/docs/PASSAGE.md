@@ -147,6 +147,16 @@ Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, 
 - APK non construit : il doit l'être sur le poste de l'utilisateur, avec la même clé que la version installée (sinon Android refuse la mise à jour sans désinstaller, ce qui efface la partie). `--import` puis `--export-debug android-arm64`.
 - Points à essayer : `docs/A-ESSAYER-0.48.0.md`.
 
+## Arc 2, La Ligne (branche `claude/project-thread-n6hwgh`)
+
+- Niveaux : `generateur/arc2-{triage,depot,dette,providence}.json`, puis `livrer.py`. `Route.shipped` = 2.
+- 2.1 tireurs d'élite, 2.2 bandit au gaz, 2.3 à Providence avec la gatling. Vane (duel) et les trois scènes attendent les images de l'auteur ; le 2.3 n'a donc pas encore de lieutenant.
+- Récompenses qui agissent : étoile, éperons (`recovery`), munitions lourdes et canon long (`power`). Rivet vend `clip_dual` et `spare_shotgun`.
+- Providence : `generateur/kit-gare/mort.py` (façades éteintes, ciel pâle) et la pièce `puits`.
+- Aucun ennemi introuvable ni intouchable (`Skirmish.HUNT`) : parmi les deux derniers, repère après 3 s caché ; visé pour rien 6 s, il quitte son abri. `tests/debusquer.gd` le vérifie dans chaque niveau tactique.
+- Tireur d'élite serré à moins de 7 m : trois balles en éventail (`Skirmish.SIDEARM`). Vaut pour tous les niveaux. Il rompt d'abord le contact s'il le peut ; l'éventail part quand il ne peut plus reculer. Vers 5 m les trois balles touchent ensemble (environ quatre fois un tir de bandit) : la parade est la roulade pendant l'annonce de 0,5 s.
+- Difficulté, joueurs simulés, armes offertes, 100 parties (prudent / maladroit / fonceur) : 2.1 95/58/57, 2.2 81/85/71, Q2 89/59/72, 2.3 87/69/50. À régler après essai.
+
 ## Version 0.49.0 (branche `claude/project-thread-jmfn5h`, part de `main` 0.48.0)
 
 Trois retours de l'utilisateur après la 0.48.0. Ni PR, ni fusion, ni APK, ni installation.
