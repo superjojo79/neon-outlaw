@@ -151,7 +151,7 @@
   "eolienne": {
    "type": "dresse",
    "image": "eolienne.png",
-   "largeur": 5.77,
+   "largeur": 5.67,
    "hauteur": 11.0
   },
   "abreuvoir": {
@@ -726,6 +726,12 @@
    "image": "sol_foyer.png",
    "largeur": 2.3,
    "profondeur": 2.3
+  },
+  "cloture": {
+   "type": "dresse",
+   "image": "cloture.png",
+   "largeur": 2.61,
+   "hauteur": 1.35
   }
  }
 }

@@ -7,7 +7,7 @@ import random
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
 
-from gemini_camp import ICI, INK, objet, debris
+from gemini_camp import ICI, INK, objet, face, abimee, debris
 
 # fichier : {image : (boîte sur la planche, hauteur écrite en px, pièces, largeur m, hauteur m, lampes en px de la planche)}
 PLANCHES = {
@@ -15,9 +15,12 @@ PLANCHES = {
         'baril': ((140, 55, 322, 320), 340, ('baril',), .75, 1.0, ()),
         'lampadaire': ((570, 25, 772, 402), 800, ('lampadaire',), None, 4.0, ((601, 140), (743, 140))),
         'abreuvoir': ((882, 145, 1302, 298), 160, (), None, None, ()),
-        'eolienne': ((105, 350, 310, 722), 880, ('eolienne',), None, 11.0, ()),
         'herse': ((478, 458, 872, 725), 220, ('herse',), 1.44, 1.0, ()),
         'projecteur': ((995, 350, 1245, 725), 338, ('projecteur',), 1.4, 2.3, ((1085, 425),)),
+    },
+    'commun-2-gemini.png': {
+        'eolienne': ((1018, 220, 1275, 712), 880, ('eolienne',), None, 11.0, ()),
+        'cloture': ((558, 478, 1002, 708), 240, ('cloture',), None, 1.35, ()),
     },
     'arc1-reperes-gemini.png': {
         'cloche': ((25, 185, 415, 678), 640, ('cloche',), None, 8.0, ()),
@@ -58,7 +61,17 @@ def impacts(image, graine):
     return sortie
 
 
+def caisse():
+    "caisse commune : la face avant seule (le dessus peint en perspective est écarté), abîmée et en éclats"
+    planche = Image.open(ICI / 'sources' / 'commun-2-gemini.png').convert('RGB')
+    image = ImageEnhance.Brightness(ImageEnhance.Color(face(planche, (108, 138, 391, 381))).enhance(1.25)).enhance(1.1)
+    image.save(ICI / 'caisse.png')
+    abimee(image, 30).save(ICI / 'caisse_abimee.png')
+    debris(image, 31).save(ICI / 'caisse_debris.png')
+
+
 def main():
+    caisse()
     chemin = ICI / 'kit.json'
     kit = json.loads(chemin.read_text(encoding='utf8'))
     for fichier, liste in PLANCHES.items():

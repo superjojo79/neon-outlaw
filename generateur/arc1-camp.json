@@ -25,6 +25,8 @@
   {"piece": "sol-cables", "x": 2.6, "z": 32},
   {"piece": "sol-plaque", "x": 0.3, "z": 16.6},
   {"piece": "sol-foyer", "x": 4.1, "z": 17.9},
+  {"piece": "cloture", "x": -5.4, "z": 23},
+  {"piece": "cloture", "x": 6.0, "z": 21.5},
   {"piece": "caravane", "x": -5.8, "z": 34},
   {"piece": "antenne-basse", "x": -6.9, "z": 33.9},
   {"piece": "tente", "x": -7.2, "z": 26},
