@@ -2,5 +2,7 @@
 
 1. Vane, fin du niveau 2.3 : en selle puis au fouet. Est-elle lisible à pied ? Le fouet s'esquive-t-il ?
 2. Les trois scènes de l'arc 2 (avant 2.1, avant 2.3, après 2.3) : images et textes.
-3. Décors peints : camp de Jonas (lumière du feu, robots éteints), abris et grands repères de l'arc 1. Les bâtiments, ciels et sols restent dessinés.
-4. La lunette n'a pas changé.
+3. Décors peints : camp de Jonas, abris, façades et hologrammes animés de l’arc 1. Les ciels et les sols restent dessinés.
+4. Frisson : sous 30 % de vie, balles frôlées, dernière vague. Est-ce que la peur vient, et lit-on toujours les ennemis ?
+5. Chauffe et fluidité, surtout à vie basse.
+6. La lunette n’a pas changé.
