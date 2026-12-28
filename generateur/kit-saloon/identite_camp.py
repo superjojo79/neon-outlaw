@@ -211,7 +211,7 @@ def borne_avis(p):
 
 
 # Les abris, le robot, les panneaux et le drone sont peints : voir gemini_camp.py.
-PIECES = {'borne_avis': borne_avis}
+PIECES = {}
 if __name__ == '__main__':
     d = Path(sys.argv[1]); d.mkdir(exist_ok=True)
     for n, f in PIECES.items():

@@ -31,6 +31,7 @@ const PLATES := [
 const CAMPAIGN := [-1, -1, 1, 2, 3, 4]
 const LIT_LAYER := 2
 const PULSE := 4.0          # secondes par respiration
+const SWAP := 5.0      # secondes par visage d\'un hologramme
 
 var index := 0
 var _bounds := Vector2(0, 700)
@@ -127,7 +128,29 @@ func animate(clock: float) -> void:
 			extra.z = fposmod(clock * float(quad.get_meta(&"speed")), extra.y)
 			quad.material.set_shader_parameter(&"extra", extra)
 		for quad in _pulses:
-			quad.material.set_shader_parameter(&"power", lerpf(1.0, quad.get_meta(&"least"), .5 - .5 * cos(clock * TAU / PULSE)))
+			var power := lerpf(1.0, quad.get_meta(&"least"), .5 - .5 * cos(clock * TAU / PULSE))
+			if quad.has_meta(&"faces"):
+				power = _show_face(quad, clock) * power
+			quad.material.set_shader_parameter(&"power", power)
+
+
+## Les deux visages d'un hologramme alternent : le premier joue son film en entier, le second
+## reste fixe. Le changement est masqué par un bref décrochage de l'image : un seul creux, doux,
+## sans clignotement rapide (photosensibilité). Rend l'opacité à appliquer.
+func _show_face(quad: Polygon2D, clock: float) -> float:
+	var film: Array = quad.get_meta(&"film", [])
+	var first: float = film[2] / film[3] if film else SWAP
+	var at := fposmod(clock, first + SWAP)
+	var moving := at < first
+	var since := at if moving else at - first
+	var left := (first if moving else SWAP) - since
+	var crop := Vector4(0, 0, 1, 1)
+	if moving and film:
+		var i := mini(int(since * film[3]), int(film[2]) - 1)
+		crop = Vector4(fmod(i, film[0]) / film[0], floorf(i / film[0]) / film[1], 1.0 / film[0], 1.0 / film[1])
+	quad.material.set_shader_parameter(&"image", quad.get_meta(&"faces")[0 if moving else 1])
+	quad.material.set_shader_parameter(&"crop", crop)
+	return 1.0 - .7 * maxf(0.0, 1.0 - minf(since, left) / .25)
 
 
 func _plate(texture: Texture2D, top: float, scaling: Vector2, mirrored: bool) -> void:

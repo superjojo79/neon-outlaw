@@ -360,7 +360,7 @@ def mirador(p):
     a.save(p)
 
 
-PIECES = 'sable dalles aiguille lanterne cellules bureau '.split()
+PIECES = 'sable dalles aiguille lanterne '.split()
 if __name__ == '__main__':
     d = Path(sys.argv[1]); d.mkdir(exist_ok=True)
     for n in PIECES:

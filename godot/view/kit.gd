@@ -10,7 +10,7 @@ const FOCAL := 730.0
 const TOP := -188.0
 const BOTTOM := 772.0
 ## Pièces dont l'opacité respire, et leur minimum.
-const PULSES := {"avis-holo": .85, "carte-holo": .85}
+const PULSES := {"avis-holo": .85, "carte-holo": .85, "borne-avis": .85, "borne-avis-basse": .85}
 
 static var _shaders := {}
 var axis := Vector2(205.0, Yard.DRIFT)
@@ -212,6 +212,11 @@ func moving() -> Dictionary:
 		var quad := _live(FRONT, box, over, _image(p.look.image).merged(
 			{span = Vector4(p.x0, p.x1, p.z0, 0), rise = Vector2(low, low + p.look.hauteur), extra = Vector4(1, 0, 0, 0)}))
 		quad.set_meta(&"least", PULSES[p.name])
+		if p.look.has("alterne"):   # deux visages de même taille, que le décor fait alterner
+			var first: Dictionary = _image(p.look.image)
+			quad.set_meta(&"faces", [first.image, _texture(p.look.alterne)])
+			if p.look.has("film"):   # colonnes, rangs, vignettes, images par seconde
+				quad.set_meta(&"film", p.look.film)
 		made.pulses.append(quad)
 	return made
 

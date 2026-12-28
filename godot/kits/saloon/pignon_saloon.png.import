@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvtfig7de41o4"
-path="res://.godot/imported/borne_avis.png-54a7c0ecb2e0a3037a04a7926819492b.ctex"
+uid="uid://c6indohlwpyaq"
+path="res://.godot/imported/pignon_saloon.png-cf1e2d589e824af497a6b4bd4922bb48.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kits/saloon/borne_avis.png"
-dest_files=["res://.godot/imported/borne_avis.png-54a7c0ecb2e0a3037a04a7926819492b.ctex"]
+source_file="res://kits/saloon/pignon_saloon.png"
+dest_files=["res://.godot/imported/pignon_saloon.png-cf1e2d589e824af497a6b4bd4922bb48.ctex"]
 
 [params]
 
