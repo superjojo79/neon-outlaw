@@ -6,6 +6,7 @@ extends Node2D
 const RELAY := Color("76ffd8")    # trajet de Vesper
 const WARN := Color("ff7a3c")     # drones et tirs de loin
 const WIDOW := Color("b8ff4a")    # la Veuve : vert acide, jamais turquoise
+const CIVIL := Color("fff3d6")
 
 var _world: World
 var _clock := 0.0
@@ -46,6 +47,7 @@ func _draw() -> void:
 	var pulse := .5 + .5 * sin(_clock * 6.0)
 	_steam(world)
 	_panes(world, pulse)
+	_civils(world)
 	_foes(world, pulse)
 	if world.far_mark >= 0:
 		for c in world.cover:
@@ -76,6 +78,14 @@ func _steam(world: World) -> void:
 			var rise := fmod(_clock * .45 + i / 7.0, 1.0)
 			var at := foot + Vector2(sin(i * 2.1 + _clock) * Yard.height(foot.y, .6), -Yard.height(foot.y, 2.0 * rise))
 			draw_circle(at, Yard.height(foot.y, .18 + .34 * rise), Color(.9, .88, 1.0, .16 * (1.0 - rise)))
+
+
+## Un civil se reconnaît avant qu'on le touche : son nom au-dessus, et les coups qu'il encaisse encore.
+func _civils(world: World) -> void:
+	for c in world.cover:
+		if c.sort == &"civil" and c.hp > 0.0:
+			var feet := Yard.project(c.pos).to_vector()
+			_tag(feet - Vector2(0.0, Yard.height(feet.y, 2.2)), "CIVIL %d" % ceili(c.hp), CIVIL)
 
 
 func _panes(world: World, pulse: float) -> void:
@@ -126,6 +136,8 @@ func _foes(world: World, pulse: float) -> void:
 func _widow(world: World, foe: Body.Foe, mind: Veuve.Mind, pulse: float) -> void:
 	var feet := Yard.project(foe.pos).to_vector()
 	var head := feet - Vector2(0.0, Yard.height(feet.y, 2.3))
+	if mind.state != &"reload" and (mind.state != &"aim" or foe.telegraph <= 0.0):
+		_tag(head, "LA VEUVE", WIDOW)
 	if mind.state == &"reload":
 		_tag(head, "RECHARGE !", Effects.GOLD)
 		return

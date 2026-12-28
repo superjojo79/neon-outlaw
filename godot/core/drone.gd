@@ -10,9 +10,9 @@ const HEALTH := 1.0
 const PACE := 2.4            # vol
 const TRACK := 1.5           # vitesse du cercle au sol, plus lente que Vesper
 const RADIUS := 1.1
-const CHARGE := 1.7          # temps dans le cercle avant le tir
-const COOL := 2.5            # après un tir
-const HARM := 1.6            # en multiple des dégâts ennemis du niveau
+const CHARGE := 2.1          # temps dans le cercle avant le tir
+const COOL := 3.0            # après un tir
+const HARM := 1.3            # en multiple des dégâts ennemis du niveau
 const AWAY := Vector2(7.0, 11.0)   # recul devant Vesper : au plus près, au plus loin
 
 
@@ -26,7 +26,7 @@ class Mind extends Skirmish.Mind:
 static func enter(world: World, foe: Body.Foe) -> void:
 	var mind := mind_of(foe)
 	var me := Footing.metres(foe.pos)
-	mind.mark = Vector2(me.x, me.y + 4.0)
+	mind.mark = Vector2(me.x, maxf(me.y, Footing.metres(world.hero.pos).y - 4.0))   # le cercle tombe près de lui, sans le prendre
 	mind.goal = me
 
 

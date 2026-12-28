@@ -220,3 +220,11 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 
 - **Poids**, après la réunion des dernières retouches (`v0oof3-camp-lumiere`, 4d2cdc2, textures compressées) : textures en mémoire 232-245 (0.50.0) → 243-274 Mo ; paquet de données 91 → 104 Mo.
 - **Réglages après la suite de tests** (le dernier assaut rendait 1.2 et 1.3 trop durs sans achat) : assaut adouci (visées 8 % plus courtes, abris usés 1,25 fois plus vite) ; Vane, vie 2,5 → 2,1 et fouet 1,6 → 1,5. Le tableau ci-dessus date d'avant cet adoucissement : la 0.51.0 est donc un peu plus facile que ses colonnes « après ».
+
+## Version 0.52.0 (code 58) : arc 3
+
+- Branche `claude/project-thread-isqz63`. Règles : `core/ricochet.gd`, `drone.gd`, `heat.gd`, `veuve.gd` ; affichage : `view/canyon.gd` ; essais : `tests/arc3.gd`.
+- Vesper retient son tir direct quand un civil est sur la ligne (pas au fusil à pompe, ni en ricochet).
+- La Veuve n'est pas dans les essais d'ennemis de `contact` et `couverts` : elle n'existe qu'au combat tactique.
+- Film de contrôle : `bash outils/film.sh` ne prend pas d'argument de lieu ; voir l'en-tête de `outils/film_arc3.gd`.
+- À essayer : `A-ESSAYER-0.52.0.md`.

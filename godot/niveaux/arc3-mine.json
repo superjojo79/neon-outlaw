@@ -235,7 +235,7 @@
  ],
  "ennemis": {
   "pv": 44,
-  "degats": 7,
+  "degats": 5,
   "vitesse": 3.9,
   "max_presents": 3,
   "dernier": null

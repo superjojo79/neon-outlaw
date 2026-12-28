@@ -63,37 +63,37 @@
   {
    "piece": "rocher-perche",
    "x": -1.9,
-   "z": 31,
+   "z": 28,
    "contact": "acier"
   },
   {
    "piece": "rocher-perche",
    "x": -1.7,
-   "z": 34.5,
+   "z": 31.5,
    "contact": "acier"
   },
   {
    "piece": "rocher-perche",
    "x": 1.9,
-   "z": 32.5,
+   "z": 29.5,
    "contact": "acier"
   },
   {
    "piece": "paroi-verre",
    "x": -2.15,
-   "z": 27,
+   "z": 24.5,
    "contact": "verre"
   },
   {
    "piece": "paroi-verre",
    "x": 2.15,
-   "z": 25,
+   "z": 23.5,
    "contact": "verre"
   },
   {
    "piece": "abri-roche",
    "x": -0.5,
-   "z": 23,
+   "z": 21.5,
    "contact": "caisse"
   },
   {
@@ -149,7 +149,7 @@
  ],
  "ennemis": {
   "pv": 44,
-  "degats": 7,
+  "degats": 7.4,
   "vitesse": 3.9,
   "max_presents": 3,
   "dernier": null

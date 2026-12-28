@@ -454,7 +454,7 @@ func consume(world: World) -> void:
 				var place := _feet(world.hero.pos)
 				effects.denied.assign([[place - Vector2(0.0, Yard.height(place.y, 2.1)), "TOUS ABRITÉS" if event.type == &"verdict_denied" else "PLUS DE CARTOUCHES", effects.clock + 1.4]])
 			&"verdict_stopped":
-				effects.beam(_tip(world), event.at, Color("ffd884"), .22)
+				effects.beam(_tip(world), event.at.to_vector(), Color("ffd884"), .22)
 			&"critical":
 				effects.beam(_tip(world), _middle(event.foe), Color("ffd884"), .22)
 				effects.flash(_middle(event.foe), 40.0, Color("ffd884"), .3)

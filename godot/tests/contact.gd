@@ -48,6 +48,8 @@ func _run() -> void:
 ## Chaque type d'ennemi, chaque arme : tirs reçus par Vesper et tirs donnés.
 func _types(first: int, count: int) -> void:
 	for type: StringName in Level.NAMES:
+		if type == &"veuve":
+			continue   # maîtresse du combat tactique seulement : voir tests/arc3.gd
 		for weapon: StringName in Level.WEAPONS:
 			var t := {hero = _tally(), foe = _tally()}
 			for source in range(first, first + maxi(1, count / 3)):

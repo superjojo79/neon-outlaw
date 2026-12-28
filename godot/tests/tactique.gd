@@ -635,6 +635,8 @@ func _snap() -> void:
 	for type: StringName in Skirmish.MINDS:
 		if Vane.is_vane(type):
 			continue      # elle ne s'arrête pas pour tirer d'instinct : son fouet est testé dans vane.gd
+		if type in [Drone.TYPE, Veuve.TYPE]:
+			continue      # visée chargée ou annonce de maîtresse : testés dans arc3.gd
 		var world := _world(5, true)
 		world.cover.clear()
 		var at := Footing.metres(world.hero.pos)
