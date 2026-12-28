@@ -64,6 +64,8 @@ var hero_power := {}             # part de dégâts en plus, par arme : ajouts e
 var hero_recovery := 0.0        # secondes retirées au délai de protection de la roulade
 var hero_bounce := false         # Lunette de la Veuve : les ricochets frappent encore plus fort
 var relay := -1                  # paroi de verre par laquelle passent les tirs, voir Ricochet
+var dark_left := 0.0             # secteur sans courant, voir Power
+var dark_mark := Vector2.ZERO    # dernière place où les ennemis ont vu Vesper, en mètres
 var heat := 0.0                  # chaleur des armes, dans la mine, voir Heat
 var heat_call := 0.0
 var far_wave := 0                # tirs de loin de la Veuve : vague suivie, attente, abri visé
@@ -179,7 +181,7 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 			barrier = spot.sort == &"barrier"
 			barrel = spot.sort == &"barrel"
 			steel = spot.sort == &"steel"
-			odd = spot.sort if spot.sort in [Ricochet.SORT, &"civil"] else &""
+			odd = spot.sort if spot.sort in [Ricochet.SORT, Power.SORT, &"civil"] else &""
 			crate.boxes = spot.boxes
 			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
@@ -297,7 +299,7 @@ func designate(point: Vec) -> void:
 			target_id = Ricochet.pick(self, pane, target_id)
 		return
 	for c in cover:
-		if c.hp <= 0.0 or c.sort != &"barrel":
+		if c.hp <= 0.0 or c.sort not in [&"barrel", Power.SORT]:
 			continue
 		var feet := Yard.project(c.pos)
 		if Vec.span(feet.x - point.x, feet.y - Yard.height(feet.y, .5) - point.y) <= 20.0 + Yard.height(feet.y, .5):
@@ -782,6 +784,8 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 	angle += spread
 	_shoot_drawn(shots, &"bullet", hero, tip, Vec.new(tip.x + sin(angle) * reach, tip.y - cos(angle) * reach), line,
 		old_tip, before, stats.speed, size, damage, stats.ttl)
+	if tactic and target == _decoy and aimed_barrel() and aimed_barrel().sort == Power.SORT:
+		shots[-1].fuse = _decoy.id      # perché : la balle passe au-dessus des abris
 
 
 ## Bout du canon de Vesper s'il vise `goal`, à l'écran.
@@ -832,6 +836,8 @@ func hero_goal() -> Vector2:
 
 ## Hauteur visée. Dans le prototype, Vesper suit un ennemi qui se baisse.
 func _chest(foe: Body.Foe) -> float:
+	if foe == _decoy and aimed_barrel() and aimed_barrel().sort == Power.SORT:
+		return Power.HEIGHT
 	return Yard.chest_of(foe.type) * (1.0 - .26 * foe.crouch if tactic else 1.0)
 
 
@@ -944,7 +950,7 @@ func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: floa
 	ghost.flight = Ballistics.Flight.new()
 	ghost.flight.point = goal
 	for crate in among:
-		if crate.hp > 0.0:
+		if crate.hp > 0.0 and crate.sort != Power.SORT:
 			ghost.line = Yard.project(crate.pos).y
 			if _contact_crate(Vec.new(tip.x, tip.y), ghost, crate) != INF:
 				return true
@@ -1045,12 +1051,12 @@ func _fire_foe(foe: Body.Foe) -> void:
 func _fire_drawn(foe: Body.Foe, old_tip: Vec) -> void:
 	var cole: Skirmish.Mind = foe.mind if tactic and foe.type == &"marshal" else null
 	var feet := Yard.project(foe.pos).to_vector()
-	var spot := Yard.project(hero.pos)
+	var spot := Power.believed(self)
 	var line := spot.y
-	var chest := hero_chest().y
+	var chest := Yard.chest(spot.to_vector()).y if Power.dark(self) else hero_chest().y
 	foe.goal = Vector2(spot.x, chest)
 	var ground := line
-	if (foe.type == &"sniper" or cole and cole.heavy) and foe.aim_point:
+	if (foe.type == &"sniper" or cole and cole.heavy) and foe.aim_point and not Power.dark(self):
 		# Le tireur d'élite vise l'endroit où était Vesper quand il a visé.
 		ground = foe.aim_line
 		foe.goal = foe.aim_point.to_vector()
@@ -1178,6 +1184,8 @@ func _update_foe(foe: Body.Foe) -> void:
 	var width: float = config.width
 	var boss := foe.kind == &"boss"
 	if tactic and foe.type == &"gatling":
+		if Power.dark(self):
+			return      # sans courant, la tourelle s'arrête
 		Gatling.update(self, foe, _dt)
 		return
 	if tactic and Vane.is_vane(foe.type):
@@ -1449,10 +1457,12 @@ func _shielded(shot: Body.Shot, line: float) -> bool:
 func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	if shot.ghost:
 		return false
+	if shot.fuse >= 0:
+		return Power.strike(self, shot)
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
-		if crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.over_rock and crate.sort == &"steel" or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
+		if crate.sort == Power.SORT or crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.over_rock and crate.sort == &"steel" or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
 			continue
 		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
@@ -1498,6 +1508,8 @@ func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
 		events.append({type = &"cover_break", pos = target.pos.copy(), radius = target.radius, sort = target.sort})
 		if tactic and target.sort == &"barrel":
 			_fuses.append([target.pos.copy(), time + fuse])
+		elif tactic and target.sort == Power.SORT:
+			Power.cut(self, target.pos)
 
 
 func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void:
@@ -1983,6 +1995,7 @@ func _advance_all(real: float) -> void:
 				Skirmish.burst(self, fuse[0])
 		Gas.update(self, _dt)
 		Heat.update(self, _dt)
+		Power.update(self, _dt)
 		Veuve.distant(self, _dt)
 		_retarget()
 		ammo.now = time

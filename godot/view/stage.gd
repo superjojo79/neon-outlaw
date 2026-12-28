@@ -46,6 +46,7 @@ var backdrop := Backdrop.new()
 var effects := Effects.new()
 var dread := Dread.new()      # vie basse
 var canyon := Canyon.new()    # ricochets, drones, mine et Veuve
+var blackout := Blackout.new()   # arc 4 : secteur sans courant
 var lit := true
 var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
@@ -174,6 +175,7 @@ func _ready() -> void:
 		_burst_ends.append(-1.0)
 		_bursts[i].enabled = false
 	add_child(canyon)
+	add_child(blackout)
 	add_child(effects)
 
 
@@ -349,6 +351,10 @@ func consume(world: World) -> void:
 				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
 				effects.sparks(at, color, 7, 95.0 * k)
 				effects.flash(at, 15.0 * k, color, .12)
+			&"blackout":
+				var box: Vector2 = _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.2))
+				effects.sparks(box, Blackout.SPARK, 40, 190.0 * maxf(.4, Yard.depth(_feet(event.pos).y)))
+				effects.flash(box, 120.0, Blackout.SPARK, .25)
 			&"vane":
 				var foe: Body.Foe = event.foe
 				if event.what == &"lash":
@@ -746,6 +752,7 @@ func render(world: World, alpha: float, clock: float) -> void:
 	for i in _lanterns.size():
 		_lanterns[i].energy = float(_lanterns[i].get_meta(&"energy")) * (1.0 + .05 * sin(clock * (5.3 + i)) + .04 * sin(clock * 13.7 + i))
 	canyon.show_world(world, now)
+	blackout.show_world(world, now)
 	effects.refresh(now)
 
 
@@ -819,7 +826,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		var gunman := figure as Gunman
 		gunman.modulate.a = clampf(foe.age / .15, 0.0, 1.0) if world.tactic else clampf(foe.pos.y / 30.0, 0.0, 1.0)
 		gunman.motion.crouch = smoothstep(0.0, 1.0, foe.crouch) * .26 * float(Yard.TALL[foe.type])
-		gunman.watch = ProceduralMotion.ground(world.hero.pos)
+		gunman.watch = ProceduralMotion.ground(Skirmish.spot(world.dark_mark) if Power.dark(world) else world.hero.pos)
 		gunman.play(foe, alpha, now, now, false, foe.telegraph > 0.0 or foe.halted,
 			foe.aim_point.to_vector() if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point else Yard.chest(_feet(world.hero.pos)) - Fumes.raise(foe))
 		gunman.flare(.32 * (.35 if foe.type == &"marshal" and world.tactic and not Cole.reloading(foe) else 1.0), now - foe.hurt_at, .15)

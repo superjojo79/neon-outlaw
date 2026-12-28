@@ -43,7 +43,7 @@ const VETERAN := {harm = 1.3, lead = .8}
 
 
 static func lead(world: World, seconds: float) -> float:
-	return seconds * (VETERAN.lead if world.veteran else 1.0) * (Heat.BLIND if Heat.on(world) and Heat.steamed(world) else 1.0)
+	return seconds * (VETERAN.lead if world.veteran else 1.0) * (Heat.BLIND if Heat.on(world) and Heat.steamed(world) else 1.0) * (Power.BLIND if Power.dark(world) else 1.0)
 
 
 ## Le frisson. `low` : part de vie sous laquelle le danger se voit et s'entend.
@@ -110,7 +110,7 @@ const HUNT := {last = 2, mark = 3.0, wait = 6.0, rear = 10.0}
 
 # --------------------------------------------------------------------- décor
 
-const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0}   # résistance ; l'acier ne cède jamais
+const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0, &"fuse": 1.0}   # résistance ; l'acier ne cède jamais
 ## Effet des balles de Vesper sur un abri : le fusil à pompe déloge.
 const WALL := {&"revolver": 1.0, &"dual": .6, &"shotgun": 1.7, &"carbine": 1.2}
 const BLAST := 3.0           # rayon de l'explosion
@@ -359,7 +359,7 @@ static func open(world: World) -> Array[Body]:
 
 ## Ce derrière quoi on peut s'abriter : ni un baril, ni une paroi de verre, ni un civil.
 static func shields(c: Body) -> bool:
-	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil"]
+	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil", &"fuse"]
 
 
 ## L'abri debout juste devant Vesper, sinon rien. Un baril n'en est pas un.
@@ -817,7 +817,7 @@ static func _turn(mind: Mind, plan: Dictionary) -> void:
 ## Le point de chute est celui où Vesper se trouve au début du geste.
 static func _lob(world: World, foe: Body.Foe, mind: Mind) -> void:
 	Gas.begin(world)
-	mind.lob = Footing.metres(world.hero.pos)
+	mind.lob = world.dark_mark if Power.dark(world) else Footing.metres(world.hero.pos)
 	foe.telegraph = Gas.LEAD
 
 
