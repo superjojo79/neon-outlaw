@@ -48,6 +48,21 @@ def violet(chemin):
     rvb.save(chemin)
 
 
+def gabarit(nom):
+    """Le baril peint prend exactement le contour de l'ancien : la silhouette de tir en vient,
+    et la difficulté des niveaux avec barils a été réglée dessus."""
+    patron = Image.open(ICI / 'sources' / f'{nom}-gabarit.png').convert('RGBA').getchannel('A')
+    peint = Image.open(ICI / f'{nom}.png').convert('RGBA')
+    peint = peint.crop(peint.getchannel('A').point(lambda v: 255 if v > 128 else 0).getbbox())
+    x0, y0, x1, y1 = patron.point(lambda v: 255 if v > 128 else 0).getbbox()
+    w, h = x1 - x0, y1 - y0
+    fond = Image.new('RGBA', patron.size, (38, 18, 16, 255))
+    large = peint.resize((round(w * 1.1), round(h * 1.1)), Image.LANCZOS)     # déborde : les coins arrondis sont remplis
+    fond.alpha_composite(large, (max(0, x0 - round(w * .05)), max(0, y0 - round(h * .05))))
+    fond.putalpha(patron)
+    fond.save(ICI / f'{nom}.png')
+
+
 def halle():
     image = piece('halle')
     w, h = image.size
@@ -83,10 +98,8 @@ def main():
     kit['sols']['sable'] = json.loads((SALOON / 'kit.json').read_text('utf8'))['sols']['sable']
     for nom in COPIES + ('sable',):
         shutil.copyfile(SALOON / f'{nom}.png', ICI / f'{nom}.png')
-    # les bouts arrondis du baril sont rognés : la silhouette de tir, faite de bandes droites, doit coller au dessin
     for nom in ('baril', 'baril_abime'):
-        image = Image.open(ICI / f'{nom}.png').convert('RGBA')
-        image.crop((0, 18, image.width, image.height - 22)).resize(image.size, Image.LANCZOS).save(ICI / f'{nom}.png')
+        gabarit(nom)
     for cle in ('largeur', 'hauteur', 'lampes'):
         pieces['lampadaire'][cle] = saloon['lampadaire'][cle]
 
