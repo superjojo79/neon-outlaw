@@ -3,7 +3,7 @@
  "id": "essai-courant",
  "titre": "Essai du noir",
  "acte": 1,
- "description": "Touche un transformateur : le secteur passe au noir et les gardes tirent là où tu étais.",
+ "description": "Touche un transformateur : dans le noir, les gardes tirent là où tu étais, et un Recousu touché est libéré.",
  "tactique": true,
  "graine": 5,
  "musique": "rails",
@@ -43,7 +43,7 @@
  "ennemis": { "pv": 40, "degats": 7, "vitesse": 3.9, "dernier": null, "max_presents": 4 },
  "vagues": [
   { "composition": { "bandit": 2, "enforcer": 1 }, "formation": "line", "cadence": 0.9 },
-  { "composition": { "bandit": 1, "masked": 1, "sniper": 1, "robot": 1 }, "formation": "flanks", "cadence": 0.9 },
-  { "composition": { "bandit": 1, "masked": 1, "enforcer": 2, "sniper": 1 }, "formation": "flanks", "cadence": 0.9 }
+  { "composition": { "sewn": 2, "masked": 1, "sniper": 1 }, "formation": "flanks", "cadence": 0.9 },
+  { "composition": { "sewn": 2, "enforcer": 1, "robot": 1, "sniper": 1 }, "formation": "flanks", "cadence": 0.9 }
  ]
 }

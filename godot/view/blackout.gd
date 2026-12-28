@@ -10,6 +10,8 @@ const DEPTH := .76                    # part du décor cachée
 const VISOR := Color("ffb03a")
 const HEART := Color("76ffd8")        # turquoise : Vesper seulement
 const SPARK := Color("ffe14a")
+const COLLAR := Color("ff8a1e")
+const FREED := Color("d6ff8a")
 
 var _world: World
 var _clock := 0.0
@@ -48,6 +50,24 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, at - Vector2(size.x / 2.0, 0.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, VISOR)
 		draw_rect(Rect2(at.x - 40.0, at.y + 6.0, 80.0 * left / Power.DARK, 3.0), VISOR)
 	_boxes(world)
+	_collars(world)
+
+
+## Le boîtier des Recousus : orange tant qu'il les pilote.
+func _collars(world: World) -> void:
+	for foe in world.foes:
+		if not foe.sewn or foe.hp <= 0.0:
+			continue
+		var feet := Yard.project(foe.pos).to_vector()
+		var metre := Yard.height(feet.y, 1.0)
+		var at := feet - Vector2(0.0, metre * 1.45 * (1.0 - .35 * foe.crouch))
+		var color := FREED if foe.freed > 0.0 else COLLAR
+		var r := maxf(2.0, metre * .1)
+		draw_circle(at, r * 2.4, Color(color, .2 + .1 * sin(_clock * 8.0)))
+		draw_rect(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), color)
+		if foe.freed > 0.0:
+			var size := ThemeDB.fallback_font.get_string_size("LIBÉRÉ", HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+			draw_string(ThemeDB.fallback_font, at - Vector2(size.x / 2.0, metre * .75), "LIBÉRÉ", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, FREED)
 
 
 func _believed(world: World) -> void:

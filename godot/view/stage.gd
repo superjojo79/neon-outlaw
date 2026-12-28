@@ -351,6 +351,13 @@ func consume(world: World) -> void:
 				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
 				effects.sparks(at, color, 7, 95.0 * k)
 				effects.flash(at, 15.0 * k, color, .12)
+			&"freed":
+				effects.flash(_feet(event.foe.pos) - Vector2(0.0, Yard.height(_feet(event.foe.pos).y, 1.2)), 70.0, Blackout.FREED, .3)
+				effects.ring(_feet(event.foe.pos), 34.0, Blackout.FREED, .5)
+			&"ally_shot":
+				var from := _feet(event.foe.pos)
+				var to := _feet(event.target.pos)
+				effects.beam(from - Vector2(0.0, Yard.height(from.y, 1.2)), to - Vector2(0.0, Yard.height(to.y, 1.1)), Blackout.FREED, .14)
 			&"blackout":
 				var box: Vector2 = _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.2))
 				effects.sparks(box, Blackout.SPARK, 40, 190.0 * maxf(.4, Yard.depth(_feet(event.pos).y)))

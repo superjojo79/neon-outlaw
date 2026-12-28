@@ -81,6 +81,8 @@ class Foe extends Body:
 	var crouch := 0.0
 	var move: Tactics.Movement
 	var mind: RefCounted      # prototype tactique, voir skirmish.gd
+	var sewn := false        # Recousu, voir Sewn
+	var freed := 0.0         # secondes restantes au service de Vesper
 	# Baron, tireur d'élite et chargeur.
 	var phase := 1
 	var aim_point: Vec

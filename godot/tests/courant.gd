@@ -92,5 +92,35 @@ func _run() -> void:
 	_ok(world.dark_left == 0.0 and not Power.dark(world), "le courant revient")
 	_ok(absf(Power.believed(world).x - Yard.project(world.hero.pos).x) < .01, "ils le revoient")
 
+	# Les Recousus : abattus en pleine lumière, libérés dans le noir.
+	var arena := World.new(read.level, 3)
+	arena.fitted = true
+	arena.to_spawn = 1
+	arena._spawn_timer = -INF
+	_ok(Skirmish.announce(arena, Sewn.TYPE), "un Recousu s'annonce")
+	Skirmish.announce(arena, &"bandit")
+	for i in 150:
+		arena.hero.hp = 1e6
+		arena.step()
+	var sewn: Array = arena.foes.filter(func(f: Body.Foe) -> bool: return f.sewn)
+	_ok(sewn.size() == 1 and sewn[0].type == &"bandit", "il arrive avec le corps d'un bandit")
+	var one: Body.Foe = sewn[0]
+	var credits := arena.credits
+	arena.dark_left = Power.DARK
+	arena._damage_foe(one, 1000.0)
+	_ok(one.hp > 0.0 and one.freed > 0.0, "touché dans le noir, il est libéré")
+	_ok(not arena._selectable(one), "Vesper ne le vise plus")
+	_ok(arena.credits - credits == int(World.FOES[&"bandit"].credits) * Sewn.BOUNTY, "libérer paie double")
+	var guard: Body.Foe = arena.foes.filter(func(f: Body.Foe) -> bool: return not f.sewn)[0]
+	var life := guard.hp
+	for i in 60:
+		arena.hero.hp = 1e6
+		arena.step()
+	_ok(guard.hp < life or guard not in arena.foes, "il tire sur les gardes")
+	for i in int(Sewn.TIME * 60.0):
+		arena.hero.hp = 1e6
+		arena.step()
+	_ok(one not in arena.foes, "puis il s'en va")
+
 	print("courant : %d vérifications, %d échec(s)" % [_checks, _failures])
 	quit(1 if _failures else 0)

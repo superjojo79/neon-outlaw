@@ -4,7 +4,7 @@ extends RefCounted
 ## `level` nourrit World, `plan` et `kit` servent à dessiner le décor.
 ## Repère du fichier en mètres : x depuis l'axe, z depuis la caméra.
 
-const TYPES := [&"bandit", &"robot", &"drone", &"enforcer", &"sniper", &"charger", &"explosive", &"rider", &"gatling", &"masked", &"cavalier", &"veuve"]
+const TYPES := [&"bandit", &"robot", &"drone", &"enforcer", &"sniper", &"charger", &"explosive", &"rider", &"gatling", &"masked", &"cavalier", &"veuve", &"sewn"]
 const FORMS := [&"libre", &"line", &"flanks", &"wedge"]
 const HALF := 2.87       # demi-largeur de la zone jouable
 const NEEDED := ["id", "titre", "acte", "description", "graine", "musique", "kit", "ambiance", "zone", "sol", "decor", "couverts", "ennemis"]
@@ -194,7 +194,7 @@ func _enemies() -> void:
 		used[foes.dernier] = true
 	for type: String in used:
 		if _expect(StringName(type) in TYPES or type in ["marshal", "boss"], "ennemi inconnu : " + type):
-			_expect(Yard.TALL.has(StringName(type)), "ennemi pas encore porté dans Godot : " + type)
+			_expect(Yard.TALL.has(Sewn.body(StringName(type))), "ennemi pas encore porté dans Godot : " + type)
 
 
 func _pace(entry: Dictionary, where: String) -> void:

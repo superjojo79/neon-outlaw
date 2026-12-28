@@ -423,7 +423,7 @@ func _retarget() -> void:
 
 
 func _selectable(foe: Body.Foe) -> bool:
-	return foe.hp > 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height
+	return foe.hp > 0.0 and foe.freed <= 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height
 
 
 # ------------------------------------------------------------------- arrivées
@@ -433,8 +433,11 @@ func _spawn(chosen := &"") -> void:
 	var marshal: bool = config.get("marshal", false) and to_spawn == 1
 	var pool: Array = config.opening if wave == 1 and config.has("opening") else config.get("types", [])
 	var type: StringName = chosen if chosen else &"boss" if boss else &"marshal" if marshal else _planned() if config.has("waves") else _rng.pick(pool)
+	var sewn := type == Sewn.TYPE
+	type = Sewn.body(type)
 	var stats: Dictionary = FOES[type]
 	var foe := Body.Foe.new()
+	foe.sewn = sewn
 	var speed: float = config.enemy_speed * stats.speed * (1.0 if boss else _rng.between(.9, 1.1))
 	var radius: float = stats.radius
 	var width: float = config.width
@@ -1183,6 +1186,9 @@ func _update_foe(foe: Body.Foe) -> void:
 	foe.age += _dt
 	var width: float = config.width
 	var boss := foe.kind == &"boss"
+	if tactic and foe.freed > 0.0:
+		Sewn.update(self, foe, _dt)
+		return
 	if tactic and foe.type == &"gatling":
 		if Power.dark(self):
 			return      # sans courant, la tourelle s'arrête
@@ -1544,7 +1550,7 @@ func _update_shots(frozen := false) -> void:
 		var best: Body.Foe = null
 		var best_time := INF
 		for foe in foes:
-			if foe.hp <= 0.0 or foe.pos.y < 0.0 or foe.id == shot.pierced or shot.free and chased and foe.id not in chased:
+			if foe.hp <= 0.0 or foe.freed > 0.0 or foe.pos.y < 0.0 or foe.id == shot.pierced or shot.free and chased and foe.id not in chased:
 				continue
 			var when := _contact(start, shot, foe)
 			if when < best_time:
@@ -1622,6 +1628,8 @@ func _in_bounds(shot: Body.Shot) -> bool:
 
 func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	if tactic:
+		if foe.freed > 0.0 or Sewn.release(self, foe):
+			return
 		damage *= Cole.factor(foe) * Vane.factor(foe) * Veuve.factor(foe)
 	foe.hp = maxf(0.0, foe.hp - damage)
 	if foe.type == &"cavalier" and foe.hp <= foe.max_hp * Vane.FOOT:

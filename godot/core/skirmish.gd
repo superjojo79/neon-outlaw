@@ -570,15 +570,16 @@ static func announce(world: World, type: StringName) -> bool:
 		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) - float(Vane.RIDE.side), float(Vane.RIDE.line)),
 			cover = -1, close = false, left = 1.2, span = 1.2})
 		return true
+	var shape := Sewn.body(type)
 	var me := Footing.metres(world.hero.pos)
-	var walls := Footing.walls(world.cover, Footing.half(type))
+	var walls := Footing.walls(world.cover, Footing.half(shape))
 	var middle := _middle(world)
 	var close_free: bool = world.time >= world.next_close and not world.foes.any(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.mind and (f.mind as Mind).close)
 	var options: Array[Dictionary] = []
 	var last: Array[Dictionary] = []       # Vesper s'est avancé jusqu'au fond : toute porte, même à sa hauteur
 	var spare: Array[Dictionary] = []      # porte, si la téléportation n'a aucune place libre
 	for entry: Dictionary in world.config.entries:
-		if Yard.TALL[type] > entry.tall or world.arrivals.any(func(a: Dictionary) -> bool: return a.entry == entry):
+		if Yard.TALL[shape] > entry.tall or world.arrivals.any(func(a: Dictionary) -> bool: return a.entry == entry):
 			continue
 		var at := Vector2(middle + entry.get("x", 0.0), entry.get("y", 0.0) * Footing.Y)
 		var cover := -1
@@ -586,31 +587,31 @@ static func announce(world: World, type: StringName) -> bool:
 			&"door":
 				pass
 			&"flank":
-				if ALOOF.has(type) or not close_free or at.y < me.y + REAR_ROOM:
+				if ALOOF.has(shape) or not close_free or at.y < me.y + REAR_ROOM:
 					continue
 			&"cover":
 				var c := world.cover_at(entry.cover)
 				if not c or _held(world, null, c.id):
 					continue
 				var base := c.base if c.base else Footing.CRATE
-				at = Footing.metres(c.pos) + Vector2((base.x + base.y) / 2.0, -base.z - Footing.half(type).y - .2)
+				at = Footing.metres(c.pos) + Vector2((base.x + base.y) / 2.0, -base.z - Footing.half(shape).y - .2)
 				cover = c.id
 			&"teleport":
-				if type not in TELEPORTS or not close_free:
+				if shape not in TELEPORTS or not close_free:
 					continue
 				at = Vector2(clampf(me.x + world._rng.between(-1.8, 1.8), middle - 2.4, middle + 2.4), me.y - world._rng.between(NEAR[0], NEAR[1]))
-				if not clear(world, type, at) or _risky(world, at):
+				if not clear(world, shape, at) or _risky(world, at):
 					continue
 		var close: bool = at.distance_to(me) < CLOSE
 		if entry.kind == &"door" and at.distance_to(me) > 2.5:
 			last.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
-		if ALOOF.has(type) and me.y - at.y < ALOOF[type].enter:
+		if ALOOF.has(shape) and me.y - at.y < ALOOF[shape].enter:
 			if entry.kind == &"door":
 				spare.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
 			continue
 		if entry.kind != &"flank" and at.y > me.y - 3.0 or close and not close_free or entry.kind not in [&"door", &"flank"] and Footing.blocked(at, walls):
 			continue
-		(spare if entry.kind == &"door" and type in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
+		(spare if entry.kind == &"door" and shape in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
 	if options.is_empty():
 		options = spare
 	if options.is_empty() and world.foes.is_empty() and world.arrivals.is_empty():
