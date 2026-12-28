@@ -144,6 +144,8 @@ static func _foot(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 	var middle := Skirmish._middle(world)
 	var me := Footing.metres(foe.pos)
 	var hero := Footing.metres(world.hero.pos)
+	# Visée trop longtemps pour rien derrière les caisses, elle est débusquée comme les autres.
+	Skirmish._hunt(world, foe, mind, dt)
 	match mind.state:
 		&"land", &"rest", &"spent":
 			foe.halted = true
@@ -153,7 +155,9 @@ static func _foot(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 				mind.state = &"go"
 				mind.left = 4.0
 		&"go":
-			if _move(foe, mind.goal, RUN.pace, dt) or mind.left <= 0.0:
+			# Débusquée, elle contourne les caisses au lieu de buter dessus.
+			var there := Skirmish._walk(world, foe, mind.goal, RUN.pace, dt) if mind.flushed else _move(foe, mind.goal, RUN.pace, dt)
+			if there or mind.left <= 0.0:
 				if world.time >= mind.whip_at and me.distance_to(hero) <= WHIP.reach:
 					mind.state = &"whip"
 					foe.telegraph = Skirmish.lead(world, WHIP.lead)
@@ -170,6 +174,7 @@ static func _foot(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 			if foe.telegraph <= 1e-6:
 				world._fire_foe(foe)
 				mind.left_shots -= 1
+				mind.flushed = false
 				if mind.left_shots > 0:
 					foe.telegraph = .25
 				else:
