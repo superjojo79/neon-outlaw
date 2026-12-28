@@ -5,7 +5,7 @@ import json
 import random
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 from gemini_camp import ICI, INK, detoure, objet, face, abimee, debris
 
@@ -91,11 +91,65 @@ def saloon():
     pignon.resize((800, 700), Image.LANCZOS).save(ICI / 'pignon_saloon.png')
 
 
+def magasin():
+    "façade du magasin, générée avec Gamma en prenant celle du saloon pour référence"
+    image = detoure(Image.open(ICI / 'sources' / 'magasin-facade-gamma.jpg').convert('RGB'))
+    image = image.crop(image.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    allumee(image).resize((1200, 1040), Image.LANCZOS).save(ICI / 'magasin.png')
+
+
+# Affiches du bureau : Gamma les a écrites en anglais (découpe des titres, en pixels de la planche)
+TITRES = ((900, 374, 992, 408), (1013, 468, 1058, 488), (1754, 408, 1842, 438), (650, 938, 692, 958), (2060, 955, 2112, 975), (2138, 968, 2199, 990))
+
+
+def franciser(image):
+    d = ImageDraw.Draw(image)
+    for x0, y0, x1, y1 in TITRES:
+        papier = image.getpixel((x0 + 3, y1 - 3))
+        d.rectangle([x0 + 2, y0 + 4, x1 - 3, y1 - 3], fill=papier)
+        taille = y1 - y0 - 6
+        while taille > 6 and d.textlength('PRIME', font=ImageFont.load_default(taille)) > x1 - x0 - 8:
+            taille -= 1
+        d.text(((x0 + x1) / 2, (y0 + y1) / 2), 'PRIME', font=ImageFont.load_default(taille), fill=INK[:3], anchor='mm',
+               stroke_width=1, stroke_fill=INK[:3])
+
+
+def planche_gamma(nom):
+    image = Image.open(ICI / 'sources' / f'{nom}-gamma.jpg').convert('RGB')
+    if nom == 'bureau':
+        franciser(image)
+    image = detoure(image)
+    return image.crop(image.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+
+
+def batiments(kit):
+    "église, bureau, maison du shérif, galerie et cellules : générés avec Gamma, le saloon en référence"
+    eglise = planche_gamma('eglise')
+    allumee(eglise).resize((540, 1020), Image.LANCZOS).save(ICI / 'eglise.png')
+    kit['eglise'].update(largeur=round(17 * eglise.width / eglise.height, 2), hauteur=17)
+    allumee(planche_gamma('sherif')).resize((975, 702), Image.LANCZOS).save(ICI / 'sherif.png')
+    kit['sherif']['bout'] = 'pignon_saloon.png'
+    allumee(planche_gamma('bureau')).resize((1120, 630), Image.LANCZOS).save(ICI / 'bureau.png')
+    # galerie : découpée au bord des poteaux, pour que les travées se raccordent
+    galerie = detoure(Image.open(ICI / 'sources' / 'galerie-gamma.jpg').convert('RGB')).crop((146, 121, 1712, 2203))
+    allumee(galerie).resize((500, 700), Image.LANCZOS).save(ICI / 'galerie.png')
+    # mur plein : pas de fond vert à retirer
+    mur = Image.open(ICI / 'sources' / 'cellules-gamma.jpg').convert('RGBA')
+    allumee(mur).resize((600, 600), Image.LANCZOS).save(ICI / 'cellules.png')
+    # lampes posées sur les lanternes peintes
+    kit['bureau']['lampes'] = [[-7.6, 3.6], [1.3, 2.8], [7.6, 3.6]]
+    kit['galerie']['lampes'] = [[1.25, 2.2]]
+    kit['cellules']['lampes'] = [[2.0, 2.6]]
+    kit['cellules']['bout'] = ['cellules.png', 0.0, 0.0, 0.14, 1]
+
+
 def main():
     saloon()
+    magasin()
     caisse()
     chemin = ICI / 'kit.json'
     kit = json.loads(chemin.read_text(encoding='utf8'))
+    batiments(kit['pieces'])
     for fichier, liste in PLANCHES.items():
         planche = Image.open(ICI / 'sources' / fichier).convert('RGB')
         for nom, (boite, haut, pieces, largeur, hauteur, lampes) in liste.items():
