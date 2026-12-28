@@ -3,7 +3,7 @@
  "id": "arc4-prisonnier",
  "titre": "Le prisonnier 7",
  "acte": 1,
- "description": "Sa cellule est ouverte, la chaîne non. Coupe le courant loin de lui : dans le noir, les gardes tirent au jugé.",
+ "description": "Sa cellule est ouverte, la chaîne non. Dans le noir, les gardes tirent au jugé : coupe loin de lui.",
  "tactique": true,
  "graine": 67,
  "musique": "citadel",
@@ -124,7 +124,7 @@
    "piece": "prisonnier",
    "x": 0.9,
    "z": 20.5,
-   "contact": "civil"
+   "contact": "enchaine"
   },
   {
    "piece": "transfo",
@@ -182,17 +182,17 @@
   }
  ],
  "ennemis": {
-  "pv": 48,
-  "degats": 8,
+  "pv": 44,
+  "degats": 6.0,
   "vitesse": 4.0,
-  "max_presents": 4,
+  "max_presents": 3,
   "dernier": null
  },
  "vagues": [
   {
    "composition": {
     "bandit": 2,
-    "sewn": 2
+    "sewn": 1
    },
    "formation": "line",
    "cadence": 0.85
@@ -201,7 +201,6 @@
    "composition": {
     "sewn": 2,
     "enforcer": 1,
-    "sniper": 1,
     "bandit": 2
    },
    "formation": "flanks",
@@ -210,9 +209,9 @@
   {
    "composition": {
     "sewn": 2,
-    "enforcer": 2,
+    "enforcer": 1,
     "sniper": 1,
-    "masked": 1
+    "bandit": 1
    },
    "formation": "flanks",
    "cadence": 0.8

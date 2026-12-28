@@ -90,12 +90,12 @@ func _run() -> void:
 	world.equip(&"revolver")
 	_ok(is_equal_approx(world.hero_keep, .33) and is_equal_approx(world.ammo.pace, .75), "les deux pièces agissent")
 
-	# Le prisonnier : intouchable pour les gardes en pleine lumière, pas dans le noir.
+	# Le prisonnier, assis : les balles passent au-dessus en pleine lumière, pas les tirs au jugé dans le noir.
 	var quest: Dictionary = Blueprint.open("res://niveaux/arc4-prisonnier.json").level
 	for dark: float in [0.0, Power.DARK]:
 		world = World.new(quest, 3)
 		world.fitted = true
-		var civil: Body = world.cover.filter(func(c: Body) -> bool: return c.sort == &"civil")[0]
+		var civil: Body = world.cover.filter(func(c: Body) -> bool: return c.sort == &"chained")[0]
 		var feet := Yard.project(civil.pos)
 		var mid := Vec.new(feet.x, feet.y - Yard.height(feet.y, .6))
 		var tip := Vec.new(mid.x, mid.y - 60.0)
@@ -112,7 +112,7 @@ func _run() -> void:
 			if world._hit_cover(start, shot, INF):
 				hit = true
 				break
-		_ok(hit and world.civil_hits == (1 if dark > 0.0 else 0), "prisonnier, noir %.0f s : %d coup(s), touché %s" % [dark, world.civil_hits, hit])
+		_ok(world.civil_hits == (1 if dark > 0.0 else 0), "prisonnier, noir %.0f s : %d coup(s), touché %s" % [dark, world.civil_hits, hit])
 
 	print("SLOANE %d vérifications, %d échecs" % [_checks, _failures])
 	quit(1 if _failures else 0)

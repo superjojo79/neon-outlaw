@@ -100,7 +100,7 @@ func _initialize() -> void:
 					turning = want != w.weapon
 					if turning and w.swap(): swaps += 1
 				# Cible cachée depuis deux secondes : il change de couloir, comme un joueur.
-				if w.aimed_foe() and w._masked(w.aimed_foe()): veiled += World.STEP
+				if w.aimed_foe() and (w._masked(w.aimed_foe()) or w._civil_ahead()): veiled += World.STEP
 				else: veiled = 0.0
 				if veiled > (4.0 if "place" in a else 2.0) and "fonce" not in a:
 					w.follow_target(Vec.new(200.0 + 130.0 * sin(w.time * .9), w.hero.pos.y))
@@ -198,6 +198,30 @@ func _initialize() -> void:
 							var road2 := Skirmish.route(me, goal2, Footing.walls(w.cover, Footing.HERO), Skirmish._middle(w))
 							next2 = road2[0] if road2 else goal2
 						if me.distance_to(goal2) > .4: w.follow_target(Skirmish.spot(next2))
+				# Arc 4 : il coupe le courant quand Sloane est derrière sa vitre ou quand les gardes sont nombreux, et sort des cercles.
+				var boss4: Body.Foe = null
+				for f: Body.Foe in w.foes:
+					if f.type == Sloane.TYPE and f.hp > 0.0: boss4 = f
+				var prize := boss4 != null and Sloane.shielded(w, boss4)
+				if "sans-courant" not in a and pick <= (.15 if clumsy else .3) and not Power.dark(w) and not w.aimed_barrel() and (prize or w.foes.size() >= 3):
+					for c in w.cover:
+						if c.sort == Power.SORT and c.hp > 0.0:
+							w.aim_barrel(c); pick = .9 if clumsy else .5; break
+				# Dans le noir, il quitte la place où on le croit.
+				if Power.dark(w) and dodge <= 0.0 and Footing.metres(w.hero.pos).distance_to(w.dark_mark) < 1.4:
+					way = -1.0 if w.hero.pos.x > 200.0 else 1.0
+					w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y)); dodge = .5 if clumsy else .7
+				if boss4 and boss4.mind is Sloane.Mind:
+					var mind4: Sloane.Mind = boss4.mind
+					var threat := Vector2.INF
+					for strike: Dictionary in mind4.strikes:
+						if strike.left < Sloane.ARM.lead - (.7 if clumsy else .35): threat = strike.at
+					if mind4.broken and mind4.state == &"aim" and boss4.telegraph < Sloane.PUNCH.lead - (.6 if clumsy else .3): threat = mind4.punch_at
+					var me9 := Footing.metres(w.hero.pos)
+					if threat.is_finite() and me9.distance_to(threat) < 1.9:
+						var side9 := 1.0 if me9.x >= threat.x else -1.0
+						if absf(me9.x + side9 * 1.8 - Skirmish._middle(w)) > Blueprint.HALF - .5: side9 = -side9
+						w.follow_target(Skirmish.spot(me9 + Vector2(side9 * 2.0, 0.0))); dodge = .3; way = side9
 				var was6 := {}
 				if "vues" in a:
 					for f in w.foes: was6[f] = Footing.metres(f.pos)

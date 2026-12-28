@@ -111,7 +111,7 @@ const HUNT := {last = 2, mark = 3.0, wait = 6.0, rear = 10.0}
 
 # --------------------------------------------------------------------- décor
 
-const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0, &"fuse": 1.0}   # résistance ; l'acier ne cède jamais
+const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0, &"chained": 3.0, &"fuse": 1.0}   # résistance ; l'acier ne cède jamais
 ## Effet des balles de Vesper sur un abri : le fusil à pompe déloge.
 const WALL := {&"revolver": 1.0, &"dual": .6, &"shotgun": 1.7, &"carbine": 1.2}
 const BLAST := 3.0           # rayon de l'explosion
@@ -361,7 +361,7 @@ static func open(world: World) -> Array[Body]:
 
 ## Ce derrière quoi on peut s'abriter : ni un baril, ni une paroi de verre, ni un civil.
 static func shields(c: Body) -> bool:
-	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil", &"fuse"]
+	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil", &"chained", &"fuse"]
 
 
 ## L'abri debout juste devant Vesper, sinon rien. Un baril n'en est pas un.

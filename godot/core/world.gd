@@ -184,7 +184,7 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 			barrier = spot.sort == &"barrier"
 			barrel = spot.sort == &"barrel"
 			steel = spot.sort == &"steel"
-			odd = spot.sort if spot.sort in [Ricochet.SORT, Power.SORT, &"civil"] else &""
+			odd = spot.sort if spot.sort in [Ricochet.SORT, Power.SORT, &"civil", &"chained"] else &""
 			crate.boxes = spot.boxes
 			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
@@ -537,7 +537,8 @@ func upgrade(gain: Dictionary) -> void:
 	hero_bounce = hero_bounce or gain.get("bounce", false)
 	hero_keep = maxf(hero_keep, gain.get("keep", 0.0))
 	hero_reload *= gain.get("reload", 1.0)
-	ammo.pace = hero_reload
+	if ammo:
+		ammo.pace = hero_reload
 	for id: StringName in gain.get("power", {}):
 		hero_power[id] = hero_power.get(id, 0.0) + gain.power[id]
 	if ammo:
@@ -959,7 +960,7 @@ func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: floa
 	ghost.flight = Ballistics.Flight.new()
 	ghost.flight.point = goal
 	for crate in among:
-		if crate.hp > 0.0 and crate.sort != Power.SORT:
+		if crate.hp > 0.0 and crate.sort != Power.SORT and crate.sort != &"chained":
 			ghost.line = Yard.project(crate.pos).y
 			if _contact_crate(Vec.new(tip.x, tip.y), ghost, crate) != INF:
 				return true
@@ -1477,6 +1478,8 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
+		if crate.sort == &"chained" and not (shot.kind == &"enemyBullet" and Power.dark(self)):
+			continue
 		if crate.sort == Power.SORT or crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.over_rock and crate.sort == &"steel" or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
 			continue
 		var when := _contact_crate(start, shot, crate)
@@ -1486,9 +1489,13 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	if not target:
 		return false
 	_impact(start, shot, target, nearest)
+	if target.sort == &"chained":
+		# Assis, enchaîné : les balles passent au-dessus, sauf les tirs au jugé dans le noir.
+		_hurt_civil(target)
+		shot.ttl = 0.0
+		return true
 	if target.sort == &"civil":
-		# Dans le noir, les gardes tirent au jugé : s'ils croient Vesper près de lui, c'est lui qui prend.
-		if shot.kind == &"bullet" or shot.kind == &"enemyBullet" and Power.dark(self):
+		if shot.kind == &"bullet":
 			_hurt_civil(target)
 		shot.ttl = 0.0
 		return true
@@ -1517,7 +1524,7 @@ func _hurt_civil(target: Body) -> void:
 
 
 func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
-	if target.sort == &"steel" or target.sort == &"civil":
+	if target.sort == &"steel" or target.sort == &"civil" or target.sort == &"chained":
 		return
 	target.hp = maxf(0.0, target.hp - damage)
 	if target.hp == 0.0:

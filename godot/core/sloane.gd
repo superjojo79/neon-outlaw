@@ -9,14 +9,14 @@ extends RefCounted
 ## Le groupe de secours réarme les transformateurs : le duel ne peut pas se bloquer. Mètres et secondes.
 
 const TYPE := &"sloane"
-const HEALTH := 4.0          # en multiple d'un Sloane de base (World.FOES)
+const HEALTH := 6.0          # en multiple d'un Sloane de base (World.FOES)
 const HALF := .5             # part de vie de la seconde phase
 const PACE := 3.4
 const REARM := 6.0           # phase 1 : tous grillés, le secours les réarme
 const REARM_LATE := 9.0      # phase 2 : un transformateur revient à ce rythme
 const LOCK := {first = 4.0, warn = 2.0, hold = 8.0, rest = 3.0}
-const ARM := {first = 2.5, every = 3.2, lead = 1.4, radius = 1.2, harm = 1.8}
-const PUNCH := {reach = 2.2, lead = .9, radius = 1.6, harm = 2.6, rest = 1.6, dazed = 2.0}
+const ARM := {first = 2.5, every = 2.4, lead = 1.4, radius = 1.2, harm = 2.4}
+const PUNCH := {reach = 2.2, lead = .9, radius = 1.6, harm = 3.2, rest = 1.6, dazed = 2.0}
 const OPEN := 1.5            # dégâts reçus quand son coup dans le noir a manqué
 const ROLL := &"dodge"
 const SPECIAL := &"special"
