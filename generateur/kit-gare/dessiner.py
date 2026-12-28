@@ -393,5 +393,5 @@ def ciel(p,nom):
     t=Path(p).read_text().replace('<g filter="url(#main)">','<g>',1).replace('</defs>',f'<linearGradient id="deg" x2="0" y2="1"><stop offset="0" stop-color="{c["haut"]}"/><stop offset=".45" stop-color="{c["n"][1][0]}"/><stop offset="1" stop-color="{c["bas"]}"/></linearGradient><linearGradient id="brume" x2="0" y2="1"><stop offset="0" stop-color="{c["bas"]}" stop-opacity="0"/><stop offset="1" stop-color="{c["bas"]}" stop-opacity=".75"/></linearGradient><filter id="flou" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="45"/></filter><filter id="volute" x="-15%" y="-60%" width="130%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="3" seed="{c.get('graine',9 if nuit else 23)}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'); Path(p).write_text(t)
 if __name__=='__main__':
     d=Path(sys.argv[1]); d.mkdir(exist_ok=True)
-    for n in 'voie voie_reflet'.split(): globals()[n](d/f'{n}.svg')
+    # les pièces et la voie sont peintes (gamma_gare.py) : seuls les ciels restent dessinés
     for n in CIEL: ciel(d/f'ciel-{n}.svg',n)

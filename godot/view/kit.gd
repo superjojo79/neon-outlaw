@@ -170,7 +170,7 @@ func moving() -> Dictionary:
 	var made := {rails = [] as Array[Polygon2D], pulses = [] as Array[Polygon2D], views = [] as Array[SubViewport]}
 	var screen := Rect2(0.0, TOP, 400.0, BOTTOM - TOP)
 	var shine: Dictionary = _it.kit.sols.get("voie", {}).get("reflet", {})
-	var tracks: Array = _it.plan.sol.get("voies", []) if shine else []
+	var tracks: Array = _it.plan.sol.get("voies", []) if shine and not _it.plan.sol.get("eteintes", false) else []
 	if tracks:
 		var half: float = _it.kit.sols.voie.largeur / 2.0
 		var box := Rect2()

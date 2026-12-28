@@ -1,19 +1,23 @@
 """Gare et Providence peintes avec Gamma : détourage, écriture des pièces et des tailles dans kit.json.
 usage : python kit-gare/gamma_gare.py   (numpy, Pillow, scipy)
-Reprend les caisses, barils et lampadaire peints du kit saloon, et passe au violet le turquoise
-restant (rails, ciel de nuit) : le turquoise est réservé aux balles."""
+Reprend les caisses, barils et lampadaire peints du kit saloon. NUIT_VIOLETTE choisit la couleur
+du ciel de nuit et du reflet des rails : violette (turquoise réservé aux balles) ou turquoise d'origine."""
 import json
 import shutil
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 ICI = Path(__file__).resolve().parent
 SALOON = ICI.parent / 'kit-saloon'
 sys.path.insert(0, str(SALOON))
 from gemini_camp import detoure  # noqa: E402
+
+# Ambiance de nuit de la gare : True = violette (le turquoise reste aux balles), False = l'ancienne turquoise.
+NUIT_VIOLETTE = True
+NUITS = {True: {'brume': [86, 62, 140], 'rail': (176, 112, 255)}, False: {'brume': [28, 132, 130], 'rail': (60, 230, 220)}}
 
 COPIES = ('caisse', 'caisse_abimee', 'caisse_debris', 'baril', 'baril_abime', 'baril_debris', 'lampadaire')
 
@@ -36,16 +40,41 @@ def ecrit(image, nom, largeur=None, hauteur=None):
     return image.width / image.height
 
 
-def violet(chemin):
+def violet(image):
     "les teintes turquoise (et elles seules) passent au violet"
-    image = Image.open(chemin).convert('RGBA')
+    image = image.convert('RGBA')
     hsv = np.asarray(image.convert('RGB').convert('HSV')).copy()
     teinte = hsv[..., 0]
     turquoise = (teinte > 105) & (teinte < 150)
     teinte[turquoise] = (teinte[turquoise].astype(np.int16) + 62).astype(np.uint8)
     rvb = Image.fromarray(hsv, 'HSV').convert('RGB')
     rvb.putalpha(image.getchannel('A'))
-    rvb.save(chemin)
+    return rvb
+
+
+def voie(couleur):
+    """Six traverses peintes, découpées d'un joint à l'autre pour se raccorder, et le reflet
+    qui glisse sur les deux rails. Rend la longueur en mètres d'une dalle de voie."""
+    image = detoure(source('voie'))
+    a = np.asarray(image.getchannel('A')) > 128
+    h, w = a.shape
+    milieu = a[:, w // 2]                                   # entre les rails : traverses et vides
+    debuts = [y for y in range(1, h) if milieu[y] and not milieu[y - 1]]
+    colonnes = np.flatnonzero(a.mean(axis=0) > .5)
+    x0, x1 = colonnes.min(), colonnes.max() + 1
+    haut, bas = debuts[0] - 10, debuts[6] - 10
+    dalle = image.crop((x0, haut, x1, bas))
+    longueur = round(2.6 * dalle.height / dalle.width, 3)
+    dalle = dalle.resize((512, round(512 * dalle.height / dalle.width)), Image.LANCZOS)
+    ImageEnhance.Brightness(dalle).enhance(.9).save(ICI / 'voie.png')
+    pleines = np.flatnonzero((np.asarray(dalle.getchannel('A')) > 128).mean(axis=0) > .97)   # les rails
+    centres = [g.mean() for g in np.split(pleines, np.flatnonzero(np.diff(pleines) > 3) + 1)]
+    y, x = np.mgrid[0:1024, 0:512]
+    elan = .25 + .75 * (.5 + .5 * np.sin(2 * np.pi * y / 1024)) ** 3
+    force = sum(np.exp(-((x - c) / 5.0) ** 2) + .25 * np.exp(-((x - c) / 16.0) ** 2) for c in centres)
+    alpha = np.clip(force * elan * 190, 0, 255)
+    Image.fromarray(np.dstack([np.full((1024, 512), v) for v in couleur] + [alpha]).astype(np.uint8), 'RGBA').save(ICI / 'voie_reflet.png')
+    return longueur
 
 
 def gabarit(nom):
@@ -64,19 +93,26 @@ def gabarit(nom):
 
 
 def halle():
+    "la halle, vue de loin dans la brume : éclaircie, et son nom en grandes lettres allumées"
     image = piece('halle')
     w, h = image.size
     fond = Image.new('RGBA', (w, h))
     d = ImageDraw.Draw(fond)
     d.rectangle([w * .4, h * .7, w * .6, h - 2], fill=(20, 12, 18, 255))   # l'embrasure des portes
     fond.alpha_composite(image)
-    # le panneau laissé vide reçoit le nom de la gare
-    boite = (w * .435, h * .635, w * .565, h * .705)
+    alpha = fond.getchannel('A')
+    fond = ImageEnhance.Brightness(fond.convert('RGB')).enhance(1.4).convert('RGBA')
+    fond.putalpha(alpha)
+    boite = (w * .29, h * .53, w * .71, h * .71)
     d = ImageDraw.Draw(fond)
-    d.rectangle(boite, fill=(30, 18, 30, 255), outline=(150, 100, 70, 255), width=6)
-    police = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', round((boite[3] - boite[1]) * .68))
-    d.text(((boite[0] + boite[2]) / 2, (boite[1] + boite[3]) / 2), 'RED MESA', font=police, fill=(214, 170, 255, 255), anchor='mm')
-    return ecrit(fond, 'halle', largeur=1700)
+    d.rectangle(boite, fill=(16, 8, 22, 255), outline=(214, 150, 255, 255), width=14)
+    police = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', round((boite[3] - boite[1]) * .62))
+    centre = ((boite[0] + boite[2]) / 2, (boite[1] + boite[3]) / 2)
+    halo = Image.new('RGBA', (w, h))
+    ImageDraw.Draw(halo).text(centre, 'RED MESA', font=police, fill=(190, 110, 255, 255), anchor='mm')
+    fond.alpha_composite(halo.filter(ImageFilter.GaussianBlur(14)))
+    ImageDraw.Draw(fond).text(centre, 'RED MESA', font=police, fill=(255, 244, 255, 255), anchor='mm')
+    return ecrit(fond, 'halle', largeur=1300)
 
 
 def sol():
@@ -138,13 +174,15 @@ def main():
     pieces['chateau-eau'].update(largeur=round(12 * r, 2), hauteur=12)
 
     r = halle()
-    pieces['halle'].update(largeur=round(14 * r, 1), hauteur=14)
+    pieces['halle'].update(largeur=round(18 * r, 1), hauteur=18)
 
     ecrit(piece('coffre'), 'coffre', largeur=360)
     sol()
-    for nom in ('voie', 'voie_reflet', 'ciel-nuit-turquoise'):
-        violet(ICI / f'{nom}.png')
-    kit['ambiances']['nuit-turquoise']['brume'] = [86, 62, 140]
+    nuit = NUITS[NUIT_VIOLETTE]
+    kit['sols']['voie']['longueur'] = voie(nuit['rail'])
+    ciel = Image.open(ICI / 'sources' / 'ciel-nuit-turquoise-origine.png')
+    (violet(ciel) if NUIT_VIOLETTE else ciel).save(ICI / 'ciel-nuit-turquoise.png')
+    kit['ambiances']['nuit-turquoise']['brume'] = nuit['brume']
 
     (ICI / 'kit.json').write_text(json.dumps(kit, ensure_ascii=False, indent=1) + '\n', 'utf8')
 

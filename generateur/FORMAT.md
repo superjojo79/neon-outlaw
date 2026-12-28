@@ -10,7 +10,7 @@ Contrôle et aperçu : `python assembler.py gare-triage.json apercu.png [dossier
 | `graine` | Entier, pour un tirage identique à chaque partie |
 | `kit`, `ambiance` | Dossier `kit-<nom>` et une ambiance déclarée dans son `kit.json` |
 | `zone` | `avant` : bord proche (10,5) ; `apparition` : entrée des ennemis (37,8) |
-| `sol` | `matiere`, et `voies` : liste des `x` des voies |
+| `sol` | `matiere`, et `voies` : liste des `x` des voies ; `eteintes` (facultatif) : rails sans reflet |
 | `decor` | `piece`, `x`, `z`. Pour un volume, `z` vaut `[début, fin]`, multiple de la longueur du module. `x` est la face côté voie si l'ancre est `face`, sinon le centre |
 | `couverts` | Comme `decor`, plus `contact` : `caisse` ou `barriere` |
 | `ennemis` | `pv`, `degats`, `vitesse` (m/s), `dernier` : `null`, `marshal` ou `boss`. Facultatif : `max_presents`, nombre d'ennemis présents en même temps |

@@ -61,7 +61,7 @@
   "voie": {
    "image": "voie.png",
    "largeur": 2.6,
-   "longueur": 2.6,
+   "longueur": 2.454,
    "reflet": {
     "image": "voie_reflet.png",
     "longueur": 7.8,
@@ -151,8 +151,8 @@
   "halle": {
    "type": "dresse",
    "image": "halle.png",
-   "largeur": 25.7,
-   "hauteur": 14
+   "largeur": 33.1,
+   "hauteur": 18
   },
   "lampadaire": {
    "type": "dresse",

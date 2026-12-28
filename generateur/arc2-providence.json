@@ -15,6 +15,7 @@
  },
  "sol": {
   "matiere": "sable",
+  "eteintes": true,
   "voies": [
    0
   ]

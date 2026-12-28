@@ -114,7 +114,7 @@ class Scene:
         k=np.maximum(s.Y,.5)/s.H; s.xs,s.zs=s.X/k,s.F/k; q=s.Y>0; M=s.kit['sols'][n['sol']['matiere']]; t=s.tex(M['image']); f=np.clip((s.zs-16)/150,0,1)[...,None]**.8*.8
         c=s.lire(t,(s.xs/M['metres'])%1,(s.zs/M['metres'])%1,t[0].shape[0]/M['metres']*np.sqrt(s.zs/s.H)/(k*S),True)[...,:3]; loin=s.brume*(.5+.45*np.exp(-np.maximum(s.Y,0)/9))[...,None]; f=np.maximum(f,.95*np.exp(-np.maximum(s.Y,0)/7)[...,None]); s.o[q]=(c*(1-f)+loin*f)[q]
         V=s.kit['sols'].get('voie'); t=s.tex(V['image']) if V else None
-        R=V.get('reflet') if V else None; couches=[(t,V['longueur'])]+([(s.tex(R['image'],False),R['longueur'])] if R else []) if V else []
+        R=V.get('reflet') if V and not n['sol'].get('eteintes') else None; couches=[(t,V['longueur'])]+([(s.tex(R['image'],False),R['longueur'])] if R else []) if V else []
         for v,(t,lg) in[(v,c) for v in n['sol']['voies'] for c in couches]:
             q=(s.Y>5)&(np.abs(s.xs-v)<V['largeur']/2); c=s.lire(t,(s.xs[q]-v)/V['largeur']+.5,(s.zs[q]/lg)%1,t[0].shape[0]/lg*np.sqrt(s.zs[q]/s.H)/(k[q]*S)); al=c[:,3:]/255; g=f[q]; s.o[q]=s.o[q]*(1-al*(1-g*.7))+c[:,:3]*(1-g)
         L=[]

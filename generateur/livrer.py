@@ -11,7 +11,8 @@ NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot', 'saloon-dernier', 'saloon-
            'arc1-saloon', 'arc1-cloche', 'arc1-couvre-feu', 'arc1-camp', 'arc1-prison', 'essai-tactique',
            'arc2-triage', 'arc2-depot', 'arc2-dette', 'arc2-providence']
 # Réglages d'import que le shader du jeu attend ; Godot complète le reste.
-REGLAGES = ['mipmaps/generate=true', 'process/premult_alpha=true']
+# Compression WebP à 90 : invisible sur téléphone, plusieurs fois plus légère dans l'APK que sans perte.
+REGLAGES = ['compress/mode=1', 'compress/lossy_quality=0.9', 'mipmaps/generate=true', 'process/premult_alpha=true']
 
 ici = Path(__file__).resolve().parent
 jeu = ici.parent / 'godot'
@@ -51,7 +52,12 @@ if '--controle' not in sys.argv:
             print('copié', cible.relative_to(jeu.parent).as_posix())
     for image in filter(import_faux, images):
         fiche = image.with_name(image.name + '.import')
-        fiche.write_text('[remap]\n\nimporter="texture"\n\n[params]\n\n' + '\n'.join(REGLAGES) + '\n', 'utf8')
+        texte = fiche.read_text('utf8') if fiche.is_file() else '[remap]\n\nimporter="texture"\n\n[params]\n\n'
+        for reglage in REGLAGES:     # en place, pour garder l'identifiant que Godot a donné à l'image
+            cle = reglage.split('=')[0] + '='
+            lignes = [reglage if l.startswith(cle) else l for l in texte.splitlines()]
+            texte = '\n'.join(lignes if reglage in lignes else lignes + [reglage]) + '\n'
+        fiche.write_text(texte, 'utf8')
         print('import réglé', fiche.relative_to(jeu.parent).as_posix())
     ecarts = []
 ecarts += [i.with_name(i.name + '.import') for i in images if import_faux(i)]

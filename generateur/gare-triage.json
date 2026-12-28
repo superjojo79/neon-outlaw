@@ -11,7 +11,7 @@
  "zone": { "avant": 10.5, "apparition": 37.8 },
  "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3, 8.45] },
  "decor": [
-  { "piece": "halle", "x": 0, "z": 125 },
+  { "piece": "halle", "x": 0, "z": 100 },
   { "piece": "quai-couvert", "x": -9, "z": [22, 82] },
   { "piece": "chateau-eau", "x": 21, "z": 72 },
   { "piece": "wagon", "x": 7, "z": [24, 36] },
