@@ -41,6 +41,7 @@ lance cole --headless
 lance vane --headless
 lance arc3 --headless
 lance courant --headless
+lance sloane --headless
 lance frisson --headless
 lance enforcer --headless
 lance robot --headless

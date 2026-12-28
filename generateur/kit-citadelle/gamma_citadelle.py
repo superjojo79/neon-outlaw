@@ -75,6 +75,9 @@ def main():
     dossier.mkdir(parents=True, exist_ok=True)
     face.resize((round(face.width * 512 / face.height), 512), Image.LANCZOS).save(dossier / 'sloane.webp', quality=92, method=6)
 
+    bras = detoure(source('bras'))
+    bras.resize((round(bras.width * 512 / bras.height), 512), Image.LANCZOS).save(dossier / 'bras.webp', quality=92, method=6)
+
     # Repris des kits déjà peints : la table d'essais, le ciel de nuit et le sol (assombri).
     canyon = ICI.parent / 'kit-canyon'
     shutil.copy(canyon / 'table_essais.png', ICI / 'table_essais.png')

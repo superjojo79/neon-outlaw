@@ -32,7 +32,7 @@ static var touch := &"normale"
 ## Rafale : pendant `time`, une paire de balles toutes les `gap` secondes, sans vider les chargeurs.
 ## Deux ennemis à la fois ; un seul s'il est désigné ou s'il n'en reste qu'un à portée de vue.
 const VOLLEY := {time = 2.4, gap = .13, power = .8}
-const TOUGH := [&"boss", &"marshal", &"cavalier", &"vane"]
+const TOUGH := [&"boss", &"marshal", &"cavalier", &"vane", &"sloane"]
 const TOUGH_SHARE := .15     # part de leur vie qu'un coup spécial peut ôter, sans jamais les achever
 
 var gauge := 0.0
@@ -101,7 +101,7 @@ func killed(world: World, foe: Body.Foe) -> void:
 
 
 func start(world: World) -> bool:
-	if world.phase != &"playing" or gauge < 1.0 or busy() or world.duel_left > 0.0 or world.dodge_left > 0.0 or world.swap_left > 0.0 or world.weapon not in MADE:
+	if world.phase != &"playing" or gauge < 1.0 or busy() or world.duel_left > 0.0 or world.dodge_left > 0.0 or world.swap_left > 0.0 or world.weapon not in MADE or Sloane.locked(world) == Sloane.SPECIAL:
 		return false
 	if world.weapon == &"revolver":
 		if not world.foes.any(world._selectable):
@@ -137,7 +137,7 @@ func start(world: World) -> bool:
 		kind = &"breath"
 		left = BREATH.load + BREATH.rest
 		world._early.append({type = &"breath_load"})
-	gauge = 0.0
+	gauge = world.hero_keep
 	return true
 
 

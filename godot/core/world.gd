@@ -40,6 +40,7 @@ const FOES := {
 	&"vane": {radius = 20.0, hp = 3.65, speed = 1.0, score = 1400, xp = 600, credits = 180, interval = 2.0},
 	&"masked": {radius = 16.0, hp = 1.0, speed = 1.0, score = 120, xp = 55, credits = 12, interval = 2.8},
 	&"veuve": {radius = 18.0, hp = 3.65, speed = 1.0, score = 1600, xp = 700, credits = 200, interval = 2.0},
+	&"sloane": {radius = 18.0, hp = 3.65, speed = 1.0, score = 2000, xp = 900, credits = 250, interval = 2.0},
 	&"gatling": {radius = 26.0, hp = 2.4, speed = .5, score = 300, xp = 110, credits = 26, interval = 0.0},
 	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
 }
@@ -63,6 +64,8 @@ var hero_armor := 0.0
 var hero_power := {}             # part de dégâts en plus, par arme : ajouts et trophées
 var hero_recovery := 0.0        # secondes retirées au délai de protection de la roulade
 var hero_bounce := false         # Lunette de la Veuve : les ricochets frappent encore plus fort
+var hero_keep := 0.0             # Bras de Sloane : part de jauge gardée après un spécial
+var hero_reload := 1.0           # Détente réflexe : facteur de durée de recharge
 var relay := -1                  # paroi de verre par laquelle passent les tirs, voir Ricochet
 var dark_left := 0.0             # secteur sans courant, voir Power
 var dark_mark := Vector2.ZERO    # dernière place où les ennemis ont vu Vesper, en mètres
@@ -323,7 +326,7 @@ func aim_barrel(barrel: Body) -> void:
 
 ## Esquive vers la gauche (-1) ou la droite (1).
 func dodge(way: int) -> bool:
-	if not tactic or phase != &"playing" or duel_left > 0.0 or finish.busy() or dodge_left > 0.0 or _dodge_rest > 0.0:
+	if not tactic or phase != &"playing" or duel_left > 0.0 or finish.busy() or dodge_left > 0.0 or _dodge_rest > 0.0 or Sloane.locked(self) == Sloane.ROLL:
 		return false
 	var me := Footing.metres(hero.pos)
 	var haven := Skirmish.haven(self, way)
@@ -423,7 +426,7 @@ func _retarget() -> void:
 
 
 func _selectable(foe: Body.Foe) -> bool:
-	return foe.hp > 0.0 and foe.freed <= 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height
+	return foe.hp > 0.0 and foe.freed <= 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height and not Sloane.shielded(self, foe)
 
 
 # ------------------------------------------------------------------- arrivées
@@ -532,6 +535,9 @@ func upgrade(gain: Dictionary) -> void:
 	hero_speed += gain.get("speed", 0.0)
 	hero_recovery += gain.get("recovery", 0.0)
 	hero_bounce = hero_bounce or gain.get("bounce", false)
+	hero_keep = maxf(hero_keep, gain.get("keep", 0.0))
+	hero_reload *= gain.get("reload", 1.0)
+	ammo.pace = hero_reload
 	for id: StringName in gain.get("power", {}):
 		hero_power[id] = hero_power.get(id, 0.0) + gain.power[id]
 	if ammo:
@@ -559,7 +565,7 @@ func equip(choice: StringName, skills := {}) -> void:
 ## pendant qu'elle est rangée : alterner ne fait pas tirer plus vite.
 ## Prend directement cette arme. Faux si elle est déjà en main, absente ou sans cartouche.
 func swap_to(id: StringName) -> bool:
-	if not tactic or id == weapon or id not in carried or ammo.dry(id):
+	if not tactic or id == weapon or id not in carried or ammo.dry(id) or id == Sloane.locked(self):
 		return false
 	return swap(id)
 
@@ -570,7 +576,7 @@ func swap(to := &"") -> bool:
 	_stowed[weapon] = [_fire_timer, time]
 	weapon = to if to else carried[(carried.find(weapon) + 1) % carried.size()]
 	if tactic:
-		while ammo.dry(weapon):
+		while ammo.dry(weapon) or weapon == Sloane.locked(self) and carried.size() > 1:
 			weapon = carried[(carried.find(weapon) + 1) % carried.size()]
 		ammo.put_away()
 		if Skirmish.on_swap == &"stop":
@@ -1203,6 +1209,9 @@ func _update_foe(foe: Body.Foe) -> void:
 	if tactic and foe.type == Veuve.TYPE:
 		Veuve.update(self, foe, _dt)
 		return
+	if tactic and foe.type == Sloane.TYPE:
+		Sloane.update(self, foe, _dt)
+		return
 	if tactic and Skirmish.MINDS.has(foe.type):
 		Skirmish.update(self, foe, _dt)
 		return
@@ -1478,7 +1487,8 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 		return false
 	_impact(start, shot, target, nearest)
 	if target.sort == &"civil":
-		if shot.kind == &"bullet":
+		# Dans le noir, les gardes tirent au jugé : s'ils croient Vesper près de lui, c'est lui qui prend.
+		if shot.kind == &"bullet" or shot.kind == &"enemyBullet" and Power.dark(self):
 			_hurt_civil(target)
 		shot.ttl = 0.0
 		return true
@@ -1630,7 +1640,10 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	if tactic:
 		if foe.freed > 0.0 or Sewn.release(self, foe):
 			return
-		damage *= Cole.factor(foe) * Vane.factor(foe) * Veuve.factor(foe)
+		damage *= Cole.factor(foe) * Vane.factor(foe) * Veuve.factor(foe) * Sloane.factor(self, foe)
+		if damage <= 0.0:
+			events.append({type = &"glass_stop", foe = foe})
+			return
 	foe.hp = maxf(0.0, foe.hp - damage)
 	if foe.type == &"cavalier" and foe.hp <= foe.max_hp * Vane.FOOT:
 		foe.hp = ceilf(foe.max_hp * Vane.FOOT)
@@ -1980,7 +1993,7 @@ func _advance_all(real: float) -> void:
 			foe.hp = 0.0
 			_explode(foe)
 			continue
-		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane", &"veuve"]:
+		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane", &"veuve", &"sloane"]:
 			if foe.contact_ready > time:
 				continue
 			foe.contact_ready = time + .7
@@ -2027,7 +2040,7 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
-				if swap_left > 0.0 or _holds() or _civil_ahead() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or walled() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
+				if swap_left > 0.0 or _holds() or _civil_ahead() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or walled() or weapon == Sloane.locked(self) or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
 					# Prêt à tirer dès qu'une cible se présente.
 					_fire_timer = interval
 					break

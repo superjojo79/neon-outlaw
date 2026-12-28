@@ -29,6 +29,7 @@ const MINDS := {
 	# Le drone et la Veuve ont leurs règles (drone.gd, veuve.gd) : seule `lead` de la Veuve sert, à l'anneau.
 	&"drone": {pace = 2.4, near = 7.0, far = 11.0, covers = false, lead = 1.0, after = .5, shots = 1},
 	&"veuve": {pace = 4.6, near = 12.0, far = 30.0, covers = false, lead = 1.25, after = .7, shots = 1},
+	&"sloane": {pace = 3.4, near = 1.0, far = 3.0, covers = false, lead = .9, after = .7, shots = 1},
 	# Cole tient les abris ; ses gestes propres sont dans cole.gd.
 	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
@@ -54,7 +55,7 @@ const GRAZE := {near = 11.0, every = 2.0, gauge = .02}
 ## Dernier assaut, à la dernière vague : visées `lead`, abris usés `wreck` fois plus vite par les balles
 ## ennemies, ennemis `press` mètres plus près, et `flank` fois plus attirés par ses flancs.
 const ASSAULT := {lead = .92, wreck = 1.25, press = .75, flank = 2.0}
-const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane", &"veuve"]
+const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane", &"veuve", &"sloane"]
 const CALM_PLACE := "arc1-camp"      # le camp apprend à jouer : pas d'assaut
 
 
@@ -176,6 +177,7 @@ class Ammo:
 	var stock := {}
 	var left := 0.0          # rechargement en cours, pour l'arme en main
 	var span := 1.0          # sa durée totale
+	var pace := 1.0          # Détente réflexe : facteur de durée
 	var now := 0.0
 	var sheltered := false
 	var hasty := {}          # date de la dernière recharge trop précoce, par arme
@@ -235,7 +237,7 @@ class Ammo:
 
 	func load_up(id: StringName) -> void:
 		if left <= 0.0 and clip[id] < size[id] and stock[id] != 0:
-			span = (AMMO[id].reload if clip[id] > 0 else AMMO[id].dry) * (COVERED if sheltered else 1.0)
+			span = (AMMO[id].reload if clip[id] > 0 else AMMO[id].dry) * (COVERED if sheltered else 1.0) * pace
 			left = span
 
 	func tick(id: StringName, dt: float) -> void:
@@ -560,9 +562,9 @@ static func _risky(world: World, at: Vector2) -> bool:
 static func announce(world: World, type: StringName) -> bool:
 	if type == &"gatling":
 		return Gatling.announce(world)
-	if type == &"veuve" or type == Drone.TYPE:
+	if type == &"veuve" or type == Sloane.TYPE or type == Drone.TYPE:
 		# Elle descend de ses rochers, le drone du ciel : toujours au fond.
-		var side: float = world._rng.between(-1.8, 1.8)
+		var side: float = 0.0 if type == Sloane.TYPE else world._rng.between(-1.8, 1.8)
 		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0)),
 			cover = -1, close = false, left = 1.2, span = 1.2})
 		return true
@@ -644,6 +646,10 @@ static func arrive(world: World, dt: float) -> void:
 		foe.vel = Vec.new()
 		if a.type == &"cavalier":
 			Vane.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == Sloane.TYPE:
+			Sloane.enter(world, foe)
 			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
 			continue
 		if a.type == &"veuve":

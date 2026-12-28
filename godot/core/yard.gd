@@ -22,7 +22,7 @@ const ACROSS := 400.0 / (METRE * (FRONT - HORIZON))                  # largeur, 
 const TALL := {
 	&"hero": 1.8, &"bandit": 1.8, &"masked": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
 	&"drone": .75, &"explosive": 1.0, &"rider": 2.5, &"marshal": 2.1, &"boss": 2.4,
-	&"gatling": 2.4, &"cavalier": 2.9, &"vane": 1.9, &"veuve": 2.4,
+	&"gatling": 2.4, &"cavalier": 2.9, &"vane": 1.9, &"veuve": 2.4, &"sloane": 2.1,
 }
 ## Hauteur de vol, sous le corps, en mètres.
 const LIFT := {&"cavalier": .2, &"drone": 1.4, &"explosive": .9}
@@ -30,7 +30,7 @@ const LIFT := {&"cavalier": .2, &"drone": 1.4, &"explosive": .9}
 const DRAWN := {
 	&"hero": .884, &"bandit": .941, &"masked": .941, &"robot": .944, &"cover": .883, &"sniper": .952, &"enforcer": .943, &"charger": .920,
 	&"drone": .521, &"explosive": .747, &"rider": .962, &"marshal": .952, &"boss": .977,
-	&"gatling": .95, &"cavalier": .902, &"vane": .952, &"veuve": .952,
+	&"gatling": .95, &"cavalier": .902, &"vane": .952, &"veuve": .952, &"sloane": .97,
 }
 ## Bout du canon depuis les pieds, en part de la largeur de la case.
 const TIPS := {
@@ -42,7 +42,7 @@ const TIPS := {
 	# Phase 3 du Baron : ses canons sont arrachés, il tire des poings.
 	&"port_fist": Vector2(-.385, -.341), &"starboard_fist": Vector2(.365, -.341),
 	&"charger": Vector2(0, -.4), &"explosive": Vector2(0, -.4), &"gatling": Vector2(0, -.653),
-	&"cavalier": Vector2(-.067, -.54), &"vane": Vector2(.46, -.298), &"veuve": Vector2(.447, -.417),
+	&"cavalier": Vector2(-.067, -.54), &"vane": Vector2(.46, -.298), &"veuve": Vector2(.447, -.417), &"sloane": Vector2(-.17, -.45),
 }
 ## Bras qui pivote à l'épaule : place de l'épaule, puis longueur jusqu'au bout du canon,
 ## en part de la case. Le canon, l'épaule et le but sont alignés.
@@ -54,7 +54,7 @@ const SWING := {&"bandit": [Vector2(-.150, -.690), .31], &"masked": [Vector2(-.1
 const SOLID := {
 	&"hero": .38, &"bandit": .55, &"masked": .55, &"robot": .95, &"cover": .53, &"sniper": .5, &"enforcer": .8, &"charger": .65,
 	&"drone": .55, &"explosive": .42, &"rider": .5, &"marshal": .85, &"boss": .9,
-	&"gatling": 1.0, &"cavalier": 1.0, &"vane": .48, &"veuve": .5,
+	&"gatling": 1.0, &"cavalier": 1.0, &"vane": .48, &"veuve": .5, &"sloane": .5,
 }
 ## Hauteur visée sur chaque ennemi, en mètres. CHEST pour les autres.
 const AIMED := {&"enforcer": 1.2, &"charger": .9, &"drone": 1.75, &"explosive": 1.35, &"rider": 1.5, &"marshal": 1.2, &"boss": 1.3, &"gatling": 1.75, &"barrel": .5, &"cavalier": 1.5}

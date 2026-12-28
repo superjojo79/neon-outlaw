@@ -14,6 +14,7 @@ const TYPES := {
 	&"drone": {reach = 22.0, lead = .35, after = .20, every = 1.6, stays = false},
 	&"sniper": {reach = 24.0, lead = .90, after = .40, every = 3.0, stays = true},
 	&"veuve": {reach = 30.0, lead = 1.25, after = .50, every = 2.0, stays = true},
+	&"sloane": {reach = 3.0, lead = .90, after = .50, every = 2.0, stays = true},
 	# Ils ont déjà leur place dans la scène, d'où ils tirent sans cesse.
 	&"marshal": {reach = INF, lead = .45, after = 0.0, every = 2.15, stays = false},
 	&"cavalier": {reach = INF, lead = .9, after = 0.0, every = 2.0, stays = false},

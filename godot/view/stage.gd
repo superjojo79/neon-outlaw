@@ -9,6 +9,7 @@ const CAVALIER := preload("res://personnages/cavalier/cavalier.webp")
 const CAVALIER_N := preload("res://personnages/cavalier/cavalier_n.webp")
 const WIDOW := preload("res://personnages/veuve/veuve.webp")
 const DRONE := preload("res://kits/canyon/drone.png")
+const SLOANE := preload("res://personnages/sloane/sloane.webp")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
 ## Rangée de la planche des chutes, et point le plus bas de chaque pose.
@@ -305,6 +306,8 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 				actor.paint.set_shader_parameter(&"gain", 1.7)
 		elif _type(body) == &"gatling":
 			actor = Cart.new()
+		elif _type(body) == &"sloane":
+			actor = Actor.new().setup(SLOANE, null, 1, 1)
 		elif _type(body) == &"veuve":
 			actor = Actor.new().setup(WIDOW, null, 1, 1)
 		elif _type(body) == &"drone" and world.tactic:
@@ -358,6 +361,15 @@ func consume(world: World) -> void:
 				var from := _feet(event.foe.pos)
 				var to := _feet(event.target.pos)
 				effects.beam(from - Vector2(0.0, Yard.height(from.y, 1.2)), to - Vector2(0.0, Yard.height(to.y, 1.1)), Blackout.FREED, .14)
+			&"glass_break":
+				var pane: Vector2 = _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.4))
+				effects.sparks(pane, Blackout.GLASS, 70, 220.0)
+				effects.flash(pane, 140.0, Blackout.GLASS, .3)
+			&"rearm":
+				var back: Vector2 = _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.2))
+				effects.sparks(back, Blackout.SPARK, 14, 90.0)
+			&"arm_hit":
+				effects.sparks(_feet(Skirmish.spot(event.at)), Blackout.DANGER, 24, 140.0)
 			&"blackout":
 				var box: Vector2 = _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.2))
 				effects.sparks(box, Blackout.SPARK, 40, 190.0 * maxf(.4, Yard.depth(_feet(event.pos).y)))
@@ -823,7 +835,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	if foe.type == &"cavalier":
 		_draw_cavalier(figure, foe, alpha, now)
 		return
-	if foe.type == &"veuve" or foe.type == &"drone" and foe.mind is Drone.Mind:
+	if foe.type == &"veuve" or foe.type == &"sloane" or foe.type == &"drone" and foe.mind is Drone.Mind:
 		_draw_single(figure, foe, alpha, now)
 		return
 	if figure is Cart:
@@ -873,8 +885,9 @@ func _draw_single(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> void
 	actor.position = actor.from.lerp(actor.to, alpha)
 	actor.modulate.a = clampf(foe.age / .3, 0.0, 1.0)
 	var flying := foe.type == &"drone"
-	var size := (WIDOW if not flying else DRONE).get_size()
-	var tall := Yard.height(actor.position.y, Yard.TALL[&"veuve"] if not flying else .8)
+	var sloane := foe.type == &"sloane"
+	var size := (SLOANE if sloane else WIDOW if not flying else DRONE).get_size()
+	var tall := Yard.height(actor.position.y, Yard.TALL[foe.type] if not flying else .8)
 	var width := tall * size.x / size.y
 	actor.pose(0, width, .5 - (.02 if not flying else 0.0))
 	if flying:

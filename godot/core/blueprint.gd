@@ -4,7 +4,7 @@ extends RefCounted
 ## `level` nourrit World, `plan` et `kit` servent à dessiner le décor.
 ## Repère du fichier en mètres : x depuis l'axe, z depuis la caméra.
 
-const TYPES := [&"bandit", &"robot", &"drone", &"enforcer", &"sniper", &"charger", &"explosive", &"rider", &"gatling", &"masked", &"cavalier", &"veuve", &"sewn"]
+const TYPES := [&"bandit", &"robot", &"drone", &"enforcer", &"sniper", &"charger", &"explosive", &"rider", &"gatling", &"masked", &"cavalier", &"veuve", &"sewn", &"sloane"]
 const FORMS := [&"libre", &"line", &"flanks", &"wedge"]
 const HALF := 2.87       # demi-largeur de la zone jouable
 const NEEDED := ["id", "titre", "acte", "description", "graine", "musique", "kit", "ambiance", "zone", "sol", "decor", "couverts", "ennemis"]
