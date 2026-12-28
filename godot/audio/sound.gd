@@ -24,6 +24,7 @@ var _clock := 0.0
 var _shot := 0
 var _foe_shot := 0
 var _rival := -1
+var _beat := 0.0        # avant le prochain battement de cœur
 
 
 func _init(choices: Settings) -> void:
@@ -77,6 +78,10 @@ func tick(delta: float, place: StringName, song: StringName, world: World, activ
 		tension.reset()
 	elif not duel:
 		tension.update(Tension.pressure(world), _clock)
+	_beat -= delta
+	if active and _beat <= 0.0 and Skirmish.danger(world):
+		_beat = Dread.BEAT
+		board.play(&"heart")
 	var heard := settings.on(&"music") and not hushed
 	music.play((song if place == &"level" else place) if heard else &"")
 	music.intensity = tension.level
@@ -91,6 +96,8 @@ func consume(world: World) -> void:
 		match event.type:
 			&"impact":
 				_impact(event)
+			&"graze":
+				board.play(&"graze", event.x)
 			&"showdown":
 				board.play({&"shotgun": &"blast", &"carbine": &"critical"}.get(event.weapon, &"dual"), 200.0)
 			&"vane":

@@ -39,6 +39,7 @@ lance sniper --headless
 lance marshal --headless
 lance cole --headless
 lance vane --headless
+lance frisson --headless
 lance enforcer --headless
 lance robot --headless
 lance masque --headless
