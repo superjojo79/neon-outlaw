@@ -82,15 +82,15 @@
   "paroi-verre": {
    "type": "dresse",
    "image": "paroi_verre.png",
-   "largeur": 1.4,
-   "hauteur": 2.2,
+   "largeur": 1.15,
+   "hauteur": 1.8,
    "couvert": "caisse",
    "etats": {
     "abime": "paroi_verre_abime.png",
     "debris": {
      "image": "paroi_verre_debris.png",
-     "largeur": 1.7,
-     "hauteur": 1.18
+     "largeur": 1.45,
+     "hauteur": 1.01
     }
    }
   },
@@ -130,7 +130,7 @@
    "cote": "falaise_a.png",
    "module": 10,
    "largeur": 6,
-   "hauteur": 9,
+   "hauteur": 7,
    "bout": [
     "falaise_a.png",
     0,
@@ -145,7 +145,7 @@
    "cote": "falaise_b.png",
    "module": 10,
    "largeur": 6,
-   "hauteur": 9,
+   "hauteur": 7,
    "bout": [
     "falaise_b.png",
     0,
@@ -160,7 +160,7 @@
    "cote": "falaise_c.png",
    "module": 10,
    "largeur": 6,
-   "hauteur": 9,
+   "hauteur": 7,
    "bout": [
     "falaise_c.png",
     0,
@@ -261,6 +261,46 @@
    "image": "mineur.png",
    "largeur": 0.65,
    "hauteur": 1.8
+  },
+  "porte-verre": {
+   "type": "dresse",
+   "image": "porte_verre.png",
+   "largeur": 14.03,
+   "hauteur": 13
+  },
+  "aiguille-nid": {
+   "type": "dresse",
+   "image": "aiguille_nid.png",
+   "largeur": 7.26,
+   "hauteur": 16
+  },
+  "maison-mineurs": {
+   "type": "dresse",
+   "image": "maison_mineurs.png",
+   "largeur": 8,
+   "hauteur": 6.49,
+   "lampes": [
+    [
+     -1.6,
+     1.3
+    ],
+    [
+     1.4,
+     2.0
+    ]
+   ]
+  },
+  "citerne-seche": {
+   "type": "dresse",
+   "image": "citerne_seche.png",
+   "largeur": 6.73,
+   "hauteur": 7,
+   "lampes": [
+    [
+     2.4,
+     2.3
+    ]
+   ]
   },
   "baril": {
    "type": "dresse",

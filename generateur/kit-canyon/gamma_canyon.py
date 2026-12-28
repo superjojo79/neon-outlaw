@@ -97,6 +97,30 @@ def fendu(image, graine):
     return sortie
 
 
+def dechire(image, graine, part=.055):
+    "bords de la planche tranchés net (haut et côtés) : une cassure de roche à la place"
+    r = random.Random(graine)
+    w, h = image.size
+    pas = max(8, w // 28)
+
+    def dents(longueur):
+        return [(t, r.uniform(.15, 1)) for t in [*range(0, longueur, pas), longueur]]
+
+    masque = Image.new('L', image.size, 0)
+    contour = [(t, k * part * h) for t, k in dents(w)]
+    contour += [(w - k * part * w, t) for t, k in dents(h)]
+    contour += [(w, h), (0, h)]
+    contour += [(k * part * w, t) for t, k in reversed(dents(h))]
+    ImageDraw.Draw(masque).polygon(contour, fill=255)
+    alpha = Image.composite(image.getchannel('A'), Image.new('L', image.size), masque)
+    trait = alpha.point(lambda v: 255 if v > 128 else 0)
+    bord = Image.fromarray(np.asarray(trait) - np.asarray(trait.filter(ImageFilter.MinFilter(7))))
+    sortie = image.copy()
+    sortie.paste(Image.new('RGBA', image.size, INK), (0, 0), bord)
+    sortie.putalpha(alpha)
+    return rogne(sortie)
+
+
 def ciel(nom, fichier):
     "1080 x 1225 : le paysage posé sur l'horizon, le haut du ciel prolongé"
     image = source(nom)
@@ -139,8 +163,8 @@ def main():
         fond.alpha_composite(image.crop((0, 0, min(image.width, toile[0]), toile[1])), (max(0, (toile[0] - image.width) // 2), 0))
         ecrit(fond, nom, haut=560)
     r = ecrit(brisee, 'paroi_verre_debris', large=420)
-    pieces['paroi-verre'] = {'type': 'dresse', 'image': 'paroi_verre.png', 'largeur': 1.4, 'hauteur': 2.2, 'couvert': 'caisse',
-                             'etats': {'abime': 'paroi_verre_abime.png', 'debris': {'image': 'paroi_verre_debris.png', 'largeur': 1.7, 'hauteur': round(1.7 / r, 2)}}}
+    pieces['paroi-verre'] = {'type': 'dresse', 'image': 'paroi_verre.png', 'largeur': 1.15, 'hauteur': 1.8, 'couvert': 'caisse',
+                             'etats': {'abime': 'paroi_verre_abime.png', 'debris': {'image': 'paroi_verre_debris.png', 'largeur': 1.45, 'hauteur': round(1.45 / r, 2)}}}
 
     for (nom, image), graine in zip(zip(('abri-roche', 'wagonnet'), objets('abris', 2)), (50, 60)):
         fichier = nom.replace('-', '_')
@@ -154,8 +178,8 @@ def main():
     b = detoure(source('falaise-b'))
     for nom, image in (('falaise-a', detoure(source('falaise-a'))), ('falaise-b', teinte(b, (.92, .86, .84))), ('falaise-c', teinte(b.transpose(Image.FLIP_LEFT_RIGHT), (.86, .6, .56)))):
         fichier = nom.replace('-', '_') + '.png'
-        raccorde(large(image)).resize((1000, 900), Image.LANCZOS).save(ICI / fichier)
-        pieces[nom] = {'type': 'volume', 'ancre': 'face', 'cote': fichier, 'module': 10, 'largeur': 6, 'hauteur': 9, 'bout': [fichier, 0, 0, .5, 1]}
+        raccorde(large(image)).resize((1000, 700), Image.LANCZOS).save(ICI / fichier)
+        pieces[nom] = {'type': 'volume', 'ancre': 'face', 'cote': fichier, 'module': 10, 'largeur': 6, 'hauteur': 7, 'bout': [fichier, 0, 0, .5, 1]}
     miroir(source('paroi-mine').convert('RGBA')).resize((1024, 896), Image.LANCZOS).save(ICI / 'paroi_mine.png')
     pieces['paroi-mine'] = {'type': 'volume', 'ancre': 'face', 'cote': 'paroi_mine.png', 'module': 8, 'largeur': 5, 'hauteur': 7,
                             'bout': ['paroi_mine.png', 0, 0, .5, 1]}
@@ -167,10 +191,21 @@ def main():
     dresse('drone', drone, largeur=1.2, haut=200, base=2.0)
     roc, event = objets('perchoir-event', 2)
     dresse('rocher-perche', roc, largeur=2.0, hauteur=2.2, haut=480)
-    dresse('event-vapeur', event, largeur=1.4, hauteur=0.5, haut=180)
+    ecrit(event, 'event_vapeur', haut=180)
+    pieces['event-vapeur'] = {'type': 'plat', 'image': 'event_vapeur.png', 'largeur': 1.4, 'hauteur': 0, 'profondeur': 0.9}
     dresse('etai', rogne(detoure(source('etai'))), largeur=6.5, hauteur=4.5, haut=680, lampes=[[0.0, 3.2]])
     for nom, image in zip(('mineuse', 'mineur'), objets('civils', 2)):
         dresse(nom, image, hauteur=1.8, haut=440)
+
+    # Les repères : une grande pièce par lieu, au fond ou hors du couloir.
+    dresse('porte-verre', dechire(rogne(detoure(source('porte-verre'))), 31), hauteur=13, haut=900)
+    dresse('aiguille-nid', rogne(detoure(source('aiguille'))), hauteur=16, haut=1000)
+    dresse('maison-mineurs', dechire(rogne(detoure(source('maison'))), 32), largeur=8, haut=520, lampes=[[-1.6, 1.3], [1.4, 2.0]])
+    dresse('citerne-seche', rogne(detoure(source('citerne'))), hauteur=7, haut=620, lampes=[[2.4, 2.3]])
+
+    # Le baril de poudre, fait par le fil de l'arc 3 : images déjà dans le dossier.
+    pieces['baril'] = {'type': 'dresse', 'image': 'baril.png', 'largeur': 0.75, 'hauteur': 1.0, 'couvert': 'caisse',
+                       'etats': {'abime': 'baril_abime.png', 'debris': {'image': 'baril_debris.png', 'largeur': 1.2, 'hauteur': 0.41}}}
 
     ciel('ciel-jour', 'ciel-jour-ambre.png')
     ciel('ciel-soir', 'ciel-crepuscule-violet.png')
