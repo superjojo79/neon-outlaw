@@ -7,14 +7,14 @@ extends RefCounted
 ## caisses et arrache Vesper à son abri ; il se quitte d'un pas ou d'une roulade. Manqué, elle reste
 ## à découvert : c'est la fenêtre du fusil à pompe. Distances en mètres, durées en secondes.
 
-const HEALTH := 2.5                # vie, en multiple de celle d'un cavalier ordinaire
+const HEALTH := 2.1                # vie, en multiple de celle d'un cavalier ordinaire
 const FOOT := .55                  # part de sa vie sous laquelle la monture tombe
 ## En selle : profondeur de sa course, écart au milieu, vitesse, annonce, balles de la salve et leur cadence.
 const RIDE := {line = 11.0, side = 1.5, pace = 2.6, lead = .9, shots = 5, every = .16, sweep = 1.7, pause = 1.1, harm = .8}
 ## À pied : profondeurs et écart de ses deux flancs, course, annonce du tir, pause.
 const RUN := {near = 14.0, far = 18.0, side = 2.2, pace = 5.6, lead = .55, after = .35, harm = 1.0, spread = .08}
 ## Fouet : attente entre deux, annonce, demi-largeur, dégâts, traction, temps à découvert après un coup manqué.
-const WHIP := {every = 4.5, lead = .95, half = .7, harm = 1.6, pull = 2.6, open = 1.9, reach = 18.0}
+const WHIP := {every = 4.5, lead = .95, half = .7, harm = 1.5, pull = 2.6, open = 1.9, reach = 18.0}
 ## Part des dégâts reçus à découvert.
 const OPEN := 1.8
 const FALL := .9                   # temps entre la chute de la monture et sa course
