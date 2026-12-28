@@ -203,7 +203,7 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 - **Parties qui ne finissaient plus** : un bandit passé dans le dos pouvait alterner sans fin entre deux couloirs, au fond, sans ligne de tir (4 parties sur 100 en 2.3, joueur maladroit). Parmi les deux derniers, après 10 s dans le dos sans tirer, il revient devant (`Skirmish.HUNT.rear`). Après correction : 0 bloquée ; victoires inchangées (87 / 70 / 44). `tests/debusquer.gd` le vérifie.
 - **Derniers décors** (`v0oof3-camp-lumiere`, cf032fc) : façades peintes (Gemini, Gamma) et hologrammes animés. Un conflit, `generateur/kit-gare/dessiner.py`.
 - **Parties bloquées, suite** : Vane à pied butait sur une caisse, masquée. Elle est maintenant débusquée comme les autres (0 bloquée sur 240 parties rejouées du 2.3).
-- **Frisson**, pour les deux modes (réglages dans `Skirmish.DANGER`, `GRAZE`, `ASSAULT`) : sous 30 % de vie, le décor se décolore, le bord bat en rouge, battement de cœur, musique au palier haut ; balle frôlée : sifflement, petite secousse (réglage « Secousses »), +2 % de jauge au plus toutes les 2 s ; dernière vague (et celle qui précède un chef, sauf au camp) : visées 12 % plus courtes, abris usés 2,5 fois plus vite, ennemis plus près et plus sur les flancs. `tests/frisson.gd`.
+- **Frisson**, pour les deux modes (réglages dans `Skirmish.DANGER`, `GRAZE`, `ASSAULT`) : sous 30 % de vie, le décor se décolore, le bord bat en rouge, battement de cœur, musique au palier haut ; balle frôlée : sifflement, petite secousse (réglage « Secousses »), +2 % de jauge au plus toutes les 2 s ; dernière vague (et celle qui précède un chef, sauf au camp) : visées 8 % plus courtes, abris usés 1,25 fois plus vite, ennemis plus près et plus sur les flancs. `tests/frisson.gd`.
 - **Mesuré avant le frisson → après**, joueurs simulés, armes offertes, 80 parties par case, victoires (avant le correctif de Vane, après lequel le 2.3 maladroit passe de 58 à 66) :
 
 | Lieu | Normal, maladroit | Normal, prudent | Normal, fonceur | Aguerri, maladroit | Aguerri, prudent |
@@ -218,4 +218,5 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 | Q2 | 66 → 60 | 88 → 78 | 70 → 62 | 25 → 15 | 58 → 50 |
 | 2.3 | 71 → 58 | 86 → 81 | 39 → 40 | 24 → 24 | 59 → 46 |
 
-- **Poids** : textures en mémoire 232-245 → 257-258 Mo ; paquet de données 91 → 126 Mo (images peintes stockées sans perte). Piste non appliquée : compression avec perte des grandes peintures.
+- **Poids**, après la réunion des dernières retouches (`v0oof3-camp-lumiere`, 4d2cdc2, textures compressées) : textures en mémoire 232-245 (0.50.0) → 243-274 Mo ; paquet de données 91 → 104 Mo.
+- **Réglages après la suite de tests** (le dernier assaut rendait 1.2 et 1.3 trop durs sans achat) : assaut adouci (visées 8 % plus courtes, abris usés 1,25 fois plus vite) ; Vane, vie 2,5 → 2,1 et fouet 1,6 → 1,5. Le tableau ci-dessus date d'avant cet adoucissement : la 0.51.0 est donc un peu plus facile que ses colonnes « après ».
