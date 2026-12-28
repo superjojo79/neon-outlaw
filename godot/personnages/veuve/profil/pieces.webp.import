@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cymbq7nodt8bi"
-path="res://.godot/imported/veuve.webp-a643a6ad4213368e5755bc0d21188b2c.ctex"
+uid="uid://clrrgr5c4rkxa"
+path="res://.godot/imported/pieces.webp-426d5ebd84d1b112b274bdc3b71f7c8f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/veuve/veuve.webp"
-dest_files=["res://.godot/imported/veuve.webp-a643a6ad4213368e5755bc0d21188b2c.ctex"]
+source_file="res://personnages/veuve/profil/pieces.webp"
+dest_files=["res://.godot/imported/pieces.webp-426d5ebd84d1b112b274bdc3b71f7c8f.ctex"]
 
 [params]
 

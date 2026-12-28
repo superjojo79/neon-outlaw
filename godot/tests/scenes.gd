@@ -49,7 +49,7 @@ func _run() -> void:
 		RenderingServer.render_loop_enabled = false
 
 	# Contenu : chaque texte apparaît, le son couvre la case.
-	for panel: Dictionary in [Scenes.RETOUR, Scenes.ETOILE, Scenes.CHUTE, Scenes.WAGONS, Scenes.PROVIDENCE, Scenes.VANE]:
+	for panel: Dictionary in [Scenes.RETOUR, Scenes.ETOILE, Scenes.CHUTE, Scenes.WAGONS, Scenes.PROVIDENCE, Scenes.VANE, Scenes.PORTES, Scenes.MINE, Scenes.VEUVE]:
 		for data: Array in panel.text:
 			_ok(data[1] < panel.time, "texte jamais affiché : " + panel.image)
 		var cue: AudioStream = load("res://assets/prologue/son/%s.ogg" % panel.cue)

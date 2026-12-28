@@ -228,3 +228,8 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 - La Veuve n'est pas dans les essais d'ennemis de `contact` et `couverts` : elle n'existe qu'au combat tactique.
 - Film de contrôle : `bash outils/film.sh` ne prend pas d'argument de lieu ; voir l'en-tête de `outils/film_arc3.gd`.
 - À essayer : `A-ESSAYER-0.52.0.md`.
+
+## Version 0.53.0 (code 59) : histoire de l'arc 3 et Veuve articulée
+
+- Images Gamma : scènes avant 3.1 et 3.2, après 3.3 (`view/scenes.gd`, `art/arc3_bd.py`) ; planche de la Veuve (`art/veuve_planche.py` puis `art/tourne.py veuve` et `art/tourne_scene.gd`). `scipy` est requis pour `tourne.py`.
+- Recette Gamma : `generate_image`, `referenceImages` = adresses raw GitHub d'images du dépôt, consigne longue en anglais (« hand-painted graphic-novel, fine dark ink outlines, watercolor », « NOT flat vector », « no text, no turquoise »). 70 crédits par image.

@@ -12,6 +12,7 @@ const SCENES := {
 	&"marshal": preload("res://personnages/marshal/face/Marshal.tscn"),
 	&"masked": preload("res://personnages/masked/face/Masked.tscn"),
 	&"vane": preload("res://personnages/vane/face/Vane.tscn"),
+	&"veuve": preload("res://personnages/veuve/face/Veuve.tscn"),
 }
 ## Nouveau dessin de Vesper (art/vesper2.py), mêmes os et animations. Réglage « Nouveau Vesper ».
 const NEW_HERO := preload("res://personnages/vesper2/Vesper2.tscn")
@@ -28,6 +29,7 @@ const VIEWS := {
 	&"marshal": {&"back": preload("res://personnages/marshal/dos/MarshalDos.tscn"), &"side": preload("res://personnages/marshal/profil/MarshalProfil.tscn")},
 	&"masked": {&"back": preload("res://personnages/masked/dos/MaskedDos.tscn"), &"side": preload("res://personnages/masked/profil/MaskedProfil.tscn")},
 	&"vane": {&"back": preload("res://personnages/vane/dos/VaneDos.tscn"), &"side": preload("res://personnages/vane/profil/VaneProfil.tscn")},
+	&"veuve": {&"back": preload("res://personnages/veuve/dos/VeuveDos.tscn"), &"side": preload("res://personnages/veuve/profil/VeuveProfil.tscn")},
 }
 const TURN := 11.0          # demi-tour, en radians par seconde
 const SLIM := .55           # largeur au moment de changer de vue

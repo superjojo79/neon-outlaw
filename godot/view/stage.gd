@@ -7,7 +7,6 @@ const FOES_N := preload("res://assets/syndicate_n.webp")
 const FALLS := preload("res://assets/falls.webp")
 const CAVALIER := preload("res://personnages/cavalier/cavalier.webp")
 const CAVALIER_N := preload("res://personnages/cavalier/cavalier_n.webp")
-const WIDOW := preload("res://personnages/veuve/veuve.webp")
 const DRONE := preload("res://kits/canyon/drone.png")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
@@ -303,8 +302,6 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 				actor.paint.set_shader_parameter(&"gain", 1.7)
 		elif _type(body) == &"gatling":
 			actor = Cart.new()
-		elif _type(body) == &"veuve":
-			actor = Actor.new().setup(WIDOW, null, 1, 1)
 		elif _type(body) == &"drone" and world.tactic:
 			actor = Actor.new().setup(DRONE, null, 1, 1)
 		elif _type(body) == &"cavalier":
@@ -611,7 +608,7 @@ func warm() -> void:
 		walker.modulate.a = .01
 		_actors.add_child(walker)
 		ghosts.append(walker)
-	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer", &"robot", &"masked"]:
+	for type: StringName in [&"bandit", &"sniper", &"marshal", &"enforcer", &"robot", &"masked", &"veuve"]:
 		var gunman := Gunman.new(type)
 		gunman.position = at
 		gunman.modulate.a = .01
@@ -809,7 +806,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	if foe.type == &"cavalier":
 		_draw_cavalier(figure, foe, alpha, now)
 		return
-	if foe.type == &"veuve" or foe.type == &"drone" and foe.mind is Drone.Mind:
+	if foe.type == &"drone" and foe.mind is Drone.Mind:
 		_draw_single(figure, foe, alpha, now)
 		return
 	if figure is Cart:
@@ -858,18 +855,14 @@ func _draw_cavalier(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> vo
 func _draw_single(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> void:
 	actor.position = actor.from.lerp(actor.to, alpha)
 	actor.modulate.a = clampf(foe.age / .3, 0.0, 1.0)
-	var flying := foe.type == &"drone"
-	var size := (WIDOW if not flying else DRONE).get_size()
-	var tall := Yard.height(actor.position.y, Yard.TALL[&"veuve"] if not flying else .8)
+	var size := DRONE.get_size()
+	var tall := Yard.height(actor.position.y, .8)
 	var width := tall * size.x / size.y
-	actor.pose(0, width, .5 - (.02 if not flying else 0.0))
-	if flying:
-		actor.body.position.y -= Yard.height(actor.position.y, Yard.lift(&"drone") + .1 * sin(now * 5.0 + foe.id))
-		actor.body.rotation = clampf(foe.vel.x * .004, -.2, .2)
-	else:
-		actor.squash(1.0 - .26 * smoothstep(0.0, 1.0, foe.crouch), foe.impact_side * maxf(0.0, 1.0 - (now - foe.hurt_at) / .15) * .05)
+	actor.pose(0, width, .5)
+	actor.body.position.y -= Yard.height(actor.position.y, Yard.lift(&"drone") + .1 * sin(now * 5.0 + foe.id))
+	actor.body.rotation = clampf(foe.vel.x * .004, -.2, .2)
 	actor.paint.set_shader_parameter(&"flash", .32 * maxf(0.0, 1.0 - (now - foe.hurt_at) / .15))
-	actor.ground(width * (.3 if flying else .5))
+	actor.ground(width * .3)
 
 
 func _frame(foe: Body.Foe, firing: bool) -> int:
