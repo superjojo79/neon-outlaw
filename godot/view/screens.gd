@@ -325,6 +325,11 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 			gain += " · Nouvelle arme : " + Campaign.WEAPONS[StringName(campaign.earned.weapon)][0]
 		_text(stack, gain, TEAL)
 		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
+		var told := Route.find(campaign.place)
+		if told.has("outro"):
+			_text(stack, told.outro, CREAM, 15)
+		if campaign.place == "4.3":
+			_jonas(stack)
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()
 	purse.add_theme_constant_override(&"separation", 12)
@@ -363,6 +368,19 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 	for row: Array in campaign.shelf(tab):
 		stack.add_child(_row(row))
 	_foot([[action, what, true]])
+
+
+## Le premier choix de la campagne. Définitif ; il jouera au relais (arc 5).
+func _jonas(stack: Control) -> void:
+	var made: String = campaign.hero.choices.get("jonas", "")
+	if made:
+		_text(stack, "Vesper a pardonné à Jonas. Il ouvrira la voie au relais." if made == "pardonne" else "Vesper continue seul. Jonas reste au camp.", AMBER)
+		return
+	_text(stack, "Jonas a dessiné le cœur. Le choix est définitif.", AMBER)
+	for item: Array in [["Pardonner à Jonas", &"pardonne"], ["Y aller seul", &"seul"]]:
+		var button := _button(item[0], &"", false)
+		button.pressed.connect(func() -> void: wanted.emit(&"jonas", item[1]))
+		stack.add_child(button)
 
 
 func _row(row: Array) -> Button:

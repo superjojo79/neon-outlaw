@@ -6,7 +6,7 @@
  "description": "Touche un transformateur : dans le noir, les gardes tirent là où tu étais, et un Recousu touché est libéré.",
  "tactique": true,
  "graine": 5,
- "musique": "rails",
+ "musique": "citadel",
  "kit": "citadelle",
  "ambiance": "nuit",
  "zone": {

@@ -282,7 +282,7 @@ func next_level() -> void:
 
 
 ## Retient un choix lié à un personnage. Le premier est définitif : rejouer un lieu
-## ne l'efface pas. Aucun choix n'est encore écrit dans l'histoire.
+## ne l'efface pas. Le premier : Jonas, après le 4.3.
 func decide(key: String, option: String) -> bool:
 	if key == "" or option == "" or hero.choices.has(key):
 		return false

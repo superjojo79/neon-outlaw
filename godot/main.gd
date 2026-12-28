@@ -391,7 +391,12 @@ func _pick(id: String) -> void:
 
 
 func _shop(tab: StringName, id: StringName) -> void:
-	if campaign.take(tab, id):
+	var taken: bool
+	if tab == &"jonas":
+		taken = campaign.decide("jonas", String(id))
+	else:
+		taken = campaign.take(tab, id)
+	if taken:
 		sound.board.play(&"pickup")
 		screens.open(screens.page)
 

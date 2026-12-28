@@ -106,8 +106,28 @@ const VANE := {folder = "arc2", image = "vane", cue = "maison", time = 11.0, gua
 	glow = [[545, 545, 190, 50, Color(1, .86, .25), .2, .08, 2.4], [515, 640, 100, 22, Color(1, .84, .25), .25, .1, 3.6],
 		[385, 810, 50, 18, Color(1, .84, .25), .2, .15, 9.0]]}
 
-const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE]}
-const AFTER := {"1.3": [CHUTE], "2.3": [VANE]}
+## La Citadelle, avant les remparts.
+const CITADELLE := {folder = "arc4", image = "citadelle", cue = "syndicat", time = 9.0, guard = 1.5,
+	camera = [[0, 1.8, .5, .2], [2.4, 1.75, .5, .25], [7.0, 1.0, .5, .5], [9, 1.04, .5, .52]],
+	text = [["Toute l’électricité de la vallée dort ici.", .8, 4.6], ["Aux pompes, Nine n’a plus qu’une nuit d’eau.", 4.8, 99]], dust = 30,
+	glow = [[250, 90, 40, 120, Color(.95, .95, 1), .12, .05, 1.1], [505, 90, 40, 120, Color(.95, .95, 1), .12, .05, 1.7],
+		[200, 440, 80, 30, Color(1, .3, .9), .2, .1, 9.0], [560, 750, 90, 30, Color(1, .3, .9), .2, .1, 6.0]]}
+
+## Les plans, avant le bloc : la signature.
+const PLANS := {folder = "arc4", image = "plans", cue = "trahison", time = 9.5, guard = 1.5,
+	camera = [[0, 1.0, .5, .5], [2.0, 1.05, .48, .48], [8.0, 2.0, .3, .63]],
+	text = [["Il reconnaît la table. Les sangles.", .9, 4.8], ["En bas des plans : Jonas.", 5.2, 99]], dust = 14,
+	glow = [[80, 190, 60, 60, Color(1, .75, .35), .3, .1, 5.0]]}
+
+## La chute de Sloane, après le 4.3.
+const SLOANE := {folder = "arc4", image = "chute", cue = "maison", time = 12.0, guard = 1.5,
+	camera = [[0, 2.0, .68, .4], [3.0, 1.9, .66, .42], [8.0, 1.0, .5, .5], [12, 1.04, .5, .5]],
+	text = [["« Le Baron meurt.\nIl lui faut ton cœur. »", 1.0, 5.8], ["« Demande à ton vieil ami\nqui l’a dessiné. »", 6.2, 99]], dust = 30,
+	smoke = [[420, 330]],
+	glow = [[395, 350, 60, 40, Color(1, .65, .25), .4, .15, 8.0], [490, 395, 20, 20, Color(1, .6, .2), .35, .1, 3.0]]}
+
+const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE], "4.1": [CITADELLE], "4.2": [PLANS]}
+const AFTER := {"1.3": [CHUTE], "2.3": [VANE], "4.3": [SLOANE]}
 
 
 ## Scènes qu'on peut revoir depuis le récit d'un lieu : la suite seulement s'il est gagné.

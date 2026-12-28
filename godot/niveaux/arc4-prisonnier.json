@@ -6,7 +6,7 @@
  "description": "Sa cellule est ouverte, la chaîne non. Coupe le courant loin de lui : dans le noir, les gardes tirent au jugé.",
  "tactique": true,
  "graine": 67,
- "musique": "rails",
+ "musique": "citadel",
  "kit": "citadelle",
  "ambiance": "nuit",
  "zone": {

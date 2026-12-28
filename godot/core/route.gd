@@ -63,11 +63,17 @@ const PLACES: Array[Dictionary] = [
 		tip = "Elle reste derrière les rochers. Atteins-la par le verre, ou quand elle sort tirer.",
 		text = "La Veuve porte les mêmes cicatrices que lui."},
 	{id = "4.1", code = "4.1", arc = 4, level = 3, title = "Les remparts", spot = Vector2(440, 460),
+		decor = "res://niveaux/arc4-remparts.json",
+		tip = "Touche un transformateur : dans le noir, les gardes tirent là où tu étais. Un Recousu touché dans le noir est libéré.",
 		text = "La radio grésille : « Ici Nine, aux pompes. Il me reste une nuit d’eau. »"},
 	{id = "4.2", code = "4.2", arc = 4, level = 3, title = "Le bloc", spot = Vector2(560, 370),
+		decor = "res://niveaux/arc4-bloc.json",
+		tip = "Chaque transformateur ne sert qu’une fois : coupe quand les gardes sont nombreux.",
 		text = "Vesper reconnaît la table. Sur les plans, la signature de Jonas."},
 	{id = "4.3", code = "4.3", arc = 4, level = 3, title = "Sloane", spot = Vector2(645, 290),
-		reward = &"sloane_arm",
+		reward = &"sloane_arm", decor = "res://niveaux/arc4-sloane.json",
+		tip = "Sa vitre tombe quand le courant tombe. Sors des cercles rouges.",
+		outro = "« Le Baron meurt. Il lui faut ton cœur. Demande à ton vieil ami qui l’a dessiné. »",
 		text = "« Mon meilleur travail revient tout seul à l’atelier. »"},
 	{id = "F.1", code = "F.1", arc = 5, level = 4, title = "Le relais", spot = Vector2(330, 290),
 		text = "Le relais protège le Baron. Jonas propose d’ouvrir la voie."},
@@ -85,16 +91,18 @@ const PLACES: Array[Dictionary] = [
 		tip = "Les mineurs sont avec toi. Une balle sur eux coûte des crédits ; trois, et c’est perdu.",
 		text = "Une famille de mineurs tient son dernier puits contre les drones."},
 	{id = "Q4", code = "?", arc = 4, level = 3, title = "Le prisonnier 7", spot = Vector2(690, 490), after = "4.1",
-		reward = &"trigger",
+		reward = &"trigger", decor = "res://niveaux/arc4-prisonnier.json",
+		tip = "Une balle sur lui coûte des crédits ; trois, et c’est perdu. Dans le noir, les gardes tirent au jugé : coupe loin de lui.",
+		outro = "« Dis à ma femme que je suis vivant. » La Veuve n’était pas veuve : le Syndicat la tenait avec ce mensonge.",
 		text = "Un autre cobaye appelle depuis les cellules."},
 	{id = "Q5", code = "?", arc = 5, level = 4, title = "La tombe", spot = Vector2(600, 1210), after = "F.1",
 		reward = &"medallion",
 		text = "Vesper retourne à sa maison brûlée. Aucun ennemi ne doit la toucher."},
 ]
 const LAST := "F.2"
-## Dernier arc jouable : prologue, arcs 1 à 3. La suite s'affiche « à venir », puis reste
+## Dernier arc jouable : prologue, arcs 1 à 4. La suite s'affiche « à venir », puis reste
 ## masquée. Monter ce nombre à chaque arc livré.
-static var shipped := 3
+static var shipped := 4
 const EPILOGUE := "Les fenêtres de Red Mesa s’allument. Vesper raccroche son étoile à la porte d’une maison vide."
 
 const SLOTS := {&"arm": "Bras", &"eye": "Œil", &"legs": "Jambes", &"torso": "Torse"}

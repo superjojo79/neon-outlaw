@@ -78,6 +78,10 @@ def main():
     bras = detoure(source('bras'))
     bras.resize((round(bras.width * 512 / bras.height), 512), Image.LANCZOS).save(dossier / 'bras.webp', quality=92, method=6)
 
+    abel = detoure(source('abel'))
+    abel = abel.resize((644, round(abel.height * 644 / abel.width)), Image.LANCZOS)
+    abel.save(ICI.parents[1] / 'godot' / 'assets' / 'marchands' / 'abel.webp', quality=92, method=6)
+
     # Repris des kits déjà peints : la table d'essais, le ciel de nuit et le sol (assombri).
     canyon = ICI.parent / 'kit-canyon'
     shutil.copy(canyon / 'table_essais.png', ICI / 'table_essais.png')

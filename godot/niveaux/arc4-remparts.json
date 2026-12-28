@@ -6,7 +6,7 @@
  "description": "La radio grésille : « Ici Nine, aux pompes. Il me reste une nuit d’eau. »",
  "tactique": true,
  "graine": 53,
- "musique": "rails",
+ "musique": "citadel",
  "kit": "citadelle",
  "ambiance": "nuit",
  "zone": {
