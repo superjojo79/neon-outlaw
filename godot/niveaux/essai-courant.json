@@ -7,43 +7,214 @@
  "tactique": true,
  "graine": 5,
  "musique": "rails",
- "kit": "gare",
- "ambiance": "nuit-turquoise",
- "zone": { "avant": 10.5, "apparition": 37.8 },
- "sol": { "matiere": "ballast", "voies": [-4.3, 0, 4.3] },
+ "kit": "citadelle",
+ "ambiance": "nuit",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "dalle",
+  "voies": []
+ },
+ "calme": 5.0,
  "decor": [
-  { "piece": "halle", "x": 0, "z": 125 },
-  { "piece": "wagon", "x": -7, "z": [20, 32] },
-  { "piece": "wagon", "x": -7, "z": [33, 45] },
-  { "piece": "wagon", "x": 7, "z": [24, 36] },
-  { "piece": "wagon", "x": 7, "z": [37, 49] },
-  { "piece": "lampadaire", "x": 4.0, "z": 30 },
-  { "piece": "lampadaire", "x": -4.2, "z": 24 }
+  {
+   "piece": "rempart-a",
+   "x": -7.5,
+   "z": [
+    18,
+    30
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": 7.5,
+   "z": [
+    20,
+    32
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": -7.5,
+   "z": [
+    30,
+    42
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": 7.5,
+   "z": [
+    32,
+    44
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": -7.5,
+   "z": [
+    42,
+    54
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": 7.5,
+   "z": [
+    44,
+    56
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": -7.5,
+   "z": [
+    54,
+    66
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": 7.5,
+   "z": [
+    56,
+    68
+   ]
+  },
+  {
+   "piece": "porte-citadelle",
+   "x": 0,
+   "z": 78
+  }
  ],
  "couverts": [
-  { "piece": "caisse", "x": -1.7, "z": 30.5, "contact": "caisse" },
-  { "piece": "baril", "x": -2.4, "z": 26, "contact": "courant" },
-  { "piece": "coffre", "x": 1.7, "z": 26.5, "contact": "acier" },
-  { "piece": "baril", "x": 2.45, "z": 23, "contact": "courant" },
-  { "piece": "caisse", "x": -1.0, "z": 23, "contact": "caisse" },
-  { "piece": "baril", "x": -2.45, "z": 19, "contact": "courant" },
-  { "piece": "caisse", "x": 0.6, "z": 19.3, "contact": "caisse" },
-  { "piece": "caisse", "x": 1.7, "z": 15.8, "contact": "caisse" },
-  { "piece": "caisse", "x": -1.6, "z": 15.5, "contact": "caisse" }
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 30,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": 1.7,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": -0.9,
+   "z": 23,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.25,
+   "z": 26,
+   "contact": "courant"
+  },
+  {
+   "piece": "transfo",
+   "x": 2.3,
+   "z": 23,
+   "contact": "courant"
+  },
+  {
+   "piece": "sacs",
+   "x": 0.8,
+   "z": 19.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.3,
+   "z": 19,
+   "contact": "courant"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": 1.7,
+   "z": 15.8,
+   "contact": "caisse"
+  },
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 14.8,
+   "contact": "caisse"
+  }
  ],
  "entrees": [
-  { "sorte": "porte", "x": -6.8, "z": 26, "taille": 2.6 },
-  { "sorte": "porte", "x": 6.8, "z": 30, "taille": 2.6 },
-  { "sorte": "abri", "couvert": 0, "taille": 1.9 },
-  { "sorte": "abri", "couvert": 6, "taille": 1.9 },
-  { "sorte": "flanc", "x": -4.4, "z": 11.7, "taille": 1.9 },
-  { "sorte": "flanc", "x": 4.4, "z": 11.7, "taille": 1.9 },
-  { "sorte": "teleportation", "taille": 2.3 }
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.6
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.6
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 2,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
  ],
- "ennemis": { "pv": 40, "degats": 7, "vitesse": 3.9, "dernier": null, "max_presents": 4 },
+ "ennemis": {
+  "pv": 40,
+  "degats": 7,
+  "vitesse": 4.0,
+  "max_presents": 4,
+  "dernier": null
+ },
  "vagues": [
-  { "composition": { "bandit": 2, "enforcer": 1 }, "formation": "line", "cadence": 0.9 },
-  { "composition": { "sewn": 2, "masked": 1, "sniper": 1 }, "formation": "flanks", "cadence": 0.9 },
-  { "composition": { "sewn": 2, "enforcer": 1, "robot": 1, "sniper": 1 }, "formation": "flanks", "cadence": 0.9 }
+  {
+   "composition": {
+    "bandit": 2,
+    "enforcer": 1
+   },
+   "formation": "line",
+   "cadence": 0.9
+  },
+  {
+   "composition": {
+    "sewn": 2,
+    "masked": 1,
+    "sniper": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.9
+  },
+  {
+   "composition": {
+    "sewn": 2,
+    "enforcer": 1,
+    "robot": 1,
+    "sniper": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.9
+  }
  ]
 }

@@ -1,0 +1,221 @@
+{
+ "format": 1,
+ "id": "arc4-remparts",
+ "titre": "Les remparts",
+ "acte": 1,
+ "description": "La radio grésille : « Ici Nine, aux pompes. Il me reste une nuit d’eau. »",
+ "tactique": true,
+ "graine": 53,
+ "musique": "rails",
+ "kit": "citadelle",
+ "ambiance": "nuit",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "dalle",
+  "voies": []
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "rempart-a",
+   "x": -7.5,
+   "z": [
+    18,
+    30
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": 7.5,
+   "z": [
+    20,
+    32
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": -7.5,
+   "z": [
+    30,
+    42
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": 7.5,
+   "z": [
+    32,
+    44
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": -7.5,
+   "z": [
+    42,
+    54
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": 7.5,
+   "z": [
+    44,
+    56
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": -7.5,
+   "z": [
+    54,
+    66
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": 7.5,
+   "z": [
+    56,
+    68
+   ]
+  },
+  {
+   "piece": "porte-citadelle",
+   "x": 0,
+   "z": 78
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 30,
+   "contact": "caisse"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": 1.7,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": -0.9,
+   "z": 23,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.25,
+   "z": 26,
+   "contact": "courant"
+  },
+  {
+   "piece": "transfo",
+   "x": 2.3,
+   "z": 23,
+   "contact": "courant"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": 0.8,
+   "z": 19.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.3,
+   "z": 19,
+   "contact": "courant"
+  },
+  {
+   "piece": "sacs",
+   "x": 1.7,
+   "z": 15.8,
+   "contact": "caisse"
+  },
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 14.8,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.6
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.6
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 2,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 48,
+  "degats": 8,
+  "vitesse": 4.0,
+  "max_presents": 4,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "sniper": 1
+   },
+   "formation": "line",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "enforcer": 1,
+    "sniper": 1,
+    "masked": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 2,
+    "enforcer": 2,
+    "robot": 1,
+    "sniper": 2
+   },
+   "formation": "flanks",
+   "cadence": 0.75
+  }
+ ]
+}

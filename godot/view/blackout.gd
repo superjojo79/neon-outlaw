@@ -104,7 +104,7 @@ func _heart(world: World) -> void:
 	draw_circle(chest, 2.4, HEART)
 
 
-## Dessin provisoire du transformateur (le décor peint viendra avec la Citadelle).
+## Ce qui se touche : un anneau qui bat sur chaque boîtier encore sous tension.
 func _boxes(world: World) -> void:
 	for c in world.cover:
 		if c.sort != Power.SORT or c.hp <= 0.0:
@@ -114,10 +114,7 @@ func _boxes(world: World) -> void:
 		var mid := feet - Vector2(0.0, Yard.height(feet.y, Power.HEIGHT))
 		var k := metre * .24
 		var pulse := .5 + .5 * sin(_clock * 4.0 + c.id)
-		draw_circle(mid, k * (1.7 + .3 * pulse), Color(SPARK, .16))
-		draw_line(feet - Vector2(0.0, metre), mid, Color(.18, .14, .2), maxf(2.0, metre * .09))      # le poteau
+		draw_circle(mid, k * (1.7 + .3 * pulse), Color(SPARK, .1))
+		draw_arc(mid, k * (1.6 + .2 * pulse), 0.0, TAU, 24, Color(SPARK, .55), 1.2, true)
 		if world.aimed_barrel() == c:
-			draw_arc(mid, k * 1.9, 0.0, TAU, 28, SPARK, 2.0, true)
-		draw_arc(mid, k * 1.25, 0.0, TAU, 24, Color(SPARK, .8), 1.4, true)
-		draw_colored_polygon(PackedVector2Array([mid + Vector2(.15, -1.0) * k, mid + Vector2(-.6, .2) * k,
-			mid + Vector2(-.05, .1) * k, mid + Vector2(-.2, 1.0) * k, mid + Vector2(.6, -.25) * k, mid + Vector2(.05, -.15) * k]), SPARK)
+			draw_arc(mid, k * 2.3, 0.0, TAU, 28, SPARK, 2.0, true)
