@@ -39,14 +39,17 @@ const PLACES: Array[Dictionary] = [
 		reward = &"star",
 		text = "Cole occupe l’ancien bureau du shérif. Il porte toujours l’étoile de Vesper."},
 	{id = "2.1", code = "2.1", arc = 2, level = 1, title = "Le Triage", spot = Vector2(150, 790),
-		decor = "res://niveaux/gare-triage.json",
+		decor = "res://niveaux/arc2-triage.json",
+		tip = "Les tireurs d’élite restent au loin : la carabine les atteint. Serrés de près, ils tirent en éventail.",
 		text = "Les batteries de la ville partent par le rail. Il faut savoir où."},
 	{id = "2.2", code = "2.2", arc = 2, level = 1, title = "Le Dépôt", spot = Vector2(300, 700),
-		decor = "res://niveaux/gare-depot.json",
+		decor = "res://niveaux/arc2-depot.json",
+		tip = "La grenade à gaz force à quitter l’abri. Sors du cercle dès qu’il est marqué.",
 		text = "Vane garde ses convois au dépôt. Sans aiguillage, ils ne partiront pas."},
-	{id = "2.3", code = "2.3", arc = 2, level = 1, title = "La Ligne des néons", spot = Vector2(500, 785),
-		rules = {marshal = true}, reward = &"spurs",
-		text = "Le dernier train démarre. Vane chevauche à côté."},
+	{id = "2.3", code = "2.3", arc = 2, level = 1, title = "Providence", spot = Vector2(500, 785),
+		decor = "res://niveaux/arc2-providence.json", reward = &"spurs",
+		tip = "La gatling broie les caisses, pas l’acier. Frappe quand le servant recharge.",
+		text = "Le convoi s’arrête à Providence. Plus une lampe, et un puits scellé à l’acier."},
 	{id = "3.1", code = "3.1", arc = 3, level = 2, title = "Les portes de verre", spot = Vector2(640, 620),
 		text = "Les drones du canyon suivent tout ce qui dégage de la chaleur."},
 	{id = "3.2", code = "3.2", arc = 3, level = 2, title = "La mine", spot = Vector2(430, 585),
@@ -70,7 +73,7 @@ const PLACES: Array[Dictionary] = [
 		tip = "Touche un baril : il saute. Il blesse aussi Vesper.",
 		text = "Le pasteur veut reprendre la cloche que le Syndicat fond pour ses douilles."},
 	{id = "Q2", code = "?", arc = 2, level = 1, title = "La dette de Rivet", spot = Vector2(695, 725), after = "2.1",
-		reward = &"long_barrel",
+		reward = &"long_barrel", decor = "res://niveaux/arc2-dette.json",
 		text = "Des chasseurs de primes viennent encaisser. Rivet n’a pas un sou."},
 	{id = "Q3", code = "?", arc = 3, level = 2, title = "Le puits sec", spot = Vector2(100, 600), after = "3.1",
 		reward = &"ceramic",
@@ -83,9 +86,9 @@ const PLACES: Array[Dictionary] = [
 		text = "Vesper retourne à sa maison brûlée. Aucun ennemi ne doit la toucher."},
 ]
 const LAST := "F.2"
-## Dernier arc jouable : prologue et arc 1. La suite s'affiche « à venir », puis reste
+## Dernier arc jouable : prologue, arcs 1 et 2. La suite s'affiche « à venir », puis reste
 ## masquée. Monter ce nombre à chaque arc livré.
-static var shipped := 1
+static var shipped := 2
 const EPILOGUE := "Les fenêtres de Red Mesa s’allument. Vesper raccroche son étoile à la porte d’une maison vide."
 
 const SLOTS := {&"arm": "Bras", &"eye": "Œil", &"legs": "Jambes", &"torso": "Torse"}
@@ -96,14 +99,14 @@ const ITEMS := {
 	&"heart": {name = "Cœur bionique", detail = "+25 PV max", slot = &"torso", price = 100, gain = {max_hp = 25.0}},
 	&"plating": {name = "Armure Neon", detail = "+3 armure", slot = &"torso", price = 150, gain = {armor = 3.0}},
 	&"boots": {name = "Bottes Neon", detail = "+50 vitesse", slot = &"legs", price = 100, gain = {speed = 50.0}},
-	&"star": {name = "Étoile de shérif", detail = "Trophée de Cole", slot = &"torso"},
-	&"spurs": {name = "Éperons à impulsion", detail = "Trophée de Vane", slot = &"legs"},
+	&"star": {name = "Étoile de shérif", detail = "+10 PV max, +1 armure", slot = &"torso", gain = {max_hp = 10.0, armor = 1.0}},
+	&"spurs": {name = "Éperons à impulsion", detail = "Roulade : protection de retour 1 s plus tôt", slot = &"legs", gain = {recovery = 1.0}},
 	&"scope": {name = "Lunette de la Veuve", detail = "Trophée de la Veuve", slot = &"eye"},
 	&"sloane_arm": {name = "Bras de Sloane", detail = "Trophée de Sloane", slot = &"arm"},
 	&"ceramic": {name = "Peau de céramique", detail = "Quête du puits", slot = &"torso"},
 	&"trigger": {name = "Détente réflexe", detail = "Quête du prisonnier", slot = &"arm"},
-	&"heavy_rounds": {name = "Munitions lourdes", detail = "Ajout du revolver"},
-	&"long_barrel": {name = "Canon long", detail = "Ajout de la carabine"},
+	&"heavy_rounds": {name = "Munitions lourdes", detail = "Revolver : +20 % de dégâts", gain = {power = {&"revolver": .2}}},
+	&"long_barrel": {name = "Canon long", detail = "Carabine : +20 % de dégâts", gain = {power = {&"carbine": .2}}},
 	&"medallion": {name = "Médaillon de June", detail = "Souvenir"},
 }
 

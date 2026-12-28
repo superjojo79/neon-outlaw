@@ -5,6 +5,8 @@ extends Node2D
 const FOES := preload("res://assets/syndicate.webp")
 const FOES_N := preload("res://assets/syndicate_n.webp")
 const FALLS := preload("res://assets/falls.webp")
+const CAVALIER := preload("res://personnages/cavalier/cavalier.webp")
+const CAVALIER_N := preload("res://personnages/cavalier/cavalier_n.webp")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
 ## Rangée de la planche des chutes, et point le plus bas de chaque pose.
@@ -18,6 +20,8 @@ const POSES := {
 	&"explosive": [6, .840, 0.0, 0.0], &"rider": [7, .968, 1.1, .04], &"marshal": [12, .984, .85, .035], &"boss": [13, .987, .9, .035],
 	&"robot": [1, .965, 0.0, 0.0], &"bandit": [0, .962, 0.0, 0.0],
 	&"masked": [0, .962, 0.0, 0.0],
+	# Vane a son propre dessin : ces cases ne servent qu'aux mesures de contact.
+	&"cavalier": [7, .968, 0.0, 0.0], &"vane": [12, .984, .85, .035],
 }
 ## Case de tir, pour ceux qui en ont une, et ses pieds.
 const ACTIONS := {&"drone": [10, .601]}
@@ -32,6 +36,7 @@ const LAID := .155
 const LAID_TINT := Vector3(.93, .80, .80)
 const FALL_FADE := .42
 const LANTERNS := 8        # lampes du décor qui éclairent les personnages
+const CAVALIER_SKIDS := 600.0      # dessous des patins, dans le dessin (art/monture.py)
 const VEIL := .15          # secondes pour poser ou lever le voile du Duel
 const AMBIENT := Vector3(.78, .92, .98)
 
@@ -273,6 +278,9 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 	if actor and body.kind == &"hero" and (actor as Gunman).fresh != Gunman.chosen:
 		actor.queue_free()
 		actor = null
+	if actor and actor.has_meta(&"type") and actor.get_meta(&"type") != _type(body):
+		actor.queue_free()
+		actor = null
 	if not actor:
 		if body.kind == &"cover" and not body.boxes.is_empty():
 			actor = _prop(world.cover.find(body))
@@ -282,12 +290,22 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor = Gunman.new(&"hero")
 		elif Gunman.SCENES.has(_type(body)):
 			actor = Gunman.new(_type(body))
+			if _type(body) == &"vane":
+				# À pied elle est petite et sombre : liseré jaune électrique, sans la grandir.
+				actor.paint.set_shader_parameter(&"rim", Color(Effects.VOLT, .85))
+				actor.paint.set_shader_parameter(&"gain", 1.7)
 		elif _type(body) == &"gatling":
 			actor = Cart.new()
+		elif _type(body) == &"cavalier":
+			actor = Actor.new().setup(CAVALIER, CAVALIER_N, 1, 1)
+			actor.paint.set_shader_parameter(&"gain", 1.1)
+			actor.paint.set_shader_parameter(&"rim", Color(Effects.VOLT, .5))
 		else:
 			actor = Walker.new().raise((body as Body.Foe).type) if Walker.GAITS.has(_type(body)) else Actor.new().setup(FOES, FOES_N)
 			actor.paint.set_shader_parameter(&"gain", 1.35)
 		actor.paint.set_shader_parameter(&"ambient", Vector3.ONE if not body.boxes.is_empty() else Vector3(.62, .47, .44) if body.kind == &"cover" else _tone)
+		if body is Body.Foe and Vane.is_vane((body as Body.Foe).type):
+			actor.set_meta(&"type", _type(body))
 		actor.to = at
 		_actors.add_child(actor)
 		_shown[body.id] = actor
@@ -320,6 +338,17 @@ func consume(world: World) -> void:
 				var color := Color("ffb060") if event.kind == &"cover" else Color("9fe8ff") if event.metal else Color("ff8f7a")
 				effects.sparks(at, color, 7, 95.0 * k)
 				effects.flash(at, 15.0 * k, color, .12)
+			&"vane":
+				var foe: Body.Foe = event.foe
+				if event.what == &"lash":
+					var soil := _feet(foe.pos)
+					var end := _feet(Skirmish.spot((foe.mind as Vane.Mind).lash))
+					effects.crack(soil - Vector2(0.0, Yard.height(soil.y, 1.1)), end, world.time)
+					effects.sparks(end, Effects.VOLT, 18, 120.0 * maxf(.4, Yard.depth(end.y)))
+				elif event.what == &"fall":
+					# La monture s'effondre : un éclat, et elle continue à pied.
+					effects.flash(_middle(foe), Yard.height(_feet(foe.pos).y, 2.6), Effects.VOLT, .4)
+					effects.sparks(_middle(foe), Color("d9d2c0"), 34, 190.0)
 			&"dodge":
 				effects.sparks(_feet(world.hero.pos), Color("c9a27a"), 14, 90.0)
 			&"arrival":
@@ -718,6 +747,9 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 
 func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	var figure: Actor = _shown[foe.id]
+	if foe.type == &"cavalier":
+		_draw_cavalier(figure, foe, alpha, now)
+		return
 	if figure is Cart:
 		(figure as Cart).roll(foe, alpha, now)
 		return
@@ -743,6 +775,21 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	actor.draw_walk(alpha, now, smoothstep(0.0, 1.0, foe.crouch), hurt, foe.impact_side, firing)
 	actor.paint.set_shader_parameter(&"flash", .32 * hurt)
 	actor.ground(Yard.width(actor.position.y, foe.type) * .4)
+
+
+## Vane en selle : un seul dessin, qui lévite et se retourne avec la course.
+func _draw_cavalier(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> void:
+	actor.position = actor.from.lerp(actor.to, alpha)
+	actor.modulate.a = clampf(foe.age / .15, 0.0, 1.0)
+	var width := Yard.width(actor.position.y, &"cavalier")
+	var size := CAVALIER.get_size()
+	var way: float = (foe.mind as Vane.Mind).way if foe.mind is Vane.Mind else 1.0
+	var hover := Yard.height(actor.position.y, Yard.lift(&"cavalier") + .04 * sin(now * 3.4))
+	actor.pose(0, width, (CAVALIER_SKIDS - size.y * .5) / size.x)
+	actor.body.position.y -= hover
+	actor.body.scale.x *= way
+	actor.paint.set_shader_parameter(&"flash", .32 * maxf(0.0, 1.0 - (now - foe.hurt_at) / .15))
+	actor.ground(width * .42)
 
 
 func _frame(foe: Body.Foe, firing: bool) -> int:
@@ -823,6 +870,8 @@ func _lift(world: World, shot: Body.Shot, origin: Vector2) -> Vector3:
 
 ## Bout du canon tel qu'il est montré, même pendant que l'arme se lève.
 func _shown_tip(actor: Actor, soil: Vector2, foe: Body.Foe, goal: Vector2) -> Vector2:
+	if foe.type == &"cavalier":
+		return Vane.muzzle(foe, soil, goal)
 	if actor is Gunman:
 		return _actors.get_global_transform().affine_inverse() * (actor as Gunman).motion.barrel()
 	return Yard.aimed_muzzle(soil, foe.type, goal)
@@ -896,6 +945,8 @@ func _collect(world: World, alpha: float) -> void:
 		effects.gems.append([at - Vector2(0, Yard.height(at.y, .35)), item.kind, item.radius * maxf(.5, Yard.depth(at.y))])
 	effects.target = Vector3.ZERO
 	effects.sights.clear()
+	effects.lashes.clear()
+	effects.charges.clear()
 	effects.arrivals.clear()
 	effects.refused = ""
 	effects.lamps.clear()
@@ -926,6 +977,7 @@ func _collect(world: World, alpha: float) -> void:
 	effects.arrows.clear()
 	effects.marks.clear()
 	effects.sheltered.clear()
+	effects.hunted.clear()
 	effects.shield = Vector4.ZERO
 	effects.guard = Vector4.ZERO
 	if world.guard_left > 0.0:
@@ -945,11 +997,15 @@ func _collect(world: World, alpha: float) -> void:
 		var tall := Yard.height(at.y, Yard.TALL[foe.type])
 		var soil := at
 		at.y -= Yard.height(at.y, Yard.middle(foe.type))
+		if world.tactic and foe.mind and foe.mind.get("unseen") != null and foe.mind.unseen >= Skirmish.HUNT.mark:
+			effects.hunted.append([soil - Vector2(0.0, tall * 1.05), tall])
 		if foe.type == &"sniper" and foe.telegraph > 0.0 and foe.aim_point:
 			var tip := _shown_tip(actor, soil, foe, foe.aim_point.to_vector())
 			effects.sights.append([tip, tip + (foe.aim_point.to_vector() - tip) * 1.4, foe.telegraph])
 		if foe.type == &"marshal" and world.tactic and foe.mind:
 			_cole(world, foe, actor, soil, tall)
+		if Vane.is_vane(foe.type) and foe.mind:
+			_vane(foe, actor, soil, tall)
 		if foe.type == &"charger" and foe.telegraph > 0.0:
 			effects.arrows.append([soil + Vector2(0, tall * .22), tall * .5])
 		if foe.id in world.marked or world.rush_left > 0.0 and foe.id in world.chased:
@@ -967,6 +1023,28 @@ func _collect(world: World, alpha: float) -> void:
 		if foe.id == world.target_id:
 			effects.target = Vector3(at.x, at.y, maxf(13.0, tall * .5))
 			effects.refused = "REVOLVER !" if world.turned_away() else "ACIER" if world.walled() else ""
+
+
+## Les gestes de Vane : le fouet se lit au sol, une bande figée ; à découvert, elle le dit.
+func _vane(foe: Body.Foe, actor: Actor, soil: Vector2, tall: float) -> void:
+	var mind := foe.mind as Vane.Mind
+	if not mind:
+		return
+	var head := soil - Vector2(0.0, tall * 1.08)
+	if Vane.open(foe):
+		effects.tags.append([head, "À DÉCOUVERT !", Effects.GOLD])
+	if foe.type == &"vane":
+		# Implants et fouet allumé, qu'elle tienne ou non son coup.
+		var hand := _shown_tip(actor, soil, foe, _feet(Vec.new(200.0, 690.0)))
+		effects.charges.append([soil - Vector2(0.0, tall * .86), hand, tall])
+	if Vane.open(foe):
+		pass
+	elif mind.state == &"whip" and foe.telegraph > 0.0:
+		var end := _feet(Skirmish.spot(mind.lash))
+		effects.lashes.append([soil, end, foe.telegraph / float(Vane.WHIP.lead), _shown_tip(actor, soil, foe, end)])
+		effects.tags.append([head, "FOUET", Effects.VOLT])
+	elif foe.type == &"cavalier" and mind.state == &"aim" and foe.telegraph > 0.0:
+		effects.tags.append([head, "BALAYAGE", Effects.VOLT])
 
 
 ## Les gestes de Cole se lisent avant de frapper : un trait figé, trois traits en éventail, ou sa recharge.

@@ -40,14 +40,14 @@ static func ready(world: World, foe: Body.Foe, mind: Skirmish.Mind) -> void:
 	if mind.heavy:
 		_lock(world, foe, AIMED.lead)
 	else:
-		foe.telegraph = FAN.lead
+		foe.telegraph = Skirmish.lead(world, FAN.lead)
 		foe.aim_point = null
 
 
 ## Le point visé est figé au début du geste : le quitter suffit.
 static func _lock(world: World, foe: Body.Foe, lead: float) -> void:
 	var at := Yard.project(world.hero.pos)
-	foe.telegraph = lead
+	foe.telegraph = Skirmish.lead(world, lead)
 	foe.aim_line = at.y
 	foe.aim_point = Vec.new(at.x, world.hero_chest().y)
 

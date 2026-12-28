@@ -35,7 +35,11 @@ const UPGRADES := {
 	&"damage_1": ["Pistolet Neon", "+5 dégâts", 100, {damage = 5.0}],
 	&"fireRate_1": ["Cadence Neon", "+1 tir/s", 150, {rate = 1.0}],
 	&"volley_1": ["Double Neon", "+1 tir par salve avec le revolver (sans effet sur les autres armes)", 300, {volley = 1}],
+	&"clip_dual": ["Chargeur long", "Jumeaux : +6 balles au chargeur", 120, {clip = {&"dual": 6}}],
+	&"spare_shotgun": ["Cartouchière", "Fusil à pompe : +4 cartouches en réserve", 120, {spare = {&"shotgun": 4}}],
 }
+## Ajouts de Rivet : au rayon une fois l'arc 1 terminé.
+const RIVET: Array[StringName] = [&"clip_dual", &"spare_shotgun"]
 ## Anciennes améliorations devenues des composants du corps.
 const MOVED := {"maxHp_1": "heart", "armor_1": "plating", "speed_1": "boots"}
 const SONGS := [&"red-mesa", &"rails", &"canyon", &"citadel", &"relay", &"baron"]
@@ -189,6 +193,11 @@ func outfit(target: World) -> void:
 		target.upgrade(UPGRADES[StringName(id)][3])
 	for id: String in hero.worn.values():
 		target.upgrade(Route.ITEMS[StringName(id)].get("gain", {}))
+	# Les ajouts d'armes n'occupent aucun emplacement : ils agissent dès qu'on les a.
+	for id: String in hero.items:
+		var item: Dictionary = Route.ITEMS[StringName(id)]
+		if not item.has("slot"):
+			target.upgrade(item.get("gain", {}))
 	target.equip(StringName(hero.weapon), hero.skills)
 	# Combat tactique : toutes les armes possédées ; sinon les deux emportées.
 	if target.tactic:
@@ -320,6 +329,8 @@ func shelf(tab: StringName) -> Array:
 			for id: StringName in UPGRADES:
 				var item: Array = UPGRADES[id]
 				var owned: bool = String(id) in hero.upgrades
+				if id in RIVET and not owned and "1.3" not in done:
+					continue
 				rows.append([id, item[0], item[1], "Installé" if owned else "%d cr" % item[2], not owned and hero.credits >= item[2]])
 		&"body":
 			for id: StringName in Route.ITEMS:
@@ -332,8 +343,8 @@ func shelf(tab: StringName) -> Array:
 				var title: String = item.name if slot == "" else "%s · %s" % [item.name, slot]
 				if not owned:
 					rows.append([id, title, words, "%d cr" % item.price, hero.credits >= item.price])
-				elif not item.has("gain"):
-					rows.append([id, title, words, "Gardé", false])
+				elif not item.has("gain") or not item.has("slot"):
+					rows.append([id, title, words, "Installé" if item.has("gain") else "Gardé", false])
 				else:
 					var worn: bool = hero.worn.get(String(item.slot)) == String(id)
 					rows.append([id, title, words, "Porté" if worn else "Porter", not worn])

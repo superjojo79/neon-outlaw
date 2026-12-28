@@ -8,6 +8,7 @@ extends Control
 const PORTRAITS := {
 	"Jonas": preload("res://assets/marchands/jonas.webp"),
 	"Odile": preload("res://assets/marchands/odile.webp"),
+	"Rivet": preload("res://assets/marchands/rivet.webp"),
 }
 ## Fond propre à un marchand. Les autres se tiennent devant le décor du lieu.
 const DECORS := {

@@ -83,8 +83,31 @@ const CHUTE := {folder = "arc1", image = "chute", cue = "maison", time = 11.0, g
 	smoke = [[447, 632], [582, 612]],
 	glow = [[600, 560, 210, 260, Color(1, .8, .55), .11, .04, .9], [515, 690, 34, 34, Color(1, .82, .4), .05, .05, 2.4]]}
 
-const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE]}
-const AFTER := {"1.3": [CHUTE]}
+## Les wagons de nuit, avant le triage : lueurs sous les wagons, phare du drone, hélices.
+const WAGONS := {folder = "arc2", image = "wagons", cue = "syndicat", time = 8.5, guard = 1.5,
+	camera = [[0, 1.7, .38, .2], [2.2, 1.7, .4, .24], [6.6, 1.0, .5, .5], [8.5, 1.04, .5, .52]],
+	text = [["Chaque nuit, on charge le convoi.", .8, 4.4], ["En ville, les lampes restent éteintes.", 4.6, 99]], dust = 18,
+	glow = [[268, 262, 26, 22, Color(1, .82, .45), .55, .12, 6.0], [318, 430, 80, 190, Color(1, .75, .4), .1, .04, 1.4],
+		[390, 885, 90, 30, Color(1, .84, .25), .35, .12, 4.0], [300, 875, 60, 24, Color(1, .84, .25), .3, .1, 5.3],
+		[118, 715, 60, 20, Color(1, .84, .25), .3, .1, 4.6], [690, 765, 66, 22, Color(1, .84, .25), .3, .1, 3.7],
+		[145, 182, 38, 9, Color(.8, .85, 1), .12, .1, 41.0], [283, 156, 38, 9, Color(.8, .85, 1), .12, .1, 47.0],
+		[358, 214, 36, 9, Color(.8, .85, 1), .12, .1, 43.0]]}
+
+## Providence, avant le 2.3 : la ville morte et son puits scellé.
+const PROVIDENCE := {folder = "arc2", image = "providence", cue = "ruines", time = 9.5, guard = 1.5,
+	camera = [[0, 1.0, .5, .5], [1.6, 1.05, .52, .48], [7.5, 1.9, .36, .73], [9.5, 1.95, .36, .73]],
+	text = [["Providence.\nPlus une lampe.", .9, 5.0], ["Et un puits scellé à l’acier.", 5.4, 99]], dust = 40,
+	glow = [[640, 545, 80, 40, Color(1, .84, .25), .22, .1, 2.6]]}
+
+## La chute de Vane, après le 2.3.
+const VANE := {folder = "arc2", image = "vane", cue = "maison", time = 11.0, guard = 1.5,
+	camera = [[0, 1.9, .68, .52], [2.6, 1.9, .68, .52], [7.5, 1.0, .5, .5], [11, 1.04, .5, .5]],
+	text = [["Le courant de toute une ville.", 1.0, 5.2], ["« Tout ce courant\npour un seul homme. »", 5.6, 99]], dust = 40,
+	glow = [[545, 545, 190, 50, Color(1, .86, .25), .2, .08, 2.4], [515, 640, 100, 22, Color(1, .84, .25), .25, .1, 3.6],
+		[385, 810, 50, 18, Color(1, .84, .25), .2, .15, 9.0]]}
+
+const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE]}
+const AFTER := {"1.3": [CHUTE], "2.3": [VANE]}
 
 
 ## Scènes qu'on peut revoir depuis le récit d'un lieu : la suite seulement s'il est gagné.

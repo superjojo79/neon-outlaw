@@ -306,6 +306,28 @@ def lampadaire(p):
     a=Art(280,800,51); a.beam(128,120,24,660,True); a.box(108,740,64,60,'#102c31'); a.frame(108,740,64,60,6); a.ink(140,130,210,96,10,'#24545a'); a.ink(70,96,210,96,9,'#24545a'); a.ink(70,102,210,102,4)
     for x in(70,210): a.ink(x,96,x,112,6); lampe_a(a,x,152,1.05)
     a.save(p)
+def puits(p):
+    "Puits scellé de Providence : 3 m x 3 m, 160 px/m"
+    a=Art(480,480,91)
+    # potence de bois et poulie morte
+    for x in(52,400): a.beam(x,40,28,300,True)
+    a.beam(30,30,420,30,False); a.ink(240,60,240,150,5,'#24545a'); a.rivet(240,70,16)
+    # margelle de pierre
+    a.poly([(60,300),(420,300),(408,460),(72,460)],'#4a3a3c')
+    for j,y in enumerate((300,353,406)):
+        a.ink(62+j*4,y,418-j*4,y,6)
+        for x in range(100+40*(j%2),400,86): a.ink(x,y+4,x-4,y+50,5)
+    a.ink(72,460,408,460,8); a.ink(60,300,72,460,8); a.ink(420,300,408,460,8)
+    # couvercle d'acier boulonné
+    a.poly([(40,262),(440,262),(452,306),(28,306)],'#2b4348'); a.poly([(40,262),(440,262),(418,240),(62,240)],'#4f6c70')
+    a.ink(40,262,440,262,7); a.ink(28,306,452,306,8); a.ink(62,240,418,240,7); a.ink(40,262,28,306,7); a.ink(440,262,452,306,7); a.ink(62,240,40,262,7); a.ink(418,240,440,262,7)
+    for x in range(56,450,64): a.rivet(x,286,8)
+    for x0,x1 in((120,196),(290,366)): a.poly([(x0,234),(x1,234),(x1+10,312),(x0+10,312)],'#1c2e33'); a.frame(x0,238,x1-x0,66,5)
+    # boîtier de vanne éteint et volant
+    a.box(196,330,90,74,'#10202a'); a.frame(196,330,90,74,6); a.box(210,344,62,24,'#05090c'); a.rivet(222,386,7); a.rivet(258,386,7)
+    a.ink(286,366,350,372,9,'#24545a'); a.add(f'<circle cx="374" cy="374" r="30" fill="none" stroke="{INK}" stroke-width="17"/><circle cx="374" cy="374" r="30" fill="none" stroke="#8a4a34" stroke-width="8"/>')
+    for d in((-30,0),(0,-30)): a.ink(374+d[0],374+d[1],374-d[0],374-d[1],7,'#8a4a34')
+    a.save(p)
 def caisse(p):
     a=Art(360,360,61)
     for i in range(6): a.plank(0,i*60,360,60,False,['#4a3328','#543a2c','#402c24','#5c4130'],'#b08458')
@@ -371,5 +393,5 @@ def ciel(p,nom):
     t=Path(p).read_text().replace('<g filter="url(#main)">','<g>',1).replace('</defs>',f'<linearGradient id="deg" x2="0" y2="1"><stop offset="0" stop-color="{c["haut"]}"/><stop offset=".45" stop-color="{c["n"][1][0]}"/><stop offset="1" stop-color="{c["bas"]}"/></linearGradient><linearGradient id="brume" x2="0" y2="1"><stop offset="0" stop-color="{c["bas"]}" stop-opacity="0"/><stop offset="1" stop-color="{c["bas"]}" stop-opacity=".75"/></linearGradient><filter id="flou" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="45"/></filter><filter id="volute" x="-15%" y="-60%" width="130%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="3" seed="{c.get('graine',9 if nuit else 23)}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'); Path(p).write_text(t)
 if __name__=='__main__':
     d=Path(sys.argv[1]); d.mkdir(exist_ok=True)
-    for n in 'atelier wagon motrice ballast voie voie_reflet quai chateau halle lampadaire caisse baril caisse_abimee baril_abime caisse_debris baril_debris'.split(): globals()[n](d/f'{n}.svg')
+    for n in 'atelier wagon motrice ballast voie voie_reflet quai chateau halle lampadaire puits caisse baril caisse_abimee baril_abime caisse_debris baril_debris'.split(): globals()[n](d/f'{n}.svg')
     for n in CIEL: ciel(d/f'ciel-{n}.svg',n)

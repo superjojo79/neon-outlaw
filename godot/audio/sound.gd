@@ -93,8 +93,10 @@ func consume(world: World) -> void:
 				_impact(event)
 			&"showdown":
 				board.play({&"shotgun": &"blast", &"carbine": &"critical"}.get(event.weapon, &"dual"), 200.0)
+			&"vane":
+				board.play(&"blast" if event.what == &"fall" else &"critical" if event.what == &"lash" else &"phase", 200.0)
 			&"kill":
-				var heavy: bool = event.foe.type in [&"boss", &"marshal"]
+				var heavy: bool = event.foe.type in [&"boss", &"marshal", &"vane"]
 				board.play(&"blast" if heavy else &"hit", 200.0, &"" if heavy else &"hit")
 			_:
 				if BY_EVENT.has(event.type):
@@ -114,7 +116,7 @@ func consume(world: World) -> void:
 			board.play(world.weapon, shot.flight.point.x, &"shoot")
 			haptics.shot(world.weapon)
 	for foe in world.foes:
-		if foe.type in [&"boss", &"marshal"] and foe.pos.y >= 0.0 and foe.id != _rival:
+		if foe.type in [&"boss", &"marshal", &"cavalier"] and foe.pos.y >= 0.0 and foe.id != _rival:
 			_rival = foe.id
 			board.play(&"baron" if foe.type == &"boss" else &"marshal")
 
@@ -124,7 +126,7 @@ func _impact(event: Dictionary) -> void:
 	var sound := &"body"
 	if target.kind == &"cover":
 		sound = &"metal" if target.sort == &"barrier" else &"wood"
-	elif target.kind == &"hero" or (target is Body.Foe and (target as Body.Foe).type in [&"robot", &"drone", &"rider", &"marshal", &"boss", &"explosive"]):
+	elif target.kind == &"hero" or (target is Body.Foe and (target as Body.Foe).type in [&"robot", &"drone", &"rider", &"cavalier", &"marshal", &"boss", &"explosive"]):
 		sound = &"metal"
 	board.play(sound, event.point.x, &"impact")
 

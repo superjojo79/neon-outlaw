@@ -66,6 +66,9 @@ func _stroke(index: int, at: Vector2, way: Vector2, ms: int, rest := 0) -> int:
 
 
 func _run() -> void:
+	# Un balayage se juge à sa durée : sans carte graphique, dessiner allonge chaque image jusqu'à
+	# doubler celle du geste, et l'esquive partie du bouton d'arme (moins de 170 ms) échouait à tort.
+	RenderingServer.render_loop_enabled = false
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
 	if _main.settings.on(&"stick"):

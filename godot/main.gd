@@ -190,6 +190,8 @@ func _play() -> void:
 	if world.time == 0.0:
 		sound.begin()
 		jolt.reset()
+	# Relu à chaque reprise : le réglage se change aussi depuis la pause.
+	world.veteran = settings.on(&"veteran")
 	_rest = 0.0
 	_release()
 	playing = true

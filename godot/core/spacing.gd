@@ -53,7 +53,7 @@ static func separate(group: Array[Body.Foe], cover: Array[Body], road: Perspecti
 			pushes[j] -= impulse
 	for i in seen.size():
 		var foe := seen[i]
-		if foe.kind == &"boss" or foe.type == &"marshal" or foe.sheltered or foe.charging or foe.cover_id >= 0 \
+		if foe.kind == &"boss" or foe.type in [&"marshal", &"cavalier", &"vane"] or foe.sheltered or foe.charging or foe.cover_id >= 0 \
 				or (foe.telegraph > 0.0 and foe.type in [&"sniper", &"explosive", &"charger"]):
 			foe.yield_speed = 0.0
 			continue

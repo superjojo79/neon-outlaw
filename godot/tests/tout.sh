@@ -38,10 +38,12 @@ lance tactique --headless
 lance sniper --headless
 lance marshal --headless
 lance cole --headless
+lance vane --headless
 lance enforcer --headless
 lance robot --headless
 lance masque --headless
 lance gaz --headless
+lance debusquer --headless
 lance visee --headless
 lance carabine --headless
 lance arrets --headless

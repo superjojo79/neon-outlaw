@@ -1,251 +1,307 @@
 {
- "id": "gare",
- "nom": "La gare",
- "camera": {
-  "hauteur": 5.85,
-  "focale": 730,
-  "horizon": 262
- },
- "ambiances": {
-  "nuit-turquoise": {
-   "ciel": "ciel-nuit-turquoise.png",
-   "brume": [
-    28,
-    132,
-    130
-   ],
-   "teinte": [
-    1,
-    1,
-    1
-   ],
-   "force": 0,
-   "lampes": 1.0
+  "id": "gare",
+  "nom": "La gare",
+  "camera": {
+    "hauteur": 5.85,
+    "focale": 730,
+    "horizon": 262
   },
-  "aube-orange": {
-   "ciel": "ciel-aube-orange.png",
-   "brume": [
-    232,
-    132,
-    72
-   ],
-   "teinte": [
-    1.5,
-    0.78,
-    0.74
-   ],
-   "force": 0.85,
-   "lampes": 0.6
-  }
- },
- "sols": {
-  "ballast": {
-   "image": "ballast.png",
-   "metres": 4
-  },
-  "voie": {
-   "image": "voie.png",
-   "largeur": 2.6,
-   "longueur": 2.6,
-   "reflet": {
-    "image": "voie_reflet.png",
-    "longueur": 7.8,
-    "glisse": 0.6
-   }
-  }
- },
- "pieces": {
-  "atelier": {
-   "type": "volume",
-   "ancre": "face",
-   "cote": "atelier.png",
-   "module": 10.5,
-   "largeur": 6,
-   "hauteur": 7,
-   "bout": [
-    "atelier.png",
-    0,
-    0,
-    0.26,
-    1
-   ],
-   "lueur": [
-    64,
-    38,
-    14
-   ]
-  },
-  "wagon": {
-   "type": "volume",
-   "ancre": "face",
-   "cote": [
-    "wagon.png",
-    0.0227,
-    0.0212,
-    0.9773,
-    0.4746
-   ],
-   "module": 12,
-   "largeur": 2.9,
-   "hauteur": 3.8,
-   "bout": [
-    "wagon.png",
-    0.3847,
-    0.5297,
-    0.6153,
-    0.9788
-   ],
-   "toit": [
-    18,
-    48,
-    54
-   ],
-   "lueur": [
-    8,
-    40,
-    46
-   ]
-  },
-  "quai-couvert": {
-   "type": "volume",
-   "ancre": "face",
-   "cote": "quai.png",
-   "module": 5,
-   "largeur": 4,
-   "hauteur": 4.5,
-   "toit": [
-    20,
-    52,
-    58
-   ],
-   "plancher": [
-    0.9,
-    46,
-    40,
-    44
-   ],
-   "lampes": [
-    [
-     1.38,
-     3.47
-    ],
-    [
-     3.88,
-     3.47
-    ]
-   ]
-  },
-  "chateau-eau": {
-   "type": "dresse",
-   "image": "chateau.png",
-   "largeur": 5.78,
-   "hauteur": 12
-  },
-  "halle": {
-   "type": "dresse",
-   "image": "halle.png",
-   "largeur": 34,
-   "hauteur": 14
-  },
-  "lampadaire": {
-   "type": "dresse",
-   "image": "lampadaire.png",
-   "largeur": 1.4,
-   "hauteur": 4,
-   "lampes": [
-    [
-     -0.35,
-     3.24
-    ],
-    [
-     0.35,
-     3.24
-    ]
-   ]
-  },
-  "caisse": {
-   "type": "volume",
-   "ancre": "centre",
-   "cote": "caisse.png",
-   "module": 1.2,
-   "largeur": 1.2,
-   "hauteur": 1.2,
-   "bout": "caisse.png",
-   "dessus": "caisse.png",
-   "couvert": "caisse",
-   "etats": {
-    "abime": "caisse_abimee.png",
-    "debris": {
-     "image": "caisse_debris.png",
-     "largeur": 1.6,
-     "hauteur": 0.55
+  "ambiances": {
+    "nuit-turquoise": {
+      "ciel": "ciel-nuit-turquoise.png",
+      "brume": [
+        28,
+        132,
+        130
+      ],
+      "teinte": [
+        1,
+        1,
+        1
+      ],
+      "force": 0,
+      "lampes": 1.0
+    },
+    "aube-orange": {
+      "ciel": "ciel-aube-orange.png",
+      "brume": [
+        232,
+        132,
+        72
+      ],
+      "teinte": [
+        1.5,
+        0.78,
+        0.74
+      ],
+      "force": 0.85,
+      "lampes": 0.6
+    },
+    "aube-morte": {
+      "ciel": "ciel-aube-morte.png",
+      "brume": [
+        176,
+        166,
+        160
+      ],
+      "teinte": [
+        0.92,
+        0.92,
+        1.0
+      ],
+      "force": 0.8,
+      "lampes": 0.0
     }
-   }
   },
-  "coffre": {
-   "type": "volume",
-   "ancre": "centre",
-   "cote": "coffre.png",
-   "module": 1.2,
-   "largeur": 1.2,
-   "hauteur": 1.2,
-   "bout": "coffre.png",
-   "dessus": "coffre.png",
-   "couvert": "caisse"
-  },
-  "baril": {
-   "type": "dresse",
-   "image": "baril.png",
-   "largeur": 0.75,
-   "hauteur": 1.0,
-   "couvert": "caisse",
-   "etats": {
-    "abime": "baril_abime.png",
-    "debris": {
-     "image": "baril_debris.png",
-     "largeur": 1.2,
-     "hauteur": 0.41
+  "sols": {
+    "ballast": {
+      "image": "ballast.png",
+      "metres": 4
+    },
+    "voie": {
+      "image": "voie.png",
+      "largeur": 2.6,
+      "longueur": 2.6,
+      "reflet": {
+        "image": "voie_reflet.png",
+        "longueur": 7.8,
+        "glisse": 0.6
+      }
     }
-   }
   },
-  "motrice": {
-   "type": "dresse",
-   "image": "motrice.png",
-   "largeur": 3.2,
-   "hauteur": 4.2
-  },
-  "avis-holo": {
-   "type": "dresse",
-   "image": "avis_holo.png",
-   "largeur": 4,
-   "hauteur": 6,
-   "base": 3.8
-  },
-  "rame": {
-   "type": "volume",
-   "ancre": "centre",
-   "cote": [
-    "wagon.png",
-    0.0227,
-    0.0212,
-    0.9773,
-    0.4746
-   ],
-   "module": 12,
-   "largeur": 2.9,
-   "hauteur": 3.8,
-   "bout": [
-    "wagon.png",
-    0.3847,
-    0.5297,
-    0.6153,
-    0.9788
-   ],
-   "toit": [
-    18,
-    48,
-    54
-   ]
+  "pieces": {
+    "atelier": {
+      "type": "volume",
+      "ancre": "face",
+      "cote": "atelier.png",
+      "module": 10.5,
+      "largeur": 6,
+      "hauteur": 7,
+      "bout": [
+        "atelier.png",
+        0,
+        0,
+        0.26,
+        1
+      ],
+      "lueur": [
+        64,
+        38,
+        14
+      ]
+    },
+    "wagon": {
+      "type": "volume",
+      "ancre": "face",
+      "cote": [
+        "wagon.png",
+        0.0227,
+        0.0212,
+        0.9773,
+        0.4746
+      ],
+      "module": 12,
+      "largeur": 2.9,
+      "hauteur": 3.8,
+      "bout": [
+        "wagon.png",
+        0.3847,
+        0.5297,
+        0.6153,
+        0.9788
+      ],
+      "toit": [
+        18,
+        48,
+        54
+      ],
+      "lueur": [
+        8,
+        40,
+        46
+      ]
+    },
+    "quai-couvert": {
+      "type": "volume",
+      "ancre": "face",
+      "cote": "quai.png",
+      "module": 5,
+      "largeur": 4,
+      "hauteur": 4.5,
+      "toit": [
+        20,
+        52,
+        58
+      ],
+      "plancher": [
+        0.9,
+        46,
+        40,
+        44
+      ],
+      "lampes": [
+        [
+          1.38,
+          3.47
+        ],
+        [
+          3.88,
+          3.47
+        ]
+      ]
+    },
+    "chateau-eau": {
+      "type": "dresse",
+      "image": "chateau.png",
+      "largeur": 5.78,
+      "hauteur": 12
+    },
+    "halle": {
+      "type": "dresse",
+      "image": "halle.png",
+      "largeur": 34,
+      "hauteur": 14
+    },
+    "lampadaire": {
+      "type": "dresse",
+      "image": "lampadaire.png",
+      "largeur": 1.4,
+      "hauteur": 4,
+      "lampes": [
+        [
+          -0.35,
+          3.24
+        ],
+        [
+          0.35,
+          3.24
+        ]
+      ]
+    },
+    "caisse": {
+      "type": "volume",
+      "ancre": "centre",
+      "cote": "caisse.png",
+      "module": 1.2,
+      "largeur": 1.2,
+      "hauteur": 1.2,
+      "bout": "caisse.png",
+      "dessus": "caisse.png",
+      "couvert": "caisse",
+      "etats": {
+        "abime": "caisse_abimee.png",
+        "debris": {
+          "image": "caisse_debris.png",
+          "largeur": 1.6,
+          "hauteur": 0.55
+        }
+      }
+    },
+    "coffre": {
+      "type": "volume",
+      "ancre": "centre",
+      "cote": "coffre.png",
+      "module": 1.2,
+      "largeur": 1.2,
+      "hauteur": 1.2,
+      "bout": "coffre.png",
+      "dessus": "coffre.png",
+      "couvert": "caisse"
+    },
+    "baril": {
+      "type": "dresse",
+      "image": "baril.png",
+      "largeur": 0.75,
+      "hauteur": 1.0,
+      "couvert": "caisse",
+      "etats": {
+        "abime": "baril_abime.png",
+        "debris": {
+          "image": "baril_debris.png",
+          "largeur": 1.2,
+          "hauteur": 0.41
+        }
+      }
+    },
+    "motrice": {
+      "type": "dresse",
+      "image": "motrice.png",
+      "largeur": 3.2,
+      "hauteur": 4.2
+    },
+    "avis-holo": {
+      "type": "dresse",
+      "image": "avis_holo.png",
+      "largeur": 4,
+      "hauteur": 6,
+      "base": 3.8
+    },
+    "rame": {
+      "type": "volume",
+      "ancre": "centre",
+      "cote": [
+        "wagon.png",
+        0.0227,
+        0.0212,
+        0.9773,
+        0.4746
+      ],
+      "module": 12,
+      "largeur": 2.9,
+      "hauteur": 3.8,
+      "bout": [
+        "wagon.png",
+        0.3847,
+        0.5297,
+        0.6153,
+        0.9788
+      ],
+      "toit": [
+        18,
+        48,
+        54
+      ]
+    },
+    "puits": {
+      "type": "dresse",
+      "image": "puits.png",
+      "largeur": 3.0,
+      "hauteur": 3.0
+    },
+    "magasin-mort": {
+      "type": "volume",
+      "ancre": "face",
+      "cote": "magasin_mort.png",
+      "module": 7.5,
+      "largeur": 7,
+      "hauteur": 6.5,
+      "bout": "pignon_mort.png",
+      "hauteur_bout": 5.6
+    },
+    "galerie-mort": {
+      "type": "volume",
+      "ancre": "face",
+      "cote": "galerie_mort.png",
+      "module": 2.5,
+      "largeur": 2.4,
+      "hauteur": 3.5,
+      "toit": [
+        96,
+        54,
+        44
+      ],
+      "plancher": [
+        0.35,
+        104,
+        64,
+        50
+      ]
+    },
+    "eglise-mort": {
+      "type": "dresse",
+      "image": "eglise_mort.png",
+      "largeur": 7.3,
+      "hauteur": 17
+    }
   }
- }
 }
