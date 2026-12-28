@@ -328,8 +328,6 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 		var told := Route.find(campaign.place)
 		if told.has("outro"):
 			_text(stack, told.outro, CREAM, 15)
-		if campaign.place == "4.3":
-			_jonas(stack)
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()
 	purse.add_theme_constant_override(&"separation", 12)
@@ -368,19 +366,29 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 	for row: Array in campaign.shelf(tab):
 		stack.add_child(_row(row))
 	_foot([[action, what, true]])
+	if campaign.phase == &"done" and campaign.place == "4.3":
+		_jonas(top)
 
 
 ## Le premier choix de la campagne. Définitif ; il jouera au relais (arc 5).
-func _jonas(stack: Control) -> void:
+## Les deux réponses restent hors du défilement : on ne doit pas choisir sans voir l'autre.
+func _jonas(rows: Node) -> void:
 	var made: String = campaign.hero.choices.get("jonas", "")
+	var box := VBoxContainer.new()
 	if made:
-		_text(stack, "Vesper a pardonné à Jonas. Il ouvrira la voie au relais." if made == "pardonne" else "Vesper continue seul. Jonas reste au camp.", AMBER)
-		return
-	_text(stack, "Jonas a dessiné le cœur. Le choix est définitif.", AMBER)
-	for item: Array in [["Pardonner à Jonas", &"pardonne"], ["Y aller seul", &"seul"]]:
-		var button := _button(item[0], &"", false)
-		button.pressed.connect(func() -> void: wanted.emit(&"jonas", item[1]))
-		stack.add_child(button)
+		_text(box, "Vesper a pardonné à Jonas. Il ouvrira la voie au relais." if made == "pardonne" else "Vesper continue seul. Jonas reste au camp.", AMBER)
+	else:
+		_text(box, "Jonas a dessiné le cœur. Choix définitif.", AMBER)
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override(&"separation", 8)
+		for item: Array in [["Pardonner", &"pardonne"], ["Y aller seul", &"seul"]]:
+			var button := _button(item[0], &"", false)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.pressed.connect(func() -> void: wanted.emit(&"jonas", item[1]))
+			pair.add_child(button)
+		box.add_child(pair)
+	rows.add_child(box)
+	rows.move_child(box, _scroll.get_index() + 1)
 
 
 func _row(row: Array) -> Button:

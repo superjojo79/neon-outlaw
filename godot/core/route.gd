@@ -92,7 +92,7 @@ const PLACES: Array[Dictionary] = [
 		text = "Une famille de mineurs tient son dernier puits contre les drones."},
 	{id = "Q4", code = "?", arc = 4, level = 3, title = "Le prisonnier 7", spot = Vector2(690, 490), after = "4.1",
 		reward = &"trigger", decor = "res://niveaux/arc4-prisonnier.json",
-		tip = "Il est enchaîné au sol : en pleine lumière, les balles passent au-dessus. Dans le noir, les gardes tirent au jugé : s’il prend trois balles, c’est perdu.",
+		tip = "Il est enchaîné au sol. Dans le noir, les gardes tirent au jugé : coupe loin de lui. Trois balles et c’est perdu.",
 		outro = "« Dis à ma femme que je suis vivant. » La Veuve n’était pas veuve : le Syndicat la tenait avec ce mensonge.",
 		text = "Un autre cobaye appelle depuis les cellules."},
 	{id = "Q5", code = "?", arc = 5, level = 4, title = "La tombe", spot = Vector2(600, 1210), after = "F.1",
