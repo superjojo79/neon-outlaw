@@ -1,0 +1,265 @@
+{
+ "id": "canyon",
+ "nom": "Le Canyon de verre",
+ "camera": {
+  "hauteur": 5.85,
+  "focale": 730,
+  "horizon": 262
+ },
+ "ambiances": {
+  "jour-ambre": {
+   "ciel": "ciel-jour-ambre.png",
+   "brume": [
+    232,
+    168,
+    108
+   ],
+   "cible": "tout",
+   "teinte": [
+    1,
+    1,
+    1
+   ],
+   "force": 0,
+   "lampes": 0.3
+  },
+  "crepuscule-violet": {
+   "ciel": "ciel-crepuscule-violet.png",
+   "brume": [
+    122,
+    68,
+    138
+   ],
+   "cible": "tout",
+   "teinte": [
+    1.05,
+    0.86,
+    1.22
+   ],
+   "force": 0.55,
+   "lampes": 0.8
+  },
+  "nuit": {
+   "ciel": "ciel-nuit.png",
+   "brume": [
+    116,
+    72,
+    170
+   ],
+   "cible": "tout",
+   "teinte": [
+    0.86,
+    0.78,
+    1.5
+   ],
+   "force": 0.75,
+   "lampes": 1.0
+  },
+  "mine": {
+   "ciel": "ciel-mine.png",
+   "brume": [
+    44,
+    26,
+    40
+   ],
+   "cible": "tout",
+   "teinte": [
+    0.92,
+    0.8,
+    1.02
+   ],
+   "force": 0.45,
+   "lampes": 1.0
+  }
+ },
+ "sols": {
+  "roche": {
+   "image": "roche.png",
+   "metres": 5
+  }
+ },
+ "pieces": {
+  "paroi-verre": {
+   "type": "dresse",
+   "image": "paroi_verre.png",
+   "largeur": 1.4,
+   "hauteur": 2.2,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "paroi_verre_abime.png",
+    "debris": {
+     "image": "paroi_verre_debris.png",
+     "largeur": 1.7,
+     "hauteur": 1.18
+    }
+   }
+  },
+  "abri-roche": {
+   "type": "dresse",
+   "image": "abri_roche.png",
+   "largeur": 1.2,
+   "hauteur": 1.2,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "abri_roche_abime.png",
+    "debris": {
+     "image": "abri_roche_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "wagonnet": {
+   "type": "dresse",
+   "image": "wagonnet.png",
+   "largeur": 1.2,
+   "hauteur": 1.2,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "wagonnet_abime.png",
+    "debris": {
+     "image": "wagonnet_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "falaise-a": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "falaise_a.png",
+   "module": 10,
+   "largeur": 6,
+   "hauteur": 9,
+   "bout": [
+    "falaise_a.png",
+    0,
+    0,
+    0.5,
+    1
+   ]
+  },
+  "falaise-b": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "falaise_b.png",
+   "module": 10,
+   "largeur": 6,
+   "hauteur": 9,
+   "bout": [
+    "falaise_b.png",
+    0,
+    0,
+    0.5,
+    1
+   ]
+  },
+  "falaise-c": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "falaise_c.png",
+   "module": 10,
+   "largeur": 6,
+   "hauteur": 9,
+   "bout": [
+    "falaise_c.png",
+    0,
+    0,
+    0.5,
+    1
+   ]
+  },
+  "paroi-mine": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "paroi_mine.png",
+   "module": 8,
+   "largeur": 5,
+   "hauteur": 7,
+   "bout": [
+    "paroi_mine.png",
+    0,
+    0,
+    0.5,
+    1
+   ]
+  },
+  "entree-mine": {
+   "type": "dresse",
+   "image": "entree_mine.png",
+   "largeur": 7,
+   "hauteur": 7,
+   "lampes": [
+    [
+     -1.45,
+     3.1
+    ],
+    [
+     1.5,
+     3.1
+    ]
+   ]
+  },
+  "chevalement": {
+   "type": "dresse",
+   "image": "chevalement.png",
+   "largeur": 5.63,
+   "hauteur": 12,
+   "lampes": [
+    [
+     1.45,
+     2.3
+    ]
+   ]
+  },
+  "table-essais": {
+   "type": "dresse",
+   "image": "table_essais.png",
+   "largeur": 2.0,
+   "hauteur": 1.61
+  },
+  "drone": {
+   "type": "dresse",
+   "image": "drone.png",
+   "largeur": 1.2,
+   "hauteur": 0.75,
+   "base": 2.0
+  },
+  "rocher-perche": {
+   "type": "dresse",
+   "image": "rocher_perche.png",
+   "largeur": 2.0,
+   "hauteur": 2.2
+  },
+  "event-vapeur": {
+   "type": "dresse",
+   "image": "event_vapeur.png",
+   "largeur": 1.4,
+   "hauteur": 0.5
+  },
+  "etai": {
+   "type": "dresse",
+   "image": "etai.png",
+   "largeur": 6.5,
+   "hauteur": 4.5,
+   "lampes": [
+    [
+     0.0,
+     3.2
+    ]
+   ]
+  },
+  "mineuse": {
+   "type": "dresse",
+   "image": "mineuse.png",
+   "largeur": 0.63,
+   "hauteur": 1.8
+  },
+  "mineur": {
+   "type": "dresse",
+   "image": "mineur.png",
+   "largeur": 0.65,
+   "hauteur": 1.8
+  }
+ }
+}

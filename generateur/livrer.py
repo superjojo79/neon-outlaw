@@ -6,7 +6,7 @@ python generateur/livrer.py --controle   échoue si une copie diffère, sans rie
 import sys
 from pathlib import Path
 
-KITS = ['gare', 'saloon']
+KITS = ['canyon', 'gare', 'saloon']
 NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot', 'saloon-dernier', 'saloon-couvre-feu',
            'arc1-saloon', 'arc1-cloche', 'arc1-couvre-feu', 'arc1-camp', 'arc1-prison', 'essai-tactique',
            'arc2-triage', 'arc2-depot', 'arc2-dette', 'arc2-providence']
