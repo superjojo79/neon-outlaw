@@ -136,6 +136,18 @@ ABRIS = {
 }
 
 
+def chaines(image):
+    "de loin, les chaînes se confondaient avec le bois : métal éclairci et refroidi, planches assombries"
+    a = np.asarray(image).astype(np.float32)
+    rgb = a[..., :3]
+    cadre = np.zeros(rgb.shape[:2], bool)
+    cadre[20:-20, 20:-20] = True
+    metal = cadre & (rgb.max(axis=2) - rgb.min(axis=2) < 55) & (rgb.mean(axis=2) > 55)
+    rgb[metal] = np.clip(rgb[metal].mean(axis=1, keepdims=True) * 1.55 * np.array([.96, 1.0, 1.12]), 0, 255)
+    rgb[cadre & ~metal] *= .76
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
 def abris():
     graine = 20
     for fichier, liste in ABRIS.items():
@@ -144,6 +156,8 @@ def abris():
             image = face(planche, boite)
             # La peinture de Gemini est sourde : ravivée pour rester lisible sous les teintes du soir et de la nuit.
             image = ImageEnhance.Brightness(ImageEnhance.Color(image).enhance(1.45)).enhance(1.14)
+            if nom == 'scelles':
+                image = chaines(image)
             image.save(ICI / f'abri_{nom}.png')
             abimee(image, graine).save(ICI / f'abri_{nom}_abime.png')
             debris(image, graine + 10).save(ICI / f'abri_{nom}_debris.png')

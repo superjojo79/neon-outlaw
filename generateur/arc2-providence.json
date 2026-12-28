@@ -14,7 +14,7 @@
   "apparition": 37.8
  },
  "sol": {
-  "matiere": "ballast",
+  "matiere": "sable",
   "voies": [
    0
   ]
@@ -23,7 +23,7 @@
  "decor": [
   {
    "piece": "puits",
-   "x": -4.6,
+   "x": -4.4,
    "z": 22
   },
   {
@@ -32,7 +32,7 @@
    "z": 80
   },
   {
-   "piece": "magasin-mort",
+   "piece": "maison-morte",
    "x": -7.2,
    "z": [
     30,
@@ -72,7 +72,7 @@
    ]
   },
   {
-   "piece": "magasin-mort",
+   "piece": "maison-morte",
    "x": 7.2,
    "z": [
     48,
@@ -91,6 +91,26 @@
    "piece": "chateau-eau",
    "x": -13,
    "z": 66
+  },
+  {
+   "piece": "poteau",
+   "x": -4.8,
+   "z": 27
+  },
+  {
+   "piece": "poteau",
+   "x": 5.2,
+   "z": 45
+  },
+  {
+   "piece": "poteau",
+   "x": -4.8,
+   "z": 55
+  },
+  {
+   "piece": "poteau",
+   "x": 4.6,
+   "z": 68
   }
  ],
  "couverts": [

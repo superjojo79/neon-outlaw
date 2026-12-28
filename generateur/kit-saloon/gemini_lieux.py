@@ -165,6 +165,8 @@ def main():
             else:
                 taille = (260, 340) if nom == 'baril' else (480, 160)
             image = image.resize(taille, Image.LANCZOS)
+            if nom == 'arche':
+                image = enseigne(image)
             image.save(ICI / f'{nom}.png')
             for piece in pieces:
                 p = kit['pieces'][piece]
@@ -178,6 +180,19 @@ def main():
                 debris(image.resize((360, 360), Image.LANCZOS), 41).save(ICI / 'baril_debris.png')
             print(nom, image.size, largeur, hauteur)
     chemin.write_text(json.dumps(kit, indent=1, ensure_ascii=False) + '\n', encoding='utf8')
+
+
+def enseigne(image):
+    "sous la poutre de l'arche : le nom du lieu du niveau 1.2"
+    d = ImageDraw.Draw(image)
+    w, h = image.size
+    x0, x1, y0, y1 = w * .23, w * .77, h * .285, h * .375
+    for x in (x0 + 24, x1 - 24):
+        d.line([(x, h * .24), (x, y0)], fill=(60, 48, 42, 255), width=5)
+    d.rounded_rectangle([x0, y0, x1, y1], radius=6, fill=(74, 46, 32, 255), outline=INK, width=4)
+    police = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', round((y1 - y0) * .6))
+    d.text(((x0 + x1) / 2, (y0 + y1) / 2), 'DERNIER SALOON', font=police, fill=(255, 214, 150, 255), anchor='mm')
+    return image
 
 
 def plein(planche, boite):

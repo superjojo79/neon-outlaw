@@ -129,9 +129,19 @@ func animate(clock: float) -> void:
 			quad.material.set_shader_parameter(&"extra", extra)
 		for quad in _pulses:
 			var power := lerpf(1.0, quad.get_meta(&"least"), .5 - .5 * cos(clock * TAU / PULSE))
+			if quad.has_meta(&"boucle"):
+				_show_loop(quad, clock)
 			if quad.has_meta(&"faces"):
 				power = _show_face(quad, clock) * power
 			quad.material.set_shader_parameter(&"power", power)
+
+
+## Film en boucle d'une pièce du décor (éolienne, feu) : vignettes d'une planche.
+func _show_loop(quad: Polygon2D, clock: float) -> void:
+	var film: Array = quad.get_meta(&"boucle")
+	var i := int(clock * film[3]) % int(film[2])
+	quad.material.set_shader_parameter(&"crop",
+		Vector4(fmod(i, film[0]) / film[0], floorf(i / film[0]) / film[1], 1.0 / film[0], 1.0 / film[1]))
 
 
 ## Les deux visages d'un hologramme alternent : le premier joue son film en entier, le second
