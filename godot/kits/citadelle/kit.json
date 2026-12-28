@@ -152,6 +152,12 @@
     ]
    ]
   },
+  "prisonnier": {
+   "type": "dresse",
+   "image": "prisonnier.png",
+   "largeur": 0.98,
+   "hauteur": 1.35
+  },
   "table-essais": {
    "type": "dresse",
    "image": "table_essais.png",

@@ -66,12 +66,22 @@ def main():
 
     dresse('porte-citadelle', rogne(detoure(source('porte'))), hauteur=16, haut=1000, lampes=[[-3.0, 4.0], [3.0, 4.0]])
 
+    # Le prisonnier 7 (civil de la quête) et le docteur Sloane (image de jeu, de face).
+    captif = detoure(source('prisonnier'))
+    dresse('prisonnier', part(captif, 0, 0, 1, .84), hauteur=1.35, haut=400)
+    planche = detoure(source('sloane'))
+    face = part(planche, .40, 0, .60, 1)
+    dossier = ICI.parents[1] / 'godot' / 'personnages' / 'sloane'
+    dossier.mkdir(parents=True, exist_ok=True)
+    face.resize((round(face.width * 512 / face.height), 512), Image.LANCZOS).save(dossier / 'sloane.webp', quality=92, method=6)
+
     # Repris des kits déjà peints : la table d'essais, le ciel de nuit et le sol (assombri).
     canyon = ICI.parent / 'kit-canyon'
     shutil.copy(canyon / 'table_essais.png', ICI / 'table_essais.png')
     pieces['table-essais'] = json.loads((canyon / 'kit.json').read_text('utf8'))['pieces']['table-essais']
     Image.open(ICI.parent / 'kit-saloon' / 'ciel-nuit-violette.png').save(ICI / 'ciel-nuit.png')
-    ImageEnhance.Brightness(ImageEnhance.Color(Image.open(canyon / 'roche.png').convert('RGB')).enhance(.35)).enhance(.8).save(ICI / 'dalle.png')
+    dalle = source('sol').resize((1024, 1024), Image.LANCZOS)
+    ImageEnhance.Brightness(ImageEnhance.Contrast(dalle).enhance(.8)).enhance(.75).save(ICI / 'dalle.png')
 
     kit = {
         'id': 'citadelle', 'nom': 'La Citadelle',
