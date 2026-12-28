@@ -144,9 +144,21 @@
   },
   "eolienne": {
    "type": "dresse",
-   "image": "eolienne.png",
+   "image": [
+    "eolienne_film.png",
+    0,
+    0,
+    0.25,
+    0.5
+   ],
    "largeur": 5.67,
-   "hauteur": 11.0
+   "hauteur": 11.0,
+   "boucle": [
+    4,
+    2,
+    8,
+    8
+   ]
   },
   "abreuvoir": {
    "type": "volume",
@@ -307,8 +319,14 @@
   },
   "feu": {
    "type": "dresse",
-   "image": "feu.png",
-   "largeur": 1.5,
+   "image": [
+    "feu_film.png",
+    0,
+    0,
+    0.125,
+    0.125
+   ],
+   "largeur": 1.77,
    "hauteur": 1.9,
    "lampes": [
     [
@@ -319,6 +337,12 @@
    "foyer": [
     14.0,
     1.9
+   ],
+   "boucle": [
+    8,
+    8,
+    62,
+    12
    ]
   },
   "etabli": {

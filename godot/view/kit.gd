@@ -151,7 +151,7 @@ func _dress(all: Rect2) -> void:
 		if not p.cover and p.look.type != "plat":
 			_grounded(p, all)
 	for p in _decor():
-		if not PULSES.has(p.name) and p.look.type != "plat":
+		if not lively(p) and p.look.type != "plat":
 			_raise(p)
 
 
@@ -197,7 +197,7 @@ func moving() -> Dictionary:
 	var decor := _decor()
 	for i in decor.size():
 		var p := decor[i]
-		if not PULSES.has(p.name):
+		if not lively(p):
 			continue
 		var low: float = p.look.get("base", 0.0)
 		var box := _around(p.x0, p.x1, p.z0, p.z0, low, low + p.look.hauteur).intersection(screen)
@@ -211,7 +211,9 @@ func moving() -> Dictionary:
 		made.views.append(over)
 		var quad := _live(FRONT, box, over, _image(p.look.image).merged(
 			{span = Vector4(p.x0, p.x1, p.z0, 0), rise = Vector2(low, low + p.look.hauteur), extra = Vector4(1, 0, 0, 0)}))
-		quad.set_meta(&"least", PULSES[p.name])
+		quad.set_meta(&"least", PULSES.get(p.name, 1.0))
+		if p.look.has("boucle"):   # colonnes, rangs, vignettes, images par seconde
+			quad.set_meta(&"boucle", p.look.boucle)
 		if p.look.has("alterne"):   # deux visages de même taille, que le décor fait alterner
 			var first: Dictionary = _image(p.look.image)
 			quad.set_meta(&"faces", [first.image, _texture(p.look.alterne)])
@@ -219,6 +221,11 @@ func moving() -> Dictionary:
 				quad.set_meta(&"film", p.look.film)
 		made.pulses.append(quad)
 	return made
+
+
+## Pièce redessinée à chaque image : hologramme qui respire ou film en boucle (`boucle`).
+static func lively(p: Dictionary) -> bool:
+	return PULSES.has(p.name) or p.look.has("boucle")
 
 
 func _live(mode: int, box: Rect2, over: SubViewport, values: Dictionary) -> Polygon2D:
