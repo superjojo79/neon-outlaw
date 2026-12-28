@@ -50,7 +50,7 @@ const DANGER := {low = .30}
 const GRAZE := {near = 11.0, every = 2.0, gauge = .02}
 ## Dernier assaut, à la dernière vague : visées `lead`, abris usés `wreck` fois plus vite par les balles
 ## ennemies, ennemis `press` mètres plus près, et `flank` fois plus attirés par ses flancs.
-const ASSAULT := {lead = .88, wreck = 2.5, press = 1.5, flank = 2.0}
+const ASSAULT := {lead = .92, wreck = 1.25, press = .75, flank = 2.0}
 const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane"]
 const CALM_PLACE := "arc1-camp"      # le camp apprend à jouer : pas d'assaut
 
