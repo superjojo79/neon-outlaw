@@ -457,6 +457,11 @@ func consume(world: World) -> void:
 					var at := _middle(event.foe)
 					effects.flash(at, 60.0, Color("ffad5c"), .4)
 					effects.sparks(at, Color("ffc070") if event.foe.type == &"drone" else Canyon.WIDOW, 34, 170.0)
+				elif event.foe.type == &"sloane":
+					# Image unique, sans pose à terre : il disparaît dans les étincelles, la scène montre sa chute.
+					var at := _middle(event.foe)
+					effects.flash(at, 110.0, Color("ffd27a"), .5)
+					effects.sparks(at, Color("ffc070"), 60, 200.0)
 				else:
 					_fall(event.foe, world)
 			&"explosion":

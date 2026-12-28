@@ -348,7 +348,7 @@ func update(world: World, delta: float, info: String) -> void:
 		_rival.value = rival.hp
 		_name.text = "Baron Neon · " + ["Blindage", "Surcharge", "Furie"][rival.phase - 1] if rival.type == &"boss" else "Marshal Cole · RECHARGE, frappe !" if Cole.reloading(rival) else "Marshal Cole"
 		if rival.type == &"sloane":
-			_name.text = "Sloane · vitre blindée : coupe le courant" if Sloane.shielded(world, rival) else "Sloane · le bras" if (rival.mind as Sloane.Mind).broken else "Sloane · À DÉCOUVERT, frappe !"
+			_name.text = "Sloane · vitre blindée : coupe le courant" if Sloane.shielded(world, rival) else "Sloane · le bras" if rival.mind is Sloane.Mind and (rival.mind as Sloane.Mind).broken else "Sloane · À DÉCOUVERT, frappe !"
 		if Vane.is_vane(rival.type):
 			_name.text = "Vane · en selle" if rival.type == &"cavalier" else "Vane · À DÉCOUVERT, frappe !" if Vane.open(rival) else "Vane"
 	controls.visible = not _panel.visible
