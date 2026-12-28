@@ -42,6 +42,7 @@ const AMBIENT := Vector3(.78, .92, .98)
 
 var backdrop := Backdrop.new()
 var effects := Effects.new()
+var dread := Dread.new()      # vie basse
 var lit := true
 var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
@@ -154,6 +155,7 @@ func _lamp_spots(blueprint: Blueprint) -> Array:
 
 func _ready() -> void:
 	add_child(backdrop)
+	add_child(dread)
 	add_child(_wrecks)
 	_dusk.polygon = [Vector2(0, -900), Vector2(400, -900), Vector2(400, 1300), Vector2(0, 1300)]
 	_dusk.color = Color(.09, .0, .16, .55)
@@ -194,6 +196,7 @@ func set_lit(value: bool) -> void:
 
 
 func reset(world: World) -> void:
+	dread.reset()
 	for hulk in _hulks:
 		hulk.queue_free()
 	_hulks.clear()
@@ -349,6 +352,13 @@ func consume(world: World) -> void:
 					# La monture s'effondre : un éclat, et elle continue à pied.
 					effects.flash(_middle(foe), Yard.height(_feet(foe.pos).y, 2.6), Effects.VOLT, .4)
 					effects.sparks(_middle(foe), Color("d9d2c0"), 34, 190.0)
+			&"graze":
+				var chest := Yard.chest(_feet(event.pos))
+				var side := -1.0 if event.x < chest.x else 1.0
+				effects.sparks(chest + Vector2(side * 22.0, -8.0), Color("fff1c9"), 7, 90.0)
+			&"assault":
+				var place := _feet(world.hero.pos)
+				effects.denied.assign([[place - Vector2(0.0, Yard.height(place.y, 2.5)), "DERNIER ASSAUT : LES ABRIS CÈDENT", effects.clock + 2.4]])
 			&"dodge":
 				effects.sparks(_feet(world.hero.pos), Color("c9a27a"), 14, 90.0)
 			&"arrival":
@@ -671,6 +681,8 @@ func _lay(foe: Body.Foe, side: float) -> Actor:
 func render(world: World, alpha: float, clock: float) -> void:
 	var now := world.time - World.STEP * (1.0 - alpha)
 	backdrop.animate(clock)
+	dread.still = backdrop.still
+	dread.show_danger(Skirmish.danger(world), clock)
 	_veil(world.duel_left > 0.0 and world.finish.kind != &"scope")
 	_draw_hero(world, alpha, now, clock)
 	for foe in world.foes:

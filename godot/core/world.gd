@@ -135,6 +135,8 @@ var dodge_way := 1
 var guard_left := 0.0          # protection de la roulade en cours
 var veteran := false           # mode « Aguerri » : voir Skirmish.VETERAN
 var guard_wait := 0.0          # avant qu'une roulade protège de nouveau
+var _graze_at := 0.0           # prochaine balle frôlée récompensée
+var _assault := false          # le dernier assaut est annoncé
 var _dodge_rest := 0.0
 var finish := Finisher.new()   # attaque spéciale du prototype
 var ducked := 0.0              # baissé derrière son abri, de 0 à 1
@@ -469,6 +471,9 @@ func _update_spawn() -> void:
 		if next.x + 1 != wave:
 			wave = next.x + 1
 			events.append({type = &"wave"})
+			if not _assault and Skirmish.assault(self):
+				_assault = true
+				events.append({type = &"assault"})
 		if not tactic:
 			_spawn()
 		to_spawn -= 1
@@ -1301,6 +1306,28 @@ func _contact_hero(start: Vec, shot: Body.Shot) -> float:
 	return INF if when != INF and _shielded(shot, feet.y) else when
 
 
+## Une balle qui passe tout près sans le toucher, puis s'éloigne. Sous la protection d'une roulade,
+## l'esquive tardive a déjà sa récompense.
+func _graze(start: Vec, shot: Body.Shot) -> void:
+	if shot.grazed or guard_left > 0.0 or hero.hp <= 0.0 or dodge_left > 0.0 and dodge_kind == &"slide":
+		return
+	var feet := Yard.project(hero.pos)
+	var was := _hero_feet if _hero_feet else feet
+	var near := Yard.drawn_time(start.to_vector() - was.to_vector(), shot.flight.point.to_vector() - feet.to_vector(),
+		Yard.width(feet.y, &"hero"), Yard.drawn_radius(shot.radius, shot.line) + float(Skirmish.GRAZE.near), Yard.FLESH) != INF
+	if near:
+		shot.close = not _shielded(shot, feet.y)
+		return
+	if not shot.close:
+		return
+	shot.grazed = true
+	if time < _graze_at:
+		return
+	_graze_at = time + float(Skirmish.GRAZE.every)
+	finish.gain(Skirmish.GRAZE.gauge)
+	events.append({type = &"graze", pos = hero.pos.copy(), x = start.x})
+
+
 ## Une caisse encore devant la balle l'arrêtera avant la ligne de Vesper.
 func _shielded(shot: Body.Shot, line: float) -> bool:
 	if cover.is_empty() or shot.line >= line or shot.sink <= 0.0:
@@ -1340,7 +1367,8 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	if not target:
 		return false
 	_impact(start, shot, target, nearest)
-	_damage_cover(target, shot.damage * (Skirmish.WALL.get(shot.weapon, 1.0) if tactic else 1.0))
+	var wreck := float(Skirmish.ASSAULT.wreck) if shot.kind == &"enemyBullet" and Skirmish.assault(self) else 1.0
+	_damage_cover(target, shot.damage * wreck * (Skirmish.WALL.get(shot.weapon, 1.0) if tactic else 1.0))
 	shot.ttl = 0.0
 	return true
 
@@ -1422,6 +1450,8 @@ func _update_shots(frozen := false) -> void:
 			_impact(start, shot, hero, when)
 			_damage_hero(shot.damage)
 			shot.ttl = 0.0
+		elif tactic and fitted and shot.ttl > 0.0 and when == INF:
+			_graze(start, shot)
 	_hero_feet = Yard.project(hero.pos)
 	shots.assign(shots.filter(_in_bounds))
 	foe_shots.assign(foe_shots.filter(_in_bounds))

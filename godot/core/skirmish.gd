@@ -43,6 +43,31 @@ static func lead(world: World, seconds: float) -> float:
 	return seconds * (VETERAN.lead if world.veteran else 1.0)
 
 
+## Le frisson. `low` : part de vie sous laquelle le danger se voit et s'entend.
+const DANGER := {low = .30}
+## Balle frôlée : à `near` pixels du corps sans le toucher ; au plus une récompense toutes les `every` secondes.
+## La part de jauge reste petite : rester à découvert ne doit pas rapporter.
+const GRAZE := {near = 11.0, every = 2.0, gauge = .02}
+## Dernier assaut, à la dernière vague : visées `lead`, abris usés `wreck` fois plus vite par les balles
+## ennemies, ennemis `press` mètres plus près, et `flank` fois plus attirés par ses flancs.
+const ASSAULT := {lead = .88, wreck = 2.5, press = 1.5, flank = 2.0}
+const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane"]
+const CALM_PLACE := "arc1-camp"      # le camp apprend à jouer : pas d'assaut
+
+
+static func danger(world: World) -> bool:
+	return world.tactic and world.hero.hp > 0.0 and world.hero.hp < world.hero.max_hp * DANGER.low
+
+
+## La dernière vague presse Vesper. Si un chef la compose, c'est la précédente qui le fait aussi.
+static func assault(world: World) -> bool:
+	if not world.tactic or world.wave_count < 3 or world.config.get("id", "") == CALM_PLACE or not world.config.has("waves"):
+		return false
+	var last: Dictionary = world.config.waves[-1]
+	var led: bool = last.order.any(func(t: StringName) -> bool: return t in BOSSES)
+	return world.wave >= world.wave_count - (1 if led else 0)
+
+
 const SHOOTERS := 2          # ennemis qui visent en même temps
 const STAGGER := .35         # écart entre deux débuts de visée
 const HIDE := [.6, 1.4]      # attente à l'abri, tirée au hasard entre les deux
@@ -351,7 +376,8 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	var walls := Footing.walls(world.cover, half)
 	var middle := _middle(world)
 	var aloof := ALOOF.has(foe.type)
-	var press := 0.0 if aloof or foe.type == Gas.TYPE else mind.moves * PRESS      # le lanceur garde ses distances
+	var push := assault(world) and foe.type not in BOSSES
+	var press := 0.0 if aloof or foe.type == Gas.TYPE else mind.moves * PRESS + (float(ASSAULT.press) if push else 0.0)      # le lanceur garde ses distances
 	var near := maxf(FLOOR, plan.near - press)
 	var far := maxf(near + 3.0, plan.far - press)
 	if aloof:
@@ -406,7 +432,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 		if aloof:
 			cost += (0.0 if clear(world, foe.type, stand) else 12.0) + 6.0 * maxf(0.0, stand.y - me.y - .5)
 		if own and not clear(world, foe.type, stand, true):
-			cost += FLANK
+			cost += FLANK * (float(ASSAULT.flank) if push else 1.0)
 		if cost < best:
 			best = cost
 			mind.cover = place[0]
@@ -830,7 +856,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 	if foe.type == &"marshal":
 		Cole.ready(world, foe, mind)
 		return
-	foe.telegraph = lead(world, plan.lead + (REAR_LEAD if mind.rear else 0.0))
+	foe.telegraph = lead(world, plan.lead + (REAR_LEAD if mind.rear else 0.0)) * (float(ASSAULT.lead) if assault(world) and foe.type not in BOSSES else 1.0)
 	if foe.type == &"sniper":
 		var at := Yard.project(world.hero.pos)
 		foe.aim_line = at.y

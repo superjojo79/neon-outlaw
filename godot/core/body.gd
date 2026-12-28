@@ -24,6 +24,8 @@ var base := Vector3.ZERO
 
 
 class Shot extends Body:
+	var close := false      # passe tout près de Vesper
+	var grazed := false
 	var damage: float
 	var ttl: float
 	var flight: Ballistics.Flight

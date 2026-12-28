@@ -44,4 +44,5 @@ static func pressure(world: World) -> int:
 	for shot in world.foe_shots:
 		if absf(shot.pos.x - hero.pos.x) < 100.0 and absf(shot.pos.y - hero.pos.y) < 160.0:
 			sum += 1
-	return sum + (2 if seen >= 6 else 0)
+	sum += 2 if seen >= 6 else 0
+	return maxi(sum, RISE[1]) if Skirmish.danger(world) else sum
