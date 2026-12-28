@@ -223,6 +223,7 @@ func _initialize() -> void:
 				if stuck < 3: print(id, source, w.foes.map(func(f): return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
 			wins += int(w.phase == &"levelComplete"); time += w.time
 			if w.phase != &"levelComplete": deaths[w.wave] = deaths.get(w.wave, 0) + 1
+			if w.civil_lost: deaths["civil"] = deaths.get("civil", 0) + 1
 		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
 		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "", " morts par vague %s" % deaths if deaths else "")

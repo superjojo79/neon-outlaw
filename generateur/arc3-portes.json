@@ -21,7 +21,7 @@
  "decor": [
   {
    "piece": "falaise-a",
-   "x": -6,
+   "x": -8,
    "z": [
     20,
     30
@@ -29,7 +29,7 @@
   },
   {
    "piece": "falaise-b",
-   "x": -6,
+   "x": -8,
    "z": [
     34,
     44
@@ -37,7 +37,7 @@
   },
   {
    "piece": "falaise-c",
-   "x": -6.5,
+   "x": -8.5,
    "z": [
     48,
     58
@@ -45,7 +45,7 @@
   },
   {
    "piece": "falaise-b",
-   "x": 6,
+   "x": 8,
    "z": [
     24,
     34
@@ -53,7 +53,7 @@
   },
   {
    "piece": "falaise-c",
-   "x": 6,
+   "x": 8,
    "z": [
     38,
     48
@@ -61,21 +61,16 @@
   },
   {
    "piece": "falaise-a",
-   "x": 6.5,
+   "x": 8.5,
    "z": [
     52,
     62
    ]
   },
   {
-   "piece": "entree-mine",
+   "piece": "porte-verre",
    "x": 0,
    "z": 66
-  },
-  {
-   "piece": "chevalement",
-   "x": -11,
-   "z": 60
   }
  ],
  "couverts": [
@@ -192,7 +187,7 @@
    "composition": {
     "bandit": 3,
     "enforcer": 1,
-    "drone": 2,
+    "drone": 1,
     "masked": 1
    },
    "formation": "flanks",

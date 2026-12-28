@@ -8,17 +8,17 @@ extends RefCounted
 ## Elle ne vient jamais au contact. Aussi ses tirs de loin dans la mine (`distant`). Mètres et secondes.
 
 const TYPE := &"veuve"
-const HEALTH := 2.4          # en multiple d'un tireur d'élite ordinaire
+const HEALTH := 3.4          # en multiple d'un tireur d'élite ordinaire
 const LEAD := 1.25           # annonce du tir
 const RELAY_LEAD := 1.5      # annonce d'un tir par ricochet, plus longue : le trait brisé doit se lire
-const HARM := 2.0            # en multiple des dégâts ennemis du niveau
+const HARM := 2.6            # en multiple des dégâts ennemis du niveau
 const PACE := 4.6
 const REST := .7             # après son tir, avant de changer de poste
 const RELOAD := 2.6          # après `CLIP` tirs : découverte à côté du rocher
 const CLIP := 3
 const OPEN := 1.5            # dégâts reçus pendant qu'elle recharge
 const HALF := .5             # part de vie de la seconde phase
-const STEP := .95            # écart au centre du rocher quand elle en sort
+const STEP := 1.45           # écart au centre du rocher quand elle en sort
 const FAR := {lead = 1.6, first = 2.5}   # tirs de loin : annonce, attente en début de vague
 
 

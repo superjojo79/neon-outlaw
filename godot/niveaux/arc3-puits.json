@@ -20,16 +20,18 @@
  "calme": 5.0,
  "decor": [
   {
-   "piece": "falaise-a",
-   "x": -6,
-   "z": [
-    20,
-    30
-   ]
+   "piece": "maison-mineurs",
+   "x": -7,
+   "z": 30
+  },
+  {
+   "piece": "citerne-seche",
+   "x": 6.6,
+   "z": 32
   },
   {
    "piece": "falaise-b",
-   "x": -6,
+   "x": -9,
    "z": [
     34,
     44
@@ -37,52 +39,23 @@
   },
   {
    "piece": "falaise-c",
-   "x": -6.5,
-   "z": [
-    48,
-    58
-   ]
-  },
-  {
-   "piece": "falaise-b",
-   "x": 6,
-   "z": [
-    24,
-    34
-   ]
-  },
-  {
-   "piece": "falaise-c",
-   "x": 6,
+   "x": 9,
    "z": [
     38,
     48
    ]
   },
   {
-   "piece": "falaise-a",
-   "x": 6.5,
-   "z": [
-    52,
-    62
-   ]
-  },
-  {
    "piece": "chevalement",
    "x": 0,
    "z": 48
-  },
-  {
-   "piece": "chevalement",
-   "x": -11,
-   "z": 70
   }
  ],
  "couverts": [
   {
    "piece": "mineur",
-   "x": -2.4,
-   "z": 24,
+   "x": -2.5,
+   "z": 33,
    "contact": "civil"
   },
   {
@@ -105,8 +78,8 @@
   },
   {
    "piece": "mineuse",
-   "x": 2.4,
-   "z": 19,
+   "x": 2.5,
+   "z": 23,
    "contact": "civil"
   },
   {
@@ -178,7 +151,7 @@
   {
    "composition": {
     "bandit": 3,
-    "drone": 2
+    "drone": 1
    },
    "formation": "flanks",
    "cadence": 0.8
@@ -186,8 +159,7 @@
   {
    "composition": {
     "bandit": 4,
-    "drone": 2,
-    "sniper": 1
+    "drone": 2
    },
    "formation": "flanks",
    "cadence": 0.8

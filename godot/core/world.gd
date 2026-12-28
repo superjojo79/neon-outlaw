@@ -903,6 +903,29 @@ func _holds() -> bool:
 	return _screened(Vec.new(Yard.muzzle(Yard.project(hero.pos).to_vector(), &"hero", weapon).x, Yard.BACK - Yard.height(Yard.BACK, Yard.CHEST)), Yard.BACK)
 
 
+## Vesper retient son tir direct quand un civil est sur la ligne. Restent risqués : la volée du fusil à
+## pompe, le ricochet et le tir libre au stick, qui sont des choix du joueur.
+func _civil_ahead() -> bool:
+	if not tactic or relay >= 0 or not is_nan(_free_aim) or weapon in Ricochet.PELLETS:
+		return false
+	var civils := cover.filter(func(c: Body) -> bool: return c.sort == &"civil" and c.hp > 0.0)
+	var foe := aimed_foe()
+	if civils.is_empty() or not foe:
+		return false
+	var spot := Yard.project(foe.pos)
+	var aim := Vector2(spot.x, spot.y - Yard.height(spot.y, _chest(foe)))
+	var feet := Yard.project(hero.pos).y
+	# La balle continue derrière une cible qui bouge : la ligne est prolongée jusqu'au fond, avec une marge.
+	var tip := hero_tip(aim)
+	var far := aim + (aim - tip) * .8
+	var back := maxf(Yard.BACK, spot.y - (feet - spot.y) * .8)
+	for side: float in [-CIVIL.margin, 0.0, CIVIL.margin]:
+		if _blocked(&"bullet", tip, feet, Vec.new(aim.x + side, aim.y), spot.y, civils) \
+				or _blocked(&"bullet", tip, feet, Vec.new(far.x + side, far.y), back, civils):
+			return true
+	return false
+
+
 ## Une caisse arrêterait-elle la balle, du canon au point `goal` posé sur `line` ?
 func _screened(goal: Vec, line: float) -> bool:
 	var feet := Yard.project(hero.pos).to_vector()
@@ -1453,7 +1476,7 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 
 
 ## Un civil touché par Vesper : crédits perdus et jauge vidée ; au troisième coup il tombe, mission ratée.
-const CIVIL := {credits = 20, hits = 3.0}
+const CIVIL := {credits = 20, hits = 3.0, margin = 24.0}
 
 
 func _hurt_civil(target: Body) -> void:
@@ -1979,7 +2002,7 @@ func _advance_all(real: float) -> void:
 			_fire_timer += _dt
 			var interval := 1.0 / shot_rate()
 			while _fire_timer + EPSILON >= interval:
-				if swap_left > 0.0 or _holds() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or walled() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
+				if swap_left > 0.0 or _holds() or _civil_ahead() or tactic and (finish.busy() or dodge_kind == &"roll" or ducked > Skirmish.DUCK.up or turned_away() or walled() or not (ammo.ready(weapon) and (aimed_foe() or not is_nan(_free_aim)))):
 					# Prêt à tirer dès qu'une cible se présente.
 					_fire_timer = interval
 					break

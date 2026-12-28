@@ -261,8 +261,6 @@
   {
    "composition": {
     "bandit": 3,
-    "enforcer": 1,
-    "robot": 1,
     "drone": 1,
     "masked": 1
    },

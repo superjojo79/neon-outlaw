@@ -26,7 +26,7 @@
  "decor": [
   {
    "piece": "falaise-a",
-   "x": -6,
+   "x": -8,
    "z": [
     20,
     30
@@ -34,7 +34,7 @@
   },
   {
    "piece": "falaise-b",
-   "x": -6,
+   "x": -8,
    "z": [
     34,
     44
@@ -42,59 +42,40 @@
   },
   {
    "piece": "falaise-c",
-   "x": -6.5,
+   "x": -8.5,
    "z": [
     48,
     58
    ]
   },
   {
-   "piece": "falaise-b",
-   "x": 6,
-   "z": [
-    24,
-    34
-   ]
-  },
-  {
-   "piece": "falaise-c",
-   "x": 6,
-   "z": [
-    38,
-    48
-   ]
-  },
-  {
-   "piece": "falaise-a",
-   "x": 6.5,
-   "z": [
-    52,
-    62
-   ]
+   "piece": "aiguille-nid",
+   "x": 5,
+   "z": 52
   },
   {
    "piece": "chevalement",
-   "x": 10,
-   "z": 66
+   "x": -12,
+   "z": 70
   }
  ],
  "couverts": [
   {
    "piece": "rocher-perche",
-   "x": -1.6,
-   "z": 33,
+   "x": -1.9,
+   "z": 31,
    "contact": "acier"
   },
   {
    "piece": "rocher-perche",
-   "x": 0.3,
+   "x": -1.7,
    "z": 34.5,
    "contact": "acier"
   },
   {
    "piece": "rocher-perche",
-   "x": 1.6,
-   "z": 31.5,
+   "x": 1.9,
+   "z": 32.5,
    "contact": "acier"
   },
   {
@@ -176,15 +157,16 @@
  "vagues": [
   {
    "composition": {
-    "bandit": 3
+    "bandit": 3,
+    "drone": 1
    },
    "formation": "line",
    "cadence": 0.7
   },
   {
    "composition": {
-    "bandit": 2,
-    "drone": 1,
+    "bandit": 3,
+    "drone": 2,
     "enforcer": 1
    },
    "formation": "flanks",
