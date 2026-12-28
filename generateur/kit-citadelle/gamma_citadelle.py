@@ -6,7 +6,9 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageEnhance
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+from scipy import ndimage
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / 'kit-saloon'))
@@ -17,6 +19,19 @@ from gamma_canyon import fendu, large, raccorde, rogne, teinte  # noqa: E402
 
 def source(nom):
     return Image.open(ICI / 'sources' / f'{nom}-gamma.jpg').convert('RGB')
+
+
+def sur_blanc(image):
+    '''Détoure un sujet peint sur fond blanc : seul le blanc relié au bord disparaît.'''
+    a = np.asarray(image.convert('RGB'))
+    blanc = a.min(axis=2) > 232
+    marques, _ = ndimage.label(blanc)
+    bords = np.unique(np.concatenate([marques[0], marques[-1], marques[:, 0], marques[:, -1]]))
+    plein = ndimage.binary_erosion(~np.isin(marques, bords[bords > 0]))
+    alpha = Image.fromarray((plein * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.6))
+    sortie = image.convert('RGB')
+    sortie.putalpha(alpha)
+    return sortie.crop(alpha.point(lambda v: 255 if v > 24 else 0).getbbox())
 
 
 def part(image, x0, y0, x1, y1):
@@ -75,10 +90,10 @@ def main():
     dossier.mkdir(parents=True, exist_ok=True)
     face.resize((round(face.width * 512 / face.height), 512), Image.LANCZOS).save(dossier / 'sloane.webp', quality=92, method=6)
 
-    bras = detoure(source('bras'))
+    bras = sur_blanc(source('bras'))
     bras.resize((round(bras.width * 512 / bras.height), 512), Image.LANCZOS).save(dossier / 'bras.webp', quality=92, method=6)
 
-    abel = detoure(source('abel'))
+    abel = sur_blanc(source('abel'))
     abel = abel.resize((644, round(abel.height * 644 / abel.width)), Image.LANCZOS)
     abel.save(ICI.parents[1] / 'godot' / 'assets' / 'marchands' / 'abel.webp', quality=92, method=6)
 

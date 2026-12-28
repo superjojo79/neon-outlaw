@@ -565,7 +565,7 @@ static func announce(world: World, type: StringName) -> bool:
 	if type == &"veuve" or type == Sloane.TYPE or type == Drone.TYPE:
 		# Elle descend de ses rochers, le drone du ciel : toujours au fond.
 		var side: float = 0.0 if type == Sloane.TYPE else world._rng.between(-1.8, 1.8)
-		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0)),
+		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0) + (7.0 if type == Sloane.TYPE else 0.0)),
 			cover = -1, close = false, left = 1.2, span = 1.2})
 		return true
 	if type == &"cavalier":

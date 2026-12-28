@@ -74,7 +74,7 @@ func _duel(world: World) -> void:
 			_target(strike.at, Sloane.ARM.radius, part)
 			# Le bras descend du rail et touche le sol quand le cercle est plein.
 			var spot := Yard.project(Skirmish.spot(strike.at)).to_vector()
-			var tall := Yard.height(spot.y, 3.0)
+			var tall := Yard.height(spot.y, 2.3)
 			var wide := tall * ARM.get_width() / ARM.get_height()
 			var drop := smoothstep(.55, 1.0, part)
 			draw_texture_rect(ARM, Rect2(spot.x - wide / 2.0, spot.y - tall - Yard.height(spot.y, 2.2) * (1.0 - drop), wide, tall), false, Color(1, 1, 1, .5 + .5 * part))
@@ -83,7 +83,8 @@ func _duel(world: World) -> void:
 		if not mind.broken and not Power.dark(world) and mind.lock_state != &"rest":
 			var warn := mind.lock_state == &"warn"
 			if not warn or int(_clock * 6.0) % 2 == 0:
-				var words := "%s %s" % [WORDS.get(mind.choice, ""), "BIENTÔT COUPÉ" if warn else "COUPÉ"]
+				var agree := "E" if mind.choice in [&"carbine", Sloane.ROLL] else "ES" if mind.choice == &"dual" else ""
+				var words := "%s %s%s" % [WORDS.get(mind.choice, ""), "BIENTÔT COUPÉ" if warn else "COUPÉ", agree]
 				var size := ThemeDB.fallback_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 				var at := Vector2(200.0 - size.x / 2.0, Yard.HORIZON - 46.0)
 				draw_rect(Rect2(at - Vector2(8.0, 15.0), size + Vector2(16.0, 4.0)), Color(NIGHT, .8))

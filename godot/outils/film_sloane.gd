@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _go() -> void:
 	var args := OS.get_cmdline_user_args()
-	var seconds := int(args[0]) if args else 26
+	var seconds := int(args[0]) if args else 60
 	var m: Node = load("res://main.tscn").instantiate()
 	root.content_scale_size = Vector2i(400, 700)
 	root.add_child(m)
