@@ -22,7 +22,7 @@ const STALL := preload("res://view/etal.tscn")
 
 const TABS := {&"upgrades": "Ajouts", &"arsenal": "Arsenal", &"body": "Corps", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
-	&"still": "Images fixes", &"new_hero": "Nouveau Vesper", &"veteran": "Aguerri"}
+	&"still": "Images fixes", &"new_hero": "Nouveau Vesper", &"veteran": "Aguerri", &"clear_night": "Noir clair"}
 ## Page « Crédits » : mention des outils d’IA, politique de confidentialité et
 ## licences de tiers. Même texte que docs/publication/, à tenir à jour ensemble.
 const CREDITS := [

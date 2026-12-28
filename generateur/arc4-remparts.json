@@ -183,7 +183,7 @@
  ],
  "ennemis": {
   "pv": 44,
-  "degats": 6.0,
+  "degats": 5.2,
   "vitesse": 4.0,
   "max_presents": 3,
   "dernier": null
@@ -209,7 +209,6 @@
    "composition": {
     "bandit": 2,
     "enforcer": 1,
-    "robot": 1,
     "sniper": 1
    },
    "formation": "flanks",

@@ -7,6 +7,8 @@ extends Node2D
 
 const NIGHT := Color(.015, .0, .04)
 const DEPTH := .76                    # part du décor cachée
+const CLEAR := .52                    # réglage « Noir clair », pour un écran au soleil
+static var clear := false
 const VISOR := Color("ffb03a")
 const HEART := Color("76ffd8")        # turquoise : Vesper seulement
 const SPARK := Color("ffe14a")
@@ -40,7 +42,7 @@ func _draw() -> void:
 			flicker = .35 if int(gone * 20.0) % 2 == 1 else gone / .25
 		elif left < 1.0:
 			flicker = .45 if int(left * 9.0) % 2 == 0 else 1.0
-		draw_rect(Rect2(-200, -900, 800, 2400), Color(NIGHT, DEPTH * flicker))
+		draw_rect(Rect2(-200, -900, 800, 2400), Color(NIGHT, (CLEAR if clear else DEPTH) * flicker))
 		_believed(world)
 		_eyes(world)
 		_heart(world)

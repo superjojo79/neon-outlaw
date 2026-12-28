@@ -4,7 +4,7 @@ extends RefCounted
 ## le jeu d'origine : les vibrations sont à activer.
 
 const START := {music = true, effects = true, haptics = false, shake = true, stick = false, still = false, prologue_seen = false,
-	new_hero = false, veteran = false}
+	new_hero = false, veteran = false, clear_night = false}
 
 static var path := "user://reglages.json"
 var _values := START.duplicate()
