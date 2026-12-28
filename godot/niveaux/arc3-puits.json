@@ -80,7 +80,7 @@
  ],
  "couverts": [
   {
-   "piece": "mineur-a",
+   "piece": "mineur",
    "x": -2.4,
    "z": 24,
    "contact": "civil"
@@ -104,7 +104,7 @@
    "contact": "verre"
   },
   {
-   "piece": "mineur-b",
+   "piece": "mineuse",
    "x": 2.4,
    "z": 19,
    "contact": "civil"

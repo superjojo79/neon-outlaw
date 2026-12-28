@@ -8,7 +8,7 @@
  "graine": 42,
  "musique": "rails",
  "kit": "canyon",
- "ambiance": "galerie",
+ "ambiance": "mine",
  "zone": {
   "avant": 10.5,
   "apparition": 37.8
@@ -43,23 +43,31 @@
    "x": -6,
    "z": [
     14,
-    24
+    22
    ]
   },
   {
    "piece": "paroi-mine",
    "x": -6,
    "z": [
-    24,
-    34
+    22,
+    30
    ]
   },
   {
    "piece": "paroi-mine",
    "x": -6,
    "z": [
-    34,
-    44
+    30,
+    38
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": -6,
+   "z": [
+    38,
+    46
    ]
   },
   {
@@ -67,23 +75,31 @@
    "x": 6,
    "z": [
     16,
-    26
+    24
    ]
   },
   {
    "piece": "paroi-mine",
    "x": 6,
    "z": [
-    26,
-    36
+    24,
+    32
    ]
   },
   {
    "piece": "paroi-mine",
    "x": 6,
    "z": [
-    36,
-    46
+    32,
+    40
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": 6,
+   "z": [
+    40,
+    48
    ]
   },
   {
