@@ -45,6 +45,12 @@ class Shot extends Body:
 	var ghost := false             # percée du Duel : traverse les couverts
 	var origin := Vector2.ZERO      # départ au sol, en mètres
 	var volley := 0          # plombs d'un même tir
+	var relay := -1          # paroi de verre à atteindre avant de repartir, voir Ricochet
+	var relay_at := Vector2.ZERO
+	var then_foe := -1       # ennemi visé après le rebond
+	var then_goal := Vector2.ZERO
+	var then_line := 0.0
+	var bounced := false
 
 
 class Loot extends Body:

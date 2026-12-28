@@ -11,6 +11,7 @@ func _initialize() -> void:
 	for x in a:
 		if "=" in x: opts[x.get_slice("=", 0)] = x.get_slice("=", 1)
 	var clumsy := "maladroit" in a
+	var ricochets := 0
 	var deaths := {}
 	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
 		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var gassed := 0.0; var lobs := 0; var used := {}; var views := {}
@@ -45,7 +46,27 @@ func _initialize() -> void:
 					for c in w.cover:
 						if c.sort == &"barrel" and Footing.metres(c.pos).distance_to(Footing.metres(w.hero.pos)) > 4.0 and w.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and Footing.metres(f.pos).distance_to(Footing.metres(c.pos)) < 2.0).size() >= 1:
 							w.aim_barrel(c); done = true; barrels += 1; break
-					if best and not done: w.select_target(best.id)
+					if best and not done:
+						w.relay = -1
+						w.select_target(best.id)
+				# Ricochet : cible cachée et une paroi la donne, il la touche (un maladroit met du temps à y penser).
+				if "sans-ricochet" not in a and pick <= (0.0 if clumsy else .3):
+					var seeking: Body.Foe = w.aimed_foe()
+					if w.relay >= 0 and seeking and not w._masked(seeking) and seeking.type != &"glass":
+						w.relay = -1
+					elif w.relay < 0 and seeking and seeking.type != &"barrel" and w._masked(seeking) and w.weapon not in Ricochet.PELLETS:
+						for pane in Ricochet.panes(w):
+							if Ricochet.reaches(w, pane, seeking):
+								w.relay = pane.id
+								if "compte" in a: ricochets += 1
+								break
+				# Drone : quand la visée se charge, il sort du cercle.
+				for f: Body.Foe in w.foes:
+					if f.type == &"drone" and f.mind is Drone.Mind and f.mind.lock > (.65 if clumsy else .4) and Footing.metres(w.hero.pos).distance_to(f.mind.mark) < Drone.RADIUS + .2:
+						var me8 := Footing.metres(w.hero.pos)
+						var side8 := 1.0 if me8.x >= f.mind.mark.x else -1.0
+						if absf(me8.x + side8 * 1.6 - Skirmish._middle(w)) > Blueprint.HALF - .5: side8 = -side8
+						w.follow_target(Skirmish.spot(me8 + Vector2(side8 * 1.8, 0.0))); dodge = .25; way = side8
 				if id == "toutes" and "malin" in a:
 					# Pompe de près ; à vide, il change d'arme au lieu de recharger, et revient ensuite.
 					if w.swap_left <= 0.0 and w.aimed_foe():
@@ -205,5 +226,6 @@ func _initialize() -> void:
 		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
 		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "", " morts par vague %s" % deaths if deaths else "")
+		if "compte" in a: print("ricochets par partie %.1f" % (float(ricochets) / n))
 		if "compte" in a: print("victoires (gaz) %-9s grenades %.1f  secondes dans le nuage %.1f" % [id, float(lobs) / n, gassed / n])
 	quit()

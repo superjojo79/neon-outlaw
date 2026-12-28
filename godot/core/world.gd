@@ -39,6 +39,7 @@ const FOES := {
 	&"cavalier": {radius = 34.0, hp = 3.65, speed = .5, score = 1400, xp = 600, credits = 180, interval = 2.0},
 	&"vane": {radius = 20.0, hp = 3.65, speed = 1.0, score = 1400, xp = 600, credits = 180, interval = 2.0},
 	&"masked": {radius = 16.0, hp = 1.0, speed = 1.0, score = 120, xp = 55, credits = 12, interval = 2.8},
+	&"veuve": {radius = 18.0, hp = 3.65, speed = 1.0, score = 1600, xp = 700, credits = 200, interval = 2.0},
 	&"gatling": {radius = 26.0, hp = 2.4, speed = .5, score = 300, xp = 110, credits = 26, interval = 0.0},
 	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
 }
@@ -61,6 +62,16 @@ var hero_volley := 1
 var hero_armor := 0.0
 var hero_power := {}             # part de dégâts en plus, par arme : ajouts et trophées
 var hero_recovery := 0.0        # secondes retirées au délai de protection de la roulade
+var hero_bounce := false         # Lunette de la Veuve : un ricochet garde tous ses dégâts
+var relay := -1                  # paroi de verre par laquelle passent les tirs, voir Ricochet
+var heat := 0.0                  # chaleur des armes, dans la mine, voir Heat
+var heat_call := 0.0
+var far_wave := 0                # tirs de loin de la Veuve : vague suivie, attente, abri visé
+var far_wait := INF
+var far_mark := -1
+var far_left := 0.0
+var civil_hits := 0              # civils touchés ; à `CIVIL.hits` sur le même, la mission échoue
+var civil_lost := false
 var weapon := &"revolver"
 ## Armes emportées, dans l'ordre où le bouton les parcourt.
 var carried: Array[StringName] = []
@@ -163,17 +174,19 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 		var barrier := false
 		var barrel := false
 		var steel := false
+		var odd := &""
 		if spot is Dictionary:
 			barrier = spot.sort == &"barrier"
 			barrel = spot.sort == &"barrel"
 			steel = spot.sort == &"steel"
+			odd = spot.sort if spot.sort in [Ricochet.SORT, &"civil"] else &""
 			crate.boxes = spot.boxes
 			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
 		else:
 			barrier = spot.size() > 2 and spot[2] == &"barrier"
-		crate.sort = &"barrier" if barrier else &"barrel" if barrel else &"steel" if steel else &"crate"
-		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, Skirmish.HOLD[crate.sort] if tactic else 85.0 if barrier else 46.0)
+		crate.sort = odd if odd else &"barrier" if barrier else &"barrel" if barrel else &"steel" if steel else &"crate"
+		_enlist(crate, &"cover", Vec.new(spot[0], spot[1]), 29.0 if barrier else 23.0, Skirmish.HOLD.get(crate.sort, 100.0) if tactic else 85.0 if barrier else 46.0)
 		cover.append(crate)
 	_covers = cover.duplicate()
 
@@ -267,9 +280,21 @@ func foe_near(point: Vec) -> Body.Foe:
 func designate(point: Vec) -> void:
 	var foe := Yard.foe_at(point, foes)
 	if foe:
+		relay = -1
 		_eager = false
 		_decoy = null
 		select_target(-1 if foe.id == target_id else foe.id)
+		return
+	var pane := Ricochet.tapped(self, point)
+	if pane:
+		if relay == pane.id:
+			relay = -1
+			target_id = -1
+		else:
+			_decoy = null
+			_eager = false
+			relay = pane.id
+			target_id = Ricochet.pick(self, pane, target_id)
 		return
 	for c in cover:
 		if c.hp <= 0.0 or c.sort != &"barrel":
@@ -284,6 +309,7 @@ func designate(point: Vec) -> void:
 
 
 func aim_barrel(barrel: Body) -> void:
+	relay = -1
 	_eager = false
 	target_id = -1
 	_decoy = Body.Foe.new()
@@ -374,6 +400,14 @@ func aimed_barrel() -> Body:
 
 ## La cible est tombée ou a disparu : il cesse le feu, ou guette la suivante.
 func _retarget() -> void:
+	if relay >= 0:
+		var pane := Ricochet.find(self, relay)
+		if not pane:
+			relay = -1
+			target_id = -1
+		else:
+			target_id = Ricochet.pick(self, pane, target_id)
+		return
 	if _decoy and not aimed_barrel():
 		_decoy = null
 		_eager = Skirmish.on_fall == &"next"
@@ -492,6 +526,7 @@ func upgrade(gain: Dictionary) -> void:
 	hero_armor += gain.get("armor", 0.0)
 	hero_speed += gain.get("speed", 0.0)
 	hero_recovery += gain.get("recovery", 0.0)
+	hero_bounce = hero_bounce or gain.get("bounce", false)
 	for id: StringName in gain.get("power", {}):
 		hero_power[id] = hero_power.get(id, 0.0) + gain.power[id]
 	if ammo:
@@ -534,6 +569,7 @@ func swap(to := &"") -> bool:
 			weapon = carried[(carried.find(weapon) + 1) % carried.size()]
 		ammo.put_away()
 		if Skirmish.on_swap == &"stop":
+			relay = -1
 			target_id = -1
 			_decoy = null
 			_eager = false
@@ -607,6 +643,16 @@ func aimed_foe() -> Body.Foe:
 					return foe
 	if not is_nan(_free_aim):
 		return null
+	if tactic and relay >= 0 and target_id < 0:
+		# Seul le fusil à pompe tire sur une paroi sans personne derrière : il la brise.
+		var pane := Ricochet.find(self, relay)
+		if not pane or weapon not in Ricochet.PELLETS:
+			return null
+		var glass := Body.Foe.new()
+		glass.id = pane.id
+		glass.type = &"glass"
+		glass.pos = pane.pos
+		return glass
 	for foe in foes:
 		if foe.id == target_id and _selectable(foe) and (tactic or _in_arc(foe)):
 			return foe
@@ -652,11 +698,18 @@ func _fire_hero() -> void:
 			shot.ghost = piercing()
 		shot.critical = critical
 		shot.pierce = int(weapon == &"carbine")
+		var pane := Ricochet.find(self, relay) if tactic and relay >= 0 else null
+		if pane:
+			shot.relay = pane.id
+			shot.relay_at = Ricochet.point(pane)
+			shot.then_foe = target_id
+			shot.ttl += .2
 		if tactic:
 			var own := Skirmish.shelter(self)
 			shot.over = own.id if own else -1
 	if tactic:
 		ammo.take(weapon)
+		Heat.fired(self, weapon)
 
 
 ## Rafale des jumeaux : une balle par main, chacune vers son ennemi.
@@ -681,7 +734,7 @@ func burst_pair(pair: Array[Body.Foe], power: float) -> void:
 ## L'acier cache la cible : tirer ne servirait à rien, Vesper attend qu'elle se montre.
 func walled() -> bool:
 	var foe := aimed_foe()
-	if not tactic or not foe:
+	if not tactic or not foe or relay >= 0:
 		return false
 	var walls := cover.filter(func(c: Body) -> bool: return c.sort == &"steel")
 	if walls.is_empty():
@@ -703,7 +756,15 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 	var reach := (tip.y - line + Yard.height(line, Yard.CHEST)) / cos(angle)
 	var before := road.project(Vec.new(200.0, 0.0))
 	before.x = old_tip.x
-	if target:
+	var pane := Ricochet.find(self, relay) if tactic and relay >= 0 else null
+	if pane:
+		line = Ricochet.line(pane)
+		var via := Ricochet.point(pane)
+		angle = atan2(via.x - tip.x, tip.y - via.y)
+		reach = Vec.span(via.x - tip.x, tip.y - via.y)
+		before = road.project(pane.pos)
+		hero.goal = via
+	elif target:
 		var spot := Yard.project(target.pos)
 		line = spot.y
 		var chest := line - Yard.height(line, _chest(target))
@@ -758,6 +819,10 @@ func _face(goal: Vector2) -> void:
 func hero_goal() -> Vector2:
 	if finish.kind == &"scope":
 		return finish.sight
+	if tactic and relay >= 0:
+		var pane := Ricochet.find(self, relay)
+		if pane:
+			return Ricochet.point(pane)
 	var foe := aimed_foe()
 	if not foe:
 		return _lane()
@@ -1095,6 +1160,12 @@ func _update_foe(foe: Body.Foe) -> void:
 	if tactic and Vane.is_vane(foe.type):
 		Vane.update(self, foe, _dt)
 		return
+	if tactic and foe.type == Drone.TYPE:
+		Drone.update(self, foe, _dt)
+		return
+	if tactic and foe.type == Veuve.TYPE:
+		Veuve.update(self, foe, _dt)
+		return
 	if tactic and Skirmish.MINDS.has(foe.type):
 		Skirmish.update(self, foe, _dt)
 		return
@@ -1225,7 +1296,7 @@ func _contact_crate(start: Vec, shot: Body.Shot, crate: Body) -> float:
 	if not fitted:
 		return _contact(start, shot, crate)
 	var feet := Yard.project(crate.pos).to_vector()
-	var goal := Yard.project(hero.pos).y if shot.kind == &"enemyBullet" else shot.goal_line
+	var goal := Yard.project(hero.pos).y if shot.kind == &"enemyBullet" and shot.relay < 0 and not shot.bounced else shot.goal_line
 	if feet.y <= minf(shot.origin_line, goal) or feet.y >= maxf(shot.origin_line, goal):
 		return INF
 	var plain := crate.boxes.is_empty()
@@ -1358,7 +1429,7 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
-		if crate.hp <= 0.0 or crate.id == shot.over or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
+		if crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
 			continue
 		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
@@ -1367,14 +1438,37 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	if not target:
 		return false
 	_impact(start, shot, target, nearest)
+	if target.sort == &"civil":
+		if shot.kind == &"bullet":
+			_hurt_civil(target)
+		shot.ttl = 0.0
+		return true
 	var wreck := float(Skirmish.ASSAULT.wreck) if shot.kind == &"enemyBullet" and Skirmish.assault(self) else 1.0
 	_damage_cover(target, shot.damage * wreck * (Skirmish.WALL.get(shot.weapon, 1.0) if tactic else 1.0))
+	if target.sort == Ricochet.SORT and target.hp <= 0.0 and shot.weapon in Ricochet.PELLETS:
+		target.hp = .01
+		Ricochet.damage(self, target, 1.0, true)
 	shot.ttl = 0.0
 	return true
 
 
+## Un civil touché par Vesper : crédits perdus et jauge vidée ; au troisième coup il tombe, mission ratée.
+const CIVIL := {credits = 20, hits = 3.0}
+
+
+func _hurt_civil(target: Body) -> void:
+	civil_hits += 1
+	target.hp = maxf(0.0, target.hp - 1.0)
+	credits = maxi(0, credits - int(CIVIL.credits))
+	finish.gauge = 0.0
+	combo = 0
+	events.append({type = &"civil_hit", pos = target.pos.copy(), fallen = target.hp <= 0.0})
+	if target.hp <= 0.0:
+		civil_lost = true
+
+
 func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
-	if target.sort == &"steel":
+	if target.sort == &"steel" or target.sort == &"civil":
 		return
 	target.hp = maxf(0.0, target.hp - damage)
 	if target.hp == 0.0:
@@ -1407,6 +1501,10 @@ func _update_shots(frozen := false) -> void:
 	for shot: Body.Shot in ([] if frozen else shots):
 		var start := _advance(shot)
 		if shot.ttl <= 0.0:
+			continue
+		if shot.relay >= 0 and _arrived(shot):
+			if not Ricochet.bounce(self, shot):
+				shot.ttl = 0.0
 			continue
 		var best: Body.Foe = null
 		var best_time := INF
@@ -1445,6 +1543,16 @@ func _update_shots(frozen := false) -> void:
 		var start := _advance(shot)
 		if shot.ttl <= 0.0:
 			continue
+		if shot.relay >= 0 and _arrived(shot):
+			# `then_foe` à -2 : le tir visait la paroi elle-même.
+			if shot.then_foe == -2:
+				var pane := Ricochet.find(self, shot.relay)
+				if pane:
+					Ricochet.damage(self, pane, shot.damage)
+				shot.ttl = 0.0
+			elif not Ricochet.bounce(self, shot):
+				shot.ttl = 0.0
+			continue
 		var when := _contact_hero(start, shot)
 		if not _hit_cover(start, shot, when) and when != INF:
 			_impact(start, shot, hero, when)
@@ -1455,6 +1563,12 @@ func _update_shots(frozen := false) -> void:
 	_hero_feet = Yard.project(hero.pos)
 	shots.assign(shots.filter(_in_bounds))
 	foe_shots.assign(foe_shots.filter(_in_bounds))
+
+
+## La balle a-t-elle atteint sa paroi ?
+func _arrived(shot: Body.Shot) -> bool:
+	var ray := shot.flight
+	return (ray.point.x - shot.relay_at.x) * ray.velocity.x + (ray.point.y - shot.relay_at.y) * ray.velocity.y >= 0.0
 
 
 func _in_bounds(shot: Body.Shot) -> bool:
@@ -1469,7 +1583,7 @@ func _in_bounds(shot: Body.Shot) -> bool:
 
 func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	if tactic:
-		damage *= Cole.factor(foe) * Vane.factor(foe)
+		damage *= Cole.factor(foe) * Vane.factor(foe) * Veuve.factor(foe)
 	foe.hp = maxf(0.0, foe.hp - damage)
 	if foe.type == &"cavalier" and foe.hp <= foe.max_hp * Vane.FOOT:
 		foe.hp = ceilf(foe.max_hp * Vane.FOOT)
@@ -1819,7 +1933,7 @@ func _advance_all(real: float) -> void:
 			foe.hp = 0.0
 			_explode(foe)
 			continue
-		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane"]:
+		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane", &"veuve"]:
 			if foe.contact_ready > time:
 				continue
 			foe.contact_ready = time + .7
@@ -1841,6 +1955,8 @@ func _advance_all(real: float) -> void:
 				_fuses.erase(fuse)
 				Skirmish.burst(self, fuse[0])
 		Gas.update(self, _dt)
+		Heat.update(self, _dt)
+		Veuve.distant(self, _dt)
 		_retarget()
 		ammo.now = time
 		ammo.sheltered = Skirmish.shelter(self) != null
@@ -1852,7 +1968,7 @@ func _advance_all(real: float) -> void:
 			swap_left = SWAP
 			events.append({type = &"swap", weapon = weapon})
 			events.append({type = &"dry"})
-	if hero.hp <= 0.0:
+	if hero.hp <= 0.0 or civil_lost:
 		phase = &"gameOver"
 	elif to_spawn == 0 and foes.is_empty() and arrivals.is_empty():
 		phase = &"levelComplete"

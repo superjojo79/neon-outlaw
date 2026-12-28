@@ -37,9 +37,13 @@ const UPGRADES := {
 	&"volley_1": ["Double Neon", "+1 tir par salve avec le revolver (sans effet sur les autres armes)", 300, {volley = 1}],
 	&"clip_dual": ["Chargeur long", "Jumeaux : +6 balles au chargeur", 120, {clip = {&"dual": 6}}],
 	&"spare_shotgun": ["Cartouchière", "Fusil à pompe : +4 cartouches en réserve", 120, {spare = {&"shotgun": 4}}],
+	&"clip_revolver": ["Barillet de récupération", "Revolver : +2 balles au barillet", 140, {clip = {&"revolver": 2}}],
+	&"clip_carbine": ["Chargeur de drone", "Carabine : +2 balles au chargeur", 140, {clip = {&"carbine": 2}}],
 }
 ## Ajouts de Rivet : au rayon une fois l'arc 1 terminé.
 const RIVET: Array[StringName] = [&"clip_dual", &"spare_shotgun"]
+## Ajouts de Salomé : une fois l'arc 2 terminé.
+const SALOME: Array[StringName] = [&"clip_revolver", &"clip_carbine"]
 ## Anciennes améliorations devenues des composants du corps.
 const MOVED := {"maxHp_1": "heart", "armor_1": "plating", "speed_1": "boots"}
 const SONGS := [&"red-mesa", &"rails", &"canyon", &"citadel", &"relay", &"baron"]
@@ -329,7 +333,7 @@ func shelf(tab: StringName) -> Array:
 			for id: StringName in UPGRADES:
 				var item: Array = UPGRADES[id]
 				var owned: bool = String(id) in hero.upgrades
-				if id in RIVET and not owned and "1.3" not in done:
+				if not owned and (id in RIVET and "1.3" not in done or id in SALOME and "2.3" not in done):
 					continue
 				rows.append([id, item[0], item[1], "Installé" if owned else "%d cr" % item[2], not owned and hero.credits >= item[2]])
 		&"body":

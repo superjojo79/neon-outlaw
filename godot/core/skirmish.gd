@@ -26,6 +26,9 @@ const MINDS := {
 	# Vane a ses propres règles (vane.gd) : seule `lead` sert ici, à l'anneau d'annonce.
 	&"cavalier": {pace = 2.6, near = 8.0, far = 24.0, covers = false, lead = .9, after = .45, shots = 2},
 	&"vane": {pace = 5.6, near = 8.0, far = 18.0, covers = false, lead = .95, after = .35, shots = 2},
+	# Le drone et la Veuve ont leurs règles (drone.gd, veuve.gd) : seule `lead` de la Veuve sert, à l'anneau.
+	&"drone": {pace = 2.4, near = 7.0, far = 11.0, covers = false, lead = 1.0, after = .5, shots = 1},
+	&"veuve": {pace = 4.6, near = 12.0, far = 30.0, covers = false, lead = 1.25, after = .7, shots = 1},
 	# Cole tient les abris ; ses gestes propres sont dans cole.gd.
 	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
@@ -40,7 +43,7 @@ const VETERAN := {harm = 1.3, lead = .8}
 
 
 static func lead(world: World, seconds: float) -> float:
-	return seconds * (VETERAN.lead if world.veteran else 1.0)
+	return seconds * (VETERAN.lead if world.veteran else 1.0) * (Heat.BLIND if Heat.on(world) and Heat.steamed(world) else 1.0)
 
 
 ## Le frisson. `low` : part de vie sous laquelle le danger se voit et s'entend.
@@ -51,7 +54,7 @@ const GRAZE := {near = 11.0, every = 2.0, gauge = .02}
 ## Dernier assaut, à la dernière vague : visées `lead`, abris usés `wreck` fois plus vite par les balles
 ## ennemies, ennemis `press` mètres plus près, et `flank` fois plus attirés par ses flancs.
 const ASSAULT := {lead = .92, wreck = 1.25, press = .75, flank = 2.0}
-const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane"]
+const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane", &"veuve"]
 const CALM_PLACE := "arc1-camp"      # le camp apprend à jouer : pas d'assaut
 
 
@@ -107,7 +110,7 @@ const HUNT := {last = 2, mark = 3.0, wait = 6.0, rear = 10.0}
 
 # --------------------------------------------------------------------- décor
 
-const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0}   # résistance ; l'acier ne cède jamais
+const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0}   # résistance ; l'acier ne cède jamais
 ## Effet des balles de Vesper sur un abri : le fusil à pompe déloge.
 const WALL := {&"revolver": 1.0, &"dual": .6, &"shotgun": 1.7, &"carbine": 1.2}
 const BLAST := 3.0           # rayon de l'explosion
@@ -159,6 +162,8 @@ const FEW := .34             # part du chargeur sous laquelle le compteur alerte
 const WOUND := {
 	&"bandit": {&"dual": 1.1, &"revolver": .85, &"shotgun": .9, &"carbine": .85},
 	&"cavalier": {&"carbine": 1.25, &"shotgun": .8},
+	&"drone": {&"dual": 1.3, &"revolver": 1.0, &"carbine": .9, &"shotgun": .7},
+	&"veuve": {&"carbine": 1.3, &"shotgun": .8},
 	&"masked": {&"carbine": 1.2, &"dual": 1.0, &"revolver": 1.0, &"shotgun": .9},
 	&"robot": {&"carbine": 1.6, &"shotgun": 1.15, &"revolver": .7, &"dual": .5},
 	&"enforcer": {&"shotgun": 1.8, &"carbine": .9, &"revolver": .6, &"dual": .5},
@@ -310,7 +315,7 @@ static func haven(world: World, way: int) -> Vector2:
 		var at := Footing.metres(c.pos)
 		var hide := Vector2(at.x, at.y + Footing.HERO.y + .12)
 		var gap := (hide.x - me.x) * way
-		if c.hp <= 0.0 or c == own or c.sort == &"barrel" or gap < .4 or gap > SLIDE.reach or absf(hide.y - me.y) > SLIDE.depth:
+		if c == own or not shields(c) or gap < .4 or gap > SLIDE.reach or absf(hide.y - me.y) > SLIDE.depth:
 			continue
 		if me.distance_to(hide) < me.distance_to(best):
 			best = hide
@@ -352,12 +357,17 @@ static func open(world: World) -> Array[Body]:
 	return world.cover.filter(func(c: Body) -> bool: return c != own) if own else world.cover
 
 
+## Ce derrière quoi on peut s'abriter : ni un baril, ni une paroi de verre, ni un civil.
+static func shields(c: Body) -> bool:
+	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil"]
+
+
 ## L'abri debout juste devant Vesper, sinon rien. Un baril n'en est pas un.
 static func shelter(world: World) -> Body:
 	var me := Footing.metres(world.hero.pos)
 	for c in world.cover:
 		var gap := me - Footing.metres(c.pos)
-		if c.hp > 0.0 and c.sort != &"barrel" and absf(gap.x) < LEAN.x and gap.y > 0.0 and gap.y < LEAN.y:
+		if shields(c) and absf(gap.x) < LEAN.x and gap.y > 0.0 and gap.y < LEAN.y:
 			return c
 	return null
 
@@ -407,7 +417,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	var spots: Array[Array] = []
 	if plan.covers:
 		for c in world.cover:
-			if c.hp <= 0.0 or c.sort == &"barrel" or c.id == last or _held(world, foe, c.id):
+			if not shields(c) or c.id == last or _held(world, foe, c.id):
 				continue
 			var at := Footing.metres(c.pos)
 			var base := c.base if c.base else Footing.CRATE
@@ -550,6 +560,12 @@ static func _risky(world: World, at: Vector2) -> bool:
 static func announce(world: World, type: StringName) -> bool:
 	if type == &"gatling":
 		return Gatling.announce(world)
+	if type == &"veuve" or type == Drone.TYPE:
+		# Elle descend de ses rochers, le drone du ciel : toujours au fond.
+		var side: float = world._rng.between(-1.8, 1.8)
+		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0)),
+			cover = -1, close = false, left = 1.2, span = 1.2})
+		return true
 	if type == &"cavalier":
 		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) - float(Vane.RIDE.side), float(Vane.RIDE.line)),
 			cover = -1, close = false, left = 1.2, span = 1.2})
@@ -627,6 +643,16 @@ static func arrive(world: World, dt: float) -> void:
 		foe.vel = Vec.new()
 		if a.type == &"cavalier":
 			Vane.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == &"veuve":
+			Veuve.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == Drone.TYPE:
+			foe.hp = ceilf(foe.hp * Drone.HEALTH)
+			foe.max_hp = foe.hp
+			Drone.enter(world, foe)
 			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
 			continue
 		if a.type == &"gatling":

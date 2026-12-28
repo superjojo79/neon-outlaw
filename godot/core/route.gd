@@ -51,11 +51,16 @@ const PLACES: Array[Dictionary] = [
 		tip = "La gatling broie les caisses, pas l’acier. Frappe quand le servant recharge.",
 		text = "Le convoi s’arrête à Providence. Plus une lampe, et un puits scellé à l’acier."},
 	{id = "3.1", code = "3.1", arc = 3, level = 2, title = "Les portes de verre", spot = Vector2(640, 620),
+		decor = "res://niveaux/arc3-portes.json",
+		tip = "Touche une paroi de verre : tes balles y rebondissent vers l’ennemi caché. Ne reste pas dans le cercle du drone.",
 		text = "Les drones du canyon suivent tout ce qui dégage de la chaleur."},
 	{id = "3.2", code = "3.2", arc = 3, level = 2, title = "La mine", spot = Vector2(430, 585),
+		decor = "res://niveaux/arc3-mine.json",
+		tip = "Tirer sans pause chauffe l’arme et attire les drones. La vapeur te refroidit et te cache.",
 		text = "Quelqu’un tire de très loin, et manque Vesper exprès."},
 	{id = "3.3", code = "3.3", arc = 3, level = 2, title = "Le nid", spot = Vector2(230, 490),
-		rules = {marshal = true}, reward = &"scope",
+		reward = &"scope", decor = "res://niveaux/arc3-nid.json",
+		tip = "Elle reste derrière les rochers. Atteins-la par le verre, ou quand elle sort tirer.",
 		text = "La Veuve porte les mêmes cicatrices que lui."},
 	{id = "4.1", code = "4.1", arc = 4, level = 3, title = "Les remparts", spot = Vector2(440, 460),
 		text = "La radio grésille : « Ici Nine, aux pompes. Il me reste une nuit d’eau. »"},
@@ -76,7 +81,8 @@ const PLACES: Array[Dictionary] = [
 		reward = &"long_barrel", decor = "res://niveaux/arc2-dette.json",
 		text = "Des chasseurs de primes viennent encaisser. Rivet n’a pas un sou."},
 	{id = "Q3", code = "?", arc = 3, level = 2, title = "Le puits sec", spot = Vector2(100, 600), after = "3.1",
-		reward = &"ceramic",
+		reward = &"ceramic", decor = "res://niveaux/arc3-puits.json",
+		tip = "Les mineurs sont avec toi. Une balle sur eux coûte des crédits ; trois, et c’est perdu.",
 		text = "Une famille de mineurs tient son dernier puits contre les drones."},
 	{id = "Q4", code = "?", arc = 4, level = 3, title = "Le prisonnier 7", spot = Vector2(690, 490), after = "4.1",
 		reward = &"trigger",
@@ -86,9 +92,9 @@ const PLACES: Array[Dictionary] = [
 		text = "Vesper retourne à sa maison brûlée. Aucun ennemi ne doit la toucher."},
 ]
 const LAST := "F.2"
-## Dernier arc jouable : prologue, arcs 1 et 2. La suite s'affiche « à venir », puis reste
+## Dernier arc jouable : prologue, arcs 1 à 3. La suite s'affiche « à venir », puis reste
 ## masquée. Monter ce nombre à chaque arc livré.
-static var shipped := 2
+static var shipped := 3
 const EPILOGUE := "Les fenêtres de Red Mesa s’allument. Vesper raccroche son étoile à la porte d’une maison vide."
 
 const SLOTS := {&"arm": "Bras", &"eye": "Œil", &"legs": "Jambes", &"torso": "Torse"}
@@ -101,9 +107,9 @@ const ITEMS := {
 	&"boots": {name = "Bottes Neon", detail = "+50 vitesse", slot = &"legs", price = 100, gain = {speed = 50.0}},
 	&"star": {name = "Étoile de shérif", detail = "+10 PV max, +1 armure", slot = &"torso", gain = {max_hp = 10.0, armor = 1.0}},
 	&"spurs": {name = "Éperons à impulsion", detail = "Roulade : protection de retour 1 s plus tôt", slot = &"legs", gain = {recovery = 1.0}},
-	&"scope": {name = "Lunette de la Veuve", detail = "Trophée de la Veuve", slot = &"eye"},
+	&"scope": {name = "Lunette de la Veuve", detail = "Un ricochet garde tous ses dégâts", slot = &"eye", gain = {bounce = true}},
 	&"sloane_arm": {name = "Bras de Sloane", detail = "Trophée de Sloane", slot = &"arm"},
-	&"ceramic": {name = "Peau de céramique", detail = "Quête du puits", slot = &"torso"},
+	&"ceramic": {name = "Peau de céramique", detail = "+2 armure", slot = &"torso", gain = {armor = 2.0}},
 	&"trigger": {name = "Détente réflexe", detail = "Quête du prisonnier", slot = &"arm"},
 	&"heavy_rounds": {name = "Munitions lourdes", detail = "Revolver : +20 % de dégâts", gain = {power = {&"revolver": .2}}},
 	&"long_barrel": {name = "Canon long", detail = "Carabine : +20 % de dégâts", gain = {power = {&"carbine": .2}}},

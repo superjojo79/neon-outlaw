@@ -7,6 +7,8 @@ const FOES_N := preload("res://assets/syndicate_n.webp")
 const FALLS := preload("res://assets/falls.webp")
 const CAVALIER := preload("res://personnages/cavalier/cavalier.webp")
 const CAVALIER_N := preload("res://personnages/cavalier/cavalier_n.webp")
+const WIDOW := preload("res://personnages/veuve/veuve.webp")
+const DRONE := preload("res://kits/canyon/drone.png")
 const CRATES := preload("res://assets/caisses.webp")
 const CRATES_N := preload("res://assets/caisses_n.webp")
 ## Rangée de la planche des chutes, et point le plus bas de chaque pose.
@@ -21,7 +23,7 @@ const POSES := {
 	&"robot": [1, .965, 0.0, 0.0], &"bandit": [0, .962, 0.0, 0.0],
 	&"masked": [0, .962, 0.0, 0.0],
 	# Vane a son propre dessin : ces cases ne servent qu'aux mesures de contact.
-	&"cavalier": [7, .968, 0.0, 0.0], &"vane": [12, .984, .85, .035],
+	&"cavalier": [7, .968, 0.0, 0.0], &"vane": [12, .984, .85, .035], &"veuve": [4, .968, .75, .045],
 }
 ## Case de tir, pour ceux qui en ont une, et ses pieds.
 const ACTIONS := {&"drone": [10, .601]}
@@ -43,6 +45,7 @@ const AMBIENT := Vector3(.78, .92, .98)
 var backdrop := Backdrop.new()
 var effects := Effects.new()
 var dread := Dread.new()      # vie basse
+var canyon := Canyon.new()    # ricochets, drones, mine et Veuve
 var lit := true
 var _wrecks := Node2D.new()      # débris, sous les personnages
 var _actors := Node2D.new()
@@ -170,6 +173,7 @@ func _ready() -> void:
 		_bursts.append(_light(Vector2.ZERO, 105, Color(1, .8, .5), 0, 1 | Backdrop.LIT_LAYER, 22))
 		_burst_ends.append(-1.0)
 		_bursts[i].enabled = false
+	add_child(canyon)
 	add_child(effects)
 
 
@@ -299,6 +303,10 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 				actor.paint.set_shader_parameter(&"gain", 1.7)
 		elif _type(body) == &"gatling":
 			actor = Cart.new()
+		elif _type(body) == &"veuve":
+			actor = Actor.new().setup(WIDOW, null, 1, 1)
+		elif _type(body) == &"drone" and world.tactic:
+			actor = Actor.new().setup(DRONE, null, 1, 1)
 		elif _type(body) == &"cavalier":
 			actor = Actor.new().setup(CAVALIER, CAVALIER_N, 1, 1)
 			actor.paint.set_shader_parameter(&"gain", 1.1)
@@ -352,6 +360,33 @@ func consume(world: World) -> void:
 					# La monture s'effondre : un éclat, et elle continue à pied.
 					effects.flash(_middle(foe), Yard.height(_feet(foe.pos).y, 2.6), Effects.VOLT, .4)
 					effects.sparks(_middle(foe), Color("d9d2c0"), 34, 190.0)
+			&"glass_hit":
+				effects.flash(event.point.to_vector(), 26.0, Color("ffd9a0"), .18)
+				effects.sparks(event.point.to_vector(), Color("e8c8ff"), 9, 110.0)
+			&"shards":
+				var at := _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.1))
+				effects.flash(at, 90.0, Color("ffd9a0"), .35)
+				effects.sparks(at, Color("f0d0ff"), 70, 260.0)
+				effects.ring(_feet(event.pos), event.radius * Yard.width(at.y, &"hero") / 90.0, Color("ffd9a0"), .45)
+			&"civil_hit":
+				var soil := _feet(event.pos)
+				effects.denied.assign([[soil - Vector2(0.0, Yard.height(soil.y, 2.2)), "UN MINEUR EST TOMBÉ" if event.fallen else "PAS LES CIVILS ! -20 CR", effects.clock + 1.8]])
+				effects.flash(Yard.chest(soil), 40.0, Color("ff5f4a"), .3)
+			&"drone_strike":
+				var hit := _feet(event.pos)
+				effects.beam(_middle(event.foe), hit, Color("ffb060"), .25)
+				effects.flash(hit, Yard.height(hit.y, 2.2), Color("ff9a4a"), .35)
+				effects.sparks(hit, Color("ffc070"), 24, 150.0)
+			&"distant_hit":
+				var hit := _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, .6))
+				effects.beam(Vector2(hit.x * .5 + 100.0, Yard.HORIZON - 40.0), hit, Canyon.WIDOW, .35)
+				effects.flash(hit, 60.0, Canyon.WIDOW, .3)
+			&"heat_call":
+				var me := _feet(world.hero.pos)
+				effects.denied.assign([[me - Vector2(0.0, Yard.height(me.y, 2.4)), "TA CHALEUR ATTIRE UN DRONE", effects.clock + 2.0]])
+			&"veuve_rage":
+				var me := _feet(world.hero.pos)
+				effects.denied.assign([[me - Vector2(0.0, Yard.height(me.y, 2.4)), "ELLE APPELLE SES DRONES", effects.clock + 2.2]])
 			&"graze":
 				var chest := Yard.chest(_feet(event.pos))
 				var side := -1.0 if event.x < chest.x else 1.0
@@ -389,6 +424,10 @@ func consume(world: World) -> void:
 					effects.ring(_feet(event.foe.pos), 60.0, Color("ff9a4a"), .5)
 				elif event.foe.type == &"explosive":
 					effects.sparks(_middle(event.foe), Color("ffb060"), 12, 120.0)
+				elif event.foe.type in [&"drone", &"veuve"] and world.tactic:
+					var at := _middle(event.foe)
+					effects.flash(at, 60.0, Color("ffad5c"), .4)
+					effects.sparks(at, Color("ffc070") if event.foe.type == &"drone" else Canyon.WIDOW, 34, 170.0)
 				else:
 					_fall(event.foe, world)
 			&"explosion":
@@ -699,6 +738,7 @@ func render(world: World, alpha: float, clock: float) -> void:
 			_bursts[i].enabled = left > 0.0
 	for i in _lanterns.size():
 		_lanterns[i].energy = float(_lanterns[i].get_meta(&"energy")) * (1.0 + .05 * sin(clock * (5.3 + i)) + .04 * sin(clock * 13.7 + i))
+	canyon.show_world(world, now)
 	effects.refresh(now)
 
 
@@ -762,6 +802,9 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 	if foe.type == &"cavalier":
 		_draw_cavalier(figure, foe, alpha, now)
 		return
+	if foe.type == &"veuve" or foe.type == &"drone" and foe.mind is Drone.Mind:
+		_draw_single(figure, foe, alpha, now)
+		return
 	if figure is Cart:
 		(figure as Cart).roll(foe, alpha, now)
 		return
@@ -802,6 +845,24 @@ func _draw_cavalier(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> vo
 	actor.body.scale.x *= way
 	actor.paint.set_shader_parameter(&"flash", .32 * maxf(0.0, 1.0 - (now - foe.hurt_at) / .15))
 	actor.ground(width * .42)
+
+
+## La Veuve et le drone : une seule image, qui respire ou qui flotte.
+func _draw_single(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> void:
+	actor.position = actor.from.lerp(actor.to, alpha)
+	actor.modulate.a = clampf(foe.age / .3, 0.0, 1.0)
+	var flying := foe.type == &"drone"
+	var size := (WIDOW if not flying else DRONE).get_size()
+	var tall := Yard.height(actor.position.y, 1.9 if not flying else .8)
+	var width := tall * size.x / size.y
+	actor.pose(0, width, .5 - (.02 if not flying else 0.0))
+	if flying:
+		actor.body.position.y -= Yard.height(actor.position.y, Yard.lift(&"drone") + .1 * sin(now * 5.0 + foe.id))
+		actor.body.rotation = clampf(foe.vel.x * .004, -.2, .2)
+	else:
+		actor.squash(1.0 - .26 * smoothstep(0.0, 1.0, foe.crouch), foe.impact_side * maxf(0.0, 1.0 - (now - foe.hurt_at) / .15) * .05)
+	actor.paint.set_shader_parameter(&"flash", .32 * maxf(0.0, 1.0 - (now - foe.hurt_at) / .15))
+	actor.ground(width * (.3 if flying else .5))
 
 
 func _frame(foe: Body.Foe, firing: bool) -> int:

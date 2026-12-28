@@ -1,0 +1,202 @@
+{
+ "format": 1,
+ "id": "arc3-portes",
+ "titre": "Les portes de verre",
+ "acte": 1,
+ "description": "Les drones du canyon suivent tout ce qui dégage de la chaleur.",
+ "tactique": true,
+ "graine": 41,
+ "musique": "rails",
+ "kit": "canyon",
+ "ambiance": "jour-ambre",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "roche",
+  "voies": []
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "falaise-a",
+   "x": -6,
+   "z": [
+    20,
+    30
+   ]
+  },
+  {
+   "piece": "falaise-b",
+   "x": -6,
+   "z": [
+    34,
+    44
+   ]
+  },
+  {
+   "piece": "falaise-c",
+   "x": -6.5,
+   "z": [
+    48,
+    58
+   ]
+  },
+  {
+   "piece": "falaise-b",
+   "x": 6,
+   "z": [
+    24,
+    34
+   ]
+  },
+  {
+   "piece": "falaise-c",
+   "x": 6,
+   "z": [
+    38,
+    48
+   ]
+  },
+  {
+   "piece": "falaise-a",
+   "x": 6.5,
+   "z": [
+    52,
+    62
+   ]
+  },
+  {
+   "piece": "entree-mine",
+   "x": 0,
+   "z": 66
+  },
+  {
+   "piece": "chevalement",
+   "x": -11,
+   "z": 60
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "paroi-verre",
+   "x": -2.15,
+   "z": 30,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": 0.5,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": 2.15,
+   "z": 26,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": -1.2,
+   "z": 22.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "baril",
+   "x": 1.6,
+   "z": 20.5,
+   "contact": "explosif"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": -2.15,
+   "z": 20,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": 0.7,
+   "z": 16.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "abri-roche",
+   "x": -1.6,
+   "z": 13.8,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "abri",
+   "couvert": 1,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 3,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 44,
+  "degats": 7,
+  "vitesse": 3.9,
+  "max_presents": 3,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 4
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "sniper": 1,
+    "drone": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "enforcer": 1,
+    "drone": 2,
+    "masked": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  }
+ ]
+}
