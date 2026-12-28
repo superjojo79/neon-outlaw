@@ -10,6 +10,7 @@ const CIVIL := Color("fff3d6")
 
 var _world: World
 var _clock := 0.0
+var _taught: World          # partie où un premier ricochet a été demandé : la leçon s’efface
 
 
 func show_world(world: World, clock: float) -> void:
@@ -46,6 +47,9 @@ func _draw() -> void:
 		return
 	var pulse := .5 + .5 * sin(_clock * 6.0)
 	_steam(world)
+	if world.relay >= 0:
+		_taught = world
+	_beacon(world, pulse)
 	_panes(world, pulse)
 	_civils(world)
 	_foes(world, pulse)
@@ -80,6 +84,20 @@ func _steam(world: World) -> void:
 			draw_circle(at, Yard.height(foot.y, .18 + .34 * rise), Color(.9, .88, 1.0, .16 * (1.0 - rise)))
 
 
+## La Veuve est loin et sombre : une flaque vert acide sous elle et un chevron au-dessus la désignent.
+func _beacon(world: World, pulse: float) -> void:
+	for foe in world.foes:
+		if foe.type != Veuve.TYPE or foe.hp <= 0.0:
+			continue
+		var at := Footing.metres(foe.pos)
+		var ring := _oval(at, .75 + .1 * pulse)
+		draw_colored_polygon(ring, Color(WIDOW, .16))
+		draw_polyline(ring, Color(WIDOW, .85), 1.6, true)
+		var feet := Yard.project(foe.pos).to_vector()
+		var tip := feet - Vector2(0.0, Yard.height(feet.y, Yard.TALL[&"veuve"]) + 34.0 - 3.0 * pulse)
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-7.0, -10.0), tip + Vector2(7.0, -10.0)]), WIDOW)
+
+
 ## Un civil se reconnaît avant qu'on le touche : son nom au-dessus, et les coups qu'il encaisse encore.
 func _civils(world: World) -> void:
 	for c in world.cover:
@@ -99,6 +117,8 @@ func _panes(world: World, pulse: float) -> void:
 			draw_arc(via, size * (1.0 + .18 * pulse), 0.0, TAU, 28, Color(RELAY, .35 + .4 * pulse), 1.8, true)
 			for side: float in [-1.0, 1.0]:
 				draw_line(via + Vector2(side * size * 1.5, 0.0), via + Vector2(side * size * 1.15, 0.0), Color(RELAY, .8), 2.0, true)
+			if _taught != world:
+				_tag(via - Vector2(0.0, size + 10.0), "TOUCHE LE VERRE", RELAY)
 	var chosen := Ricochet.find(world, world.relay)
 	if not chosen:
 		return
@@ -136,7 +156,7 @@ func _foes(world: World, pulse: float) -> void:
 func _widow(world: World, foe: Body.Foe, mind: Veuve.Mind, pulse: float) -> void:
 	var feet := Yard.project(foe.pos).to_vector()
 	var head := feet - Vector2(0.0, Yard.height(feet.y, 2.3))
-	if mind.state != &"reload" and (mind.state != &"aim" or foe.telegraph <= 0.0):
+	if mind.state != &"reload" and (mind.state != &"aim" or foe.telegraph <= 0.0) and world.target_id != foe.id:
 		_tag(head, "LA VEUVE", WIDOW)
 	if mind.state == &"reload":
 		_tag(head, "RECHARGE !", Effects.GOLD)

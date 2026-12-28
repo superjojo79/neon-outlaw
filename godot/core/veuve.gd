@@ -17,6 +17,7 @@ const REST := .7             # après son tir, avant de changer de poste
 const RELOAD := 2.6          # après `CLIP` tirs : découverte à côté du rocher
 const CLIP := 3
 const OPEN := 1.5            # dégâts reçus pendant qu'elle recharge
+const SHAKEN := 1.4          # touchée par le verre pendant qu’elle vise : son tir est perdu, elle reste là
 const HALF := .5             # part de vie de la seconde phase
 const STEP := 1.45           # écart au centre du rocher quand elle en sort
 const FAR := {lead = 1.6, first = 2.5}   # tirs de loin : annonce, attente en début de vague
@@ -52,6 +53,16 @@ static func enter(world: World, foe: Body.Foe) -> void:
 
 static func factor(foe: Body.Foe) -> float:
 	return OPEN if foe.type == TYPE and foe.mind is Mind and foe.mind.state == &"reload" else 1.0
+
+
+static func shaken(world: World, foe: Body.Foe) -> void:
+	if not foe.mind is Mind or foe.mind.state != &"aim":
+		return
+	var mind: Mind = foe.mind
+	foe.telegraph = 0.0
+	mind.state = &"rest"
+	mind.left = SHAKEN
+	world.events.append({type = &"veuve_shaken", foe = foe})
 
 
 static func _behind(world: World, foe: Body.Foe, rock: Body) -> Vector2:

@@ -51,6 +51,7 @@ class Shot extends Body:
 	var then_goal := Vector2.ZERO
 	var then_line := 0.0
 	var bounced := false
+	var over_rock := false     # après le verre, vers la Veuve : les rochers ne l’arrêtent pas
 
 
 class Loot extends Body:

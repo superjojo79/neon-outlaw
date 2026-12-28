@@ -66,6 +66,18 @@ func _run() -> void:
 	shot.relay = pane.id
 	shot.kind = &"enemyBullet"
 	_ok(Ricochet.bounce(world, shot) and shot.bounced and shot.flight.velocity.x > 0.0, "une balle ennemie repart vers sa cible")
+	Skirmish.announce(world, &"bandit")
+	for i in 120:
+		world.hero.hp = 1e6
+		world.step()
+	pane.hp = pane.max_hp
+	shot.kind = &"bullet"
+	shot.damage = 20.0
+	shot.relay = pane.id
+	shot.then_foe = world.foes[0].id
+	Ricochet.bounce(world, shot)
+	_ok(is_equal_approx(shot.damage, 20.0 * Ricochet.PAYOFF), "la balle de Vesper frappe plus fort après le verre")
+	world.foes.clear()
 
 	Skirmish.announce(world, Drone.TYPE)
 	for i in 120:
@@ -150,6 +162,10 @@ func _run() -> void:
 			seen = true
 			break
 	_ok(seen, "sortie de son rocher, elle se laisse atteindre")
+	widow.mind.state = &"aim"
+	widow.telegraph = 1.0
+	Veuve.shaken(world, widow)
+	_ok(widow.mind.state == &"rest" and widow.telegraph == 0.0, "touchée par le verre, elle perd son tir")
 	widow.hp = widow.max_hp * .4
 	var drones := 0
 	for i in 60 * 5:

@@ -20,7 +20,8 @@ func _initialize() -> void:
 	for near in [false, true]:
 		Aiming.approach = near
 		for type: StringName in Aiming.TYPES:
-			if not is_inf(Aiming.reach(type)):
+			# La Veuve n’existe qu’au combat tactique, sans ces arrêts : voir tests/arc3.gd.
+			if type != &"veuve" and not is_inf(Aiming.reach(type)):
 				for x: float in [60.0, 200.0, 340.0]:
 					_cycle(type, x)
 				_rush(type)

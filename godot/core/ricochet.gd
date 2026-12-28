@@ -10,7 +10,8 @@ const HOLD := 90.0                 # résistance d'une paroi
 ## Usure par balle, en multiple de ses dégâts : les jumeaux la rongent, le fusil à pompe la brise.
 const WEAR := {&"revolver": 1.0, &"carbine": 1.0, &"dual": 1.5, &"shotgun": 3.0}
 const PELLETS := [&"shotgun"]      # armes dont les balles ne rebondissent pas
-const LOSS := .85                  # part des dégâts gardée après le rebond (1 avec la Lunette de la Veuve)
+const PAYOFF := 1.6                # prise à revers : la balle qui rebondit frappe plus fort
+const KEEN := 2.0                  # avec la Lunette de la Veuve
 const AIM := 1.1                   # hauteur du point de rebond
 const SHARDS := {radius = 2.8, foe = 45.0, hero = 14.0, near = 1.6}
 
@@ -63,6 +64,9 @@ static func reaches(world: World, pane: Body, foe: Body.Foe) -> bool:
 	if world._blocked(&"bullet", world.hero_tip(via), feet.y, Vec.new(via.x, via.y), line(pane), first):
 		return false
 	var spot := Yard.project(foe.pos)
+	# Le verre débusque la Veuve : par lui, ses rochers ne la couvrent plus.
+	if foe.type == Veuve.TYPE:
+		rest = rest.filter(func(c: Body) -> bool: return c.sort != &"steel")
 	return not world._blocked(&"bullet", via, line(pane), Vec.new(spot.x, spot.y - Yard.height(spot.y, world._chest(foe))), spot.y, rest)
 
 
@@ -104,6 +108,7 @@ static func bounce(world: World, shot: Body.Shot) -> bool:
 			if f.id == shot.then_foe and f.hp > 0.0:
 				foe = f
 		if foe:
+			shot.over_rock = foe.type == Veuve.TYPE
 			var spot := Yard.project(foe.pos)
 			goal = Vector2(spot.x, spot.y - Yard.height(spot.y, world._chest(foe)))
 			ground = spot.y
@@ -129,7 +134,7 @@ static func bounce(world: World, shot: Body.Shot) -> bool:
 	shot.free = true
 	shot.bounced = true
 	if hero_shot:
-		shot.damage *= 1.0 if world.hero_bounce else LOSS
+		shot.damage *= KEEN if world.hero_bounce else PAYOFF
 	return true
 
 

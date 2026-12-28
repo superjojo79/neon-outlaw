@@ -22,7 +22,7 @@ const ACROSS := 400.0 / (METRE * (FRONT - HORIZON))                  # largeur, 
 const TALL := {
 	&"hero": 1.8, &"bandit": 1.8, &"masked": 1.8, &"robot": 2.2, &"cover": 1.2, &"sniper": 1.85, &"enforcer": 2.15, &"charger": 1.7,
 	&"drone": .75, &"explosive": 1.0, &"rider": 2.5, &"marshal": 2.1, &"boss": 2.4,
-	&"gatling": 2.4, &"cavalier": 2.9, &"vane": 1.9, &"veuve": 1.9,
+	&"gatling": 2.4, &"cavalier": 2.9, &"vane": 1.9, &"veuve": 2.4,
 }
 ## Hauteur de vol, sous le corps, en mètres.
 const LIFT := {&"cavalier": .2, &"drone": 1.4, &"explosive": .9}

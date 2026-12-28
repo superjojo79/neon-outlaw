@@ -62,7 +62,7 @@ var hero_volley := 1
 var hero_armor := 0.0
 var hero_power := {}             # part de dégâts en plus, par arme : ajouts et trophées
 var hero_recovery := 0.0        # secondes retirées au délai de protection de la roulade
-var hero_bounce := false         # Lunette de la Veuve : un ricochet garde tous ses dégâts
+var hero_bounce := false         # Lunette de la Veuve : les ricochets frappent encore plus fort
 var relay := -1                  # paroi de verre par laquelle passent les tirs, voir Ricochet
 var heat := 0.0                  # chaleur des armes, dans la mine, voir Heat
 var heat_call := 0.0
@@ -1452,7 +1452,7 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	var target: Body = null
 	var nearest := before
 	for crate in cover:
-		if crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
+		if crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.over_rock and crate.sort == &"steel" or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
 			continue
 		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
@@ -1554,6 +1554,10 @@ func _update_shots(frozen := false) -> void:
 			continue
 		if best:
 			_impact(start, shot, best, best_time)
+			if shot.bounced:
+				events.append({type = &"glass_strike", foe = best})
+				if best.type == Veuve.TYPE:
+					Veuve.shaken(self, best)
 			_damage_foe(best, shot.damage * (1.0 + hero_power.get(shot.weapon, 0.0)) * (Arms.power(shot.weapon, Footing.metres(best.pos).distance_to(shot.origin)) if fitted else 1.0) * (Skirmish.wound(best.type, shot.weapon) * Gatling.armour(best, shot.weapon) if tactic else 1.0))
 			if fitted and best.hp <= 0.0 and best.type != &"explosive":
 				_felled.append([best, shot.volley, time])

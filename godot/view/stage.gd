@@ -363,6 +363,13 @@ func consume(world: World) -> void:
 			&"glass_hit":
 				effects.flash(event.point.to_vector(), 26.0, Color("ffd9a0"), .18)
 				effects.sparks(event.point.to_vector(), Color("e8c8ff"), 9, 110.0)
+			&"glass_strike":
+				var chest := _middle(event.foe)
+				effects.flash(chest, 46.0, Color("fff1c9"), .25)
+				effects.ring(_feet(event.foe.pos), 30.0, Canyon.RELAY, .3)
+				effects.denied.assign([[chest - Vector2(0.0, 30.0), "PAR LE VERRE !", effects.clock + .7]])
+			&"veuve_shaken":
+				effects.denied.assign([[_middle(event.foe) - Vector2(0.0, 44.0), "SON TIR EST PERDU", effects.clock + 1.3]])
 			&"shards":
 				var at := _feet(event.pos) - Vector2(0.0, Yard.height(_feet(event.pos).y, 1.1))
 				effects.flash(at, 90.0, Color("ffd9a0"), .35)
@@ -853,7 +860,7 @@ func _draw_single(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> void
 	actor.modulate.a = clampf(foe.age / .3, 0.0, 1.0)
 	var flying := foe.type == &"drone"
 	var size := (WIDOW if not flying else DRONE).get_size()
-	var tall := Yard.height(actor.position.y, 1.9 if not flying else .8)
+	var tall := Yard.height(actor.position.y, Yard.TALL[&"veuve"] if not flying else .8)
 	var width := tall * size.x / size.y
 	actor.pose(0, width, .5 - (.02 if not flying else 0.0))
 	if flying:

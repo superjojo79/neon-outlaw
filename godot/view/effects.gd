@@ -271,5 +271,8 @@ func _draw() -> void:
 
 func _tag(at: Vector2, text: String, color: Color) -> void:
 	var font := ThemeDB.fallback_font
-	draw_string_outline(font, at - Vector2(70.0, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, 140, 13, 5, Color(.04, .05, .08))
-	draw_string(font, at - Vector2(70.0, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, 140, 13, color)
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	# Entier et dans l'écran : une phrase longue était coupée à 140 points.
+	var left := Vector2(clampf(at.x - wide / 2.0, 4.0, maxf(4.0, 396.0 - wide)), at.y)
+	draw_string_outline(font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(.04, .05, .08))
+	draw_string(font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
