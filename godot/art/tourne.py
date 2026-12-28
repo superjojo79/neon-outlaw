@@ -18,8 +18,8 @@ from pieces import N, U, mask, pack, tidy
 from teinte import hsv, keyed
 
 K = U / N                                  # unités du dessin par pixel du canevas
-DRAWN = {'sniper': .952, 'enforcer': .943, 'robot': .944, 'masked': .941, 'marshal': .952, 'vane': .952}
-TALL = {'sniper': 1.85, 'enforcer': 2.15, 'robot': 2.2, 'masked': 1.8, 'marshal': 2.1, 'vane': 1.85}
+DRAWN = {'sniper': .952, 'enforcer': .943, 'robot': .944, 'masked': .941, 'marshal': .952, 'vane': .952, 'veuve': .952}
+TALL = {'sniper': 1.85, 'enforcer': 2.15, 'robot': 2.2, 'masked': 1.8, 'marshal': 2.1, 'vane': 1.85, 'veuve': 2.4}
 FEET = np.array([313.0, 606.0])            # contact au sol, dans le canevas
 OLIVE = (112, 122, 58)
 
@@ -107,6 +107,21 @@ KINDS = {
                    'mend': [[(630, 224), (652, 200), (690, 214), (708, 246), (710, 290), (622, 290), (624, 256)]],
                    'borrow': ('dos', ['upper_g', 'fore_g', 'upper_d', 'fore_d'])},
     },
+    # La Veuve : planche Gamma préparée par veuve_planche.py. De profil, seul le bras tendu est dessiné.
+    'veuve': {
+        'face': {'feet': (196, 745), 'top': 30, 'body': (196, 260),
+                 'joints': {'bassin': (196, 352), 'torse': (197, 305), 'tete': (196, 92), 'epaule_g': (140, 182), 'coude_g': (110, 268), 'main_g': (80, 388), 'epaule_d': (256, 182), 'coude_d': (286, 268), 'main_d': (314, 388),
+                            'hanche_g': (164, 372), 'genou_g': (150, 522), 'cheville_g': (130, 684), 'hanche_d': (230, 372), 'genou_d': (244, 522), 'cheville_d': (270, 684)}},
+        'dos': {'feet': (527, 745), 'top': 30, 'body': (527, 260), 'flip': True,
+                'joints': {'bassin': (527, 352), 'torse': (527, 305), 'tete': (527, 92), 'epaule_g': (584, 182), 'coude_g': (614, 268), 'main_g': (645, 388), 'epaule_d': (470, 182), 'coude_d': (440, 268), 'main_d': (410, 388),
+                           'hanche_g': (560, 374), 'genou_g': (580, 522), 'cheville_g': (592, 684), 'hanche_d': (492, 374), 'genou_d': (466, 522), 'cheville_d': (458, 684)}},
+        'profil': {'feet': (772, 742), 'top': 35, 'body': (775, 300),
+                   'joints': {'bassin': (767, 362), 'torse': (770, 310), 'tete': (772, 100), 'epaule_g': (758, 182), 'coude_g': (850, 182), 'main_g': (945, 178), 'epaule_d': (748, 190), 'coude_d': (732, 275), 'main_d': (742, 362),
+                              'hanche_g': (752, 372), 'genou_g': (744, 530), 'cheville_g': (748, 690), 'hanche_d': (780, 372), 'genou_d': (772, 530), 'cheville_d': (776, 690)},
+                   'erase': [[(742, 160), (775, 150), (800, 158), (860, 162), (940, 160), (1000, 152), (1032, 165), (1032, 200), (940, 200), (860, 208), (800, 212), (770, 225), (745, 205)]],
+                   'mend': [[(745, 165), (795, 162), (818, 215), (828, 300), (738, 300), (736, 200)]],
+                   'borrow': ('dos', ['upper_g', 'fore_g', 'upper_d', 'fore_d'])},
+    },
     # Vane : de profil, le bras tendu est le bras arrière (g), celui qui pend au premier plan est d.
     # La planche la montre les mains vides : son pistolet y est posé à part (HANDGUN).
     'vane': {
@@ -147,10 +162,20 @@ CLOTH = {
 # Manche droite du manteau de face, reportée sur le bras de chair : épaule, coude, poignet sur la planche.
 SLEEVE = {'marshal': {'cut': [(1042, 150), (1080, 165), (1089, 230), (1101, 302), (1063, 310), (1059, 265), (1048, 215), (1040, 180)],
                       'at': [(1060, 168), (1072, 232), (1083, 303)]}}
+CLOTH['veuve'] = {
+    'face': {'from': (975, 420), 'to': (196, 148), 'size': 1.34,
+             'hole': [(961, 405), (1004, 405), (1003, 470), (1012, 560), (1030, 692), (934, 692), (950, 560), (962, 470)],
+             'cut': [[(892, 492), (938, 492), (932, 596), (892, 596)], [(1038, 492), (1074, 492), (1074, 596), (1038, 596)]]},
+    'dos': {'from': (985, 820), 'to': (527, 146), 'size': 1.34,
+            'cut': [[(894, 892), (940, 892), (934, 996), (894, 996)], [(1040, 892), (1078, 892), (1078, 996), (1040, 996)]]},
+    'profil': {'from': (1122, 432), 'to': (762, 150), 'size': 1.34}}
+
 # Fusil du sniper : sa crosse (grip) et son bout ; `rest` : place de la crosse, `angle` : pente du canon au repos.
 RIFLE = {'cut': box(992, 500, 1322, 605), 'grip': (1045, 565), 'fore': (1150, 556), 'muzzle': (1316, 540),
          'face': {'at': (112, 318), 'angle': 16}, 'dos': {'at': (342, 318), 'angle': 16}, 'profil': {'at': (640, 322), 'angle': 14}}
 RIFLES = {'sniper': RIFLE,
+          'veuve': {'cut': box(30, 1070, 606, 1176), 'grip': (168, 1136), 'fore': (400, 1127), 'muzzle': (597, 1120), 'size': .70,
+                    'face': {'at': (146, 370), 'angle': 24}, 'dos': {'at': (478, 370), 'angle': 24}, 'profil': {'at': (762, 312), 'angle': 16}},
           'marshal': {'cut': box(934, 542, 1314, 632), 'grip': (1068, 590), 'fore': (1178, 573), 'muzzle': (1306, 556), 'size': .86,
                       'face': {'at': (119, 318), 'angle': 20}, 'dos': {'at': (356, 318), 'angle': 20}, 'profil': {'at': (662, 322), 'angle': 18}}}
 SHIELD = {'face': {'cut': box(950, 92, 1120, 385), 'from': (1033, 235), 'at': (256, 392), 'size': (.62, .62)},
@@ -161,8 +186,15 @@ SHIELD = {'face': {'cut': box(950, 92, 1120, 385), 'from': (1033, 235), 'at': (2
 def sheet(kind):
     name = 'bandit-masque' if kind == 'masked' else kind
     rgb, alpha = keyed(f'art/sources/{name}-planche.png')
+    if kind == 'veuve':
+        # Son optique est vert acide : seul le vert franc du fond est retiré.
+        raw = np.asarray(Image.open(f'art/sources/{name}-planche.png').convert('RGB')).astype(float) / 255
+        flat = raw[..., 1] - np.maximum(raw[..., 0], raw[..., 2])
+        ground = ndimage.binary_dilation(flat > .6, iterations=2)
+        alpha = np.where(ground, alpha, 1.0)
+        rgb = np.where(ground[..., None], rgb, raw)
     # Liseré jaune orangé des pièces et des trous : hors du trait noir, donc retiré.
-    near = ndimage.distance_transform_edt(alpha > .5) <= 5.5
+    near = ndimage.distance_transform_edt(alpha > .5) <= (2.0 if kind == 'veuve' else 5.5)
     hue, sat, light = hsv(rgb)
     rim = near & (hue > 12) & (hue < 75) & (sat > .28) & (light > .34)
     rim = ndimage.binary_dilation(rim) & near
@@ -194,6 +226,9 @@ def paint(kind, rgb, alpha):
         # Corps relevé pour la nuit ; cape écrue un peu baissée pour ne pas voler l'œil à Vesper.
         rgb = np.where(body[..., None] > 0, np.clip(rgb ** .82 * 1.04, 0, 1), rgb)
         rgb = np.where(cloth[..., None] > 0, rgb * .86, rgb)
+    if kind == 'veuve':
+        # Habits noirs relevés pour se détacher des rochers au crépuscule.
+        rgb = np.clip(rgb ** .92 * 1.02, 0, 1)
     if kind == 'marshal':
         coat = np.zeros_like(alpha)
         coat[:540, 850:] = 1
@@ -283,7 +318,7 @@ def segment(a, b, rows, cols):
 def body_parts(view, rgb, alpha):
     """Répartit les pixels du corps entre les os. Rend {pièce: (couleur, opacité)}."""
     j = {k: view.to(p) for k, p in view.spec['joints'].items()}
-    wide = {'marshal': 1.22, 'sniper': 1.0, 'enforcer': 1.45, 'robot': 1.5, 'masked': 1.12, 'vane': 1.1}[view.kind]
+    wide = {'veuve': 1.3, 'marshal': 1.22, 'sniper': 1.0, 'enforcer': 1.45, 'robot': 1.5, 'masked': 1.12, 'vane': 1.1}[view.kind]
     rows, cols = np.mgrid[0:N, 0:N].astype(float)
     ankle = lambda s: j['cheville_' + s]
     ground = lambda s: np.array([ankle(s)[0], FEET[1]])

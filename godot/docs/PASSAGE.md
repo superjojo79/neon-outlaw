@@ -228,3 +228,17 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 - La Veuve n'est pas dans les essais d'ennemis de `contact` et `couverts` : elle n'existe qu'au combat tactique.
 - Film de contrôle : `bash outils/film.sh` ne prend pas d'argument de lieu ; voir l'en-tête de `outils/film_arc3.gd`.
 - À essayer : `A-ESSAYER-0.52.0.md`.
+
+## Version 0.53.0 (code 59) : histoire de l'arc 3 et Veuve articulée
+
+- Images Gamma : scènes avant 3.1 et 3.2, après 3.3 (`view/scenes.gd`, `art/arc3_bd.py`) ; planche de la Veuve (`art/veuve_planche.py` puis `art/tourne.py veuve` et `art/tourne_scene.gd`). `scipy` est requis pour `tourne.py`.
+- Recette Gamma : `generate_image`, `referenceImages` = adresses raw GitHub d'images du dépôt, consigne longue en anglais (« hand-painted graphic-novel, fine dark ink outlines, watercolor », « NOT flat vector », « no text, no turquoise »). 70 crédits par image.
+
+## Arc 4, La Citadelle (branche `claude/project-thread-66f06e`, 0.54.0, code 60)
+
+- Courant : `core/power.gd`, `view/blackout.gd`. Recousus : `core/sewn.gd`. Sloane : `core/sloane.gd` (réglages en tête). Prisonnier : contact `enchaine` (seuls les tirs ennemis dans le noir le touchent).
+- Niveaux `generateur/arc4-*.json` puis `livrer.py` ; kit `generateur/kit-citadelle/gamma_citadelle.py`.
+- `Route.shipped` = 4. Choix « jonas » (`pardonne` ou `seul`) enregistré, sans effet avant l'arc 5.
+- Tests : `tests/courant.gd`, `tests/sloane.gd`. Films : `outils/film_courant.gd`, `outils/film_sloane.gd`.
+- Simulé, 40 parties (avisé / maladroit), armes offertes : 4.1 environ 80 / 60 %, 4.2 92 / 83 %, Q4 83 / 70 %, 4.3 65 / 65 %. Le joueur simulé apprend mal le courant : à juger à l'essai.
+

@@ -106,6 +106,26 @@ const VANE := {folder = "arc2", image = "vane", cue = "maison", time = 11.0, gua
 	glow = [[545, 545, 190, 50, Color(1, .86, .25), .2, .08, 2.4], [515, 640, 100, 22, Color(1, .84, .25), .25, .1, 3.6],
 		[385, 810, 50, 18, Color(1, .84, .25), .2, .15, 9.0]]}
 
+## Le canyon de verre, avant 3.1 : les drones balaient.
+const PORTES := {folder = "arc3", image = "portes", cue = "syndicat", time = 8.5, guard = 1.5,
+	camera = [[0, 1.6, .5, .2], [2.2, 1.6, .5, .26], [6.6, 1.0, .5, .5], [8.5, 1.04, .5, .52]],
+	text = [["Le canyon a été fondu en verre.", .8, 4.4], ["Ici, tout ce qui chauffe est suivi.", 4.6, 99]], dust = 24,
+	glow = [[189, 838, 40, 30, Color(1, .62, .24), .35, .2, 2.0], [520, 838, 34, 26, Color(1, .62, .24), .3, .2, 2.7],
+		[380, 270, 260, 200, Color(1, .8, .5), .1, .04, .8]]}
+
+## La mine, avant 3.2 : Vesper n'était pas le premier.
+const MINE := {folder = "arc3", image = "mine", cue = "ruines", time = 9.5, guard = 1.5,
+	camera = [[0, 1.0, .5, .5], [1.8, 1.04, .5, .52], [7.5, 1.8, .46, .68], [9.5, 1.85, .46, .68]],
+	text = [["Sous la roche, des tables.\nDes sangles. Des dossiers.", .9, 5.0], ["Vesper n’était pas le premier.", 5.4, 99]], dust = 30,
+	glow = [[154, 343, 30, 36, Color(1, .76, .35), .45, .14, 7.0], [418, 370, 24, 30, Color(1, .76, .35), .4, .14, 9.0],
+		[568, 366, 20, 26, Color(1, .76, .35), .35, .14, 11.0], [462, 476, 80, 50, Color(1, .62, .2), .18, .1, 23.0]]}
+
+## La chute de la Veuve, après 3.3.
+const VEUVE := {folder = "arc3", image = "chute", cue = "maison", time = 11.0, guard = 1.5,
+	camera = [[0, 2.3, .66, .54], [2.6, 2.3, .66, .54], [7.5, 1.0, .5, .5], [11, 1.04, .5, .5]],
+	text = [["Son mari était l’un d’eux.", 1.0, 5.2], ["« Avant toi, il y en a eu d’autres.\nIls n’ont pas tenu. »", 5.6, 99]], dust = 34,
+	glow = [[521, 697, 26, 26, Color(.72, 1, .3), .4, .25, 2.2], [380, 380, 260, 180, Color(1, .66, .3), .12, .04, .9]]}
+
 ## La Citadelle, avant les remparts.
 const CITADELLE := {folder = "arc4", image = "citadelle", cue = "syndicat", time = 9.0, guard = 1.5,
 	camera = [[0, 1.8, .5, .2], [2.4, 1.75, .5, .25], [7.0, 1.0, .5, .5], [9, 1.04, .5, .52]],
@@ -126,8 +146,8 @@ const SLOANE := {folder = "arc4", image = "chute", cue = "maison", time = 12.0, 
 	smoke = [[420, 330]],
 	glow = [[395, 350, 60, 40, Color(1, .65, .25), .4, .15, 8.0], [490, 395, 20, 20, Color(1, .6, .2), .35, .1, 3.0]]}
 
-const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE], "4.1": [CITADELLE], "4.2": [PLANS]}
-const AFTER := {"1.3": [CHUTE], "2.3": [VANE], "4.3": [SLOANE]}
+const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE], "3.1": [PORTES], "3.2": [MINE], "4.1": [CITADELLE], "4.2": [PLANS]}
+const AFTER := {"1.3": [CHUTE], "2.3": [VANE], "3.3": [VEUVE], "4.3": [SLOANE]}
 
 
 ## Scènes qu'on peut revoir depuis le récit d'un lieu : la suite seulement s'il est gagné.
