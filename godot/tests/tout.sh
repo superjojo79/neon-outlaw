@@ -36,6 +36,7 @@ JOURNAL=build/tests/campagne-arc1.log lance campagne --headless -- jouable 0 1
 JOURNAL=build/tests/campagne-arc2.log lance campagne --headless -- jouable 2 2
 JOURNAL=build/tests/campagne-arc3.log lance campagne --headless -- jouable 3 3
 JOURNAL=build/tests/campagne-arc4.log lance campagne --headless -- jouable 4 4
+JOURNAL=build/tests/campagne-arc5.log lance campagne --headless -- jouable 5 5
 lance son --headless
 lance prologue --headless
 lance scenes --headless
