@@ -11,7 +11,7 @@ extends RefCounted
 const TYPE := &"baron"
 const CELL := &"cell"
 const VALVE := &"valve"
-const HEALTH := 7.0          # en multiple d'un Baron de base (World.FOES)
+const HEALTH := 6.0          # en multiple d'un Baron de base (World.FOES)
 const THIRD := .4            # part de vie où l'armure tombe
 const FLOOR := .08           # il ne descend pas plus bas tant que la vanne est fermée
 const CLOSED := .35          # dégâts reçus en phase 2, poitrine fermée
@@ -20,11 +20,11 @@ const SOAKED := 1.6          # vanne rouverte
 const DRIFT := 1.2
 const PACE := 3.0
 const REST := 1.6
-const SALVO := {lead = .8, fan = [-.3, -.15, 0.0, .15, .3], speed = 330.0, harm = .55}
+const SALVO := {lead = .8, fan = [-.22, 0.0, .22], speed = 330.0, harm = .5}
 const SLAM := {lead = 1.2, radius = 1.7, harm = 1.6}
-const FIRE := {life = 6.0, radius = 1.3, tick = .5, harm = .2}
+const FIRE := {life = 4.0, radius = 1.2, tick = .5, harm = .2}
 const PULL := {lead = .9, time = 2.6, speed = 2.4, grab = 2.2, harm = 2.2}
-const PUNCH := {reach = 2.3, lead = .85, radius = 1.6, harm = 2.4}
+const PUNCH := {reach = 2.3, lead = 1.2, radius = 1.3, harm = 1.5}
 const DAZED := 6.0
 
 
