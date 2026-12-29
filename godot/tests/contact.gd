@@ -1,5 +1,5 @@
 extends SceneTree
-## Ce qui se voit compte : compare chaque balle aux pixels opaques du dessin.
+## Compare le centre des balles à une planche fixe. Pour la pose animée : rejeu_contact.gd.
 ##   godot --headless --path godot -s tests/contact.gd -- <première graine> <nombre>
 ## « traverse » : au moins 3 images sur le corps, sans jamais le toucher.
 
@@ -54,8 +54,8 @@ func _types(first: int, count: int) -> void:
 			var t := {hero = _tally(), foe = _tally()}
 			for source in range(first, first + maxi(1, count / 3)):
 				_play(source, "va-et-vient", t, Level.trial(type), weapon)
-			print("CONTACT essai %s, %s : reçues %d, traversent %d, écart %.1f dont jour %.1f ; données %d, écart %.1f, passent sans toucher %d : %d déjà abattu, %d portée, %d bord, %d plein corps" % [
-				Level.NAMES[type], Level.WEAPONS[weapon], t.hero.hits, t.hero.through, t.hero.gap, t.hero.get("light", 0.0), t.foe.hits, t.foe.gap, t.foe.through, t.foe.get("abattu", 0), t.foe.get("portée", 0), t.foe.get("bord", 0), t.foe.get("plein corps", 0)])
+			print("CONTACT essai %s, %s : reçues %d, traversent %d, écart %.1f dont jour %.1f ; données %d, écart %.1f, passent sans toucher %d : %d déjà abattu, %d portée, %d survol, %d bord, %d plein corps" % [
+				Level.NAMES[type], Level.WEAPONS[weapon], t.hero.hits, t.hero.through, t.hero.gap, t.hero.get("light", 0.0), t.foe.hits, t.foe.gap, t.foe.through, t.foe.get("abattu", 0), t.foe.get("portée", 0), t.foe.get("survol", 0), t.foe.get("bord", 0), t.foe.get("plein corps", 0)])
 			# Qui tire de loin sans avancer peut rester hors de portée d'une arme courte.
 			var far: bool = Aiming.TYPES.get(type, {}).get("stays", false) and Arms.reach(weapon) < Aiming.reach(type)
 			_failures += int(t.hero.through > 0) + int(t.hero.get("light", 0.0) > 4.0) + int(t.foe.hits == 0 and not far)
@@ -117,6 +117,7 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 	world.equip(weapon, {})
 	var over := {}
 	var goals := {}
+	var closest := {}
 	var last := {}
 	var sizes := {}
 	var killed := {}
@@ -178,10 +179,18 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 					continue # la carabine l'a déjà touché et le perfore
 				if foe.pos.y > 0.0 and _on(shot.flight.point.to_vector(), foe):
 					var key := Vector2i(shot.id, foe.id)
-					last[key] = [shot.ttl, (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, Yard.SOLID[foe.type]), step,
-						"%s ligne %.1f, balle %.1f (sink %.0f), hauteur %.2f m, x %.2f, visé %s, accroupi %.2f, image %d" % [foe.type, Yard.project(foe.pos).y, shot.line, shot.sink,
+					# Examiner tous les pas sur la planche, pas seulement le dernier.
+					# Conserver l'écart latéral minimum quand le segment atteint la profondeur du corps.
+					var feet := Yard.project(foe.pos)
+					var front := Yard.away(shot.line - shot.sink * world._dt) - Yard.away(feet.y)
+					var back := Yard.away(shot.line) - Yard.away(feet.y)
+					if minf(front, back) <= Yard.THICK and maxf(front, back) >= -Yard.THICK:
+						var side := absf(shot.flight.point.x - feet.x) / Yard.height(feet.y, Yard.SOLID[foe.type])
+						closest[key] = minf(closest.get(key, INF), side)
+					last[key] = [shot,
+						"%s balle %d, ligne %.1f, balle %.1f (sink %.0f), hauteur %.2f m, x %.2f, visé %s, accroupi %.2f, image %d, parcouru %.2f m / portée %.0f m" % [foe.type, shot.id, Yard.project(foe.pos).y, shot.line, shot.sink,
 							(Yard.project(foe.pos).y - shot.flight.point.y) / Yard.height(Yard.project(foe.pos).y, 1.0), (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, 1.0),
-							goals.get(shot.id, -1) == foe.id, foe.crouch, step]]
+							goals.get(shot.id, -1) == foe.id, foe.crouch, step, Footing.metres(shot.pos).distance_to(shot.origin), Arms.reach(weapon)]]
 					over[key] = over.get(key, 0) + 1
 	for key: Vector2i in over:
 		if over[key] >= 3 and key.y != world.hero.id:
@@ -192,11 +201,22 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 			t[kind].seen += 1
 			t[kind].through += 1
 			if kind == "foe":
-				# Pourquoi : cible abattue entre-temps, portée épuisée, ou sortie par le bord.
-				var why := "abattu" if killed.has(key.y) else "portée" if last[key][0] <= World.STEP * 1.5 else "bord" if absf(last[key][1]) > .6 else "plein corps"
+				var why := _reason(last[key][0], killed.has(key.y), closest.get(key, INF))
 				t.foe[why] = t.foe.get(why, 0) + 1
 				if why != "abattu" or OS.get_cmdline_user_args().has("abattus"):
-					print("VIVANT %s, %s, %d images, %s" % [weapon, why, over[key], last[key][3]])
+					print("VIVANT %s, graine %d, %s, %d images, %s" % [weapon, source, why, over[key], last[key][1]])
+
+
+## La référence conserve l'état terminal après _advance, même quand la balle
+## n'est plus dans world.shots. « Plein corps » reste un signal à rejouer, pas une preuve.
+func _reason(shot: Body.Shot, dead: bool, closest: float) -> String:
+	if dead:
+		return "abattu"
+	if shot.ttl <= 0.0 and shot.weapon and not shot.free and Footing.metres(shot.pos).distance_to(shot.origin) > Arms.reach(shot.weapon):
+		return "portée"
+	if is_inf(closest):
+		return "survol"
+	return "bord" if closest > .6 else "plein corps"
 
 
 ## Vesper derrière une caisse, à plusieurs distances : la caisse prend la balle
