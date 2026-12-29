@@ -8,10 +8,12 @@ var _still := {}
 
 
 func _initialize() -> void:
-	_ways()
-	_places()
-	_giants()
-	_games()
+	_geometry()
+	if not OS.get_cmdline_user_args().has("geometrie"):
+		_ways()
+		_places()
+		_giants()
+		_games()
 	print("COUVERTS %d vérifications, %d échecs" % [_checks, _failures])
 	quit(1 if _failures else 0)
 
@@ -22,6 +24,49 @@ func _ok(good: bool, label: String) -> void:
 		_failures += 1
 		if _failures < 25:
 			print("ÉCHEC ", label)
+
+
+## Cas courts et déterministes pour les mutations : -- geometrie.
+func _geometry() -> void:
+	_ok(Footing.metres(Vec.new(400, 700)).is_equal_approx(Vector2(Yard.ACROSS, Yard.RUN)), "voie complète en mètres")
+	_ok(Footing.half(&"hero").is_equal_approx(Vector2(.38, .20)), "emprise du manteau")
+	_ok(Footing.half(&"bandit").is_equal_approx(Vector2(Yard.SOLID[&"bandit"] / 2.0, .2)), "emprise du bandit")
+	var crate := Body.new()
+	crate.pos = Vec.new(0, 0)
+	crate.hp = .05
+	var covers: Array[Body] = [crate]
+	var walls := Footing.walls(covers, Footing.HERO)
+	_ok(walls.size() == 1 and walls[0].is_equal_approx(Rect2(-.903, -1.25, 1.806, 1.45)), "caisse encore debout, élargie des deux côtés")
+	crate.hp = 0.0
+	_ok(Footing.walls(covers, Footing.HERO).is_empty(), "caisse détruite")
+	walls.assign([Rect2(1, 1, 2, 2)])
+	var zone := Rect2(0, 0, 4, 4)
+	for edge: Vector2 in [Vector2(1, 2), Vector2(3, 2), Vector2(2, 1), Vector2(2, 3)]:
+		_ok(not Footing.blocked(edge, walls), "bord libre : %s" % edge)
+		_ok(Footing.release(edge, walls, zone) == edge, "ne pas déplacer un point libre")
+		var inside := edge.lerp(Vector2(2, 2), .05)
+		_ok(Footing.blocked(inside, walls), "juste à l'intérieur : %s" % inside)
+		var outside := edge + (edge - Vector2(2, 2)) * .002
+		_ok(Footing.release(inside, walls, zone).is_equal_approx(outside), "sortie la plus proche : %s" % outside)
+	_ok(Footing.release(Vector2(1.1, 1.3), walls, Rect2(1, 0, 3, 4)).is_equal_approx(Vector2(1.1, .998)), "sortir sans quitter la zone")
+	_ok(Footing.release(Vector2(2, 2), walls, zone).is_equal_approx(Vector2(2, .998)), "sorties à égalité : première conservée")
+	_ok(Footing.slide(Vector2(0, 1), Vector2(4, 1), walls) == Vector2(4, 1), "longer le haut")
+	_ok(Footing.slide(Vector2(0, 3), Vector2(4, 3), walls) == Vector2(4, 3), "longer le bas")
+	for y: float in [.95, 1.05, 2.95, 3.05]:
+		var end := Footing.slide(Vector2(0, y), Vector2(4, y), walls)
+		_ok(end.is_equal_approx(Vector2(.998 if y > 1 and y < 3 else 4.0, y)), "trajet horizontal à %.2f" % y)
+	_ok(Footing.slide(Vector2(0, 2), Vector2(1, 2), walls) == Vector2(1, 2), "arrivée pile au bord")
+	_ok(Footing.slide(Vector2(1, 2), Vector2(3, 2), walls).is_equal_approx(Vector2(.998, 2)), "départ au bord vers le mur")
+	_ok(Footing.slide(Vector2(0, 2), Vector2(2, 0), walls) == Vector2(2, 0), "effleurer le coin sans entrer")
+	_ok(Footing.slide(Vector2.ZERO, Vector2(2, 2), walls).is_equal_approx(Vector2(.998, 2)), "au coin, glisser sur le premier axe")
+	_ok(Footing.slide(Vector2(2, 4), Vector2(2.5, 0), walls).is_equal_approx(Vector2(2.5, 3.002)), "garder le déplacement latéral")
+	_ok(Footing.slide(Vector2(0, 2), Vector2(1.05, 2), walls).is_equal_approx(Vector2(.998, 2)), "obstacle dans les derniers centimètres")
+	_ok(Footing.slide(Vector2(0, 2.95), Vector2(2, 3), walls).is_equal_approx(Vector2(.998, 3)), "angle rasant : la face est rencontrée avant le coin")
+	# La marge d'entrée s'exprime en fraction du trajet, pas en mètres.
+	_ok(Footing.slide(Vector2(1.0005, 2), Vector2(1001, 2), walls).is_equal_approx(Vector2(.9985, 2)), "entrée à peine négative ramenée au départ")
+	_ok(Footing.slide(Vector2(1.0015, 2), Vector2(1001, 2), walls).is_equal_approx(Vector2(1001, 2)), "face déjà dépassée hors marge")
+	_ok(Footing.slide(Vector2.ZERO, Vector2(.5e-6, 0), walls) == Vector2.ZERO, "ignorer une vibration de moins d'un micron")
+	_ok(Footing.slide(Vector2.ZERO, Vector2(1.2e-6, 0), walls).x > 0.0, "conserver un déplacement au-delà d'un micron")
 
 
 func _levels() -> Array:
