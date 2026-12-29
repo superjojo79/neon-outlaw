@@ -67,6 +67,15 @@ func _geometry() -> void:
 	_ok(Footing.slide(Vector2(1.0015, 2), Vector2(1001, 2), walls).is_equal_approx(Vector2(1001, 2)), "face déjà dépassée hors marge")
 	_ok(Footing.slide(Vector2.ZERO, Vector2(.5e-6, 0), walls) == Vector2.ZERO, "ignorer une vibration de moins d'un micron")
 	_ok(Footing.slide(Vector2.ZERO, Vector2(1.2e-6, 0), walls).x > 0.0, "conserver un déplacement au-delà d'un micron")
+	# Une unité de précision à x = 1, sur un million d'unités de trajet :
+	# l'entrée vaut exactement -1e-6, donc elle est hors de la marge ouverte.
+	var unit := 1.0 / 1048576.0
+	var target := Vector2(1.0 + 1000001.0 * unit, 2)
+	_ok(Footing.slide(Vector2(1.0 + unit, 2), target, walls) == target, "borne stricte de la marge d'entrée")
+	# Placer le bord à zéro pour pouvoir représenter ces dérives avec Vector2.
+	walls.assign([Rect2(0, 1, 2, 2)])
+	_ok(Footing.slide(Vector2(-.1e-9, 0), Vector2(.4e-9, 2), walls).y == 2.0, "trajet traité comme parallèle")
+	_ok(Footing.slide(Vector2(-.1e-9, 0), Vector2(1.4e-9, 2), walls).y < 1.0, "dérive suffisante pour toucher le haut")
 
 
 func _levels() -> Array:

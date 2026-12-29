@@ -262,8 +262,8 @@ func _bounce() -> void:
 	ennemie.then_line = Ricochet.line(crache) - 0.4
 	_ok(Ricochet.bounce(world, ennemie), "la balle ennemie repart par la paroi")
 	_ok(is_equal_approx(crache.hp, 70.0), "d'une arme inconnue, l'usure est simple")
-	var mini := ennemie.then_goal - ennemie.relay_at
-	_ok(is_equal_approx(ennemie.flight.velocity.x, mini.x * 600.0), "sur un mini-trajet, même allure")
+	var court := ennemie.then_goal - ennemie.relay_at
+	_ok(is_equal_approx(ennemie.flight.velocity.x, court.x * 600.0), "sur un mini-trajet, même allure")
 	_ok(is_equal_approx(ennemie.sink, (ennemie.then_line - Ricochet.line(crache)) * 600.0), "et même descente")
 	_ok(absf(ennemie.ttl - (1.0 / 600.0 + .15)) < .0045, "temps de vol minimal et marge")
 	var eclatee := _pane(Vector2(3.6, 12.0), 644, 0.0)
