@@ -1,6 +1,6 @@
 # Neon Outlaw — reprise
 
-Lire ce fichier en premier, puis [docs/statut.md](docs/statut.md). Vérifier `git status -sb`, `git log -3 --oneline` et `gh run list --limit 3`. Le dépôt et la CI font foi.
+Lire ce fichier en premier, puis [l’état de la campagne](docs/statut.md) et [les essais de la 0.54.0](godot/docs/A-ESSAYER-0.54.0.md). Vérifier `git status -sb`, `git log -3 --oneline` et `gh run list --branch main --limit 3`. Distinguer les résultats de main de ceux de la branche de travail.
 
 ## Projet
 
