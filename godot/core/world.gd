@@ -301,16 +301,27 @@ func designate(point: Vec) -> void:
 			relay = pane.id
 			target_id = Ricochet.pick(self, pane, target_id)
 		return
+	# Les zones des poteaux se chevauchent : le cercle jaune le plus proche
+	# prime sur le pied d'un autre transformateur. Conserver les appuis au pied.
+	var target: Body = null
+	var nearest := INF
 	for c in cover:
 		if c.hp <= 0.0 or c.sort not in [&"barrel", Power.SORT]:
 			continue
 		var feet := Yard.project(c.pos)
-		if Vec.span(feet.x - point.x, feet.y - Yard.height(feet.y, .5) - point.y) <= 20.0 + Yard.height(feet.y, .5):
-			if _decoy and _decoy.id == c.id:
-				_decoy = null
-			else:
-				aim_barrel(c)
-			return
+		var half := Yard.height(feet.y, .5)
+		if c.sort == Power.SORT:
+			var gap := Vec.span(feet.x - point.x, feet.y - Yard.height(feet.y, Power.HEIGHT) - point.y)
+			if gap <= maxf(20.0, half) and gap < nearest:
+				target = c
+				nearest = gap
+		if not target and Vec.span(feet.x - point.x, feet.y - half - point.y) <= 20.0 + half:
+			target = c
+	if target:
+		if _decoy and _decoy.id == target.id:
+			_decoy = null
+		else:
+			aim_barrel(target)
 
 
 func aim_barrel(barrel: Body) -> void:

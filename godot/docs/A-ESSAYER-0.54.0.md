@@ -11,3 +11,29 @@ Cette version contient aussi la 0.53.0 (scènes de l'arc 3, Veuve articulée).
 
 Non fait : l'arc 5, donc le choix sur Jonas n'a pas encore d'effet. Sons du duel empruntés.
 Les Recousus reprennent la silhouette du bandit avec un boîtier : pas de dessin propre.
+
+## Observation sur téléphone à faire (#56)
+
+Sur une version contenant les correctifs, laisser un nouveau joueur agir sans souffler la réponse. Relever le modèle, la luminosité, le mode de commande et les actions avant de demander une explication.
+
+- **4.1** : à la première vague, repère-t-il les cercles jaunes ? Noter le premier appui, le boîtier effectivement sélectionné et s’il quitte sa position après la coupure. Demander où tirent les gardes.
+- **4.2 ou Q4** : il n’y a pas de Recousu au 4.1. Vérifier si le joueur vise le boîtier orange dans le noir, repère « LIBÉRÉ » et comprend le changement de camp.
+- **4.3** : après une première défaite, demander comment ouvrir la vitre, puis observer une nouvelle tentative sans aide. Distinguer une mauvaise sélection tactile d’un problème de stratégie.
+
+Le bot de `outils/partie.gd` désigne directement les transformateurs : il ne mesure pas si l’appui sur le cercle fonctionne. Le test `tests/courant.gd` contrôle les coordonnées des cercles et `tests/pages.gd` le conseil après défaite, sans prouver que le joueur les comprend.
+
+### Comparaison automatique, sans achat
+
+Depuis `godot/`, remplacer le lieu, puis répéter avec `sans-courant` en fin de ligne. Pour le second profil, retirer `maladroit`. Chaque cellule indique les victoires sur les mêmes 20 graines (5000 à 5019).
+
+```sh
+godot --headless --path . -s outils/partie.gd -- toutes 20 next neuf place maladroit lieu=4.1 expert armes=revolver,dual,shotgun,carbine
+```
+
+| Lieu | Maladroit, coupure contextuelle | Maladroit, jamais | Standard, coupure contextuelle | Standard, jamais |
+|---|---:|---:|---:|---:|
+| 4.1 | 16 | 20 | 20 | 20 |
+| 4.2 | 15 | 12 | 18 | 18 |
+| 4.3 | 16 | 0 | 17 | 0 |
+
+Le bot coupe quand les gardes sont nombreux ou quand la vitre protège Sloane. Sans coupure au 4.3, 6 parties du profil maladroit et 7 du profil standard atteignent 240 s. Au 4.1, le bot ne gagne pas davantage en coupant : le conseil invite à essayer la manœuvre, sans modifier dégâts ni vagues. Dans Q4, le profil maladroit gagne 11 fois avec la coupure contextuelle et 16 fois sans couper. Ces mesures ne sont pas des résultats d’essais humains.
