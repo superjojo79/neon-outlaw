@@ -13,6 +13,9 @@
  "sol": {"matiere": "terre", "voies": []},
  "calme": 4.0,
  "decor": [
+  {"piece": "cloche", "x": -1.5, "z": 48},
+  {"piece": "creuset", "x": 3.7, "z": 21.5},
+  {"piece": "creuset", "x": -3.7, "z": 30},
   {"piece": "enseigne-bar", "x": 4.8, "z": 41.8},
   {"piece": "antenne", "x": 8.4, "z": 37},
   {"piece": "carte-holo", "x": 9.2, "z": 49},
@@ -36,15 +39,15 @@
   {"piece": "abreuvoir", "x": 4.6, "z": [31.5, 33.9]}
  ],
  "couverts": [
-  {"piece": "caisse", "x": -1.7, "z": 30.5, "contact": "caisse"},
+  {"piece": "abri-lingots", "x": -1.7, "z": 30.5, "contact": "caisse"},
   {"piece": "baril", "x": -0.4, "z": 28, "contact": "explosif"},
   {"piece": "baril", "x": 1.2, "z": 27, "contact": "explosif"},
-  {"piece": "caisse", "x": 1.7, "z": 23.5, "contact": "caisse"},
+  {"piece": "abri-bancs", "x": 1.7, "z": 23.5, "contact": "caisse"},
   {"piece": "baril", "x": -1.9, "z": 21.5, "contact": "explosif"},
-  {"piece": "caisse", "x": 0.3, "z": 19.0, "contact": "caisse"},
+  {"piece": "abri-lingots", "x": 0.3, "z": 19.0, "contact": "caisse"},
   {"piece": "baril", "x": 2.3, "z": 17, "contact": "explosif"},
-  {"piece": "caisse", "x": -1.6, "z": 15.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 1.6, "z": 14.5, "contact": "caisse"}
+  {"piece": "abri-bancs", "x": -1.6, "z": 15.5, "contact": "caisse"},
+  {"piece": "abri-lingots", "x": 1.6, "z": 14.5, "contact": "caisse"}
  ],
  "entrees": [
   {"sorte": "porte", "x": -6.8, "z": 26, "taille": 2.8},
@@ -55,8 +58,8 @@
  ],
  "ennemis": {"pv": 40, "degats": 7, "vitesse": 3.9, "max_presents": 3, "dernier": null},
  "vagues": [
-  {"composition": {"bandit": 4}, "formation": "line", "cadence": 0.7},
-  {"composition": {"bandit": 3, "robot": 1}, "formation": "flanks", "cadence": 0.8},
+  {"composition": {"bandit": 5}, "formation": "line", "cadence": 0.7},
+  {"composition": {"bandit": 4, "robot": 1}, "formation": "flanks", "cadence": 0.8},
   {"composition": {"bandit": 3, "robot": 2}, "formation": "flanks", "cadence": 0.8}
  ]
 }

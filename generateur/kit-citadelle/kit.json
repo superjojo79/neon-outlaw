@@ -1,0 +1,168 @@
+{
+ "id": "citadelle",
+ "nom": "La Citadelle",
+ "camera": {
+  "hauteur": 5.85,
+  "focale": 730,
+  "horizon": 262
+ },
+ "ambiances": {
+  "nuit": {
+   "ciel": "ciel-nuit.png",
+   "brume": [
+    108,
+    62,
+    160
+   ],
+   "cible": "tout",
+   "teinte": [
+    0.92,
+    0.82,
+    1.4
+   ],
+   "force": 0.6,
+   "lampes": 1.0
+  }
+ },
+ "sols": {
+  "dalle": {
+   "image": "dalle.png",
+   "metres": 5
+  }
+ },
+ "pieces": {
+  "transfo": {
+   "type": "dresse",
+   "image": "transfo.png",
+   "largeur": 1.08,
+   "hauteur": 2.4,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "transfo.png",
+    "debris": {
+     "image": "transfo_grille.png",
+     "largeur": 1.2,
+     "hauteur": 2.4
+    }
+   }
+  },
+  "sacs": {
+   "type": "dresse",
+   "image": "sacs.png",
+   "largeur": 1.25,
+   "hauteur": 1.15,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "sacs_abime.png",
+    "debris": {
+     "image": "sacs_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "caisse-fer": {
+   "type": "dresse",
+   "image": "caisse_fer.png",
+   "largeur": 1.2,
+   "hauteur": 0.8,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "caisse_fer_abime.png",
+    "debris": {
+     "image": "caisse_fer_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "bloc-beton": {
+   "type": "dresse",
+   "image": "bloc_beton.png",
+   "largeur": 1.3,
+   "hauteur": 0.96,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "bloc_beton_abime.png",
+    "debris": {
+     "image": "bloc_beton_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "armoire": {
+   "type": "dresse",
+   "image": "armoire.png",
+   "largeur": 0.95,
+   "hauteur": 1.9,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "armoire_abime.png",
+    "debris": {
+     "image": "armoire_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "rempart-a": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "rempart_a.png",
+   "module": 12,
+   "largeur": 4,
+   "hauteur": 6,
+   "bout": [
+    "rempart_a.png",
+    0,
+    0,
+    0.34,
+    1
+   ]
+  },
+  "rempart-b": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "rempart_b.png",
+   "module": 12,
+   "largeur": 4,
+   "hauteur": 6,
+   "bout": [
+    "rempart_b.png",
+    0,
+    0,
+    0.34,
+    1
+   ]
+  },
+  "porte-citadelle": {
+   "type": "dresse",
+   "image": "porte_citadelle.png",
+   "largeur": 17.42,
+   "hauteur": 16,
+   "lampes": [
+    [
+     -3.0,
+     4.0
+    ],
+    [
+     3.0,
+     4.0
+    ]
+   ]
+  },
+  "prisonnier": {
+   "type": "dresse",
+   "image": "prisonnier.png",
+   "largeur": 0.98,
+   "hauteur": 1.35
+  },
+  "table-essais": {
+   "type": "dresse",
+   "image": "table_essais.png",
+   "largeur": 2.0,
+   "hauteur": 1.61
+  }
+ }
+}

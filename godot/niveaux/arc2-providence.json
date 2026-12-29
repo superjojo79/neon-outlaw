@@ -1,0 +1,243 @@
+{
+ "format": 1,
+ "id": "arc2-providence",
+ "titre": "Providence",
+ "acte": 1,
+ "description": "Le convoi s’arrête dans la ville morte.",
+ "tactique": true,
+ "graine": 34,
+ "musique": "rails",
+ "kit": "gare",
+ "ambiance": "aube-morte",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "sable",
+  "eteintes": true,
+  "voies": [
+   0
+  ]
+ },
+ "calme": 6.0,
+ "decor": [
+  {
+   "piece": "puits",
+   "x": -4.4,
+   "z": 22
+  },
+  {
+   "piece": "eglise-mort",
+   "x": 6.5,
+   "z": 80
+  },
+  {
+   "piece": "maison-morte",
+   "x": -7.2,
+   "z": [
+    30,
+    37.5
+   ]
+  },
+  {
+   "piece": "galerie-mort",
+   "x": -4.8,
+   "z": [
+    30,
+    37.5
+   ]
+  },
+  {
+   "piece": "magasin-mort",
+   "x": -7.2,
+   "z": [
+    42,
+    49.5
+   ]
+  },
+  {
+   "piece": "magasin-mort",
+   "x": 7.2,
+   "z": [
+    34,
+    41.5
+   ]
+  },
+  {
+   "piece": "galerie-mort",
+   "x": 4.8,
+   "z": [
+    34,
+    41.5
+   ]
+  },
+  {
+   "piece": "maison-morte",
+   "x": 7.2,
+   "z": [
+    48,
+    55.5
+   ]
+  },
+  {
+   "piece": "wagon",
+   "x": 6.5,
+   "z": [
+    18,
+    30
+   ]
+  },
+  {
+   "piece": "chateau-eau",
+   "x": -13,
+   "z": 66
+  },
+  {
+   "piece": "poteau",
+   "x": -4.8,
+   "z": 27
+  },
+  {
+   "piece": "poteau",
+   "x": 5.2,
+   "z": 45
+  },
+  {
+   "piece": "poteau",
+   "x": -4.8,
+   "z": 55
+  },
+  {
+   "piece": "poteau",
+   "x": 4.6,
+   "z": 68
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "caisse",
+   "x": -1.7,
+   "z": 30.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": 1.6,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": -0.6,
+   "z": 24,
+   "contact": "caisse"
+  },
+  {
+   "piece": "coffre",
+   "x": 1.4,
+   "z": 20.5,
+   "contact": "acier"
+  },
+  {
+   "piece": "coffre",
+   "x": -1.5,
+   "z": 18,
+   "contact": "acier"
+  },
+  {
+   "piece": "caisse",
+   "x": 0.8,
+   "z": 15.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse",
+   "x": -1.7,
+   "z": 14,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 4,
+   "taille": 1.9
+  },
+  {
+   "sorte": "teleportation",
+   "taille": 2.3
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 42,
+  "degats": 8,
+  "vitesse": 3.9,
+  "max_presents": 3,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "sniper": 1
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "masked": 1,
+    "robot": 1,
+    "sniper": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 2,
+    "gatling": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "cavalier": 1
+   },
+   "formation": "line",
+   "cadence": 0.8
+  }
+ ]
+}

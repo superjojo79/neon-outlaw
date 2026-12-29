@@ -22,12 +22,12 @@ const STALL := preload("res://view/etal.tscn")
 
 const TABS := {&"upgrades": "Ajouts", &"arsenal": "Arsenal", &"body": "Corps", &"skills": "Compétences"}
 const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique", &"haptics": "Vibrations", &"shake": "Secousses",
-	&"still": "Images fixes", &"new_hero": "Nouveau Vesper"}
+	&"still": "Images fixes", &"new_hero": "Nouveau Vesper", &"veteran": "Aguerri", &"clear_night": "Noir clair"}
 ## Page « Crédits » : mention des outils d’IA, politique de confidentialité et
 ## licences de tiers. Même texte que docs/publication/, à tenir à jour ensemble.
 const CREDITS := [
 	["Neon Outlaw", "© 2026 Benoit JOSEPH. Code sous licence Apache 2.0. Images, musique, sons, personnages et histoire sous licence CC BY-NC-ND 4.0."],
-	["Outils d’intelligence artificielle", "Une partie des images a été générée avec Google Gemini et OpenAI ImageGen, puis retouchée et animée. Une partie de la musique a été produite avec l’aide d’ACE-Step. Le code a été écrit avec l’aide d’assistants d’IA. Les personnages et les événements sont fictifs."],
+	["Outils d’intelligence artificielle", "Une partie des images a été générée avec Google Gemini, Gamma et OpenAI ImageGen, puis retouchée et animée. Une partie de la musique a été produite avec l’aide d’ACE-Step. Le code a été écrit avec l’aide d’assistants d’IA. Les personnages et les événements sont fictifs."],
 	["Politique de confidentialité", "Le jeu fonctionne hors ligne, sans compte ni publicité. Son éditeur ne collecte, ne reçoit et ne partage aucune donnée personnelle. La partie et les réglages restent sur votre appareil ; désinstaller le jeu les efface. Pour adapter son affichage et mettre la partie en pause pendant un appel, le jeu lit deux réglages du téléphone (réduction des animations, mode audio), sans les conserver ni les transmettre. Seule permission demandée : le vibreur. Questions : utilisez le contact indiqué sur la fiche Google Play du jeu."],
 	["Moteur et instruments", "Godot Engine (licence MIT). Musique rendue en partie avec les banques d’instruments FluidR3 GM, © 2000-2002, 2008 Frank Wen, et MuseScore General, © 2018-2021 S. Christian Collins (licence MIT). Les textes complets sont dans « Licences de tiers »."],
 ]
@@ -325,6 +325,9 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 			gain += " · Nouvelle arme : " + Campaign.WEAPONS[StringName(campaign.earned.weapon)][0]
 		_text(stack, gain, TEAL)
 		_text(stack, "%s points cumulés · Vesper niv. %d · %d/%d XP" % [number(campaign.score), hero.level, hero.xp, hero.xp_to_next])
+		var told := Route.find(campaign.place)
+		if told.has("outro"):
+			_text(stack, told.outro, CREAM, 15)
 	var top := _scroll.get_parent()
 	var purse := HBoxContainer.new()
 	purse.add_theme_constant_override(&"separation", 12)
@@ -363,6 +366,29 @@ func _shop(brow: String, action: String, what: StringName) -> void:
 	for row: Array in campaign.shelf(tab):
 		stack.add_child(_row(row))
 	_foot([[action, what, true]])
+	if campaign.phase == &"done" and campaign.place == "4.3":
+		_jonas(top)
+
+
+## Le premier choix de la campagne. Définitif ; il jouera au relais (arc 5).
+## Les deux réponses restent hors du défilement : on ne doit pas choisir sans voir l'autre.
+func _jonas(rows: Node) -> void:
+	var made: String = campaign.hero.choices.get("jonas", "")
+	var box := VBoxContainer.new()
+	if made:
+		_text(box, "Vesper a pardonné à Jonas. Il ouvrira la voie au relais." if made == "pardonne" else "Vesper continue seul. Jonas reste au camp.", AMBER)
+	else:
+		_text(box, "Jonas a dessiné le cœur. Choix définitif.", AMBER)
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override(&"separation", 8)
+		for item: Array in [["Pardonner", &"pardonne"], ["Y aller seul", &"seul"]]:
+			var button := _button(item[0], &"", false)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.pressed.connect(func() -> void: wanted.emit(&"jonas", item[1]))
+			pair.add_child(button)
+		box.add_child(pair)
+	rows.add_child(box)
+	rows.move_child(box, _scroll.get_index() + 1)
 
 
 func _row(row: Array) -> Button:

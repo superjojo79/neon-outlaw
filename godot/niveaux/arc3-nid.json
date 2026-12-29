@@ -1,0 +1,183 @@
+{
+ "format": 1,
+ "id": "arc3-nid",
+ "titre": "Le nid",
+ "acte": 1,
+ "description": "La Veuve porte les mêmes cicatrices que lui.",
+ "tactique": true,
+ "graine": 44,
+ "musique": "rails",
+ "kit": "canyon",
+ "ambiance": "crepuscule-violet",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "roche",
+  "voies": []
+ },
+ "calme": 5.0,
+ "perchoirs": [
+  0,
+  1,
+  2
+ ],
+ "decor": [
+  {
+   "piece": "falaise-a",
+   "x": -8,
+   "z": [
+    20,
+    30
+   ]
+  },
+  {
+   "piece": "falaise-b",
+   "x": -8,
+   "z": [
+    34,
+    44
+   ]
+  },
+  {
+   "piece": "falaise-c",
+   "x": -8.5,
+   "z": [
+    48,
+    58
+   ]
+  },
+  {
+   "piece": "aiguille-nid",
+   "x": 5,
+   "z": 52
+  },
+  {
+   "piece": "chevalement",
+   "x": -12,
+   "z": 70
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "rocher-perche",
+   "x": -1.9,
+   "z": 28,
+   "contact": "acier"
+  },
+  {
+   "piece": "rocher-perche",
+   "x": -1.7,
+   "z": 31.5,
+   "contact": "acier"
+  },
+  {
+   "piece": "rocher-perche",
+   "x": 1.9,
+   "z": 29.5,
+   "contact": "acier"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": -2.15,
+   "z": 24.5,
+   "contact": "verre"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": 2.15,
+   "z": 23.5,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": -0.5,
+   "z": 21.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": -2.15,
+   "z": 18,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": 1.2,
+   "z": 19,
+   "contact": "caisse"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": 2.15,
+   "z": 16,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": -0.6,
+   "z": 14.6,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 44,
+  "degats": 7.4,
+  "vitesse": 3.9,
+  "max_presents": 3,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "drone": 1
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "drone": 2,
+    "enforcer": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "veuve": 1
+   },
+   "formation": "line",
+   "cadence": 0.7
+  }
+ ]
+}

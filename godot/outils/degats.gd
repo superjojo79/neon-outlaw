@@ -14,7 +14,7 @@ func _initialize() -> void:
 					w._spawn(type)
 					var f: Body.Foe = w.foes[-1]
 					f.mind = Skirmish.Mind.new(); f.mind.state = &"pose"; f.mind.left = INF; f.hp = 1e5; f.max_hp = 1e5
-					var n := 0
+					var _n := 0
 					for i in 480:
 						f.pos = Skirmish.spot(Vector2(2.9 + (1.5 * sin(i / 60.0 * 3.0) if moving else 0.0), 24.0 - away)); f.fire_in = INF; f.telegraph = 0.0
 						w.hero.hp = 100.0; w.target_id = f.id

@@ -150,7 +150,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 
 ## Une balle vers le point balayé, à la profondeur de Vesper. Elle passe au-dessus
 ## des abris lointains ; une caisse proche l'arrête toujours : il suffit d'être derrière.
-static func _shoot(world: World, foe: Body.Foe, crew: Crew) -> void:
+static func _shoot(world: World, foe: Body.Foe, _crew: Crew) -> void:
 	var spread := band(foe)
 	var x := lerpf(spread[0], spread[1], spread[2])
 	var goal := Yard.project(Skirmish.spot(Vector2(x, Footing.metres(world.hero.pos).y)))

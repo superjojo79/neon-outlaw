@@ -1,0 +1,271 @@
+{
+ "format": 1,
+ "id": "arc3-mine",
+ "titre": "La mine",
+ "acte": 1,
+ "description": "Quelqu’un tire de très loin, et manque Vesper exprès.",
+ "tactique": true,
+ "graine": 42,
+ "musique": "rails",
+ "kit": "canyon",
+ "ambiance": "mine",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "roche",
+  "voies": []
+ },
+ "calme": 5.0,
+ "chaleur": true,
+ "lointain": true,
+ "vapeur": [
+  {
+   "x": -1.9,
+   "z": 16.4,
+   "r": 1.1
+  },
+  {
+   "x": 1.8,
+   "z": 21.4,
+   "r": 1.1
+  },
+  {
+   "x": -0.2,
+   "z": 28.4,
+   "r": 1.1
+  }
+ ],
+ "decor": [
+  {
+   "piece": "paroi-mine",
+   "x": -6,
+   "z": [
+    14,
+    22
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": -6,
+   "z": [
+    22,
+    30
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": -6,
+   "z": [
+    30,
+    38
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": -6,
+   "z": [
+    38,
+    46
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": 6,
+   "z": [
+    16,
+    24
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": 6,
+   "z": [
+    24,
+    32
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": 6,
+   "z": [
+    32,
+    40
+   ]
+  },
+  {
+   "piece": "paroi-mine",
+   "x": 6,
+   "z": [
+    40,
+    48
+   ]
+  },
+  {
+   "piece": "etai",
+   "x": 0,
+   "z": 42
+  },
+  {
+   "piece": "etai",
+   "x": 0,
+   "z": 52
+  },
+  {
+   "piece": "table-essais",
+   "x": -3.9,
+   "z": 23
+  },
+  {
+   "piece": "table-essais",
+   "x": 3.9,
+   "z": 29
+  },
+  {
+   "piece": "entree-mine",
+   "x": 0,
+   "z": 62
+  },
+  {
+   "piece": "event-vapeur",
+   "x": -1.9,
+   "z": 16
+  },
+  {
+   "piece": "event-vapeur",
+   "x": 1.8,
+   "z": 21
+  },
+  {
+   "piece": "event-vapeur",
+   "x": -0.2,
+   "z": 28
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "wagonnet",
+   "x": -1.3,
+   "z": 31,
+   "contact": "caisse"
+  },
+  {
+   "piece": "wagonnet",
+   "x": 1.7,
+   "z": 26,
+   "contact": "caisse"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": 2.15,
+   "z": 32,
+   "contact": "verre"
+  },
+  {
+   "piece": "wagonnet",
+   "x": 0.2,
+   "z": 23,
+   "contact": "caisse"
+  },
+  {
+   "piece": "baril",
+   "x": -2.2,
+   "z": 21,
+   "contact": "explosif"
+  },
+  {
+   "piece": "wagonnet",
+   "x": -1.0,
+   "z": 18,
+   "contact": "caisse"
+  },
+  {
+   "piece": "wagonnet",
+   "x": 1.4,
+   "z": 15,
+   "contact": "caisse"
+  },
+  {
+   "piece": "wagonnet",
+   "x": -1.7,
+   "z": 13.7,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 1,
+   "taille": 1.9
+  },
+  {
+   "sorte": "teleportation",
+   "taille": 2.3
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 44,
+  "degats": 5,
+  "vitesse": 3.9,
+  "max_presents": 3,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "drone": 1
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "bandit": 2,
+    "robot": 2,
+    "drone": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "drone": 1,
+    "masked": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  }
+ ]
+}

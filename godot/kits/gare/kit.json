@@ -10,9 +10,9 @@
   "nuit-turquoise": {
    "ciel": "ciel-nuit-turquoise.png",
    "brume": [
-    28,
-    132,
-    130
+    86,
+    62,
+    140
    ],
    "teinte": [
     1,
@@ -36,6 +36,21 @@
    ],
    "force": 0.85,
    "lampes": 0.6
+  },
+  "aube-morte": {
+   "ciel": "ciel-aube-morte.png",
+   "brume": [
+    176,
+    166,
+    160
+   ],
+   "teinte": [
+    0.92,
+    0.92,
+    1.0
+   ],
+   "force": 0.8,
+   "lampes": 0.0
   }
  },
  "sols": {
@@ -46,12 +61,16 @@
   "voie": {
    "image": "voie.png",
    "largeur": 2.6,
-   "longueur": 2.6,
+   "longueur": 2.454,
    "reflet": {
     "image": "voie_reflet.png",
     "longueur": 7.8,
     "glisse": 0.6
    }
+  },
+  "sable": {
+   "image": "sable.png",
+   "metres": 4
   }
  },
  "pieces": {
@@ -78,32 +97,20 @@
   "wagon": {
    "type": "volume",
    "ancre": "face",
-   "cote": [
-    "wagon.png",
-    0.0227,
-    0.0212,
-    0.9773,
-    0.4746
-   ],
+   "cote": "wagon.png",
    "module": 12,
    "largeur": 2.9,
    "hauteur": 3.8,
-   "bout": [
-    "wagon.png",
-    0.3847,
-    0.5297,
-    0.6153,
-    0.9788
-   ],
+   "bout": "wagon_bout.png",
    "toit": [
-    18,
-    48,
-    54
+    46,
+    36,
+    40
    ],
    "lueur": [
-    8,
     40,
-    46
+    20,
+    48
    ]
   },
   "quai-couvert": {
@@ -114,52 +121,52 @@
    "largeur": 4,
    "hauteur": 4.5,
    "toit": [
-    20,
-    52,
-    58
+    84,
+    58,
+    40
    ],
    "plancher": [
     0.9,
-    46,
-    40,
-    44
+    70,
+    48,
+    36
    ],
    "lampes": [
     [
-     1.38,
-     3.47
+     1.16,
+     3.11
     ],
     [
-     3.88,
-     3.47
+     3.85,
+     3.11
     ]
    ]
   },
   "chateau-eau": {
    "type": "dresse",
    "image": "chateau.png",
-   "largeur": 5.78,
+   "largeur": 5.26,
    "hauteur": 12
   },
   "halle": {
    "type": "dresse",
    "image": "halle.png",
-   "largeur": 34,
-   "hauteur": 14
+   "largeur": 33.1,
+   "hauteur": 18
   },
   "lampadaire": {
    "type": "dresse",
    "image": "lampadaire.png",
-   "largeur": 1.4,
-   "hauteur": 4,
+   "largeur": 2.05,
+   "hauteur": 4.0,
    "lampes": [
     [
-     -0.35,
-     3.24
+     -0.77,
+     2.86
     ],
     [
-     0.35,
-     3.24
+     0.77,
+     2.86
     ]
    ]
   },
@@ -211,7 +218,7 @@
   "motrice": {
    "type": "dresse",
    "image": "motrice.png",
-   "largeur": 3.2,
+   "largeur": 2.9,
    "hauteur": 4.2
   },
   "avis-holo": {
@@ -224,28 +231,73 @@
   "rame": {
    "type": "volume",
    "ancre": "centre",
-   "cote": [
-    "wagon.png",
-    0.0227,
-    0.0212,
-    0.9773,
-    0.4746
-   ],
+   "cote": "wagon.png",
    "module": 12,
    "largeur": 2.9,
    "hauteur": 3.8,
-   "bout": [
-    "wagon.png",
-    0.3847,
-    0.5297,
-    0.6153,
-    0.9788
-   ],
+   "bout": "wagon_bout.png",
    "toit": [
-    18,
-    48,
-    54
+    46,
+    36,
+    40
    ]
+  },
+  "puits": {
+   "type": "dresse",
+   "image": "puits.png",
+   "largeur": 3.0,
+   "hauteur": 2.45
+  },
+  "magasin-mort": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "magasin_mort.png",
+   "module": 7.5,
+   "largeur": 7,
+   "hauteur": 6.5,
+   "bout": "pignon_mort.png",
+   "hauteur_bout": 5.6
+  },
+  "galerie-mort": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "galerie_mort.png",
+   "module": 2.5,
+   "largeur": 2.4,
+   "hauteur": 3.5,
+   "toit": [
+    96,
+    54,
+    44
+   ],
+   "plancher": [
+    0.35,
+    104,
+    64,
+    50
+   ]
+  },
+  "eglise-mort": {
+   "type": "dresse",
+   "image": "eglise_mort.png",
+   "largeur": 7.3,
+   "hauteur": 17
+  },
+  "maison-morte": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "maison_morte.png",
+   "module": 7.5,
+   "largeur": 7,
+   "hauteur": 8.4,
+   "bout": "pignon_mort.png",
+   "hauteur_bout": 5.6
+  },
+  "poteau": {
+   "type": "dresse",
+   "image": "poteau.png",
+   "largeur": 2.43,
+   "hauteur": 6.5
   }
  }
 }

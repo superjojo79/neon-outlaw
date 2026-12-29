@@ -1,0 +1,168 @@
+{
+ "format": 1,
+ "id": "arc3-puits",
+ "titre": "Le puits sec",
+ "acte": 1,
+ "description": "Une famille de mineurs tient son dernier puits contre les drones.",
+ "tactique": true,
+ "graine": 43,
+ "musique": "rails",
+ "kit": "canyon",
+ "ambiance": "nuit",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "roche",
+  "voies": []
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "maison-mineurs",
+   "x": -7,
+   "z": 30
+  },
+  {
+   "piece": "citerne-seche",
+   "x": 6.6,
+   "z": 32
+  },
+  {
+   "piece": "falaise-b",
+   "x": -9,
+   "z": [
+    34,
+    44
+   ]
+  },
+  {
+   "piece": "falaise-c",
+   "x": 9,
+   "z": [
+    38,
+    48
+   ]
+  },
+  {
+   "piece": "chevalement",
+   "x": 0,
+   "z": 48
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "mineur",
+   "x": -2.5,
+   "z": 33,
+   "contact": "civil"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": -2.15,
+   "z": 31,
+   "contact": "verre"
+  },
+  {
+   "piece": "abri-roche",
+   "x": 0.0,
+   "z": 26,
+   "contact": "caisse"
+  },
+  {
+   "piece": "paroi-verre",
+   "x": 2.15,
+   "z": 28,
+   "contact": "verre"
+  },
+  {
+   "piece": "mineuse",
+   "x": 2.5,
+   "z": 23,
+   "contact": "civil"
+  },
+  {
+   "piece": "abri-roche",
+   "x": -0.9,
+   "z": 19.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "wagonnet",
+   "x": 0.9,
+   "z": 15.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "abri-roche",
+   "x": -1.7,
+   "z": 13.8,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.8
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.8
+  },
+  {
+   "sorte": "abri",
+   "couvert": 2,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 44,
+  "degats": 5.6,
+  "vitesse": 3.9,
+  "max_presents": 3,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "drone": 1
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "bandit": 3,
+    "drone": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "bandit": 4,
+    "drone": 2
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  }
+ ]
+}

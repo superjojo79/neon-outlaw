@@ -179,7 +179,7 @@ func show_state(world: World) -> void:
 			_rows[id] = [world.ammo.clip[id], "∞" if world.ammo.stock[id] < 0 else str(world.ammo.stock[id]), _dry[id]]
 		_stock = "∞" if stock < 0 else str(stock)
 		_loading = world.ammo.left / world.ammo.span
-		_few = world.ammo.clip[_weapon] <= Skirmish.AMMO[_weapon].clip * Skirmish.FEW
+		_few = world.ammo.clip[_weapon] <= world.ammo.size[_weapon] * Skirmish.FEW
 		_slow = world.ammo.clip[_weapon] == 0
 		_risky = world.ammo.risky(_weapon)
 		_jam = clampf((world.ammo.jammed.get(_weapon, -INF) - world.time) / Skirmish.HASTE.jam, 0.0, 1.0)
@@ -224,7 +224,9 @@ func _lens() -> void:
 	var font := get_theme_default_font()
 	var text: String = {&"head": "TÊTE", &"body": "corps", &"steel": "acier"}.get(lens_state, "")
 	draw_string(font, at + Vector2(-60.0, radius - 26.0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 15, color)
-	draw_string(font, at + Vector2(-150.0, radius + 34.0), "Glisse pour viser, lève le doigt pour tirer", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, Color(.85, .9, .92, lens.z))
+	var ink := Color(.85, .9, .92, lens.z)
+	draw_string(font, at + Vector2(-150.0, radius + 34.0), "Monte jusqu’à la tête, lève le doigt", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, ink)
+	draw_string(font, at + Vector2(-150.0, radius + 52.0), "Touche : cible suivante", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, ink)
 
 
 ## Résultat du coup : la marque de l'impact au centre, et un mot sous le verre.

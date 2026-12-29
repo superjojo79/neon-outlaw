@@ -13,7 +13,7 @@ const AGAIN := .60                 # visée du second tir ajusté, à mi-vie
 const FAN := {near = 7.5, lead = .65, harm = 1.3, spread = .2}
 const AFTER := 2                   # salves avant de recharger
 const RELOAD := 2.6
-const HEALTH := 2.8                # vie, en multiple de celle d'un marshal ordinaire : un duel, pas une formalité
+const HEALTH := 3.1                # vie, en multiple de celle d'un marshal ordinaire : un duel, pas une formalité
 ## Part des dégâts reçus : en garde, et pendant la recharge.
 const GUARD := .65
 const OPEN := 1.8
@@ -40,14 +40,14 @@ static func ready(world: World, foe: Body.Foe, mind: Skirmish.Mind) -> void:
 	if mind.heavy:
 		_lock(world, foe, AIMED.lead)
 	else:
-		foe.telegraph = FAN.lead
+		foe.telegraph = Skirmish.lead(world, FAN.lead)
 		foe.aim_point = null
 
 
 ## Le point visé est figé au début du geste : le quitter suffit.
 static func _lock(world: World, foe: Body.Foe, lead: float) -> void:
 	var at := Yard.project(world.hero.pos)
-	foe.telegraph = lead
+	foe.telegraph = Skirmish.lead(world, lead)
 	foe.aim_line = at.y
 	foe.aim_point = Vec.new(at.x, world.hero_chest().y)
 

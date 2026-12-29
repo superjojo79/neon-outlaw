@@ -3,11 +3,11 @@ extends "res://art/bandit_tourne_scene.gd"
 ##   godot --headless --path . -s art/tourne_scene.gd -- sniper|enforcer|robot|masked|marshal face|dos|profil
 ## La vue de face est la scène principale du personnage (le robot garde la sienne, robot_scene.gd).
 
-const TITLES := {"sniper": "Sniper", "enforcer": "Enforcer", "robot": "Robot", "masked": "Masked", "marshal": "Marshal"}
+const TITLES := {"sniper": "Sniper", "enforcer": "Enforcer", "robot": "Robot", "masked": "Masked", "marshal": "Marshal", "vane": "Vane", "veuve": "Veuve"}
 ## Tirent à la carabine, à deux mains.
-const RIFLED := ["sniper", "marshal"]
+const RIFLED := ["sniper", "marshal", "veuve"]
 ## Écart des pieds, en part du dessin : de face, de dos et de profil.
-const NEAR := {"sniper": [1.1, .7, .6], "enforcer": [.85, .7, .5], "robot": [.85, .7, .5], "masked": [.8, .5, .45], "marshal": [.95, .7, .6]}
+const NEAR := {"sniper": [1.1, .7, .6], "enforcer": [.85, .7, .5], "robot": [.85, .7, .5], "masked": [.8, .5, .45], "marshal": [.95, .7, .6], "vane": [.95, .7, .6], "veuve": [.95, .7, .6]}
 
 var _data := {}
 var _who := ""
@@ -114,15 +114,18 @@ func _order() -> void:
 			"dos": rows = [gun, fore, free_fore, legs, torso, free_up, cape, up, head]
 			"profil": rows = [free_up, free_fore, legs, torso, cape, head, gun, up, fore]
 			_: rows = [legs, torso, free_up, cape, up, head, gun, free_fore, fore]
+	elif _who == "vane" and _view == "profil":
+		# Le bras tendu est celui du fond ; le bras qui pend passe devant le buste.
+		rows = [up, fore, legs, torso, head, free_up, free_fore]
 	elif _view == "dos":
 		# Ce qui est devant lui passe derrière son dos.
-		rows = [shield, gun, fore, free_fore] if _who == "sniper" else [shield, fore, up]
+		rows = [shield, gun, fore, free_fore] if _who in ["sniper", "veuve"] else [shield, fore, up]
 		rows.append_array([legs, torso])
-		rows.append_array([up, free_up, cape, head] if _who == "sniper" else [free_fore, free_up, cape, head])
+		rows.append_array([up, free_up, cape, head] if _who in ["sniper", "veuve"] else [free_fore, free_up, cape, head])
 	elif _view == "profil":
 		var free: Array = [] if _who == "enforcer" else [free_up, free_fore]
 		rows = free + [legs, torso, cape, head, shield, gun, up, fore]
-	elif _who == "sniper":
+	elif _who in ["sniper", "veuve"]:
 		rows = [legs, torso, cape, free_up, up, head, gun, free_fore, fore]
 	else:
 		rows = [legs, torso, free_fore, free_up, cape, head, shield, up, fore]

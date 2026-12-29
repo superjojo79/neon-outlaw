@@ -196,6 +196,7 @@ func _build_panel() -> void:
 	stack.add_child(row)
 	stack.add_child(_trial(&"foe", 1.0))
 	stack.add_child(_trial(&"arena", 1.0))
+	stack.add_child(_trial(&"night", 1.0))
 	var rules := HBoxContainer.new()
 	rules.add_theme_constant_override(&"separation", 8)
 	for what: StringName in [&"on_fall", &"on_swap", &"touch"]:
@@ -338,7 +339,7 @@ func update(world: World, delta: float, info: String) -> void:
 	_guard.value = world.shield
 	var rival: Body.Foe = null
 	for foe in world.foes:
-		if foe.type in [&"boss", &"marshal"] and foe.pos.y >= 0.0:
+		if foe.type in [&"boss", &"marshal", &"cavalier", &"vane", &"sloane"] and foe.pos.y >= 0.0:
 			rival = foe
 	_rival.visible = rival != null
 	_name.visible = rival != null
@@ -346,6 +347,10 @@ func update(world: World, delta: float, info: String) -> void:
 		_rival.max_value = rival.max_hp
 		_rival.value = rival.hp
 		_name.text = "Baron Neon · " + ["Blindage", "Surcharge", "Furie"][rival.phase - 1] if rival.type == &"boss" else "Marshal Cole · RECHARGE, frappe !" if Cole.reloading(rival) else "Marshal Cole"
+		if rival.type == &"sloane":
+			_name.text = "Sloane · vitre blindée : coupe le courant" if Sloane.shielded(world, rival) else "Sloane · le bras" if rival.mind is Sloane.Mind and (rival.mind as Sloane.Mind).broken else "Sloane · À DÉCOUVERT, frappe !"
+		if Vane.is_vane(rival.type):
+			_name.text = "Vane · en selle" if rival.type == &"cavalier" else "Vane · À DÉCOUVERT, frappe !" if Vane.open(rival) else "Vane"
 	controls.visible = not _panel.visible
 	_hold.visible = controls.visible
 	controls.show_state(world)

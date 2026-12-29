@@ -23,12 +23,55 @@ const MINDS := {
 	&"robot": {pace = 2.6, near = 7.5, far = 13.0, covers = false, lead = .75, after = .45, shots = 2},
 	&"enforcer": {pace = 3.4, near = 4.5, far = 7.5, covers = false, lead = .70, after = .50, shots = 1},
 	&"sniper": {pace = 3.6, near = 15.0, far = 24.0, covers = true, lead = 1.10, after = .40, shots = 2},
+	# Vane a ses propres règles (vane.gd) : seule `lead` sert ici, à l'anneau d'annonce.
+	&"cavalier": {pace = 2.6, near = 8.0, far = 24.0, covers = false, lead = .9, after = .45, shots = 2},
+	&"vane": {pace = 5.6, near = 8.0, far = 18.0, covers = false, lead = .95, after = .35, shots = 2},
+	# Le drone et la Veuve ont leurs règles (drone.gd, veuve.gd) : seule `lead` de la Veuve sert, à l'anneau.
+	&"drone": {pace = 2.4, near = 7.0, far = 11.0, covers = false, lead = 1.0, after = .5, shots = 1},
+	&"veuve": {pace = 4.6, near = 12.0, far = 30.0, covers = false, lead = 1.25, after = .7, shots = 1},
+	&"sloane": {pace = 3.4, near = 1.0, far = 3.0, covers = false, lead = .9, after = .7, shots = 1},
 	# Cole tient les abris ; ses gestes propres sont dans cole.gd.
 	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
 ## Le sniper reste au loin : il ne se rapproche jamais, ne vient ni de flanc ni dans le dos, change de poste
 ## après ses tirs, et recule si Vesper passe sous `flee` mètres (au plus toutes les `again` secondes).
 const ALOOF := {&"sniper": {flee = 10.0, again = 4.0, enter = 12.0}}
+## Arme de poing des tireurs d'élite : Vesper à moins de `near` mètres, ils tirent trois balles en éventail,
+## vite. Ils ne viennent toujours pas au contact ; c'est foncer sur eux qui coûte.
+const SIDEARM := {near = 7.0, lead = .5, spread = .2, harm = 1.3}
+## Mode « Aguerri » des réglages, éteint par défaut : dégâts reçus multipliés par `harm`, visées par `lead`.
+const VETERAN := {harm = 1.3, lead = .8}
+
+
+static func lead(world: World, seconds: float) -> float:
+	return seconds * (VETERAN.lead if world.veteran else 1.0) * (Heat.BLIND if Heat.on(world) and Heat.steamed(world) else 1.0) * (Power.BLIND if Power.dark(world) else 1.0)
+
+
+## Le frisson. `low` : part de vie sous laquelle le danger se voit et s'entend.
+const DANGER := {low = .30}
+## Balle frôlée : à `near` pixels du corps sans le toucher ; au plus une récompense toutes les `every` secondes.
+## La part de jauge reste petite : rester à découvert ne doit pas rapporter.
+const GRAZE := {near = 11.0, every = 2.0, gauge = .02}
+## Dernier assaut, à la dernière vague : visées `lead`, abris usés `wreck` fois plus vite par les balles
+## ennemies, ennemis `press` mètres plus près, et `flank` fois plus attirés par ses flancs.
+const ASSAULT := {lead = .92, wreck = 1.25, press = .75, flank = 2.0}
+const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane", &"veuve", &"sloane"]
+const CALM_PLACE := "arc1-camp"      # le camp apprend à jouer : pas d'assaut
+
+
+static func danger(world: World) -> bool:
+	return world.tactic and world.hero.hp > 0.0 and world.hero.hp < world.hero.max_hp * DANGER.low
+
+
+## La dernière vague presse Vesper. Si un chef la compose, c'est la précédente qui le fait aussi.
+static func assault(world: World) -> bool:
+	if not world.tactic or world.wave_count < 3 or world.config.get("id", "") == CALM_PLACE or not world.config.has("waves"):
+		return false
+	var last: Dictionary = world.config.waves[-1]
+	var led: bool = last.order.any(func(t: StringName) -> bool: return t in BOSSES)
+	return world.wave >= world.wave_count - (1 if led else 0)
+
+
 const SHOOTERS := 2          # ennemis qui visent en même temps
 const STAGGER := .35         # écart entre deux débuts de visée
 const HIDE := [.6, 1.4]      # attente à l'abri, tirée au hasard entre les deux
@@ -58,9 +101,17 @@ const REAR_LANES := [-1.4, -.5, .5, 1.4]
 const DAZE := .5                 # après l'arrivée proche, avant de pouvoir viser
 const CLOSE_RANGE := [3.6, 8.0]  # il reste ensuite à cette distance
 
+## Aucun ennemi ne reste introuvable ni intouchable. Quand il n'en reste que `last` et que Vesper ne peut pas
+## toucher l'un d'eux, un repère le signale après `mark` secondes. S'il le vise et que ses balles sont arrêtées
+## pendant `wait` secondes en tout, celui-là est débusqué : il quitte son abri et vient se poster
+## où les balles de Vesper passent, le temps d'y tirer.
+## Passé dans le dos, il peut errer au fond, hors de l'écran, sans jamais trouver de ligne de tir : parmi les
+## derniers, après `rear` secondes sans tirer, il est débusqué de la même façon, devant Vesper.
+const HUNT := {last = 2, mark = 3.0, wait = 6.0, rear = 10.0}
+
 # --------------------------------------------------------------------- décor
 
-const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0}   # résistance ; l'acier ne cède jamais
+const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0, &"chained": 3.0, &"fuse": 1.0}   # résistance ; l'acier ne cède jamais
 ## Effet des balles de Vesper sur un abri : le fusil à pompe déloge.
 const WALL := {&"revolver": 1.0, &"dual": .6, &"shotgun": 1.7, &"carbine": 1.2}
 const BLAST := 3.0           # rayon de l'explosion
@@ -111,6 +162,9 @@ const FEW := .34             # part du chargeur sous laquelle le compteur alerte
 ## Le bandit va vite et vient en groupe, l'enforcer avance blindé, le sniper reste loin, le robot encaisse.
 const WOUND := {
 	&"bandit": {&"dual": 1.1, &"revolver": .85, &"shotgun": .9, &"carbine": .85},
+	&"cavalier": {&"carbine": 1.25, &"shotgun": .8},
+	&"drone": {&"dual": 1.3, &"revolver": 1.0, &"carbine": .9, &"shotgun": .7},
+	&"veuve": {&"carbine": 1.3, &"shotgun": .8},
 	&"masked": {&"carbine": 1.2, &"dual": 1.0, &"revolver": 1.0, &"shotgun": .9},
 	&"robot": {&"carbine": 1.6, &"shotgun": 1.15, &"revolver": .7, &"dual": .5},
 	&"enforcer": {&"shotgun": 1.8, &"carbine": .9, &"revolver": .6, &"dual": .5},
@@ -123,15 +177,28 @@ class Ammo:
 	var stock := {}
 	var left := 0.0          # rechargement en cours, pour l'arme en main
 	var span := 1.0          # sa durée totale
+	var pace := 1.0          # Détente réflexe : facteur de durée
 	var now := 0.0
 	var sheltered := false
 	var hasty := {}          # date de la dernière recharge trop précoce, par arme
 	var jammed := {}         # fin de l'enrayage, par arme : il court même rangée
+	var size := {}           # chargeur, par arme : les ajouts l'agrandissent
+	var reserve := {}        # réserve au départ et au plus, par arme ; -1 : sans limite
 
 	func _init() -> void:
 		for id: StringName in AMMO:
 			clip[id] = AMMO[id].clip
 			stock[id] = AMMO[id].stock
+			size[id] = AMMO[id].clip
+			reserve[id] = AMMO[id].stock
+
+	## Ajout de boutique ou trophée : `clip` cartouches de plus au chargeur, `spare` en réserve.
+	func enlarge(id: StringName, more_clip: int, spare: int) -> void:
+		size[id] += more_clip
+		clip[id] += more_clip
+		if reserve[id] >= 0:
+			reserve[id] += spare
+			stock[id] += spare
 
 	func dry(id: StringName) -> bool:
 		return clip[id] == 0 and stock[id] == 0
@@ -144,16 +211,16 @@ class Ammo:
 
 	## Le chargeur est encore trop plein pour recharger sans risque.
 	func early(id: StringName) -> bool:
-		return clip[id] > AMMO[id].clip * HASTE.half
+		return clip[id] > size[id] * HASTE.half
 
 	## Une recharge de plus maintenant enrayerait l'arme.
 	func risky(id: StringName) -> bool:
-		return early(id) and clip[id] < AMMO[id].clip and now - hasty.get(id, -INF) < HASTE.within
+		return early(id) and clip[id] < size[id] and now - hasty.get(id, -INF) < HASTE.within
 
 	func ask(id: StringName, time: float, covered: bool) -> void:
 		now = time
 		sheltered = covered
-		if jam(id) or clip[id] >= AMMO[id].clip or stock[id] == 0:
+		if jam(id) or clip[id] >= size[id] or stock[id] == 0:
 			return
 		if risky(id):
 			jammed[id] = now + HASTE.jam
@@ -169,15 +236,15 @@ class Ammo:
 			load_up(id)
 
 	func load_up(id: StringName) -> void:
-		if left <= 0.0 and clip[id] < AMMO[id].clip and stock[id] != 0:
-			span = (AMMO[id].reload if clip[id] > 0 else AMMO[id].dry) * (COVERED if sheltered else 1.0)
+		if left <= 0.0 and clip[id] < size[id] and stock[id] != 0:
+			span = (AMMO[id].reload if clip[id] > 0 else AMMO[id].dry) * (COVERED if sheltered else 1.0) * pace
 			left = span
 
 	func tick(id: StringName, dt: float) -> void:
 		if left > 0.0:
 			left = maxf(0.0, left - dt)
 			if left == 0.0:
-				var need: int = AMMO[id].clip - clip[id]
+				var need: int = size[id] - clip[id]
 				var got: int = need if stock[id] < 0 else mini(need, stock[id])
 				clip[id] += got
 				if stock[id] > 0:
@@ -192,7 +259,7 @@ class Ammo:
 	func gain() -> void:
 		for id: StringName in stock:
 			if stock[id] >= 0:
-				stock[id] = mini(stock[id] + AMMO[id].spoil, AMMO[id].stock)
+				stock[id] = mini(stock[id] + AMMO[id].spoil, reserve[id])
 
 
 class Mind:
@@ -214,6 +281,11 @@ class Mind:
 	var lob := Vector2.INF   # grenade en préparation : son point de chute
 	var rear := false        # passé derrière Vesper
 	var heavy := false       # Cole : la salve préparée est un tir ajusté
+	var unseen := 0.0        # depuis combien de temps Vesper ne peut pas le toucher (les derniers seulement)
+	var close_shot := false  # tireur d'élite : la salve préparée part de son arme de poing
+	var blocked := 0.0       # dont le temps passé à le viser pour rien
+	var flushed := false     # débusqué : à découvert jusqu'à son prochain tir
+	var quiet := 0.0         # dans le dos, depuis combien de temps il n'a pas tiré (les derniers seulement)
 	var again := false       # Cole : second tir ajusté en cours
 	var salvos := 0          # Cole : salves depuis la dernière recharge
 
@@ -245,7 +317,7 @@ static func haven(world: World, way: int) -> Vector2:
 		var at := Footing.metres(c.pos)
 		var hide := Vector2(at.x, at.y + Footing.HERO.y + .12)
 		var gap := (hide.x - me.x) * way
-		if c.hp <= 0.0 or c == own or c.sort == &"barrel" or gap < .4 or gap > SLIDE.reach or absf(hide.y - me.y) > SLIDE.depth:
+		if c == own or not shields(c) or gap < .4 or gap > SLIDE.reach or absf(hide.y - me.y) > SLIDE.depth:
 			continue
 		if me.distance_to(hide) < me.distance_to(best):
 			best = hide
@@ -287,12 +359,17 @@ static func open(world: World) -> Array[Body]:
 	return world.cover.filter(func(c: Body) -> bool: return c != own) if own else world.cover
 
 
+## Ce derrière quoi on peut s'abriter : ni un baril, ni une paroi de verre, ni un civil.
+static func shields(c: Body) -> bool:
+	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil", &"chained", &"fuse"]
+
+
 ## L'abri debout juste devant Vesper, sinon rien. Un baril n'en est pas un.
 static func shelter(world: World) -> Body:
 	var me := Footing.metres(world.hero.pos)
 	for c in world.cover:
 		var gap := me - Footing.metres(c.pos)
-		if c.hp > 0.0 and c.sort != &"barrel" and absf(gap.x) < LEAN.x and gap.y > 0.0 and gap.y < LEAN.y:
+		if shields(c) and absf(gap.x) < LEAN.x and gap.y > 0.0 and gap.y < LEAN.y:
 			return c
 	return null
 
@@ -301,6 +378,9 @@ static func shelter(world: World) -> Body:
 
 static func _choose(world: World, foe: Body.Foe) -> void:
 	var mind: Mind = foe.mind
+	if mind.flushed:
+		_flush(world, foe)
+		return
 	var plan: Dictionary = MINDS[foe.type]
 	var me := Footing.metres(foe.pos)
 	var hero := Footing.metres(world.hero.pos)
@@ -308,7 +388,8 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	var walls := Footing.walls(world.cover, half)
 	var middle := _middle(world)
 	var aloof := ALOOF.has(foe.type)
-	var press := 0.0 if aloof or foe.type == Gas.TYPE else mind.moves * PRESS      # le lanceur garde ses distances
+	var push := assault(world) and foe.type not in BOSSES
+	var press := 0.0 if aloof or foe.type == Gas.TYPE else mind.moves * PRESS + (float(ASSAULT.press) if push else 0.0)      # le lanceur garde ses distances
 	var near := maxf(FLOOR, plan.near - press)
 	var far := maxf(near + 3.0, plan.far - press)
 	if aloof:
@@ -338,7 +419,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	var spots: Array[Array] = []
 	if plan.covers:
 		for c in world.cover:
-			if c.hp <= 0.0 or c.sort == &"barrel" or c.id == last or _held(world, foe, c.id):
+			if not shields(c) or c.id == last or _held(world, foe, c.id):
 				continue
 			var at := Footing.metres(c.pos)
 			var base := c.base if c.base else Footing.CRATE
@@ -363,7 +444,7 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 		if aloof:
 			cost += (0.0 if clear(world, foe.type, stand) else 12.0) + 6.0 * maxf(0.0, stand.y - me.y - .5)
 		if own and not clear(world, foe.type, stand, true):
-			cost += FLANK
+			cost += FLANK * (float(ASSAULT.flank) if push else 1.0)
 		if cost < best:
 			best = cost
 			mind.cover = place[0]
@@ -392,6 +473,76 @@ static func _choose(world: World, foe: Body.Foe) -> void:
 	mind.moves += 1
 
 
+## L'un des derniers, visé trop longtemps pour rien : le voilà débusqué.
+static func _hunt(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
+	var few: bool = world.arrivals.is_empty() and world.foes.size() <= HUNT.last
+	mind.quiet = mind.quiet + dt if few and mind.rear else 0.0
+	if mind.quiet >= HUNT.rear and foe.telegraph <= 0.0:
+		_drive_out(world, foe, mind)
+		return
+	if not few or not world._masked(foe):
+		mind.unseen = 0.0
+		mind.blocked = 0.0
+		return
+	mind.unseen += dt
+	if world.target_id == foe.id:
+		mind.blocked += dt
+	if mind.blocked < HUNT.wait or foe.telegraph > 0.0:
+		return
+	mind.blocked = 0.0      # nouvel essai s'il reste caché
+	_drive_out(world, foe, mind)
+
+
+static func _drive_out(world: World, foe: Body.Foe, mind: Mind) -> void:
+	mind.quiet = 0.0
+	mind.flushed = true
+	mind.rear = false
+	mind.close = false
+	_flush(world, foe)
+
+
+## La place à découvert la plus proche d'où les balles de Vesper l'atteignent, devant lui.
+static func _flush(world: World, foe: Body.Foe) -> void:
+	var mind: Mind = foe.mind
+	var me := Footing.metres(foe.pos)
+	var hero := Footing.metres(world.hero.pos)
+	var half := Footing.half(foe.type)
+	var walls := Footing.walls(world.cover, half)
+	var middle := _middle(world)
+	var chest := world._chest(foe)
+	var best := INF
+	mind.cover = -1
+	mind.goal = me
+	# Un tireur d'élite reste loin et n'avance pas, tant qu'une place le permet.
+	for strict: bool in ([true, false] if ALOOF.has(foe.type) else [false]):
+		for i in range(-8, 9):
+			var x := middle + i * .3
+			var y := 1.0
+			while y < hero.y - 2.0:
+				var at := Vector2(x, y)
+				y += .8
+				if strict and (at.y > me.y + .1 or hero.y - at.y < 8.5):
+					continue
+				var cost := me.distance_to(at) + (3.0 * maxf(0.0, 8.5 - hero.distance_to(at)) if ALOOF.has(foe.type) else 0.0)
+				if cost >= best or absf(x - middle) > Blueprint.HALF - half.x or Footing.blocked(at, walls):
+					continue
+				# Vue franche : un pas à gauche ou à droite ne doit pas suffire à la perdre.
+				if [-.12, 0.0, .12].any(func(side: float) -> bool:
+						var seen := Yard.project(spot(at + Vector2(side, 0.0)))
+						return world._screened(Vec.new(seen.x, seen.y - Yard.height(seen.y, chest)), seen.y)):
+					continue
+				best = cost
+				mind.goal = at
+		if best < INF:
+			break
+	mind.peek = mind.goal
+	mind.state = &"go"
+	mind.left = 6.0
+	mind.shots = 0
+	mind.stay = 0.0
+	mind.moves += 1
+
+
 static func _held(world: World, foe: Body.Foe, id: int) -> bool:
 	return world.foes.any(func(f: Body.Foe) -> bool: return f != foe and f.hp > 0.0 and f.mind and (f.mind as Mind).cover == id)
 
@@ -411,15 +562,26 @@ static func _risky(world: World, at: Vector2) -> bool:
 static func announce(world: World, type: StringName) -> bool:
 	if type == &"gatling":
 		return Gatling.announce(world)
+	if type == &"veuve" or type == Sloane.TYPE or type == Drone.TYPE:
+		# Elle descend de ses rochers, le drone du ciel : toujours au fond.
+		var side: float = 0.0 if type == Sloane.TYPE else world._rng.between(-1.8, 1.8)
+		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0) + (7.0 if type == Sloane.TYPE else 0.0)),
+			cover = -1, close = false, left = 1.2, span = 1.2})
+		return true
+	if type == &"cavalier":
+		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) - float(Vane.RIDE.side), float(Vane.RIDE.line)),
+			cover = -1, close = false, left = 1.2, span = 1.2})
+		return true
+	var shape := Sewn.body(type)
 	var me := Footing.metres(world.hero.pos)
-	var walls := Footing.walls(world.cover, Footing.half(type))
+	var walls := Footing.walls(world.cover, Footing.half(shape))
 	var middle := _middle(world)
 	var close_free: bool = world.time >= world.next_close and not world.foes.any(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.mind and (f.mind as Mind).close)
 	var options: Array[Dictionary] = []
 	var last: Array[Dictionary] = []       # Vesper s'est avancé jusqu'au fond : toute porte, même à sa hauteur
 	var spare: Array[Dictionary] = []      # porte, si la téléportation n'a aucune place libre
 	for entry: Dictionary in world.config.entries:
-		if Yard.TALL[type] > entry.tall or world.arrivals.any(func(a: Dictionary) -> bool: return a.entry == entry):
+		if Yard.TALL[shape] > entry.tall or world.arrivals.any(func(a: Dictionary) -> bool: return a.entry == entry):
 			continue
 		var at := Vector2(middle + entry.get("x", 0.0), entry.get("y", 0.0) * Footing.Y)
 		var cover := -1
@@ -427,31 +589,31 @@ static func announce(world: World, type: StringName) -> bool:
 			&"door":
 				pass
 			&"flank":
-				if ALOOF.has(type) or not close_free or at.y < me.y + REAR_ROOM:
+				if ALOOF.has(shape) or not close_free or at.y < me.y + REAR_ROOM:
 					continue
 			&"cover":
 				var c := world.cover_at(entry.cover)
 				if not c or _held(world, null, c.id):
 					continue
 				var base := c.base if c.base else Footing.CRATE
-				at = Footing.metres(c.pos) + Vector2((base.x + base.y) / 2.0, -base.z - Footing.half(type).y - .2)
+				at = Footing.metres(c.pos) + Vector2((base.x + base.y) / 2.0, -base.z - Footing.half(shape).y - .2)
 				cover = c.id
 			&"teleport":
-				if type not in TELEPORTS or not close_free:
+				if shape not in TELEPORTS or not close_free:
 					continue
 				at = Vector2(clampf(me.x + world._rng.between(-1.8, 1.8), middle - 2.4, middle + 2.4), me.y - world._rng.between(NEAR[0], NEAR[1]))
-				if not clear(world, type, at) or _risky(world, at):
+				if not clear(world, shape, at) or _risky(world, at):
 					continue
 		var close: bool = at.distance_to(me) < CLOSE
 		if entry.kind == &"door" and at.distance_to(me) > 2.5:
 			last.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
-		if ALOOF.has(type) and me.y - at.y < ALOOF[type].enter:
+		if ALOOF.has(shape) and me.y - at.y < ALOOF[shape].enter:
 			if entry.kind == &"door":
 				spare.append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = false, left = WARN[entry.kind], span = WARN[entry.kind]})
 			continue
 		if entry.kind != &"flank" and at.y > me.y - 3.0 or close and not close_free or entry.kind not in [&"door", &"flank"] and Footing.blocked(at, walls):
 			continue
-		(spare if entry.kind == &"door" and type in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
+		(spare if entry.kind == &"door" and shape in TELEPORTS and close_free else options).append({entry = entry, kind = entry.kind, type = type, at = at, cover = cover, close = close, left = WARN[entry.kind], span = WARN[entry.kind]})
 	if options.is_empty():
 		options = spare
 	if options.is_empty() and world.foes.is_empty() and world.arrivals.is_empty():
@@ -482,6 +644,24 @@ static func arrive(world: World, dt: float) -> void:
 		foe.pos = spot(a.at)
 		foe.origin_x = foe.pos.x
 		foe.vel = Vec.new()
+		if a.type == &"cavalier":
+			Vane.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == Sloane.TYPE:
+			Sloane.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == &"veuve":
+			Veuve.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == Drone.TYPE:
+			foe.hp = ceilf(foe.hp * Drone.HEALTH)
+			foe.max_hp = foe.hp
+			Drone.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
 		if a.type == &"gatling":
 			Gatling.enter(world, foe)
 			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
@@ -532,6 +712,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 	var me := Footing.metres(foe.pos)
 	mind.left -= dt
 	mind.stay += dt
+	_hunt(world, foe, mind, dt)
 	if mind.state == &"enter":
 		# Il franchit la porte et rejoint le terrain ; il ne tire pas avant.
 		foe.halted = false
@@ -621,6 +802,11 @@ static func _pressed(world: World, foe: Body.Foe) -> bool:
 	return me.distance_to(Footing.metres(world.hero.pos)) < SNAP.near and clear(world, foe.type, me)
 
 
+static func _close(world: World, foe: Body.Foe, near: float) -> bool:
+	var me := Footing.metres(foe.pos)
+	return me.distance_to(Footing.metres(world.hero.pos)) < near and clear(world, foe.type, me)
+
+
 static func _hide(world: World, mind: Mind) -> void:
 	mind.state = &"hide"
 	mind.left = world._rng.between(HIDE[0], HIDE[1])
@@ -638,7 +824,7 @@ static func _turn(mind: Mind, plan: Dictionary) -> void:
 ## Le point de chute est celui où Vesper se trouve au début du geste.
 static func _lob(world: World, foe: Body.Foe, mind: Mind) -> void:
 	Gas.begin(world)
-	mind.lob = Footing.metres(world.hero.pos)
+	mind.lob = world.dark_mark if Power.dark(world) else Footing.metres(world.hero.pos)
 	foe.telegraph = Gas.LEAD
 
 
@@ -653,6 +839,8 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			else:
 				world._fire_foe(foe)
 			mind.shots += 1
+			mind.quiet = 0.0
+			mind.flushed = false
 			mind.state = &"rest"
 			mind.left = plan.after
 			if mind.snap:
@@ -663,6 +851,15 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 				if foe.telegraph > 0.0:
 					mind.state = &"aim"      # second tir ajusté
 		return
+	# Le tireur d'élite serré de près sort son arme de poing, sans attendre son tour.
+	if foe.type == &"sniper" and world.time >= mind.snap_at and _close(world, foe, SIDEARM.near):
+		mind.snap = false
+		mind.close_shot = true
+		mind.snap_at = world.time + SNAP.rest
+		foe.telegraph = lead(world, SIDEARM.lead)
+		foe.aim_point = null
+		return
+	mind.close_shot = false
 	if mind.snap:
 		if not _pressed(world, foe):
 			mind.snap = false
@@ -670,7 +867,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 			Cole.ready(world, foe, mind)
 			return
 		elif world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and f.telegraph > 0.0).size() < SNAP.shooters:
-			foe.telegraph = plan.lead * SNAP.lead
+			foe.telegraph = lead(world, plan.lead * SNAP.lead)
 			foe.aim_line = Yard.project(world.hero.pos).y
 			foe.aim_point = Vec.new(Yard.project(world.hero.pos).x, world.hero_chest().y) if foe.type == &"sniper" else null
 			return
@@ -692,7 +889,7 @@ static func _aim(world: World, foe: Body.Foe, mind: Mind, plan: Dictionary, dt: 
 	if foe.type == &"marshal":
 		Cole.ready(world, foe, mind)
 		return
-	foe.telegraph = plan.lead + (REAR_LEAD if mind.rear else 0.0)
+	foe.telegraph = lead(world, plan.lead + (REAR_LEAD if mind.rear else 0.0)) * (float(ASSAULT.lead) if assault(world) and foe.type not in BOSSES else 1.0)
 	if foe.type == &"sniper":
 		var at := Yard.project(world.hero.pos)
 		foe.aim_line = at.y

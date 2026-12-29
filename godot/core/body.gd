@@ -24,6 +24,8 @@ var base := Vector3.ZERO
 
 
 class Shot extends Body:
+	var close := false      # passe tout près de Vesper
+	var grazed := false
 	var damage: float
 	var ttl: float
 	var flight: Ballistics.Flight
@@ -39,10 +41,18 @@ class Shot extends Body:
 	var weapon := &""
 	var free := false              # rafale du Duel : sans limite de portée, pour les seuls marqués
 	var over := -1                 # abri de Vesper, par-dessus lequel il tire
+	var fuse := -1                 # transformateur visé, voir Power
 	var above := -INF               # gatling : passe au-dessus des abris dont la ligne au sol est avant celle-ci
 	var ghost := false             # percée du Duel : traverse les couverts
 	var origin := Vector2.ZERO      # départ au sol, en mètres
 	var volley := 0          # plombs d'un même tir
+	var relay := -1          # paroi de verre à atteindre avant de repartir, voir Ricochet
+	var relay_at := Vector2.ZERO
+	var then_foe := -1       # ennemi visé après le rebond
+	var then_goal := Vector2.ZERO
+	var then_line := 0.0
+	var bounced := false
+	var over_rock := false     # après le verre, vers la Veuve : les rochers ne l’arrêtent pas
 
 
 class Loot extends Body:
@@ -71,6 +81,8 @@ class Foe extends Body:
 	var crouch := 0.0
 	var move: Tactics.Movement
 	var mind: RefCounted      # prototype tactique, voir skirmish.gd
+	var sewn := false        # Recousu, voir Sewn
+	var freed := 0.0         # secondes restantes au service de Vesper
 	# Baron, tireur d'élite et chargeur.
 	var phase := 1
 	var aim_point: Vec

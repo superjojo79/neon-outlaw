@@ -13,6 +13,20 @@
  "sol": {"matiere": "sable", "voies": []},
  "calme": 4.0,
  "decor": [
+  {"piece": "sol-ornieres", "x": -2.6, "z": 19},
+  {"piece": "sol-ornieres", "x": -3.4, "z": 25.5},
+  {"piece": "sol-ligne-tir", "x": -1.9, "z": 12.3},
+  {"piece": "sol-ligne-tir", "x": 0, "z": 12.3},
+  {"piece": "sol-ligne-tir", "x": 1.9, "z": 12.3},
+  {"piece": "sol-douilles", "x": -0.8, "z": 13.4},
+  {"piece": "sol-douilles", "x": 1.0, "z": 21.5},
+  {"piece": "sol-douilles", "x": -2.0, "z": 26},
+  {"piece": "sol-cables", "x": -2.4, "z": 20.6},
+  {"piece": "sol-cables", "x": 2.6, "z": 32},
+  {"piece": "sol-plaque", "x": 0.3, "z": 16.6},
+  {"piece": "sol-foyer", "x": 4.1, "z": 17.9},
+  {"piece": "cloture", "x": -5.4, "z": 23},
+  {"piece": "cloture", "x": 6.0, "z": 21.5},
   {"piece": "caravane", "x": -5.8, "z": 34},
   {"piece": "antenne-basse", "x": -6.9, "z": 33.9},
   {"piece": "tente", "x": -7.2, "z": 26},
@@ -33,19 +47,25 @@
   {"piece": "cactus", "x": -4.2, "z": 54},
   {"piece": "cactus", "x": 8, "z": 70},
   {"piece": "eolienne", "x": 9.5, "z": 58},
-  {"piece": "avis-holo", "x": -9.6, "z": 56},
+  {"piece": "projecteur-holo", "x": -3.6, "z": 42},
+  {"piece": "borne-avis", "x": -3.6, "z": 42},
+  {"piece": "panneaux-solaires", "x": -4.4, "z": 28.5},
+  {"piece": "cible-robot", "x": 4.0, "z": 23},
+  {"piece": "cible-robot", "x": 4.6, "z": 33},
+  {"piece": "cible-robot", "x": -3.9, "z": 33},
+  {"piece": "drone-abattu", "x": -4.05, "z": 16.4},
   {"piece": "aiguille", "x": -17, "z": 96},
   {"piece": "aiguille", "x": 20, "z": 112},
   {"piece": "aiguille", "x": 9, "z": 140}
  ],
  "couverts": [
-  {"piece": "caisse", "x": -1.9, "z": 19.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 0.2, "z": 24.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 2.2, "z": 18.5, "contact": "caisse"},
-  {"piece": "caisse", "x": -1.2, "z": 29.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 1.7, "z": 28.0, "contact": "caisse"},
-  {"piece": "caisse", "x": 1.4, "z": 15.5, "contact": "caisse"},
-  {"piece": "caisse", "x": -1.7, "z": 15.0, "contact": "caisse"}
+  {"piece": "abri-accu", "x": -1.9, "z": 19.5, "contact": "caisse"},
+  {"piece": "abri-pieces", "x": 0.2, "z": 24.5, "contact": "caisse"},
+  {"piece": "abri-pieces", "x": 2.2, "z": 18.5, "contact": "caisse"},
+  {"piece": "abri-pieces", "x": -1.2, "z": 29.5, "contact": "caisse"},
+  {"piece": "abri-accu", "x": 1.7, "z": 28.0, "contact": "caisse"},
+  {"piece": "abri-accu", "x": 1.4, "z": 15.5, "contact": "caisse"},
+  {"piece": "abri-pieces", "x": -1.7, "z": 15.0, "contact": "caisse"}
  ],
  "entrees": [
   {"sorte": "porte", "x": -6.8, "z": 26, "taille": 2.8},
@@ -55,8 +75,8 @@
  ],
  "ennemis": {"pv": 40, "degats": 6, "vitesse": 3.9, "max_presents": 2, "dernier": null},
  "vagues": [
-  {"composition": {"bandit": 1}, "formation": "line", "cadence": 0.6},
-  {"composition": {"bandit": 2}, "formation": "flanks", "cadence": 0.6},
-  {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.6}
+  {"composition": {"bandit": 2}, "formation": "line", "cadence": 0.6},
+  {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.6},
+  {"composition": {"bandit": 4}, "formation": "flanks", "cadence": 0.6}
  ]
 }

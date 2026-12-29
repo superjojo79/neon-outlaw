@@ -1,0 +1,230 @@
+{
+ "format": 1,
+ "id": "arc4-bloc",
+ "titre": "Le bloc",
+ "acte": 1,
+ "description": "Vesper reconnaît la table. Sur les plans, la signature de Jonas.",
+ "tactique": true,
+ "graine": 61,
+ "musique": "citadel",
+ "kit": "citadelle",
+ "ambiance": "nuit",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "dalle",
+  "voies": []
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "rempart-a",
+   "x": -7.5,
+   "z": [
+    18,
+    30
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": 7.5,
+   "z": [
+    20,
+    32
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": -7.5,
+   "z": [
+    30,
+    42
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": 7.5,
+   "z": [
+    32,
+    44
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": -7.5,
+   "z": [
+    42,
+    54
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": 7.5,
+   "z": [
+    44,
+    56
+   ]
+  },
+  {
+   "piece": "rempart-b",
+   "x": -7.5,
+   "z": [
+    54,
+    66
+   ]
+  },
+  {
+   "piece": "rempart-a",
+   "x": 7.5,
+   "z": [
+    56,
+    68
+   ]
+  },
+  {
+   "piece": "porte-citadelle",
+   "x": 0,
+   "z": 78
+  },
+  {
+   "piece": "table-essais",
+   "x": -4.6,
+   "z": 22
+  },
+  {
+   "piece": "table-essais",
+   "x": 4.6,
+   "z": 27
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "armoire",
+   "x": -1.6,
+   "z": 30,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": 1.7,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": -0.9,
+   "z": 23,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.25,
+   "z": 26,
+   "contact": "courant"
+  },
+  {
+   "piece": "transfo",
+   "x": 2.3,
+   "z": 23,
+   "contact": "courant"
+  },
+  {
+   "piece": "armoire",
+   "x": 0.8,
+   "z": 19.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.3,
+   "z": 19,
+   "contact": "courant"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": 1.7,
+   "z": 15.8,
+   "contact": "caisse"
+  },
+  {
+   "piece": "armoire",
+   "x": -1.6,
+   "z": 14.8,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.6
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.6
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 2,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 44,
+  "degats": 7.2,
+  "vitesse": 4.0,
+  "max_presents": 4,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "sewn": 2,
+    "bandit": 1
+   },
+   "formation": "line",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "sewn": 2,
+    "sniper": 1,
+    "bandit": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.8
+  },
+  {
+   "composition": {
+    "sewn": 2,
+    "enforcer": 1,
+    "robot": 1,
+    "bandit": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.75
+  }
+ ]
+}

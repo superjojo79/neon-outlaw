@@ -1,7 +1,7 @@
 extends SceneTree
 ## Joueur automatique du combat tactique : -- <arme|toutes> <graines> <next|stop> [styles] [sans-masque] [compte]. Mesure victoires, durée, PV, tirs.
 ## lieu=1.2 : un lieu de campagne au lieu de l'arène ; armes=revolver,dual : les armes possédées ; achats=damage_1 :
-## ajouts de boutique ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
+## ajouts de boutique ; aguerri : le mode des réglages ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	Skirmish.on_fall = &"next" if a.size() > 2 and a[2] == "next" else &"stop"
@@ -11,9 +11,10 @@ func _initialize() -> void:
 	for x in a:
 		if "=" in x: opts[x.get_slice("=", 0)] = x.get_slice("=", 1)
 	var clumsy := "maladroit" in a
+	var ricochets := 0
 	var deaths := {}
 	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
-		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var gassed := 0.0; var lobs := 0; var used := {}; var views := {}
+		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var _masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var gassed := 0.0; var lobs := 0; var used := {}; var views := {}
 		var level: Dictionary = Campaign.plan_of(opts.lieu) if opts.has("lieu") else Blueprint.open("res://niveaux/essai-tactique.json").level
 		if "gat" in a: level = Gatling.added(level)
 		for source in n:
@@ -21,6 +22,7 @@ func _initialize() -> void:
 			for bought in String(opts.get("achats", "")).split(",", false):
 				w.upgrade(Campaign.UPGRADES[StringName(bought)][3])
 			w.fitted = true
+			w.veteran = "aguerri" in a
 			if "sans-masque" in a:
 				# Comparaison : chaque bandit au masque redevient un bandit ordinaire.
 				w.config.waves = w.config.waves.duplicate(true)
@@ -44,7 +46,27 @@ func _initialize() -> void:
 					for c in w.cover:
 						if c.sort == &"barrel" and Footing.metres(c.pos).distance_to(Footing.metres(w.hero.pos)) > 4.0 and w.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0 and Footing.metres(f.pos).distance_to(Footing.metres(c.pos)) < 2.0).size() >= 1:
 							w.aim_barrel(c); done = true; barrels += 1; break
-					if best and not done: w.select_target(best.id)
+					if best and not done:
+						w.relay = -1
+						w.select_target(best.id)
+				# Ricochet : cible cachée et une paroi la donne, il la touche (un maladroit met du temps à y penser).
+				if "sans-ricochet" not in a and pick <= (0.0 if clumsy else .3):
+					var seeking: Body.Foe = w.aimed_foe()
+					if w.relay >= 0 and seeking and not w._masked(seeking) and seeking.type != &"glass":
+						w.relay = -1
+					elif w.relay < 0 and seeking and seeking.type != &"barrel" and w._masked(seeking) and w.weapon not in Ricochet.PELLETS:
+						for pane in Ricochet.panes(w):
+							if Ricochet.reaches(w, pane, seeking):
+								w.relay = pane.id
+								if "compte" in a: ricochets += 1
+								break
+				# Drone : quand la visée se charge, il sort du cercle.
+				for f: Body.Foe in w.foes:
+					if f.type == &"drone" and f.mind is Drone.Mind and f.mind.lock > (.65 if clumsy else .4) and Footing.metres(w.hero.pos).distance_to(f.mind.mark) < Drone.RADIUS + .2:
+						var me8 := Footing.metres(w.hero.pos)
+						var side8 := 1.0 if me8.x >= f.mind.mark.x else -1.0
+						if absf(me8.x + side8 * 1.6 - Skirmish._middle(w)) > Blueprint.HALF - .5: side8 = -side8
+						w.follow_target(Skirmish.spot(me8 + Vector2(side8 * 1.8, 0.0))); dodge = .25; way = side8
 				if id == "toutes" and "malin" in a:
 					# Pompe de près ; à vide, il change d'arme au lieu de recharger, et revient ensuite.
 					if w.swap_left <= 0.0 and w.aimed_foe():
@@ -78,7 +100,7 @@ func _initialize() -> void:
 					turning = want != w.weapon
 					if turning and w.swap(): swaps += 1
 				# Cible cachée depuis deux secondes : il change de couloir, comme un joueur.
-				if w.aimed_foe() and w._masked(w.aimed_foe()): veiled += World.STEP
+				if w.aimed_foe() and (w._masked(w.aimed_foe()) or w._civil_ahead()): veiled += World.STEP
 				else: veiled = 0.0
 				if veiled > (4.0 if "place" in a else 2.0) and "fonce" not in a:
 					w.follow_target(Vec.new(200.0 + 130.0 * sin(w.time * .9), w.hero.pos.y))
@@ -122,7 +144,15 @@ func _initialize() -> void:
 					if absf(me7.x + out7.x * 2.0 - Skirmish._middle(w)) > Blueprint.HALF - .5: out7.x = -out7.x
 					w.follow_target(Skirmish.spot(me7 + out7.normalized() * 2.5)); replan = w.time + .4; dodge = .3; way = signf(out7.x)
 					if "compte" in a: gassed += World.STEP if Gas.inside(w) else 0.0
-				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= Skirmish.AMMO[w.weapon].clip * .34 and "nr" not in a and not clumsy: w.reload()
+				# Fouet de Vane : après son temps de réaction, il sort de la ligne d'un pas vif (maladroit : une fois sur deux).
+				for f: Body.Foe in w.foes:
+					if f.type == &"vane" and f.mind.state == &"whip" and f.telegraph < Vane.WHIP.lead - (.6 if clumsy else .3) and Vane.caught(w, f):
+						if not clumsy or f.id % 2 == 0 or int(f.mind.whip_at + w.time) % 2 == 0:
+							var line := (f.mind as Vane.Mind).lash - Footing.metres(f.pos)
+							var out := line.orthogonal().normalized()
+							if out.x * ((f.mind as Vane.Mind).lash.x - Skirmish._middle(w)) > 0.0: out = -out
+							w.follow_target(Skirmish.spot(Footing.metres(w.hero.pos) + out * 1.5)); replan = w.time + .4; dodge = .3; way = signf(out.x)
+				if w.ammo.left <= 0.0 and w.ammo.clip[w.weapon] <= w.ammo.size[w.weapon] * .34 and "nr" not in a and not clumsy: w.reload()
 				if "ns" not in a and not clumsy and w.finish.gauge >= 1.0 and w.foes.size() >= 2 and w.weapon in Finisher.MADE and (w.weapon != &"shotgun" or w.foes.any(func(f: Body.Foe) -> bool: return Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) < 6.0)):
 					if w.special(): specials += 1
 				if w.finish.kind == &"scope" and w.duel_left < 3.6:
@@ -168,6 +198,30 @@ func _initialize() -> void:
 							var road2 := Skirmish.route(me, goal2, Footing.walls(w.cover, Footing.HERO), Skirmish._middle(w))
 							next2 = road2[0] if road2 else goal2
 						if me.distance_to(goal2) > .4: w.follow_target(Skirmish.spot(next2))
+				# Arc 4 : il coupe le courant quand Sloane est derrière sa vitre ou quand les gardes sont nombreux, et sort des cercles.
+				var boss4: Body.Foe = null
+				for f: Body.Foe in w.foes:
+					if f.type == Sloane.TYPE and f.hp > 0.0: boss4 = f
+				var prize := boss4 != null and Sloane.shielded(w, boss4)
+				if "sans-courant" not in a and pick <= (.15 if clumsy else .3) and not Power.dark(w) and not w.aimed_barrel() and (prize or w.foes.size() >= 3):
+					for c in w.cover:
+						if c.sort == Power.SORT and c.hp > 0.0:
+							w.aim_barrel(c); pick = .9 if clumsy else .5; break
+				# Dans le noir, il quitte la place où on le croit.
+				if Power.dark(w) and dodge <= 0.0 and Footing.metres(w.hero.pos).distance_to(w.dark_mark) < 1.4:
+					way = -1.0 if w.hero.pos.x > 200.0 else 1.0
+					w.follow_target(Vec.new(w.hero.pos.x + 60.0 * way, w.hero.pos.y)); dodge = .5 if clumsy else .7
+				if boss4 and boss4.mind is Sloane.Mind:
+					var mind4: Sloane.Mind = boss4.mind
+					var threat := Vector2.INF
+					for strike: Dictionary in mind4.strikes:
+						if strike.left < Sloane.ARM.lead - (.7 if clumsy else .35): threat = strike.at
+					if mind4.broken and mind4.state == &"aim" and boss4.telegraph < Sloane.PUNCH.lead - (.6 if clumsy else .3): threat = mind4.punch_at
+					var me9 := Footing.metres(w.hero.pos)
+					if threat.is_finite() and me9.distance_to(threat) < 1.9:
+						var side9 := 1.0 if me9.x >= threat.x else -1.0
+						if absf(me9.x + side9 * 1.8 - Skirmish._middle(w)) > Blueprint.HALF - .5: side9 = -side9
+						w.follow_target(Skirmish.spot(me9 + Vector2(side9 * 2.0, 0.0))); dodge = .3; way = side9
 				var was6 := {}
 				if "vues" in a:
 					for f in w.foes: was6[f] = Footing.metres(f.pos)
@@ -193,8 +247,10 @@ func _initialize() -> void:
 				if stuck < 3: print(id, source, w.foes.map(func(f): return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
 			wins += int(w.phase == &"levelComplete"); time += w.time
 			if w.phase != &"levelComplete": deaths[w.wave] = deaths.get(w.wave, 0) + 1
+			if w.civil_lost: deaths["civil"] = deaths.get("civil", 0) + 1
 		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
-		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "", " morts par vague %s" % deaths if deaths else "")
+		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], str(used) if used else "", " morts par vague %s" % deaths if deaths else "")
+		if "compte" in a: print("ricochets par partie %.1f" % (float(ricochets) / n))
 		if "compte" in a: print("victoires (gaz) %-9s grenades %.1f  secondes dans le nuage %.1f" % [id, float(lobs) / n, gassed / n])
 	quit()

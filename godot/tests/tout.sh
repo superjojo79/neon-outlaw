@@ -30,6 +30,7 @@ lance campagne --headless
 lance son --headless
 lance prologue --headless
 lance scenes --headless
+lance transitions --headless
 lance marche --headless
 lance vesper --headless
 lance bandit --headless
@@ -37,10 +38,16 @@ lance tactique --headless
 lance sniper --headless
 lance marshal --headless
 lance cole --headless
+lance vane --headless
+lance arc3 --headless
+lance courant --headless
+lance sloane --headless
+lance frisson --headless
 lance enforcer --headless
 lance robot --headless
 lance masque --headless
 lance gaz --headless
+lance debusquer --headless
 lance visee --headless
 lance carabine --headless
 lance arrets --headless

@@ -10,7 +10,7 @@ const FOCAL := 730.0
 const TOP := -188.0
 const BOTTOM := 772.0
 ## Pièces dont l'opacité respire, et leur minimum.
-const PULSES := {"avis-holo": .85, "carte-holo": .85}
+const PULSES := {"avis-holo": .85, "carte-holo": .85, "borne-avis": .85, "borne-avis-basse": .85}
 
 static var _shaders := {}
 var axis := Vector2(205.0, Yard.DRIFT)
@@ -144,11 +144,14 @@ static func _top(texture: Texture2D) -> Color:
 
 ## Ombres et lumières au sol, puis pièces fixes de la plus lointaine à la plus proche.
 func _dress(all: Rect2) -> void:
+	for p in _it.pieces:      # le sol d'abord : les ombres le recouvrent
+		if p.look.type == "plat":
+			_flat(p, 0.0, _image(p.look.image).merged({span = Vector4(p.x0, p.x1, p.z0, p.z1), extra = Vector4(0, 0, 0, 1)}))
 	for p in _it.pieces:      # dans l'ordre du niveau, comme assembler.py
-		if not p.cover:
+		if not p.cover and p.look.type != "plat":
 			_grounded(p, all)
 	for p in _decor():
-		if not PULSES.has(p.name):
+		if not lively(p) and p.look.type != "plat":
 			_raise(p)
 
 
@@ -167,7 +170,7 @@ func moving() -> Dictionary:
 	var made := {rails = [] as Array[Polygon2D], pulses = [] as Array[Polygon2D], views = [] as Array[SubViewport]}
 	var screen := Rect2(0.0, TOP, 400.0, BOTTOM - TOP)
 	var shine: Dictionary = _it.kit.sols.get("voie", {}).get("reflet", {})
-	var tracks: Array = _it.plan.sol.get("voies", []) if shine else []
+	var tracks: Array = _it.plan.sol.get("voies", []) if shine and not _it.plan.sol.get("eteintes", false) else []
 	if tracks:
 		var half: float = _it.kit.sols.voie.largeur / 2.0
 		var box := Rect2()
@@ -194,22 +197,35 @@ func moving() -> Dictionary:
 	var decor := _decor()
 	for i in decor.size():
 		var p := decor[i]
-		if not PULSES.has(p.name):
+		if not lively(p):
 			continue
 		var low: float = p.look.get("base", 0.0)
 		var box := _around(p.x0, p.x1, p.z0, p.z0, low, low + p.look.hauteur).intersection(screen)
 		var over := _open(box, true)
 		_veil = true
 		for q in decor.slice(i + 1):
-			_raise(q)
+			if q.look.type != "plat":
+				_raise(q)
 		_veil = false
 		_canvas = null
 		made.views.append(over)
 		var quad := _live(FRONT, box, over, _image(p.look.image).merged(
 			{span = Vector4(p.x0, p.x1, p.z0, 0), rise = Vector2(low, low + p.look.hauteur), extra = Vector4(1, 0, 0, 0)}))
-		quad.set_meta(&"least", PULSES[p.name])
+		quad.set_meta(&"least", PULSES.get(p.name, 1.0))
+		if p.look.has("boucle"):   # colonnes, rangs, vignettes, images par seconde
+			quad.set_meta(&"boucle", p.look.boucle)
+		if p.look.has("alterne"):   # deux visages de même taille, que le décor fait alterner
+			var first: Dictionary = _image(p.look.image)
+			quad.set_meta(&"faces", [first.image, _texture(p.look.alterne)])
+			if p.look.has("film"):   # colonnes, rangs, vignettes, images par seconde
+				quad.set_meta(&"film", p.look.film)
 		made.pulses.append(quad)
 	return made
+
+
+## Pièce redessinée à chaque image : hologramme qui respire ou film en boucle (`boucle`).
+static func lively(p: Dictionary) -> bool:
+	return PULSES.has(p.name) or p.look.has("boucle")
 
 
 func _live(mode: int, box: Rect2, over: SubViewport, values: Dictionary) -> Polygon2D:
@@ -227,6 +243,8 @@ func _grounded(p: Dictionary, all: Rect2) -> void:
 	if p.look.has("lueur"):
 		var c := _rgb(p.look.lueur)
 		_put(SPILL, all, {span = Vector4(p.x1 if p.x1 < 0.0 else p.x0, 0, p.z0, p.z1), extra = Vector4(c.r, c.g, c.b, 0) * glow}, &"blend_add")
+	if p.look.has("foyer"):   # nappe chaude, jusqu'au milieu de la voie
+		_put(POOL, all, {span = Vector4(p.x, 0, p.z0, 0), rise = Vector2(0, 3.6), extra = Vector4(58, 26, 2, 0) / 255.0 * glow}, &"blend_add")
 	if p.look.type == "dresse":
 		for lamp: Array in p.look.get("lampes", []):
 			_put(POOL, _around(p.x + lamp[0] - 5.7, p.x + lamp[0] + 5.7, p.z0 - 5.7, p.z0 + 5.7, 0.0, 0.0),

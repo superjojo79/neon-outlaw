@@ -25,6 +25,7 @@ def controler(n,kit):
             m=(z[1]-z[0])/p.get('module',1)
             if p['type']!='volume' or m<.99 or abs(m-round(m))>.01: e.append(f"{d['piece']} : longueur {z} non multiple de {p.get('module')} m")
         if d in n.get('decor',[]):
+            if p['type']=='plat': continue
             bord=abs(d['x'])-(p['largeur']/2 if p.get('ancre')!='face' else 0)
             if bord<DEMI and (z[0] if isinstance(z,list) else z)<ap+2: e.append(f"{d['piece']} en x={d['x']} : empiète sur la zone de jeu")
     for c in n.get('couverts',[]):
@@ -113,7 +114,7 @@ class Scene:
         k=np.maximum(s.Y,.5)/s.H; s.xs,s.zs=s.X/k,s.F/k; q=s.Y>0; M=s.kit['sols'][n['sol']['matiere']]; t=s.tex(M['image']); f=np.clip((s.zs-16)/150,0,1)[...,None]**.8*.8
         c=s.lire(t,(s.xs/M['metres'])%1,(s.zs/M['metres'])%1,t[0].shape[0]/M['metres']*np.sqrt(s.zs/s.H)/(k*S),True)[...,:3]; loin=s.brume*(.5+.45*np.exp(-np.maximum(s.Y,0)/9))[...,None]; f=np.maximum(f,.95*np.exp(-np.maximum(s.Y,0)/7)[...,None]); s.o[q]=(c*(1-f)+loin*f)[q]
         V=s.kit['sols'].get('voie'); t=s.tex(V['image']) if V else None
-        R=V.get('reflet') if V else None; couches=[(t,V['longueur'])]+([(s.tex(R['image'],False),R['longueur'])] if R else []) if V else []
+        R=V.get('reflet') if V and not n['sol'].get('eteintes') else None; couches=[(t,V['longueur'])]+([(s.tex(R['image'],False),R['longueur'])] if R else []) if V else []
         for v,(t,lg) in[(v,c) for v in n['sol']['voies'] for c in couches]:
             q=(s.Y>5)&(np.abs(s.xs-v)<V['largeur']/2); c=s.lire(t,(s.xs[q]-v)/V['largeur']+.5,(s.zs[q]/lg)%1,t[0].shape[0]/lg*np.sqrt(s.zs[q]/s.H)/(k[q]*S)); al=c[:,3:]/255; g=f[q]; s.o[q]=s.o[q]*(1-al*(1-g*.7))+c[:,:3]*(1-g)
         L=[]
@@ -122,6 +123,7 @@ class Scene:
             if p['type']=='volume':
                 z0,z1=z if isinstance(z,list) else (z,z+p['module']); x0,x1=(d['x'],d['x']+w) if p['ancre']=='face' and d['x']>0 else (d['x']-w,d['x']) if p['ancre']=='face' else (d['x']-w/2,d['x']+w/2)
             else: z0=z1=z; x0,x1=d['x']-w/2,d['x']+w/2
+            if p['type']=='plat': s.plan(x0,x1,z0,z0+p['profondeur'],0,ref=p['image']); continue
             L.append((z0,d,p,x0,x1,z1))
         for z0,d,p,x0,x1,z1 in L:
             if z0<80 and not p.get('base'): s.ombre(x0,x1,z0,max(z1,z0+.15),.75,.28 if x1-x0<1.5 else .55)

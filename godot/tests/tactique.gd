@@ -395,9 +395,11 @@ func _specials() -> void:
 	_ok(Footing.metres(near.pos).distance_to(Footing.metres(world.hero.pos)) > 5.0, "il recule")
 	_ok(world.foe_shots.is_empty() and crates > 0 and world.cover.size() <= all - crates, "balles effacées, abris brisés : %d" % crates)
 	_scope()
+	_veteran()
 	_aid()
 	_snap()
 	_distant()
+	_sidearm()
 	_reach()
 	_wheel()
 	_volley()
@@ -424,6 +426,17 @@ func _specials() -> void:
 	_ok(best > Finisher.GAUGE.late and best < Finisher.GAUGE.late * 1.5, "l'esquive tardive rapporte une fois : %.2f" % best)
 
 
+func _veteran() -> void:
+	for hard: bool in [false, true]:
+		var world := _world(5, true)
+		world.cover.clear()
+		world.veteran = hard
+		var hp := world.hero.hp
+		world._damage_hero(10.0)
+		_ok(absf(hp - world.hero.hp - (13.0 if hard else 10.0)) < .01, "Aguerri %s : dégâts %.1f" % [hard, hp - world.hero.hp])
+		_ok(absf(Skirmish.lead(world, 1.0) - (.8 if hard else 1.0)) < .001, "Aguerri %s : visée" % hard)
+
+
 func _scope() -> void:
 	for case: Array in [["tête", true, 0.0], ["corps", false, .4], ["chef", true, .85]]:
 		var world := _world(5, true)
@@ -441,7 +454,7 @@ func _scope() -> void:
 		_ok(world.hero.pos.x == place.x and world.hero.pos.y == place.y, "Vesper ne bouge plus")
 		var skull := Finisher.head(prey)
 		if case[1]:
-			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain, 10.0)
+			world.finish.pull((Vector2(skull.x, skull.y) - world.finish.sight) / Finisher.SCOPE.gain)
 			_ok(world.finish.seen(world)[1], "le doigt amène la croix sur la tête")
 		world.finish.release = true
 		world.step()
@@ -462,6 +475,9 @@ func _scope() -> void:
 		world.finish.sight = feet + (case[0] as Vector2) * Yard.height(feet.y, 1.0)
 		world.finish.release = true
 		world.finish.update(world, World.STEP)
+		_ok(world.finish.kind == &"scope", "lever le doigt dans le vide ne gâche pas le coup")
+		world.duel_left = .0
+		world.finish.fan(world)
 		_ok(prey.hp == 100.0 and world.finish.echo.sort == &"miss" and (world.finish.echo.word as String).ends_with(case[1]), "manqué : %s" % world.finish.echo.word)
 	# L'acier arrête la balle, le bois non ; l'acier ne cède jamais.
 	for sort: StringName in [&"steel", &"crate"]:
@@ -527,6 +543,32 @@ func _scope() -> void:
 	_ok(Footing.metres(stuck.pos).distance_to(Vector2(3.0, 16.5)) < .1, "il contourne deux couverts serrés : %s" % Footing.metres(stuck.pos))
 
 
+## Le tireur d'élite serré de près sort son arme de poing : trois balles, sans attendre.
+func _sidearm() -> void:
+	for gap: float in [5.0, 12.0]:
+		var world := _world(3, true)
+		world.cover.clear()
+		world.hero.hp = 1e6
+		world.hero.pos = Skirmish.spot(Vector2(2.9, 12.0 + gap))
+		var foe := _put(world, &"sniper", Vector2(2.9, 12.0), 1e6)
+		foe.mind = Skirmish.Mind.new()
+		foe.fire_in = INF
+		var mind: Skirmish.Mind = foe.mind
+		mind.state = &"aim"
+		mind.left = Skirmish.PATIENCE
+		mind.peek = Vector2(2.9, 12.0)
+		# Acculé : il vient de rompre le contact et ne peut pas recommencer tout de suite.
+		mind.flee_at = INF
+		var salvo := 0
+		for i in 60 * 3:
+			world.step()
+			world.hero.hp = 1e6
+			if salvo == 0:
+				# De si près, les balles touchent dans le pas même du tir : on compte aussi les coups reçus.
+				salvo = world.foe_shots.size() + world.events.filter(func(e: Dictionary) -> bool: return e.type == &"hero_hit").size()
+		_ok(salvo == (3 if gap < Skirmish.SIDEARM.near else 1), "sniper à %.0f m : %d balle(s)" % [gap, salvo])
+
+
 ## Vesper fonce : l'ennemi tout proche s'arrête et tire vite, au lieu de courir sans répondre.
 func _distant() -> void:
 	for source in 6:
@@ -541,7 +583,7 @@ func _distant() -> void:
 			# Vesper avance jusqu'au milieu, puis fonce.
 			var want := 22.0 if i < 60 * 15 else 14.0 if i < 60 * 30 else 5.0
 			world.follow_target(Skirmish.spot(Vector2(Footing.metres(world.hero.pos).x, want)))
-			var before := Footing.metres(foe.pos).y
+			var _before := Footing.metres(foe.pos).y
 			world.step()
 			world.hero.hp = 1e6
 			var me := Footing.metres(foe.pos)
@@ -591,6 +633,10 @@ func _wheel() -> void:
 
 func _snap() -> void:
 	for type: StringName in Skirmish.MINDS:
+		if Vane.is_vane(type):
+			continue      # elle ne s'arrête pas pour tirer d'instinct : son fouet est testé dans vane.gd
+		if type in [Drone.TYPE, Veuve.TYPE, Sloane.TYPE]:
+			continue      # visée chargée ou annonce de maître : testés dans arc3.gd et sloane.gd
 		var world := _world(5, true)
 		world.cover.clear()
 		var at := Footing.metres(world.hero.pos)
@@ -620,15 +666,24 @@ func _aid() -> void:
 	_run(world, 1.5)
 	_ok(not world.finish.seen(world)[1], "sans geste, la croix ne va pas seule à la tête")
 	var skull := Finisher.head(prey)
-	world.finish.sight = Vector2(skull.x + skull.z * 1.8, skull.y)
+	world.finish.sight = Vector2(skull.x + skull.z * 1.3, skull.y)
 	_run(world, 1.0)
 	_ok(world.finish.seen(world)[1], "tout près de la tête, elle y glisse")
 	prey.pos = Skirmish.spot(Footing.metres(prey.pos) + Vector2(.15, 0.0))
 	world.step()
 	_ok(world.finish.seen(world)[1], "elle suit l'ennemi qui bouge")
 	var before := world.finish.sight
-	world.finish.pull(Vector2(100, 0), 1.0)
-	_ok(absf(world.finish.sight.x - before.x - 20.0) < .1, "100 de doigt : 20 de visée")
+	world.finish.pull(Vector2(100, 0))
+	_ok(absf(world.finish.sight.x - before.x - 100.0 * Finisher.SCOPE.gain) < .1, "le doigt garde le même pas")
+	world.finish.sight = Vector2(Finisher.head(prey).x + 6.0, before.y + 14.0)
+	_run(world, 1.0)
+	_ok(absf(world.finish.sight.x - Finisher.head(prey).x) < 1.0 and not world.finish.seen(world)[1], "doigt posé : elle se centre sans monter")
+	var other := _put(world, &"bandit", at + Vector2(-2.0, -12.0), 1e6)
+	_still(other)
+	world.finish.turn(world)
+	_ok(world.finish.seen(world)[0] == other and not world.finish.seen(world)[1], "un toucher passe à la cible suivante, au buste")
+	world.finish.turn(world)
+	_ok(world.finish.seen(world)[0] == prey, "puis revient à la première")
 
 
 func _volley() -> void:
@@ -808,7 +863,6 @@ func _crossing() -> void:
 	Skirmish.announce(world, &"gatling")
 	var volleys := 0
 	var last := &""
-	var first := -1.0
 	var held := 0.0
 	for i in 60 * 30:
 		world.step()
@@ -819,7 +873,6 @@ func _crossing() -> void:
 		var state: StringName = world.foes[0].mind.state
 		if state == &"burst" and last != &"burst":
 			volleys += 1
-			if volleys == 1: first = 1000.0 - world.hero.hp
 		if state == &"open" and last == &"burst": held = 1000.0 - world.hero.hp
 		last = state
 	_ok(volleys == 2 and last == &"leave" and world.foes.is_empty(), "un passage, %d rafales, puis il sort" % volleys)

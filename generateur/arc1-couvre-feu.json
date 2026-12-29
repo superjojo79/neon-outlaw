@@ -13,8 +13,11 @@
  "sol": {"matiere": "terre", "voies": []},
  "calme": 4.0,
  "decor": [
+  {"piece": "guetteur", "x": 3.2, "z": 50},
+  {"piece": "herse", "x": 3.6, "z": 21},
+  {"piece": "herse", "x": -3.6, "z": 33},
+  {"piece": "herse", "x": 3.6, "z": 32},
   {"piece": "carte-holo", "x": 7.4, "z": 36},
-  {"piece": "avis-holo", "x": -8.6, "z": 50},
   {"piece": "enseigne-magasin", "x": -4.8, "z": 28.8},
   {"piece": "antenne", "x": -9.4, "z": 35},
   {"piece": "sherif", "x": -6.8, "z": [19, 26.5]},
@@ -34,12 +37,12 @@
   {"piece": "baril", "x": 4.4, "z": 37}
  ],
  "couverts": [
-  {"piece": "caisse", "x": -1.9, "z": 19.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 0.2, "z": 24.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 2.2, "z": 18.5, "contact": "caisse"},
-  {"piece": "caisse", "x": -1.2, "z": 29.5, "contact": "caisse"},
-  {"piece": "caisse", "x": 1.7, "z": 28.0, "contact": "caisse"},
-  {"piece": "caisse", "x": 1.4, "z": 15.5, "contact": "caisse"},
+  {"piece": "abri-syndicat", "x": -1.9, "z": 19.5, "contact": "caisse"},
+  {"piece": "abri-planches", "x": 0.2, "z": 24.5, "contact": "caisse"},
+  {"piece": "abri-syndicat", "x": 2.2, "z": 18.5, "contact": "caisse"},
+  {"piece": "abri-planches", "x": -1.2, "z": 29.5, "contact": "caisse"},
+  {"piece": "abri-syndicat", "x": 1.7, "z": 28.0, "contact": "caisse"},
+  {"piece": "abri-planches", "x": 1.4, "z": 15.5, "contact": "caisse"},
   {"piece": "baril", "x": -0.9, "z": 28.6, "contact": "explosif"}
  ],
  "entrees": [
@@ -51,8 +54,8 @@
  "ennemis": {"pv": 40, "degats": 7, "vitesse": 3.9, "max_presents": 3, "dernier": null},
  "vagues": [
   {"composition": {"bandit": 3}, "formation": "flanks", "cadence": 0.7},
-  {"composition": {"robot": 1}, "formation": "line", "cadence": 0.7},
-  {"composition": {"bandit": 3, "robot": 1}, "formation": "flanks", "cadence": 0.7},
-  {"composition": {"bandit": 4, "robot": 1}, "formation": "flanks", "cadence": 0.8}
+  {"composition": {"robot": 1, "bandit": 1}, "formation": "line", "cadence": 0.7},
+  {"composition": {"bandit": 4, "robot": 1}, "formation": "flanks", "cadence": 0.7},
+  {"composition": {"bandit": 5, "robot": 1}, "formation": "flanks", "cadence": 0.8}
  ]
 }

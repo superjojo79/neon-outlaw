@@ -1,8 +1,9 @@
 """Portraits des marchands et leur comptoir, écrits dans assets/marchands/.
 
-    python3 art/marchands.py odile-detouree.png jonas-marchand-gemini.png
+    python3 art/marchands.py odile-detouree.png jonas-marchand-gemini.png rivet-detoure.png
+    python3 art/marchands.py saloon
 
-Odile arrive détourée. Jonas est sur fond vert : on retire le vert, le trait de
+Odile et Rivet arrivent détourés. Jonas est sur fond vert : on retire le vert, le trait de
 table et le liseré jaune, sans passer le trait d'encre.
 """
 import random
@@ -11,13 +12,16 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy import ndimage
 
 OUT = Path(__file__).resolve().parents[1] / "assets" / "marchands"
 TABLE = range(962, 984)     # rangées du trait de table de l'image de Jonas
+SALOON = Path(__file__).parent / "sources" / "saloon-odile-planche.png"
+BAND = (380, 1102)          # rangées gardées : étagères et établi, au format de l'étal
 
 
 def keyed(path):
+    from scipy import ndimage   # le saloon s'en passe
+
     rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     solid = g - np.maximum(r, b) < 18
@@ -92,9 +96,23 @@ def counter(width=1200, height=450, top=192):
     return image
 
 
-def main(odile, jonas):
+def saloon():
+    """Fond de l'étal d'Odile : recadré, adouci, et assombri là où elle se tient."""
+    image = Image.open(SALOON).convert("RGB")
+    image = image.crop((0, BAND[0], image.width, BAND[1])).filter(ImageFilter.GaussianBlur(1.1))
+    h, w = image.height, image.width
+    y, x = np.mgrid[0:h, 0:w]
+    behind = np.clip(1.3 - np.hypot((x - w / 2) / (w * .36), (y - h * .36) / (h * .46)), 0, 1)
+    shade = .94 - .34 * behind
+    pixels = np.asarray(image) * shade[..., None]
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, image in (("odile", Image.open(odile).convert("RGBA")), ("jonas", keyed(jonas))):
+    Image.fromarray(pixels.astype(np.uint8)).save(OUT / "saloon-odile.webp", quality=92, method=6)
+
+
+def main(odile, jonas, rivet):
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, image in (("odile", Image.open(odile).convert("RGBA")), ("jonas", keyed(jonas)),
+                        ("rivet", Image.open(rivet).convert("RGBA"))):
         box = image.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
         image = image.crop(box)
         image.save(OUT / f"{name}.webp", quality=92, method=6)
@@ -104,4 +122,7 @@ def main(odile, jonas):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    if sys.argv[1:] == ["saloon"]:
+        saloon()
+    else:
+        main(*sys.argv[1:4])

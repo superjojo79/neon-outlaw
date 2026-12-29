@@ -7,6 +7,7 @@ const TEAL := Color("76ffd8")
 const EMBER := Color("ff9a4a")
 const PINK := Color("ff5f86")
 const GOLD := Color("ffc287")
+const VOLT := Color("f4ff4a")     # le jaune électrique de Vane
 const LOOT := {&"health": Color("ff6b7d"), &"xp": Color("6fe3ff"), &"credits": Color("ffd166")}
 
 var streaks: Array = []
@@ -21,10 +22,14 @@ var bands: Array = []        # bandes visées par la gatling : [début, fin, par
 var warnings: Array = []      # visée ennemie : [place, rayon, avancement]
 var target := Vector3.ZERO
 var sights: Array = []       # visée du sniper et de Cole : départ, bout, temps restant, couleur
+var lashes: Array = []      # fouet annoncé : pieds de Vane, bout au sol, temps restant (1 à 0), main
+var charges: Array = []      # Vane à pied : visage, main, hauteur à l'écran
+var _cracks: Array = []     # coup de fouet : main, bout, date
 var tags: Array = []         # mots au-dessus d'un ennemi : [point, texte, couleur]
 var arrows: Array = []       # charge du taureau : place au sol, taille
 var denied: Array = []       # [point, texte, fin] : coup spécial refusé
 var sheltered: Array = []    # ennemis que le Verdict ne peut pas atteindre
+var hunted: Array = []       # [tête, hauteur] : les derniers ennemis cachés, à trouver
 var marks: Array = []        # ennemis marqués pendant le Duel
 var shield := Vector4.ZERO   # centre, un mètre à l'écran, part restante
 var _rings: Array = []
@@ -67,6 +72,9 @@ func clear() -> void:
 	_rings.clear()
 	_beams.clear()
 	sights.clear()
+	lashes.clear()
+	charges.clear()
+	_cracks.clear()
 	arrows.clear()
 	marks.clear()
 	denied.clear()
@@ -80,10 +88,16 @@ func clear() -> void:
 	dots.clear()
 
 
+## La lanière claque : un éclair de la main au sol.
+func crack(hand: Vector2, end: Vector2, now: float) -> void:
+	_cracks.append([hand, end, now])
+
+
 func refresh(now: float) -> void:
 	clock = now
 	_flashes = _flashes.filter(func(f: Array) -> bool: return now - f[3] < f[4])
 	_sparks = _sparks.filter(func(s: Array) -> bool: return now - s[3] < s[4])
+	_cracks = _cracks.filter(func(c: Array) -> bool: return now - c[2] < .28)
 	_puffs = _puffs.filter(func(p: Array) -> bool: return now - p[2] < .45)
 	_rings = _rings.filter(func(r: Array) -> bool: return now - r[3] < r[4])
 	_beams = _beams.filter(func(b: Array) -> bool: return now - b[3] < b[4])
@@ -93,6 +107,17 @@ func refresh(now: float) -> void:
 func _halo(at: Vector2, size: Vector2, color: Color, angle := 0.0) -> void:
 	draw_set_transform(at, angle)
 	draw_texture_rect(Glow.spot(2.0), Rect2(-size, size * 2.0), false, color)
+
+
+## Un éclair brisé, qui change à chaque image.
+func _bolt(from: Vector2, to: Vector2, tint: Color) -> void:
+	var points := PackedVector2Array([from])
+	var side := (to - from).orthogonal().normalized()
+	for i in range(1, 9):
+		points.append(from.lerp(to, i / 9.0) + side * sin(clock * 61.0 + i * 12.9) * 6.0)
+	points.append(to)
+	draw_polyline(points, Color(tint, tint.a * .4), 6.0, true)
+	draw_polyline(points, tint, 2.0, true)
 
 
 func _draw() -> void:
@@ -190,6 +215,18 @@ func _draw() -> void:
 	for s: Array in sights:
 		var tint: Color = s[3] if s.size() > 3 else Color(.97, .5, 1)
 		draw_dashed_line(s[0], s[1], Color(tint, .55 + .3 * sin(clock * 40.0)), 2.4 if s.size() > 3 else 1.6, 7.0)
+	for c: Array in charges:
+		_halo(c[0], Vector2.ONE * c[2] * .16, Color(VOLT, .55))
+		draw_set_transform(Vector2.ZERO)
+		_bolt(c[1], (c[1] as Vector2) + Vector2(c[2] * .1, c[2] * .34), Color(VOLT, .9))
+	for l: Array in lashes:
+		# La bande au sol se remplit jusqu'au claquement.
+		var side: Vector2 = ((l[1] as Vector2) - (l[0] as Vector2)).orthogonal().normalized() * 8.0
+		draw_colored_polygon(PackedVector2Array([l[0] - side * .5, l[1] - side, l[1] + side, l[0] + side * .5]), Color(VOLT, .16 + .1 * sin(clock * 30.0)))
+		draw_line(l[0], (l[0] as Vector2).lerp(l[1], 1.0 - l[2]), Color(VOLT, .85), 2.4, true)
+		_bolt(l[3], (l[3] as Vector2) + Vector2(0, 14), VOLT)
+	for c: Array in _cracks:
+		_bolt(c[0], c[1], Color(VOLT, 1.0 - (clock - c[2]) / .28))
 	for a: Array in arrows:
 		var pulse: float = .55 + .35 * sin(clock * 35.0)
 		for i in 2:
@@ -209,6 +246,12 @@ func _draw() -> void:
 			var way := Vector2.from_angle(i * PI / 2.0)
 			draw_line(m[0] + way * m[1] * .55, m[0] + way * m[1] * 1.35, Color(1, .8, .4), 2.0, true)
 	draw_set_transform(Vector2.ZERO)
+	for h: Array in hunted:
+		# Chevron qui descend au-dessus de l'ennemi caché, visible par-dessus les abris.
+		var tip: Vector2 = h[0] - Vector2(0.0, 10.0 - absf(sin(clock * 5.0)) * 7.0)
+		var arrow := PackedVector2Array([tip - Vector2(9, 12), tip, tip - Vector2(-9, 12)])
+		draw_polyline(arrow, Color(.04, .05, .08), 7.0, true)
+		draw_polyline(arrow, EMBER, 3.5, true)
 	for at: Vector2 in sheltered:
 		_tag(at, "ABRITÉ", Color(.72, .78, .82))
 	for t: Array in tags:
@@ -228,5 +271,8 @@ func _draw() -> void:
 
 func _tag(at: Vector2, text: String, color: Color) -> void:
 	var font := ThemeDB.fallback_font
-	draw_string_outline(font, at - Vector2(70.0, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, 140, 13, 5, Color(.04, .05, .08))
-	draw_string(font, at - Vector2(70.0, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, 140, 13, color)
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	# Entier et dans l'écran : une phrase longue était coupée à 140 points.
+	var left := Vector2(clampf(at.x - wide / 2.0, 4.0, maxf(4.0, 396.0 - wide)), at.y)
+	draw_string_outline(font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(.04, .05, .08))
+	draw_string(font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)

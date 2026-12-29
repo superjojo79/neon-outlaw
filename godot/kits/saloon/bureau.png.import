@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/bureau.png-81d23d9aff8d8b15f4cfde77b056bd50.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

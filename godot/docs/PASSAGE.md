@@ -107,7 +107,9 @@ Version inchangée (0.47.0), ni installation, ni PR.
 ## Étal des marchands (branche `claude/project-thread-sev65o`)
 
 - `view/etal.tscn` + `etal.gd` (`Stall`) : décor du lieu, portrait, comptoir, nom et mot. Styles du texte dans la scène. Un marchand de plus : son image dans `Stall.PORTRAITS`.
-- La boutique appartient au dernier lieu fini (`Screens._stall_place`), le camp au départ : son marchand et son décor.
+- La boutique appartient au dernier lieu fini (`Screens._stall_place`), le camp au départ : son marchand et son décor. Un marchand peut avoir son propre fond (`Stall.DECORS`) : Odile a son intérieur de saloon (`python3 art/marchands.py saloon`).
+- Identité du camp (`generateur/kit-saloon/identite_camp.py`) : abris `abri-accu` et `abri-pieces` au volume de la caisse, panneaux solaires, silhouettes de tir en bois, drone abattu, avis de recherche posé sur une borne (validé par l'auteur).
+- Identité des autres lieux de l'arc 1 (`identite_arc1.py`) : couvre-feu (caisses scellées, volets cloués, mât et herses), Dernier Saloon (casiers à bouteilles, pianos, arche « Chez Odile »), prison (scellés, munitions, projecteurs), cloche (lingots, bancs d'église, cloche et creusets). Mêmes positions d'abris, barils inchangés.
 - `art/marchands.py` refait les images (sources dans le dossier partagé du projet, hors dépôt).
 - `Campaign.RETIRED` : « Œil mort » n'est plus vendu (sans effet au combat tactique).
 - En-tête de la boutique : toutes les armes possédées (elles partent toutes au combat tactique ; les arcs 2 et suivants des anciennes sauvegardes n'en emportent que deux).
@@ -144,3 +146,99 @@ Réunit le duel contre Cole, onvdsr (campagne, boutique sev65o, décors h9n0n2, 
 - `generateur/kit-gare` contient de nouveau le coffre d'acier. `livrer.py --controle` signale encore les niveaux `arc1-*` et `essai-tactique`, sans source dans le générateur : c'est attendu.
 - APK non construit : il doit l'être sur le poste de l'utilisateur, avec la même clé que la version installée (sinon Android refuse la mise à jour sans désinstaller, ce qui efface la partie). `--import` puis `--export-debug android-arm64`.
 - Points à essayer : `docs/A-ESSAYER-0.48.0.md`.
+
+## Arc 2, La Ligne (branche `claude/project-thread-n6hwgh`)
+
+- Niveaux : `generateur/arc2-{triage,depot,dette,providence}.json`, puis `livrer.py`. `Route.shipped` = 2.
+- 2.1 tireurs d'élite, 2.2 bandit au gaz, 2.3 à Providence avec la gatling puis Vane (voir « Duel contre Vane »).
+- Récompenses qui agissent : étoile, éperons (`recovery`), munitions lourdes et canon long (`power`). Rivet vend `clip_dual` et `spare_shotgun`.
+- Providence : `generateur/kit-gare/mort.py` (façades éteintes, ciel pâle) et la pièce `puits`.
+- Aucun ennemi introuvable ni intouchable (`Skirmish.HUNT`) : parmi les deux derniers, repère après 3 s caché ; visé pour rien 6 s, il quitte son abri. `tests/debusquer.gd` le vérifie dans chaque niveau tactique.
+- Tireur d'élite serré à moins de 7 m : trois balles en éventail (`Skirmish.SIDEARM`). Vaut pour tous les niveaux. Il rompt d'abord le contact s'il le peut ; l'éventail part quand il ne peut plus reculer. Vers 5 m les trois balles touchent ensemble (environ quatre fois un tir de bandit) : la parade est la roulade pendant l'annonce de 0,5 s.
+- Difficulté, joueurs simulés, armes offertes, 100 parties (prudent / maladroit / fonceur) : 2.1 95/58/57, 2.2 81/85/71, Q2 89/59/72, 2.3 87/69/50. À régler après essai.
+
+## Version 0.49.0 (branche `claude/project-thread-jmfn5h`, part de `main` 0.48.0)
+
+Trois retours de l'utilisateur après la 0.48.0. Ni PR, ni fusion, ni APK, ni installation.
+
+- **Lunette** (`core/finisher.gd`, `SCOPE`) : la croix part du buste et reste centrée sur l'ennemi ; monter jusqu'à la tête reste à faire. Visée constante (0,25 fois le doigt), plus d'accélération ni de frein. Lever le doigt dans le vide ou sur l'acier ne tire pas ; un toucher passe à l'ennemi suivant ; la fin du temps tire.
+- **Arc 1 plus dur** : plus d'ennemis du prologue au Dernier Saloon (sources dans `generateur/`), vie de Cole 2,8 → 3,1. Temps calmes et dégâts inchangés. Simulé, 100 parties, armes offertes, prudent / maladroit (avant → après) : P 100/100 → 100/100 (PV perdus 10 → 15), 1.1 100/98 → 98/94, Q1 98/88 → 95/74, 1.2 99/86 → 95/81, 1.3 94/58 → 94/54. Revolver seul, maladroit : 100, 70, 70, 74, 76 (le test exige 60).
+- **Transitions** (`view/curtain.gd`, `Curtain`) : carton d'entrée (1,15 s avant le combat, musique basse puis montante), bandeau de victoire ou de défaite avant la page, fondus entre les pages. Un toucher passe. Commun à tous les lieux, arc 2 compris. Actif en jeu seulement (`main.staged`) ; test `tests/transitions.gd`, film `outils/film.sh film_transitions`.
+- Non fait : le Terrain d'essai n'a pas de transitions ; pas de son propre au carton (celui du Duel).
+
+## Version 0.50.0 (branche `claude/project-thread-jmfn5h`)
+
+Réunit la 0.49.0, les décors de l'arc 1 et le saloon d'Odile (`v0oof3`, 3ee7c2c) et l'arc 2 sans le duel contre Vane (`n6hwgh`, 802c9a6). Code 56. Ni PR, ni fusion, ni APK, ni installation. Un seul conflit, `art/marchands.py` (portrait de Rivet et fond du saloon).
+
+- **Réglage « Aguerri »**, éteint par défaut (`Skirmish.VETERAN`, commit 2c83b15, à annuler seul au besoin) : dégâts reçus x1,3, visées des combats tactiques 20 % plus courtes. Choix du coordinateur, pas encore vu par l'utilisateur. Les rafales de la gatling et la grenade ne sont pas accélérées.
+- Simulé, 100 parties, armes offertes, victoires et PV perdus, normal → Aguerri :
+
+| Lieu | Bon joueur | Maladroit |
+| --- | --- | --- |
+| P | 100 % 15 → 100 % 22 | 100 % 25 → 98 % 45 |
+| 1.1 | 98 % 51 → 93 % 74 | 94 % 79 → 45 % 111 |
+| Q1 | 95 % 68 → 71 % 95 | 74 % 93 → 34 % 113 |
+| 1.2 | 95 % 65 → 79 % 86 | 81 % 84 → 50 % 108 |
+| 1.3 | 94 % 53 → 78 % 72 | 54 % 93 → 35 % 103 |
+| 2.1 | 95 % 60 → 72 % 87 | 59 % 98 → 34 % 110 |
+| 2.2 | 81 % 74 → 61 % 98 | 59 % 101 → 24 % 116 |
+| Q2 | 89 % 71 → 54 % 107 | 49 % 101 → 23 % 117 |
+| 2.3 | 87 % 69 → 53 % 101 | 37 % 110 → 19 % 117 |
+
+- Le mode normal de l'arc 2 est dur pour un maladroit (37 à 59 % armes offertes). À juger à l'essai.
+- `tests/gestes.gd` : ses échecs répétés venaient du test, pas des commandes. Il juge des durées de geste, et le rendu logiciel allongeait les images (234 à 305 ms mesurées pour un balayage de 110 ms). Il n'affiche plus d'images : 0 échec sur 5 passages. En jeu, un balayage parti du bouton d'arme vers l'éventail doit durer moins de 170 ms pour esquiver ; plus lent, il choisit l'arme sous le doigt.
+
+## Duel contre Vane (branche `claude/project-thread-n6hwgh`, à partir de la 0.50.0)
+
+- Règles : `godot/core/vane.gd`, réglages en tête. Quatrième vague de 2.3, seule. En selle (`cavalier`) : elle longe le fond et balaie de 5 balles ; les caisses les arrêtent. Sous 55 % de sa vie la monture tombe, elle continue à pied (`vane`) : elle court d'un flanc à l'autre, deux tirs, et un fouet toutes les 4,5 s (bande jaune au sol 0,95 s). Touché, Vesper est traîné de 2,6 m vers elle, hors de son abri. Manqué, elle reste 1,9 s à découvert (dégâts x1,8).
+- Dessin : `art/tourne.py vane` puis `art/tourne_scene.gd -- vane face|dos|profil` ; en selle, image unique `art/monture.py`. Pas de manteau à pied. Images du duel : `outils/planche_vane.gd`.
+- Simulé, 2.3 entier, 100 parties, armes offertes : prudent 87 %, maladroit 70 %, fonceur 44 % (prison de l’arc 1 : 94 / 54). Un bandit et l’enforcer de moins à la 3e vague, sans quoi le niveau ne passait plus « gagnable sans achat » (9 sur 20). Bandit resté dans le dos : corrigé en 0.51.0.
+- Scènes : `WAGONS` (avant 2.1), `PROVIDENCE` (avant 2.3), `VANE` (après 2.3) dans `view/scenes.gd` ; images retouchées par `art/arc2_bd.py` (turquoise passé en jaune, bas de Providence assombri). Lueurs animées ; le faisceau du drone ne balaie pas.
+- Reste : son du fouet et du galop (sons empruntés), réplique d'entrée, pose à terre de Vane (elle bascule), animation de la course.
+
+## Version 0.51.0 (branche `claude/project-thread-n6hwgh`)
+
+Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints avec Gemini (`v0oof3-camp-lumiere`, 38bce39). Code 57. Ni PR, ni fusion dans `main`, ni APK, ni installation. Aucun conflit. Points à essayer : `A-ESSAYER-0.51.0.md`.
+
+- **Parties qui ne finissaient plus** : un bandit passé dans le dos pouvait alterner sans fin entre deux couloirs, au fond, sans ligne de tir (4 parties sur 100 en 2.3, joueur maladroit). Parmi les deux derniers, après 10 s dans le dos sans tirer, il revient devant (`Skirmish.HUNT.rear`). Après correction : 0 bloquée ; victoires inchangées (87 / 70 / 44). `tests/debusquer.gd` le vérifie.
+- **Derniers décors** (`v0oof3-camp-lumiere`, cf032fc) : façades peintes (Gemini, Gamma) et hologrammes animés. Un conflit, `generateur/kit-gare/dessiner.py`.
+- **Parties bloquées, suite** : Vane à pied butait sur une caisse, masquée. Elle est maintenant débusquée comme les autres (0 bloquée sur 240 parties rejouées du 2.3).
+- **Frisson**, pour les deux modes (réglages dans `Skirmish.DANGER`, `GRAZE`, `ASSAULT`) : sous 30 % de vie, le décor se décolore, le bord bat en rouge, battement de cœur, musique au palier haut ; balle frôlée : sifflement, petite secousse (réglage « Secousses »), +2 % de jauge au plus toutes les 2 s ; dernière vague (et celle qui précède un chef, sauf au camp) : visées 8 % plus courtes, abris usés 1,25 fois plus vite, ennemis plus près et plus sur les flancs. `tests/frisson.gd`.
+- **Mesuré avant le frisson → après**, joueurs simulés, armes offertes, 80 parties par case, victoires (avant le correctif de Vane, après lequel le 2.3 maladroit passe de 58 à 66) :
+
+| Lieu | Normal, maladroit | Normal, prudent | Normal, fonceur | Aguerri, maladroit | Aguerri, prudent |
+| --- | --- | --- | --- | --- | --- |
+| P | 100 → 100 | 100 → 100 | 100 → 100 | 98 → 98 | 100 → 100 |
+| 1.1 | 76 → 66 | 96 → 94 | 100 → 100 | 30 → 30 | 72 → 72 |
+| Q1 | 91 → 92 | 96 → 99 | 96 → 91 | 60 → 51 | 84 → 80 |
+| 1.2 | 90 → 84 | 100 → 100 | 98 → 98 | 55 → 50 | 84 → 85 |
+| 1.3 | 85 → 72 | 89 → 92 | 22 → 22 | 52 → 39 | 84 → 84 |
+| 2.1 | 59 → 62 | 96 → 90 | 60 → 58 | 36 → 26 | 74 → 74 |
+| 2.2 | 88 → 80 | 80 → 86 | 70 → 62 | 35 → 46 | 60 → 51 |
+| Q2 | 66 → 60 | 88 → 78 | 70 → 62 | 25 → 15 | 58 → 50 |
+| 2.3 | 71 → 58 | 86 → 81 | 39 → 40 | 24 → 24 | 59 → 46 |
+
+- **Poids**, après la réunion des dernières retouches (`v0oof3-camp-lumiere`, 4d2cdc2, textures compressées) : textures en mémoire 232-245 (0.50.0) → 243-274 Mo ; paquet de données 91 → 104 Mo.
+- **Réglages après la suite de tests** (le dernier assaut rendait 1.2 et 1.3 trop durs sans achat) : assaut adouci (visées 8 % plus courtes, abris usés 1,25 fois plus vite) ; Vane, vie 2,5 → 2,1 et fouet 1,6 → 1,5. Le tableau ci-dessus date d'avant cet adoucissement : la 0.51.0 est donc un peu plus facile que ses colonnes « après ».
+
+## Version 0.52.0 (code 58) : arc 3
+
+- Branche `claude/project-thread-isqz63`. Règles : `core/ricochet.gd`, `drone.gd`, `heat.gd`, `veuve.gd` ; affichage : `view/canyon.gd` ; essais : `tests/arc3.gd`.
+- Vesper retient son tir direct quand un civil est sur la ligne (pas au fusil à pompe, ni en ricochet).
+- La Veuve n'est pas dans les essais d'ennemis de `contact` et `couverts` : elle n'existe qu'au combat tactique.
+- Film de contrôle : `bash outils/film.sh` ne prend pas d'argument de lieu ; voir l'en-tête de `outils/film_arc3.gd`.
+- À essayer : `A-ESSAYER-0.52.0.md`.
+
+## Version 0.53.0 (code 59) : histoire de l'arc 3 et Veuve articulée
+
+- Images Gamma : scènes avant 3.1 et 3.2, après 3.3 (`view/scenes.gd`, `art/arc3_bd.py`) ; planche de la Veuve (`art/veuve_planche.py` puis `art/tourne.py veuve` et `art/tourne_scene.gd`). `scipy` est requis pour `tourne.py`.
+- Recette Gamma : `generate_image`, `referenceImages` = adresses raw GitHub d'images du dépôt, consigne longue en anglais (« hand-painted graphic-novel, fine dark ink outlines, watercolor », « NOT flat vector », « no text, no turquoise »). 70 crédits par image.
+
+## Arc 4, La Citadelle (branche `claude/project-thread-66f06e`, 0.54.0, code 60)
+
+- Courant : `core/power.gd`, `view/blackout.gd`. Recousus : `core/sewn.gd`. Sloane : `core/sloane.gd` (réglages en tête). Prisonnier : contact `enchaine` (seuls les tirs ennemis dans le noir le touchent).
+- Niveaux `generateur/arc4-*.json` puis `livrer.py` ; kit `generateur/kit-citadelle/gamma_citadelle.py`.
+- `Route.shipped` = 4. Choix « jonas » (`pardonne` ou `seul`) enregistré, sans effet avant l'arc 5.
+- Tests : `tests/courant.gd`, `tests/sloane.gd`. Films : `outils/film_courant.gd`, `outils/film_sloane.gd`.
+- Simulé, 40 parties (avisé / maladroit), armes offertes : 4.1 environ 80 / 60 %, 4.2 92 / 83 %, Q4 83 / 70 %, 4.3 65 / 65 %. Le joueur simulé apprend mal le courant : à juger à l'essai.
+

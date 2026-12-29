@@ -167,6 +167,8 @@ func _games() -> void:
 	var plans := _levels()
 	for level: Dictionary in _levels():
 		for type: StringName in Level.NAMES:
+			if type == &"veuve":
+				continue   # voir tests/arc3.gd
 			plans.append(Level.trial(type).merged({cover = level.cover}, true))
 	for level: Dictionary in plans:
 		for source in range(first, first + count):
@@ -196,7 +198,7 @@ func _games() -> void:
 					still[1] = still[1] + 1 if still[0].distance_to(at) < .6 else 0
 					if still[1] == 0:
 						still[0] = at
-					if foe.type != &"boss" and foe.type != &"marshal" and foe.type != &"sniper":
+					if foe.type not in [&"boss", &"marshal", &"sniper", &"cavalier", &"vane", &"veuve", &"sloane"]:   # Sloane reste derrière sa vitre
 						_ok(still[1] < 600, "%s bloqué en %.0f, %.0f" % [Level.NAMES[foe.type], foe.pos.x, foe.pos.y])
 					t[1] += int(deep > .02)
 					t[2] = maxf(t[2], deep)

@@ -11,6 +11,8 @@ const SCENES := {
 	&"enforcer": preload("res://personnages/enforcer/face/Enforcer.tscn"),
 	&"marshal": preload("res://personnages/marshal/face/Marshal.tscn"),
 	&"masked": preload("res://personnages/masked/face/Masked.tscn"),
+	&"vane": preload("res://personnages/vane/face/Vane.tscn"),
+	&"veuve": preload("res://personnages/veuve/face/Veuve.tscn"),
 }
 ## Nouveau dessin de Vesper (art/vesper2.py), mêmes os et animations. Réglage « Nouveau Vesper ».
 const NEW_HERO := preload("res://personnages/vesper2/Vesper2.tscn")
@@ -26,6 +28,8 @@ const VIEWS := {
 	&"robot": {&"back": preload("res://personnages/robot/dos/RobotDos.tscn"), &"side": preload("res://personnages/robot/profil/RobotProfil.tscn")},
 	&"marshal": {&"back": preload("res://personnages/marshal/dos/MarshalDos.tscn"), &"side": preload("res://personnages/marshal/profil/MarshalProfil.tscn")},
 	&"masked": {&"back": preload("res://personnages/masked/dos/MaskedDos.tscn"), &"side": preload("res://personnages/masked/profil/MaskedProfil.tscn")},
+	&"vane": {&"back": preload("res://personnages/vane/dos/VaneDos.tscn"), &"side": preload("res://personnages/vane/profil/VaneProfil.tscn")},
+	&"veuve": {&"back": preload("res://personnages/veuve/dos/VeuveDos.tscn"), &"side": preload("res://personnages/veuve/profil/VeuveProfil.tscn")},
 }
 const TURN := 11.0          # demi-tour, en radians par seconde
 const SLIM := .55           # largeur au moment de changer de vue
@@ -71,7 +75,7 @@ func play(who: Body, alpha: float, now: float, sim: float, down: bool, armed: bo
 
 
 ## Se tourne vers sa marche, ou vers son but quand il s'arrête ou vise, en passant par le profil.
-func _face(who: Body, elapsed: float, down: bool, armed: bool) -> void:
+func _face(_who: Body, elapsed: float, down: bool, armed: bool) -> void:
 	var to := motion._heading if motion._speed > .5 and not armed else watch - motion.spot if watch.is_finite() else Vector2.DOWN
 	if down:
 		_goal = 0.0              # il tombe de face, comme sa pose à terre
