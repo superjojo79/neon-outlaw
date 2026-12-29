@@ -65,7 +65,7 @@ static func shaken(world: World, foe: Body.Foe) -> void:
 	world.events.append({type = &"veuve_shaken", foe = foe})
 
 
-static func _behind(world: World, foe: Body.Foe, rock: Body) -> Vector2:
+static func _behind(_world: World, foe: Body.Foe, rock: Body) -> Vector2:
 	var at := Footing.metres(rock.pos)
 	var base := rock.base if rock.base else Footing.CRATE
 	return Vector2(at.x + (base.x + base.y) / 2.0, at.y - base.z - Footing.half(foe.type).y - .2)
@@ -83,7 +83,7 @@ static func _next_perch(world: World, foe: Body.Foe, mind: Mind) -> void:
 
 static func update(world: World, foe: Body.Foe, dt: float) -> void:
 	var mind := mind_of(world, foe)
-	var me := Footing.metres(foe.pos)
+	var _me := Footing.metres(foe.pos)
 	mind.left -= dt
 	var rock: Body = world.cover_at(mind.perch) if mind.perch >= 0 else null
 	var home := _behind(world, foe, rock) if rock else mind.goal

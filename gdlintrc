@@ -1,0 +1,16 @@
+# Analyse statique (gdlint). Seuls les écarts aux valeurs par défaut figurent ici.
+# Règles de style ou de taille désactivées : le code existant les dépasse largement
+# (dette connue, à réactiver une par une).
+disable:
+  - class-definitions-order
+  - function-arguments-number
+  - max-file-lines
+  - max-line-length
+  - max-public-methods
+  - max-returns
+# Un « _ » final évite de masquer un mot ou un membre existant (world_, name_).
+function-argument-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*_?
+function-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*_?
+loop-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*_?
+# Table chargée une fois, traitée comme une constante (Level.STATION).
+class-variable-name: (_?[a-z][a-z0-9]*(_[a-z0-9]+)*|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)

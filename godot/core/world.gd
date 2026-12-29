@@ -1286,7 +1286,7 @@ func _hurry(foe: Body.Foe, speed: float) -> float:
 
 
 ## À portée, devant Vesper et sans couvert sur le trajet de la balle.
-func _in_reach(foe: Body.Foe, plan: Dictionary) -> bool:
+func _in_reach(foe: Body.Foe, _plan: Dictionary) -> bool:
 	if foe.pos.y < foe.radius or foe.pos.y > hero.pos.y - 35.0:
 		return false
 	if Footing.metres(foe.pos).distance_to(Footing.metres(hero.pos)) > Aiming.reach(foe.type) + (Aiming.SLACK if foe.halted else 0.0):

@@ -75,7 +75,7 @@ func play(who: Body, alpha: float, now: float, sim: float, down: bool, armed: bo
 
 
 ## Se tourne vers sa marche, ou vers son but quand il s'arrête ou vise, en passant par le profil.
-func _face(who: Body, elapsed: float, down: bool, armed: bool) -> void:
+func _face(_who: Body, elapsed: float, down: bool, armed: bool) -> void:
 	var to := motion._heading if motion._speed > .5 and not armed else watch - motion.spot if watch.is_finite() else Vector2.DOWN
 	if down:
 		_goal = 0.0              # il tombe de face, comme sa pose à terre

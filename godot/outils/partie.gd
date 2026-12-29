@@ -14,7 +14,7 @@ func _initialize() -> void:
 	var ricochets := 0
 	var deaths := {}
 	for id: String in (["revolver", "dual", "shotgun", "carbine", "toutes"] if a[0] == "tout" else [a[0]]):
-		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var gassed := 0.0; var lobs := 0; var used := {}; var views := {}
+		var cart := [0, 0, 0, 0.0, 0]; var wins := 0; var time := 0.0; var lost := 0.0; var ff := 0; var swaps := 0; var broken := 0; var _masked := 0; var barrels := 0; var shots := 0; var rolls := 0; var near := 0; var stuck := 0; var specials := 0; var gassed := 0.0; var lobs := 0; var used := {}; var views := {}
 		var level: Dictionary = Campaign.plan_of(opts.lieu) if opts.has("lieu") else Blueprint.open("res://niveaux/essai-tactique.json").level
 		if "gat" in a: level = Gatling.added(level)
 		for source in n:
@@ -250,7 +250,7 @@ func _initialize() -> void:
 			if w.civil_lost: deaths["civil"] = deaths.get("civil", 0) + 1
 		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
 		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
-		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], used if used else "", " morts par vague %s" % deaths if deaths else "")
+		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], str(used) if used else "", " morts par vague %s" % deaths if deaths else "")
 		if "compte" in a: print("ricochets par partie %.1f" % (float(ricochets) / n))
 		if "compte" in a: print("victoires (gaz) %-9s grenades %.1f  secondes dans le nuage %.1f" % [id, float(lobs) / n, gassed / n])
 	quit()

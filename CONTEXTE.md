@@ -29,6 +29,7 @@ Règle fixée par l’utilisateur le 23 décembre 2026 : « Je préfère que nou
 - Kits et niveaux : modifier `generateur/`, puis lancer `python generateur/livrer.py`. Ne pas retoucher les copies de `godot/kits` et `godot/niveaux`.
 - Version : `config/version` dans `godot/project.godot`, `version/name` et `version/code` pour les deux préréglages de `godot/export_presets.cfg`.
 - Tests : `bash godot/tests/tout.sh`, avec `ecran` pour ceux qui dessinent. Détails dans [godot/README.md](godot/README.md).
+- Analyse, bloquante en CI : `gdlint godot` (réglages dans `gdlintrc`, version dans `godot/outils/analyse-requirements.txt`) et `bash godot/outils/avertissements.sh` après un `--import`.
 - Téléphone : mise à jour par `adb install -r`, sans désinstaller, pour garder la sauvegarde. Distinguer l’émulateur du téléphone.
 
 ## Économie de tokens

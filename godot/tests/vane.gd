@@ -36,7 +36,6 @@ func _run() -> void:
 	var foe: Body.Foe = world.foes[0]
 	var mind: Vane.Mind = foe.mind
 	var volleys := 0
-	var seen := 0
 	var low := INF
 	var high := -INF
 	for i in 60 * 12:
@@ -45,10 +44,8 @@ func _run() -> void:
 		for e in world.events:
 			if e.type == &"foe_fire":
 				volleys += 1
-				var x := Footing.metres(foe.pos).x
 				low = minf(low, mind.aim)
 				high = maxf(high, mind.aim)
-				seen += int(x > 0.0)
 	_ok(volleys >= Vane.RIDE.shots * 2, "au moins deux salves en 12 s : %d balles" % volleys)
 	_ok(high - low > 2.0, "la salve balaie : %.1f m" % (high - low))
 

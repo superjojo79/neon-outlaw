@@ -787,7 +787,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if leaf:
 					_take(leaf)
 					return
-				if point.x > 200.0 != hud.controls.stick and button != &"weapon":
+				if (point.x > 200.0) != hud.controls.stick and button != &"weapon":
 					_fan(false)
 					if not button:
 						# À côté : rien ne change et rien n'est visé, mais le doigt peut encore esquiver.

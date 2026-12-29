@@ -64,7 +64,6 @@ var _marks := {}
 ## De profil, le bras part de sa propre épaule : le bout du canon dessiné n'est pas celui
 ## de la simulation. Par balle : son tireur, puis l'écart et la distance au but.
 var _lifts := {}
-var _hero_from := Vector2.ZERO
 var _dusk := Polygon2D.new()      # voile du Duel, derrière les personnages
 var _veiled := false
 var _fade: Tween
@@ -706,7 +705,7 @@ func _slip_gun(gunman: Gunman, t: float) -> void:
 	var laid: Actor = gunman.get_meta(&"laid")
 	var gun: Sprite2D = laid.get_meta(&"gun") if laid.has_meta(&"gun") else null
 	if not gun:
-		var held: Sprite2D
+		var held: Sprite2D = null
 		for path: NodePath in SIDEARMS:
 			held = held if held else gunman.get_node_or_null(path) as Sprite2D
 		if not held:

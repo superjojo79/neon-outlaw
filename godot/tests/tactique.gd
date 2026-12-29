@@ -583,7 +583,7 @@ func _distant() -> void:
 			# Vesper avance jusqu'au milieu, puis fonce.
 			var want := 22.0 if i < 60 * 15 else 14.0 if i < 60 * 30 else 5.0
 			world.follow_target(Skirmish.spot(Vector2(Footing.metres(world.hero.pos).x, want)))
-			var before := Footing.metres(foe.pos).y
+			var _before := Footing.metres(foe.pos).y
 			world.step()
 			world.hero.hp = 1e6
 			var me := Footing.metres(foe.pos)
@@ -863,7 +863,6 @@ func _crossing() -> void:
 	Skirmish.announce(world, &"gatling")
 	var volleys := 0
 	var last := &""
-	var first := -1.0
 	var held := 0.0
 	for i in 60 * 30:
 		world.step()
@@ -874,7 +873,6 @@ func _crossing() -> void:
 		var state: StringName = world.foes[0].mind.state
 		if state == &"burst" and last != &"burst":
 			volleys += 1
-			if volleys == 1: first = 1000.0 - world.hero.hp
 		if state == &"open" and last == &"burst": held = 1000.0 - world.hero.hp
 		last = state
 	_ok(volleys == 2 and last == &"leave" and world.foes.is_empty(), "un passage, %d rafales, puis il sort" % volleys)

@@ -141,7 +141,7 @@ func _run() -> void:
 	world = _world("3.3")
 	Skirmish.announce(world, Veuve.TYPE)
 	var reloading := false
-	var relayed := false
+	var _relayed := false
 	for i in 60 * 40:
 		world.hero.hp = 1e6
 		world.step()

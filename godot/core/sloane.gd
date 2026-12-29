@@ -34,7 +34,7 @@ class Mind extends Skirmish.Mind:
 	var punch_at := Vector2.INF
 
 
-static func mind_of(world: World, foe: Body.Foe) -> Mind:
+static func mind_of(_world: World, foe: Body.Foe) -> Mind:
 	if not foe.mind is Mind:
 		var mind := Mind.new()
 		foe.mind = mind
