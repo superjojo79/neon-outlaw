@@ -20,6 +20,7 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
+	main._show(&"")
 	main.hud.visible = false
 	var stage: Stage = main.stage
 	stage.set_lit(false)
@@ -43,7 +44,12 @@ func _run() -> void:
 			stage.reset(world)
 			stage.render(world, 1.0, 0.0)
 			for id: int in stage._shown:
-				stage._shown[id].shadow.visible = false
-				stage._shown[id].paint.set_shader_parameter(&"rim", Color(0, 0, 0, 0))
+				var actor: Actor = stage._shown[id]
+				if actor.shadow:
+					actor.shadow.visible = false
+				if actor is Gunman:
+					for shadow: Sprite2D in actor.find_children("Ombre", "Sprite2D", true, false):
+						shadow.hide()
+				actor.paint.set_shader_parameter(&"rim", Color(0, 0, 0, 0))
 			await _shoot("%d-%s" % [line, type if type else &"vide"])
 	quit()

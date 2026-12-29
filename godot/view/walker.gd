@@ -56,10 +56,7 @@ func raise(type: StringName) -> Walker:
 	if giant:
 		_cuts = Cuts.GIANTS
 		_grain = 1000.0 / Cuts.GIANT_CELL
-	shadow.texture = Glow.spot(1.1)
-	shadow.modulate = Color(.02, .01, .04, .8)
-	shadow.light_mask = 0
-	add_child(shadow)
+	_shade()
 	paint.shader = SHADER
 	var canvas := CanvasTexture.new()
 	canvas.diffuse_texture = GIANTS if giant else SHEET
