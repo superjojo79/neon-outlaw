@@ -49,6 +49,10 @@ func _units(units: Dictionary) -> void:
 	for value: float in units.rng:
 		_near(rng.next(), value, "tirage")
 	var road := Perspective.new()
+	# Les points de référence restent dans la voie après projection. Tester aussi
+	# une entrée écran au-dessus de la voie et un objet qui en dépasse le bas.
+	_near(road.inverse(Vec.new(205.0, 200.0)).y, 0.0, "au-dessus de la voie : retour au bord lointain")
+	_near(road.object_scale(800.0), 1.05, "plafond de taille au-delà du premier plan")
 	for row: Array in units.points:
 		var p := road.project(Vec.new(row[0], row[1]))
 		var q := road.inverse(p)
