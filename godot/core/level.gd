@@ -25,7 +25,7 @@ static func trial(type: StringName) -> Dictionary:
 
 const NAMES := {
 	&"bandit": "bandit", &"masked": "bandit au masque", &"robot": "robot", &"sniper": "sniper", &"marshal": "marshal", &"cavalier": "Vane", &"vane": "Vane à pied", &"enforcer": "enforcer", &"charger": "taureau",
-	&"drone": "drone", &"explosive": "mine volante", &"rider": "cavalier", &"veuve": "la Veuve", &"sloane": "le docteur Sloane", &"baron": "Baron Neon", &"boss": "Baron Neon",
+	&"drone": "drone", &"explosive": "mine volante", &"rider": "cavalier", &"veuve": "la Veuve", &"sloane": "le docteur Sloane", &"boss": "Baron Neon",
 }
 const WEAPONS := {&"revolver": "revolver", &"dual": "deux revolvers", &"shotgun": "fusil à pompe", &"carbine": "carabine"}
 ## La campagne sème le générateur avec le numéro du niveau.

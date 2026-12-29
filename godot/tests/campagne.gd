@@ -228,7 +228,7 @@ func _beatable() -> void:
 	var tactic := World.new(Campaign.plan_of("1.2"), 1)
 	it.outfit(tactic)
 	_ok(tactic.carried == [&"revolver", &"dual", &"carbine"], "toutes les armes possédées")
-	var former := World.new(Campaign.plan_of("F.1"), 1)
+	var former := World.new(Campaign.plan(0), 1)
 	it.outfit(former)
 	_ok(former.carried == [&"revolver", &"dual"], "deux armes hors combat tactique")
 	_wipe()

@@ -909,7 +909,7 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		_draw_single(figure, foe, alpha, now)
 		return
 	if foe.type == Baron.TYPE:
-		_look(figure).draw(figure, foe, world, alpha, now, _clock)
+		_look(figure).draw(figure, foe, alpha, now, _clock)
 		return
 	if figure is Cart:
 		(figure as Cart).roll(foe, alpha, now)

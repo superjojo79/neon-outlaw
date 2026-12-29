@@ -28,7 +28,7 @@ static func actor() -> Actor:
 	return figure
 
 
-func draw(figure: Actor, foe: Body.Foe, world: World, alpha: float, now: float, clock: float) -> void:
+func draw(figure: Actor, foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
 	var mind := Baron.mind_of(foe)
 	figure.position = figure.from.lerp(figure.to, alpha)
 	figure.modulate.a = clampf(foe.age / .3, 0.0, 1.0)

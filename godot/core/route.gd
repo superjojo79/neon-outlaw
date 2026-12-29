@@ -109,9 +109,9 @@ const PLACES: Array[Dictionary] = [
 		text = "Vesper retourne à sa maison brûlée. Des pilleurs ont trouvé la tombe."},
 ]
 const LAST := "F.2"
-## Dernier arc jouable : prologue, arcs 1 à 5. La suite s'affiche « à venir », puis reste
+## Dernier arc jouable : prologue, arcs 1 à 4. L’arc 5 est écrit mais masqué tant qu’il n’est pas fini. La suite s'affiche « à venir », puis reste
 ## masquée. Monter ce nombre à chaque arc livré.
-static var shipped := 5
+static var shipped := 4
 const EPILOGUE := "Les fenêtres de Red Mesa s’allument. Vesper raccroche son étoile à la porte d’une maison vide."
 ## Selon le choix sur Jonas, et la quête du prisonnier.
 const EPILOGUE_JONAS := {"pardonne": "Aux pompes, Jonas tient la clé pendant que Nine ouvre les vannes.",
