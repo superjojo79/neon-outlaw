@@ -41,6 +41,7 @@ const FOES := {
 	&"masked": {radius = 16.0, hp = 1.0, speed = 1.0, score = 120, xp = 55, credits = 12, interval = 2.8},
 	&"veuve": {radius = 18.0, hp = 3.65, speed = 1.0, score = 1600, xp = 700, credits = 200, interval = 2.0},
 	&"sloane": {radius = 18.0, hp = 3.65, speed = 1.0, score = 2000, xp = 900, credits = 250, interval = 2.0},
+	&"baron": {radius = 24.0, hp = 3.65, speed = 1.0, score = 5000, xp = 1500, credits = 400, interval = 2.0},
 	&"gatling": {radius = 26.0, hp = 2.4, speed = .5, score = 300, xp = 110, credits = 26, interval = 0.0},
 	&"boss": {radius = 40.0, hp = 8.0, speed = .5, score = 1000, xp = 500, credits = 150, interval = 2.0},
 }
@@ -139,6 +140,12 @@ var next_aim := 0.0            # aucun ennemi ne commence à viser avant
 var next_close := 0.0          # ni arrivée proche
 var arrivals: Array[Dictionary] = []   # entrées signalées, voir Skirmish.announce
 var gas := Gas.State.new()             # grenades à gaz
+var puddles: Array[Water.Puddle] = []  # arc 5 : nappes d'eau
+var fires: Array[Baron.Fire] = []      # feux laissés par le Baron
+var flooded := false                   # la vanne du toit est rouverte
+var ally := Ally.State.new()           # Jonas, au relais
+var hero_charge := 1.0                 # Cœur débridé : la jauge monte plus vite
+var lifeline := false                  # Médaillon de June : un coup mortel laisse 1 PV
 var _covers: Array[Body] = []  # couverts dans l'ordre du niveau, debout ou non
 var _decoy: Body.Foe           # le baril choisi pour cible
 var _eager := false            # la cible est tombée : il prendra la suivante
@@ -184,7 +191,7 @@ func _init(level: Dictionary = Level.NEON_LINE, source := Level.SEED) -> void:
 			barrier = spot.sort == &"barrier"
 			barrel = spot.sort == &"barrel"
 			steel = spot.sort == &"steel"
-			odd = spot.sort if spot.sort in [Ricochet.SORT, Power.SORT, &"civil", &"chained"] else &""
+			odd = spot.sort if spot.sort in [Ricochet.SORT, Power.SORT, Water.SORT, Baron.CELL, Baron.VALVE, Tomb.SORT, &"civil", &"chained"] else &""
 			crate.boxes = spot.boxes
 			crate.base = spot.get("base", Vector3.ZERO)
 			spot = [spot.x, spot.y]
@@ -247,7 +254,7 @@ func follow_target(point: Vec) -> void:
 	var gap := Vec.span(dx, dy)
 	if gap == 0.0:
 		return
-	var k := minf(1.0, hero_speed * STEP / gap * (float(Skirmish.WHEEL.slow) if eased() else 1.0))
+	var k := minf(1.0, hero_speed * STEP / gap * (float(Skirmish.WHEEL.slow) if eased() else 1.0)) * Water.drag(self, hero.pos, Water.HERO_SLOW)
 	move_hero(dx * k, dy * k)
 
 
@@ -302,7 +309,9 @@ func designate(point: Vec) -> void:
 			target_id = Ricochet.pick(self, pane, target_id)
 		return
 	for c in cover:
-		if c.hp <= 0.0 or c.sort not in [&"barrel", Power.SORT]:
+		if c.hp <= 0.0 or c.sort != &"barrel" and not c.sort in Power.PERCHED:
+			continue
+		if c.sort == Baron.VALVE and not Baron.valve_live(self):
 			continue
 		var feet := Yard.project(c.pos)
 		if Vec.span(feet.x - point.x, feet.y - Yard.height(feet.y, .5) - point.y) <= 20.0 + Yard.height(feet.y, .5):
@@ -426,7 +435,7 @@ func _retarget() -> void:
 
 
 func _selectable(foe: Body.Foe) -> bool:
-	return foe.hp > 0.0 and foe.freed <= 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height and not Sloane.shielded(self, foe)
+	return foe.hp > 0.0 and foe.freed <= 0.0 and foe.pos.y >= 0.0 and foe.pos.y <= config.height and not Sloane.shielded(self, foe) and not Baron.shielded(self, foe)
 
 
 # ------------------------------------------------------------------- arrivées
@@ -437,10 +446,12 @@ func _spawn(chosen := &"") -> void:
 	var pool: Array = config.opening if wave == 1 and config.has("opening") else config.get("types", [])
 	var type: StringName = chosen if chosen else &"boss" if boss else &"marshal" if marshal else _planned() if config.has("waves") else _rng.pick(pool)
 	var sewn := type == Sewn.TYPE
-	type = Sewn.body(type)
+	var raider := type == Tomb.TYPE
+	type = Tomb.body(Sewn.body(type))
 	var stats: Dictionary = FOES[type]
 	var foe := Body.Foe.new()
 	foe.sewn = sewn
+	foe.raider = raider
 	var speed: float = config.enemy_speed * stats.speed * (1.0 if boss else _rng.between(.9, 1.1))
 	var radius: float = stats.radius
 	var width: float = config.width
@@ -537,6 +548,9 @@ func upgrade(gain: Dictionary) -> void:
 	hero_bounce = hero_bounce or gain.get("bounce", false)
 	hero_keep = maxf(hero_keep, gain.get("keep", 0.0))
 	hero_reload *= gain.get("reload", 1.0)
+	hero_charge *= gain.get("charge", 1.0)
+	finish.charge = hero_charge
+	lifeline = lifeline or gain.get("lifeline", false)
 	if ammo:
 		ammo.pace = hero_reload
 	for id: StringName in gain.get("power", {}):
@@ -794,7 +808,7 @@ func _aim_drawn(target: Body.Foe, barrel: StringName, spread: float, stats: Dict
 	angle += spread
 	_shoot_drawn(shots, &"bullet", hero, tip, Vec.new(tip.x + sin(angle) * reach, tip.y - cos(angle) * reach), line,
 		old_tip, before, stats.speed, size, damage, stats.ttl)
-	if tactic and target == _decoy and aimed_barrel() and aimed_barrel().sort == Power.SORT:
+	if tactic and target == _decoy and aimed_barrel() and aimed_barrel().sort in Power.PERCHED:
 		shots[-1].fuse = _decoy.id      # perché : la balle passe au-dessus des abris
 
 
@@ -846,7 +860,7 @@ func hero_goal() -> Vector2:
 
 ## Hauteur visée. Dans le prototype, Vesper suit un ennemi qui se baisse.
 func _chest(foe: Body.Foe) -> float:
-	if foe == _decoy and aimed_barrel() and aimed_barrel().sort == Power.SORT:
+	if foe == _decoy and aimed_barrel() and aimed_barrel().sort in Power.PERCHED:
 		return Power.HEIGHT
 	return Yard.chest_of(foe.type) * (1.0 - .26 * foe.crouch if tactic else 1.0)
 
@@ -960,7 +974,7 @@ func _blocked(kind: StringName, tip: Vector2, from: float, goal: Vec, line: floa
 	ghost.flight = Ballistics.Flight.new()
 	ghost.flight.point = goal
 	for crate in among:
-		if crate.hp > 0.0 and crate.sort != Power.SORT and crate.sort != &"chained":
+		if crate.hp > 0.0 and crate.sort not in Power.PERCHED and crate.sort != &"chained":
 			ghost.line = Yard.project(crate.pos).y
 			if _contact_crate(Vec.new(tip.x, tip.y), ghost, crate) != INF:
 				return true
@@ -1195,6 +1209,12 @@ func _update_foe(foe: Body.Foe) -> void:
 	var boss := foe.kind == &"boss"
 	if tactic and foe.freed > 0.0:
 		Sewn.update(self, foe, _dt)
+		return
+	if tactic and foe.raider:
+		Tomb.update(self, foe, _dt)
+		return
+	if tactic and foe.type == Baron.TYPE:
+		Baron.update(self, foe, _dt)
 		return
 	if tactic and foe.type == &"gatling":
 		if Power.dark(self):
@@ -1480,7 +1500,7 @@ func _hit_cover(start: Vec, shot: Body.Shot, before: float) -> bool:
 	for crate in cover:
 		if crate.sort == &"chained" and not (shot.kind == &"enemyBullet" and Power.dark(self)):
 			continue
-		if crate.sort == Power.SORT or crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.over_rock and crate.sort == &"steel" or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
+		if crate.sort in Power.PERCHED or crate.sort == Tomb.SORT or crate.hp <= 0.0 or crate.id == shot.over or crate.id == shot.relay or shot.over_rock and crate.sort == &"steel" or shot.above > -INF and Yard.project(crate.pos).y < shot.above:
 			continue
 		var when := _contact_crate(start, shot, crate)
 		if when < nearest:
@@ -1524,7 +1544,7 @@ func _hurt_civil(target: Body) -> void:
 
 
 func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
-	if target.sort == &"steel" or target.sort == &"civil" or target.sort == &"chained":
+	if target.sort in [&"steel", &"civil", &"chained", Tomb.SORT] or target.sort == Baron.VALVE and not Baron.valve_live(self):
 		return
 	target.hp = maxf(0.0, target.hp - damage)
 	if target.hp == 0.0:
@@ -1532,7 +1552,12 @@ func _damage_cover(target: Body, damage: float, fuse := 0.0) -> void:
 		if tactic and target.sort == &"barrel":
 			_fuses.append([target.pos.copy(), time + fuse])
 		elif tactic and target.sort == Power.SORT:
+			Water.shock(self, target.pos)
 			Power.cut(self, target.pos)
+		elif tactic and target.sort == Water.SORT:
+			Water.burst(self, target.pos)
+		elif tactic and target.sort == Baron.VALVE:
+			Baron.open_valve(self, target.pos)
 
 
 func _impact(start: Vec, shot: Body.Shot, target: Body, fraction: float) -> void:
@@ -1647,11 +1672,11 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 	if tactic:
 		if foe.freed > 0.0 or Sewn.release(self, foe):
 			return
-		damage *= Cole.factor(foe) * Vane.factor(foe) * Veuve.factor(foe) * Sloane.factor(self, foe)
+		damage *= Cole.factor(foe) * Vane.factor(foe) * Veuve.factor(foe) * Sloane.factor(self, foe) * Baron.factor(self, foe)
 		if damage <= 0.0:
 			events.append({type = &"glass_stop", foe = foe})
 			return
-	foe.hp = maxf(0.0, foe.hp - damage)
+	foe.hp = maxf(minf(foe.hp, Baron.floor_of(self, foe)), foe.hp - damage)
 	if foe.type == &"cavalier" and foe.hp <= foe.max_hp * Vane.FOOT:
 		foe.hp = ceilf(foe.max_hp * Vane.FOOT)
 		foe.hurt_at = time
@@ -1705,6 +1730,11 @@ func _damage_hero(raw: float) -> void:
 	if impact > 0.0:
 		_regen_at = time + 3.0
 	hero.hp = maxf(0.0, hero.hp - (impact - absorbed))
+	if hero.hp <= 0.0 and lifeline:
+		lifeline = false
+		hero.hp = 1.0
+		guard_left = 1.5
+		events.append({type = &"lifeline"})
 	combo = 0
 	combo_timer = 0.0
 	events.append({type = &"hero_hit", damage = impact - absorbed, absorbed = absorbed})
@@ -2000,7 +2030,7 @@ func _advance_all(real: float) -> void:
 			foe.hp = 0.0
 			_explode(foe)
 			continue
-		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane", &"veuve", &"sloane"]:
+		if foe.kind == &"boss" or foe.type in [&"marshal", &"gatling", &"cavalier", &"vane", &"veuve", &"sloane", &"baron"]:
 			if foe.contact_ready > time:
 				continue
 			foe.contact_ready = time + .7
@@ -2024,6 +2054,9 @@ func _advance_all(real: float) -> void:
 		Gas.update(self, _dt)
 		Heat.update(self, _dt)
 		Power.update(self, _dt)
+		Water.update(self, _dt)
+		Baron.burn(self, _dt)
+		Ally.update(self, _dt)
 		Veuve.distant(self, _dt)
 		_retarget()
 		ammo.now = time

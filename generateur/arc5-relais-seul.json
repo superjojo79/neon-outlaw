@@ -1,0 +1,235 @@
+{
+ "format": 1,
+ "id": "arc5-relais-seul",
+ "titre": "Le relais",
+ "acte": 1,
+ "description": "« Personne ne couvre. Avance. »",
+ "tactique": true,
+ "graine": 79,
+ "musique": "relay",
+ "kit": "relais",
+ "ambiance": "nuit",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "dalle",
+  "voies": []
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "mur-relais",
+   "x": -7.5,
+   "z": [
+    18,
+    30
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": 7.5,
+   "z": [
+    20,
+    32
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": -7.5,
+   "z": [
+    30,
+    42
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": 7.5,
+   "z": [
+    32,
+    44
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": -7.5,
+   "z": [
+    42,
+    54
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": 7.5,
+   "z": [
+    44,
+    56
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": -7.5,
+   "z": [
+    54,
+    66
+   ]
+  },
+  {
+   "piece": "mur-relais",
+   "x": 7.5,
+   "z": [
+    56,
+    68
+   ]
+  },
+  {
+   "piece": "porte-relais",
+   "x": 0,
+   "z": 78
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 30,
+   "contact": "caisse"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": 1.7,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": -0.9,
+   "z": 19,
+   "contact": "caisse"
+  },
+  {
+   "piece": "transfo",
+   "x": -2.3,
+   "z": 26,
+   "contact": "courant"
+  },
+  {
+   "piece": "citerne",
+   "x": -1.9,
+   "z": 23,
+   "contact": "citerne"
+  },
+  {
+   "piece": "transfo",
+   "x": 2.3,
+   "z": 21,
+   "contact": "courant"
+  },
+  {
+   "piece": "citerne",
+   "x": 2.0,
+   "z": 18,
+   "contact": "citerne"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": 0.8,
+   "z": 23.5,
+   "contact": "caisse"
+  },
+  {
+   "piece": "sacs",
+   "x": 1.7,
+   "z": 14.8,
+   "contact": "caisse"
+  },
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 13.8,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.6
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.6
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 2,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 50,
+  "degats": 9.0,
+  "vitesse": 4.0,
+  "max_presents": 4,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "bandit": 3,
+    "sewn": 1
+   },
+   "formation": "line",
+   "cadence": 0.85
+  },
+  {
+   "composition": {
+    "masked": 1,
+    "enforcer": 1,
+    "sniper": 1,
+    "bandit": 2
+   },
+   "formation": "flanks",
+   "cadence": 0.85
+  },
+  {
+   "composition": {
+    "gatling": 1,
+    "bandit": 2
+   },
+   "formation": "flanks",
+   "cadence": 0.85
+  },
+  {
+   "composition": {
+    "robot": 1,
+    "sewn": 2,
+    "enforcer": 1,
+    "sniper": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.85
+  }
+ ]
+}

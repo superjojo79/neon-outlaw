@@ -1,0 +1,134 @@
+{
+ "format": 1,
+ "id": "arc5-tombe",
+ "titre": "La tombe",
+ "acte": 1,
+ "description": "« Personne ne les touche. »",
+ "tactique": true,
+ "graine": 89,
+ "musique": "red-mesa",
+ "kit": "relais",
+ "ambiance": "nuit",
+ "zone": {
+  "avant": 10.5,
+  "apparition": 37.8
+ },
+ "sol": {
+  "matiere": "dalle",
+  "voies": []
+ },
+ "calme": 5.0,
+ "decor": [
+  {
+   "piece": "ruine",
+   "x": -6.6,
+   "z": 24
+  },
+  {
+   "piece": "ruine",
+   "x": 6.8,
+   "z": 44
+  }
+ ],
+ "couverts": [
+  {
+   "piece": "sacs",
+   "x": -1.6,
+   "z": 27,
+   "contact": "caisse"
+  },
+  {
+   "piece": "caisse-fer",
+   "x": 1.7,
+   "z": 23,
+   "contact": "caisse"
+  },
+  {
+   "piece": "bloc-beton",
+   "x": -1.5,
+   "z": 19,
+   "contact": "caisse"
+  },
+  {
+   "piece": "tombe",
+   "x": 0.0,
+   "z": 15.5,
+   "contact": "tombe"
+  },
+  {
+   "piece": "sacs",
+   "x": 1.9,
+   "z": 14.5,
+   "contact": "caisse"
+  }
+ ],
+ "entrees": [
+  {
+   "sorte": "porte",
+   "x": -6.8,
+   "z": 26,
+   "taille": 2.6
+  },
+  {
+   "sorte": "porte",
+   "x": 6.8,
+   "z": 30,
+   "taille": 2.6
+  },
+  {
+   "sorte": "abri",
+   "couvert": 0,
+   "taille": 1.9
+  },
+  {
+   "sorte": "abri",
+   "couvert": 2,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": -4.4,
+   "z": 11.7,
+   "taille": 1.9
+  },
+  {
+   "sorte": "flanc",
+   "x": 4.4,
+   "z": 11.7,
+   "taille": 1.9
+  }
+ ],
+ "ennemis": {
+  "pv": 36,
+  "degats": 7.0,
+  "vitesse": 4.0,
+  "max_presents": 4,
+  "dernier": null
+ },
+ "vagues": [
+  {
+   "composition": {
+    "raider": 4
+   },
+   "formation": "line",
+   "cadence": 0.7
+  },
+  {
+   "composition": {
+    "raider": 4,
+    "bandit": 2
+   },
+   "formation": "flanks",
+   "cadence": 0.85
+  },
+  {
+   "composition": {
+    "raider": 6,
+    "bandit": 1,
+    "enforcer": 1
+   },
+   "formation": "flanks",
+   "cadence": 0.7
+  }
+ ]
+}

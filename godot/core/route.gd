@@ -76,8 +76,16 @@ const PLACES: Array[Dictionary] = [
 		outro = "« Le Baron meurt. Il lui faut ton cœur. Demande à ton vieil ami qui l’a dessiné. »",
 		text = "« Mon meilleur travail revient tout seul à l’atelier. »"},
 	{id = "F.1", code = "F.1", arc = 5, level = 4, title = "Le relais", spot = Vector2(330, 290),
-		text = "Le relais protège le Baron. Jonas propose d’ouvrir la voie."},
+		decor = "res://niveaux/arc5-relais.json", decor_alone = "res://niveaux/arc5-relais-seul.json",
+		rewards = {"pardonne": &"jonas_revolver", "seul": &"wild_heart"},
+		tip = "Crève une citerne, puis touche le transformateur voisin : tout ce qui patauge grille. Toi aussi.",
+		text = "Le relais protège le Baron. Il faut passer.",
+		text_pardon = "« J’ai dessiné ton cœur. Je sais aussi ouvrir sa porte. »",
+		text_alone = "« La porte est fermée. Tant pis pour elle. »"},
 	{id = "F.2", code = "F.2", arc = 5, level = 5, title = "Le toit", spot = Vector2(230, 145),
+		decor = "res://niveaux/arc5-toit.json",
+		tip = "Casse les trois batteries. Quand il te tire à lui, sa poitrine s’ouvre. La roulade rompt le lien.",
+		outro = "« Providence n’a pas voulu payer. J’ai fermé la vanne moi-même. »",
 		text = "Le Baron tend la main : « Rends-moi mon cœur. »"},
 	{id = "Q1", code = "?", arc = 1, level = 0, title = "La cloche", spot = Vector2(190, 1035), after = "1.1",
 		reward = &"heavy_rounds", decor = "res://niveaux/arc1-cloche.json",
@@ -96,14 +104,20 @@ const PLACES: Array[Dictionary] = [
 		outro = "« Dis à ma femme que je suis vivant. » La Veuve n’était pas veuve : le Syndicat la tenait avec ce mensonge.",
 		text = "Un autre cobaye appelle depuis les cellules."},
 	{id = "Q5", code = "?", arc = 5, level = 4, title = "La tombe", spot = Vector2(600, 1210), after = "F.1",
-		reward = &"medallion",
-		text = "Vesper retourne à sa maison brûlée. Aucun ennemi ne doit la toucher."},
+		reward = &"medallion", decor = "res://niveaux/arc5-tombe.json",
+		tip = "Ils ne tirent pas : ils vont droit à la tombe. Trois pilleurs qui la touchent et c’est perdu.",
+		text = "Vesper retourne à sa maison brûlée. Des pilleurs ont trouvé la tombe."},
 ]
 const LAST := "F.2"
-## Dernier arc jouable : prologue, arcs 1 à 4. La suite s'affiche « à venir », puis reste
+## Dernier arc jouable : prologue, arcs 1 à 5. La suite s'affiche « à venir », puis reste
 ## masquée. Monter ce nombre à chaque arc livré.
-static var shipped := 4
+static var shipped := 5
 const EPILOGUE := "Les fenêtres de Red Mesa s’allument. Vesper raccroche son étoile à la porte d’une maison vide."
+## Selon le choix sur Jonas, et la quête du prisonnier.
+const EPILOGUE_JONAS := {"pardonne": "Aux pompes, Jonas tient la clé pendant que Nine ouvre les vannes.",
+	"seul": "Au camp, le feu de Jonas est éteint. Vesper reste seul devant l’étoile."}
+const EPILOGUE_WIDOW := "Sur la route du canyon, la Veuve retrouve son mari."
+
 
 const SLOTS := {&"arm": "Bras", &"eye": "Œil", &"legs": "Jambes", &"torso": "Torse"}
 ## Composants du corps (un seul porté par emplacement), ajouts d'armes et souvenir.
@@ -121,7 +135,9 @@ const ITEMS := {
 	&"trigger": {name = "Détente réflexe", detail = "Recharge 25 % plus rapide", slot = &"arm", gain = {reload = .75}},
 	&"heavy_rounds": {name = "Munitions lourdes", detail = "Revolver : +20 % de dégâts", gain = {power = {&"revolver": .2}}},
 	&"long_barrel": {name = "Canon long", detail = "Carabine : +20 % de dégâts", gain = {power = {&"carbine": .2}}},
-	&"medallion": {name = "Médaillon de June", detail = "Souvenir"},
+	&"medallion": {name = "Médaillon de June", detail = "Une fois par niveau, un coup mortel laisse 1 PV", gain = {lifeline = true}},
+	&"jonas_revolver": {name = "Revolver de Jonas", detail = "Revolver : +25 % de dégâts", gain = {power = {&"revolver": .25}}},
+	&"wild_heart": {name = "Cœur débridé", detail = "La jauge spéciale monte 25 % plus vite", gain = {charge = 1.25}},
 }
 
 

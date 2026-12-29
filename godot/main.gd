@@ -364,6 +364,7 @@ func _set_scene() -> void:
 
 
 func _enter() -> void:
+	campaign.veteran = settings.on(&"veteran")
 	if not campaign.start_level():
 		return
 	world = campaign.world
@@ -396,6 +397,8 @@ func _shop(tab: StringName, id: StringName) -> void:
 	var taken: bool
 	if tab == &"jonas":
 		taken = campaign.decide("jonas", String(id))
+		if taken and campaign.phase == &"story":
+			screens.open(screens.page)
 	else:
 		taken = campaign.take(tab, id)
 	if taken:

@@ -7,6 +7,8 @@ extends RefCounted
 
 const SORT := &"fuse"
 const DARK := 5.0
+## Perchés : les abris ne les cachent pas et ils n'arrêtent aucune balle. Seul Vesper les atteint, visés.
+const PERCHED := [SORT, Water.SORT, Baron.CELL, Baron.VALVE]
 const BLIND := 1.5      # visées ennemies plus longues dans le noir
 const HEIGHT := 1.6     # hauteur du boîtier
 

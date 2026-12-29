@@ -96,8 +96,13 @@ func open(which: StringName) -> void:
 		&"story": _story()
 		&"shop": _shop("Boutique", "Retour", &"close")
 		&"done":
-			var finale: bool = campaign.place == Route.LAST and not campaign.replay
-			_shop("Niveau terminé", "Voir le bilan" if finale else "Retour à la carte", &"next")
+			if campaign.place == Route.LAST and not campaign.replay:
+				# Plus d'étal après le duel : il ne resterait rien à faire des achats.
+				var stack := _sheet("Le Baron est tombé", "La vanne est ouverte", false, campaign.level)
+				_text(stack, Route.find(Route.LAST).outro, CREAM, 15)
+				_foot([["Voir la fin", &"next", true]])
+			else:
+				_shop("Niveau terminé", "Retour à la carte", &"next")
 		&"pause":
 			var stack := _sheet("Partie interrompue", "En pause", true)
 			_options(stack)
@@ -108,7 +113,7 @@ func open(which: StringName) -> void:
 			_foot([["Réessayer", &"retry", true], ["Menu principal", &"menu", false]])
 		&"won":
 			var stack := _sheet("Campagne terminée", "Red Mesa est libre")
-			_text(stack, Route.EPILOGUE, CREAM, 15)
+			_text(stack, campaign.epilogue(), CREAM, 15)
 			_text(stack, "%s points · Meilleur combo ×%d" % [number(campaign.score), campaign.best_combo])
 			_foot([["Retour à la carte", &"map", true], ["Menu principal", &"menu", false]])
 		&"help":
@@ -281,7 +286,7 @@ func _story() -> void:
 	var spot := Route.find(campaign.place)
 	var brow: String = Route.ARCS[spot.arc][0] + (" · Quête" if spot.has("after") else "" if campaign.place == "P" else " · " + spot.code)
 	var stack := _sheet(brow, spot.title, false, campaign.level)
-	_text(stack, spot.text, CREAM, 15)
+	_text(stack, campaign.story_text(campaign.place), CREAM, 15)
 	if spot.has("tip"):
 		_text(stack, spot.tip, TEAL)
 	if campaign.place == "2.1" and "carbine" in campaign.hero.weapons:
@@ -289,6 +294,8 @@ func _story() -> void:
 	if campaign.replay:
 		_text(stack, "Lieu déjà libéré : moitié des crédits, sans points.", TEAL)
 	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false], ["Retour à la carte", &"map", false]])
+	if spot.has("decor_alone"):
+		_jonas(_scroll.get_parent())
 	if Scenes.seen_at(campaign.place, campaign.done).is_empty():
 		return
 	# Côte à côte avec le retour : une quatrième rangée ne tiendrait pas en 9:16.
@@ -377,8 +384,8 @@ func _jonas(rows: Node) -> void:
 	var box := VBoxContainer.new()
 	if made:
 		_text(box, "Vesper a pardonné à Jonas. Il ouvrira la voie au relais." if made == "pardonne" else "Vesper continue seul. Jonas reste au camp.", AMBER)
-	else:
-		_text(box, "Jonas a dessiné le cœur. Choix définitif.", AMBER)
+	if not made or campaign.can_redo_choice():
+		_text(box, "L’histoire est finie : tu peux essayer l’autre choix." if made else "Jonas a dessiné le cœur. Choix définitif jusqu’à la fin.", AMBER)
 		var pair := HBoxContainer.new()
 		pair.add_theme_constant_override(&"separation", 8)
 		for item: Array in [["Pardonner", &"pardonne"], ["Y aller seul", &"seul"]]:

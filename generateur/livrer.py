@@ -6,11 +6,12 @@ python generateur/livrer.py --controle   échoue si une copie diffère, sans rie
 import sys
 from pathlib import Path
 
-KITS = ['gare', 'saloon', 'canyon', 'citadelle']
+KITS = ['gare', 'saloon', 'canyon', 'citadelle', 'relais']
 NIVEAUX = ['gare-neons', 'gare-triage', 'gare-depot', 'saloon-dernier', 'saloon-couvre-feu',
            'arc1-saloon', 'arc1-cloche', 'arc1-couvre-feu', 'arc1-camp', 'arc1-prison', 'essai-tactique', 'essai-courant',
            'arc2-triage', 'arc2-depot', 'arc2-dette', 'arc2-providence',
-           'arc3-portes', 'arc3-mine', 'arc3-puits', 'arc3-nid', 'arc4-remparts', 'arc4-bloc', 'arc4-prisonnier', 'arc4-sloane']
+           'arc3-portes', 'arc3-mine', 'arc3-puits', 'arc3-nid', 'arc4-remparts', 'arc4-bloc', 'arc4-prisonnier', 'arc4-sloane',
+           'arc5-relais', 'arc5-relais-seul', 'arc5-toit', 'arc5-tombe']
 # Réglages d'import que le shader du jeu attend ; Godot complète le reste.
 # Compression WebP à 90 : invisible sur téléphone, plusieurs fois plus légère dans l'APK que sans perte.
 REGLAGES = ['compress/mode=1', 'compress/lossy_quality=0.9', 'mipmaps/generate=true', 'process/premult_alpha=true']

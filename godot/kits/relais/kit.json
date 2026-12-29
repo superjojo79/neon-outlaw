@@ -1,0 +1,215 @@
+{
+ "id": "relais",
+ "nom": "Le relais",
+ "camera": {
+  "hauteur": 5.85,
+  "focale": 730,
+  "horizon": 262
+ },
+ "ambiances": {
+  "nuit": {
+   "ciel": "ciel-nuit.png",
+   "brume": [
+    120,
+    60,
+    140
+   ],
+   "cible": "tout",
+   "teinte": [
+    1.0,
+    0.84,
+    1.3
+   ],
+   "force": 0.55,
+   "lampes": 1.0
+  }
+ },
+ "sols": {
+  "dalle": {
+   "image": "dalle.png",
+   "metres": 5
+  }
+ },
+ "pieces": {
+  "citerne": {
+   "type": "dresse",
+   "image": "citerne.png",
+   "largeur": 1.28,
+   "hauteur": 3.2,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "citerne.png",
+    "debris": {
+     "image": "citerne_debris.png",
+     "largeur": 1.34,
+     "hauteur": 3.2
+    }
+   }
+  },
+  "batterie": {
+   "type": "dresse",
+   "image": "batterie.png",
+   "largeur": 0.95,
+   "hauteur": 2.2,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "batterie.png",
+    "debris": {
+     "image": "batterie_debris.png",
+     "largeur": 0.95,
+     "hauteur": 2.2
+    }
+   }
+  },
+  "volant": {
+   "type": "dresse",
+   "image": "volant.png",
+   "largeur": 0.71,
+   "hauteur": 1.8,
+   "couvert": "caisse"
+  },
+  "tombe": {
+   "type": "dresse",
+   "image": "tombe.png",
+   "largeur": 1.77,
+   "hauteur": 1.5,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "tombe_abime.png",
+    "debris": {
+     "image": "tombe_debris.png",
+     "largeur": 1.27,
+     "hauteur": 0.8
+    }
+   }
+  },
+  "ruine": {
+   "type": "dresse",
+   "image": "ruine.png",
+   "largeur": 6.99,
+   "hauteur": 6.0
+  },
+  "mur-relais": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "mur_relais.png",
+   "module": 12,
+   "largeur": 4,
+   "hauteur": 6,
+   "bout": [
+    "mur_relais.png",
+    0,
+    0,
+    0.34,
+    1
+   ]
+  },
+  "parapet": {
+   "type": "volume",
+   "ancre": "face",
+   "cote": "parapet.png",
+   "module": 12,
+   "largeur": 0.8,
+   "hauteur": 2.2,
+   "bout": [
+    "parapet.png",
+    0,
+    0,
+    0.34,
+    1
+   ]
+  },
+  "porte-relais": {
+   "type": "dresse",
+   "image": "porte_relais.png",
+   "largeur": 33.45,
+   "hauteur": 15,
+   "lampes": [
+    [
+     -3.2,
+     5.0
+    ],
+    [
+     3.2,
+     5.0
+    ]
+   ]
+  },
+  "vanne-maitresse": {
+   "type": "dresse",
+   "image": "vanne_maitresse.png",
+   "largeur": 26.56,
+   "hauteur": 8,
+   "lampes": [
+    [
+     -2.0,
+     2.0
+    ],
+    [
+     2.0,
+     2.0
+    ]
+   ]
+  },
+  "sacs": {
+   "type": "dresse",
+   "image": "sacs.png",
+   "largeur": 1.25,
+   "hauteur": 1.15,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "sacs_abime.png",
+    "debris": {
+     "image": "sacs_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "caisse-fer": {
+   "type": "dresse",
+   "image": "caisse_fer.png",
+   "largeur": 1.2,
+   "hauteur": 0.8,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "caisse_fer_abime.png",
+    "debris": {
+     "image": "caisse_fer_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "bloc-beton": {
+   "type": "dresse",
+   "image": "bloc_beton.png",
+   "largeur": 1.3,
+   "hauteur": 0.96,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "bloc_beton_abime.png",
+    "debris": {
+     "image": "bloc_beton_debris.png",
+     "largeur": 1.6,
+     "hauteur": 0.55
+    }
+   }
+  },
+  "transfo": {
+   "type": "dresse",
+   "image": "transfo.png",
+   "largeur": 1.08,
+   "hauteur": 2.4,
+   "couvert": "caisse",
+   "etats": {
+    "abime": "transfo.png",
+    "debris": {
+     "image": "transfo_grille.png",
+     "largeur": 1.2,
+     "hauteur": 2.4
+    }
+   }
+  }
+ }
+}
