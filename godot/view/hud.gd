@@ -31,6 +31,7 @@ var _body := VBoxContainer.new()
 var _rows := VBoxContainer.new()
 var _level := Button.new()
 var controls := Controls.new()
+var cutin := CutIn.new()      # entrée en scène des attaques spéciales
 var _trials := {}
 var _choices := {}
 var _guard := ProgressBar.new()
@@ -72,6 +73,7 @@ func _ready() -> void:
 	_place(_rival)
 	_label(_name, Vector2(80, 173), 12, Color("ffd9a0"))
 	_place(controls)
+	_root.add_child(cutin)
 	_label(_status, Vector2(14, 26), 13, Color("cfeee6"))
 	_label(_score, Vector2(172, 9), 20, Color.WHITE)
 	_score.size = Vector2(150, 26)
@@ -354,6 +356,8 @@ func update(world: World, delta: float, info: String) -> void:
 	controls.visible = not _panel.visible
 	_hold.visible = controls.visible
 	controls.show_state(world)
+	cutin.visible = controls.visible
+	cutin.show_world(world, delta)
 	_refresh -= delta
 	if _refresh > 0.0:
 		return
