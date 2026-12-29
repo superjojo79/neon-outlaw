@@ -10,12 +10,15 @@ const GLINT := Color("b98cff")
 const AMBER := Color("ffb03a")
 const DANGER := Color("ff4a3d")
 const ARC := Color("fff1a8")
+# Places des foyers dans un feu, en part de son rayon.
+const FIRES: Array[Vector2] = [Vector2(.1, .6), Vector2(-.55, .15), Vector2(.55, -.05), Vector2(-.1, -.5)]
 const JONAS := Vector2(4.3, 34.0)     # sa place au fond : mètres du milieu, profondeur
 
 var above := false
 var _world: World
 var _clock := 0.0
 var _jonas: Texture2D
+var _flames: Array[Texture2D] = []
 var _shots: Array[Array] = []         # [départ, arrivée, couleur, fin]
 
 
@@ -24,6 +27,9 @@ func _init(over := false) -> void:
 	light_mask = 0
 	if not over and ResourceLoader.exists("res://assets/arc5/jonas.webp"):
 		_jonas = load("res://assets/arc5/jonas.webp")
+	if not over:
+		for k in 4:
+			_flames.append(load("res://assets/arc5/feu%d.webp" % k))
 
 
 func show_world(world: World, clock: float) -> void:
@@ -83,13 +89,14 @@ func _draw() -> void:
 			draw_polyline(ripple, Color(AMBER if k == 1 else GLINT, .4 * fade * (1.0 - fposmod(_clock * .55 + k * .33, 1.0))), 1.0, true)
 	for fire: Baron.Fire in world.fires:
 		var fade := clampf(fire.left, 0.0, 1.0)
-		draw_colored_polygon(_ring(fire.at, Baron.FIRE.radius, .12), Color(.55, .12, .02, .45 * fade))
-		for k in 9:
-			var at := _screen(fire.at + Vector2.from_angle(k * 2.4) * Baron.FIRE.radius * (.2 + .07 * k))
-			var tall := Yard.height(at.y, .45 + .25 * sin(_clock * 9.0 + k * 1.9))
-			var wide := Yard.height(at.y, .16)
-			draw_colored_polygon(PackedVector2Array([at + Vector2(-wide, 0.0), at + Vector2(sin(_clock * 6.0 + k) * wide, -tall), at + Vector2(wide, 0.0)]),
-				Color(1.0, .45 + .3 * (k % 2), .1, .85 * fade))
+		draw_colored_polygon(_ring(fire.at, Baron.FIRE.radius, .12), Color(.3, .06, .02, .4 * fade))
+		# Du fond vers l'avant ; chaque foyer change de dessin et respire.
+		for k in FIRES.size():
+			var at := _screen(fire.at + FIRES[k] * Baron.FIRE.radius)
+			var frame: Texture2D = _flames[(int(_clock * 8.0) + k) % _flames.size()]
+			var tall := Yard.height(at.y, (1.0 + .14 * sin(_clock * 9.0 + k * 1.9)) * (1.0 if k else .8))
+			var wide := tall * frame.get_width() / frame.get_height()
+			draw_texture_rect(frame, Rect2(at.x - wide / 2.0, at.y - tall * .92, wide, tall), false, Color(1, 1, 1, fade))
 	var chief := Baron.find(world)
 	if chief and chief.mind is Baron.Mind:
 		var mind: Baron.Mind = chief.mind
