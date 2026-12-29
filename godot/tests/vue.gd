@@ -42,6 +42,7 @@ func _run() -> void:
 	_ok(paces.max() - paces.min() < 1e-9, "avance constante en mètres")
 	print("terrain : %.1f m de long, %.1f m de large ; robot %.1f m/s, bandit %.1f m/s" % [Yard.RUN, Yard.ACROSS, 75.0 * Yard.RUN / 700.0, 100.0 * Yard.RUN / 700.0])
 	print("réciprocité : écart maximal ", String.num_scientific(worst))
+	_orphans()
 	var bins := {}
 	var taps := [0, 0]
 	for source in [2, 5, 9, 14, 21, 33]:
@@ -59,6 +60,32 @@ func _run() -> void:
 	print("doigt au centre d'un ennemi : %d sur %d choisissent le bon" % [taps[0], taps[1]])
 	print("VUE %d vérifications, %d échecs" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+## Un personnage détruit ne laisse derrière lui aucun Sprite2D (issue #54).
+## Chaque fabrication indique le nombre de sprites qu'elle doit créer.
+func _orphans() -> void:
+	var makers := {
+		"Gunman": [func() -> Actor: return Gunman.new(&"hero"), 0],
+		"Walker": [func() -> Actor: return Walker.new().raise(&"boss"), 1],
+		"Cart": [func() -> Actor: return Cart.new(), 0],
+		"Actor": [func() -> Actor: return Actor.new().setup(Stage.FOES, Stage.FOES_N), 2],
+	}
+	for label: String in makers:
+		var ids: Array[int] = []
+		var attached := true
+		for i in 100:
+			var actor: Actor = makers[label][0].call()
+			for sprite: Sprite2D in [actor.body, actor.shadow]:
+				if sprite == null:
+					continue
+				attached = attached and sprite.get_parent() == actor
+				ids.append(sprite.get_instance_id())
+			actor.free()
+		var left := ids.filter(func(id: int) -> bool: return instance_from_id(id) != null).size()
+		var expected: int = makers[label][1] * 100
+		_ok(ids.size() == expected and attached, "%s : %d sprites rattachés, %d attendus" % [label, ids.size(), expected])
+		_ok(left == 0, "%s : %d sprites survivent à la destruction" % [label, left])
 
 
 func _play(source: int, bins: Dictionary, taps: Array) -> void:

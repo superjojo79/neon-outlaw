@@ -140,6 +140,15 @@ func _run() -> void:
 			for i in 60:
 				await process_frame
 			_main.world.start_duel()
+		if id == "4.3":
+			await _finish(false)
+			var hinted := false
+			for label: Label in root.find_children("*", "Label", true, false):
+				if label.is_visible_in_tree() and "transformateur" in label.text and "vitre" in label.text:
+					hinted = true
+			_ok(hinted, "défaite contre Sloane : comment ouvrir la vitre")
+			await _press("Réessayer")
+			await _press("Entrer en jeu")
 		await _finish(true)
 		_ok(_main.screens.page == &"done", "lieu %s gagné" % id)
 		if index == 0:

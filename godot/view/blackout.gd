@@ -34,6 +34,7 @@ func _draw() -> void:
 	if not world or not world.tactic:
 		return
 	var left := world.dark_left
+	var remparts: bool = world.config.get("place", "") == "4.1"
 	if left > 0.0:
 		# La lumière clignote en partant et en revenant : le joueur sent le noir finir.
 		var gone := Power.DARK - left
@@ -48,9 +49,14 @@ func _draw() -> void:
 		_heart(world)
 		var at := Vector2(200.0, Yard.HORIZON - 70.0)
 		var words := "SANS COURANT  %d" % ceili(left)
+		if remparts and gone < 2.5:
+			words = "BOUGE ! Ils visent ton ancienne position · %d" % ceili(left)
 		var size := ThemeDB.fallback_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 		draw_string(ThemeDB.fallback_font, at - Vector2(size.x / 2.0, 0.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, VISOR)
 		draw_rect(Rect2(at.x - 40.0, at.y + 6.0, 80.0 * left / Power.DARK, 3.0), VISOR)
+	elif remparts and world.wave == 1 and world.dark_mark == Vector2.ZERO and world.foes.size() >= 2 and not world.aimed_barrel():
+		var words := "Touche un cercle jaune pour couper le courant"
+		draw_string(ThemeDB.fallback_font, Vector2(12, Yard.HORIZON - 70.0), words, HORIZONTAL_ALIGNMENT_CENTER, 376, 14, SPARK)
 	_boxes(world)
 	_collars(world)
 	_duel(world)

@@ -1,10 +1,16 @@
 extends SceneTree
 ## Règles de la campagne, de l'atelier et de la sauvegarde.
 ##   godot --headless --path godot -s tests/campagne.gd [-- bilan <parties par niveau> <première graine>]
+##   godot --headless --path godot -s tests/campagne.gd -- coeur  (tout sauf la simulation, longue)
+##   godot --headless --path godot -s tests/campagne.gd -- jouable <arc min> <arc max>  (simulation seule)
 
 const Bilan := preload("res://tests/bilan.gd")
 var _failures := 0
 var _checks := 0
+
+## Indépendant de Route.is_ready : oublier un arc ou une quête doit faire échouer le test.
+const LIVRES := [["P"], ["1.1", "1.2", "1.3", "Q1"], ["2.1", "2.2", "2.3", "Q2"],
+	["3.1", "3.2", "3.3", "Q3"], ["4.1", "4.2", "4.3", "Q4"]]
 
 
 func _initialize() -> void:
@@ -12,20 +18,32 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args and args[0] == "bilan":
 		_odds(int(args[1]), int(args[2]))
-	else:
+	elif args.size() == 3 and args[0] == "jouable" and args[1].is_valid_int() and args[2].is_valid_int():
+		# tout.sh découpe la simulation, seule partie lente : une tranche d'arcs
+		# par invocation. Sans « jouable », tout le test s'exécute d'un bloc.
+		_beatable(int(args[1]), int(args[2]))
+	elif args.is_empty() or (args.size() == 1 and args[0] == "coeur"):
 		# La première passe parcourt toute l'histoire, comme si tous les arcs étaient livrés.
+		var shipped := Route.shipped
 		Route.shipped = 5
 		_rules()
 		Route.shipped = 2
 		_delivery()
-		_beatable()
+		# La valeur livrée par le jeu, rétablie : les arcs 3 et 4 passent eux aussi
+		# par la simulation de victoire sans achat.
+		Route.shipped = shipped
+		_ok(shipped == LIVRES.size() - 1, "chaque arc livré doit avoir une tranche dans tout.sh")
+		if args.is_empty():
+			_beatable(0, shipped)
 		_rewards()
 		Route.shipped = 5
 		_map_rules()
 		_shop()
 		_migration()
 		_saves()
-		print("CAMPAGNE %d vérifications, %d échecs" % [_checks, _failures])
+	else:
+		_ok(false, "arguments attendus : coeur, jouable <arc min> <arc max> ou bilan")
+	print("CAMPAGNE %d vérifications, %d échecs" % [_checks, _failures])
 	_wipe()
 	quit(1 if _failures else 0)
 
@@ -186,13 +204,20 @@ func _delivery() -> void:
 ## revolver seul suffit ; ensuite, avec les armes offertes, que le joueur a forcément.
 ## Le joueur automatique maladroit de outils/partie.gd (il vise et esquive tard, n'esquive
 ## qu'un tir sur trois, ne recharge pas au bouton, sans spécial) doit réussir au moins
-## 12 parties sur 20.
-func _beatable() -> void:
+## 12 parties sur 20. Les lieux simulés et leurs résultats s'affichent, avec la durée ;
+## la tranche d'arcs en argument découpe la simulation pour tenir le délai de tout.sh.
+func _beatable(low: int, high: int) -> void:
+	if low < 0 or high >= LIVRES.size() or high < low:
+		_ok(false, "tranche d'arcs invalide : %d à %d" % [low, high])
+		return
 	var it := Campaign.new()
 	it.new_game()
+	var played: Array[String] = []
+	var clock := Time.get_ticks_msec()
 	for spot in Route.PLACES:
-		if not Route.is_ready(spot.id):
+		if not Route.is_ready(spot.id) or spot.arc < low or spot.arc > high:
 			continue
+		played.append(spot.id)
 		var plan := Campaign.plan_of(spot.id)
 		_ok(plan.tactic and plan.calm >= 4.0 and not plan.entries.is_empty() and (&"gatling" in _foes(plan)) == (spot.id == "2.3"), "%s : combat tactique, temps calmes, gatling au seul 2.3" % spot.id)
 		var out := []
@@ -200,9 +225,23 @@ func _beatable() -> void:
 		if spot.arc >= 2:
 			gear[0] = "toutes"
 			gear.append_array(["expert", "armes=" + ",".join(["revolver"] + Campaign.GIFTS.values())])
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--"] + gear, out, true)
-		var found := RegEx.create_from_string("victoires (\\d+)/20").search("\n".join(out))
+		if spot.id == "Q4":
+			# Le prisonnier ne risque rien en pleine lumière. Ne pas appliquer
+			# ici la coupure automatique du bot face à trois gardes.
+			gear.append("sans-courant")
+		var place := Time.get_ticks_msec()
+		var err := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--"] + gear, out, true)
+		var text := "\n".join(out)
+		var found := RegEx.create_from_string("victoires (\\d+)/20").search(text)
 		var wins := int(found.get_string(1)) if found else 0
+		var games := (Time.get_ticks_msec() - place) / 1000.0
+		# Un lancement raté (processus tué, erreur de script) n'est pas une défaite
+		# de jeu : il se distingue d'un vrai zéro, sortie tronquée à l'appui.
+		var ran := err == OK and found != null and not text.contains("SCRIPT ERROR") and not text.contains("Parse Error")
+		_ok(ran, "%s : simulation menée à bien (code %d)" % [spot.id, err])
+		if not ran:
+			print("ÉCHEC technique %s : %s" % [spot.id, text.strip_edges().substr(0, 400)])
+			continue
 		_ok(wins >= 12, "%s gagnable sans achat : %d/20" % [spot.id, wins])
 		# Chaque ennemi est abattu dès son arrivée : on mesure le vide entre deux vagues.
 		var world := World.new(plan, 1)
@@ -218,9 +257,24 @@ func _beatable() -> void:
 						calm = minf(calm, quiet)
 					wave += 1
 			for foe in world.foes.duplicate():
+				if Sloane.shielded(world, foe):
+					# La mesure accélère les dégâts, sans contourner la vitre.
+					for box in world.cover:
+						if box.sort == Power.SORT and box.hp > 0.0:
+							world._damage_cover(box, box.hp)
+							break
 				world._damage_foe(foe, 10000.0)
 			world.foes.assign(world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0))
-		_ok(world.phase == &"levelComplete" and calm >= float(plan.calm) - .05, "%s : %.2f s sans ennemi entre deux vagues" % [spot.id, calm])
+		_ok(world.phase == &"levelComplete", "%s : mesure des pauses inachevée (%s)" % [spot.id, world.phase])
+		_ok(calm >= float(plan.calm) - .05, "%s : %.2f s sans ennemi entre deux vagues" % [spot.id, calm])
+		print("JOUABLE %s : %d/20 sans achat en %.0f s, %.2f s sans ennemi entre deux vagues" % [spot.id, wins, games, calm])
+	var expected: Array[String] = []
+	for arc in range(low, high + 1):
+		expected.append_array(LIVRES[arc])
+	expected.sort()
+	played.sort()
+	_ok(played == expected, "lieux simulés des arcs %d à %d : %s" % [low, high, ", ".join(played)])
+	print("JOUABLE arcs %d à %d : %d lieux en %.0f s" % [low, high, played.size(), (Time.get_ticks_msec() - clock) / 1000.0])
 	Skirmish.on_fall = &"stop"
 	# Au combat tactique, toutes les armes possédées ; ailleurs les deux emportées.
 	it.hero.weapons = ["revolver", "carbine", "dual"]
