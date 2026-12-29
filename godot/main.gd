@@ -522,6 +522,7 @@ func _process(delta: float) -> void:
 		var kick := jolt.offset(world, _clock) if playing else Vector2.ZERO
 		stage.position = Vector2(kick.x, kick.y - _top)
 		_scoped(delta)
+		hud.cutin.still = stage.backdrop.still
 		stage.backdrop.position.x = -kick.x      # pas de liseré vide sur les côtés
 		stage.hold(not playing and world.phase == &"playing")
 		stage.render(world, _rest / World.STEP if playing else 1.0, _clock)
