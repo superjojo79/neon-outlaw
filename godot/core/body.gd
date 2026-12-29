@@ -82,6 +82,7 @@ class Foe extends Body:
 	var move: Tactics.Movement
 	var mind: RefCounted      # prototype tactique, voir skirmish.gd
 	var sewn := false        # Recousu, voir Sewn
+	var raider := false      # pilleur de tombe, voir Tomb
 	var freed := 0.0         # secondes restantes au service de Vesper
 	# Baron, tireur d'élite et chargeur.
 	var phase := 1

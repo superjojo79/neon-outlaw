@@ -4,7 +4,7 @@ extends RefCounted
 ## `level` nourrit World, `plan` et `kit` servent à dessiner le décor.
 ## Repère du fichier en mètres : x depuis l'axe, z depuis la caméra.
 
-const TYPES := [&"bandit", &"robot", &"drone", &"enforcer", &"sniper", &"charger", &"explosive", &"rider", &"gatling", &"masked", &"cavalier", &"veuve", &"sewn", &"sloane"]
+const TYPES := [&"bandit", &"robot", &"drone", &"enforcer", &"sniper", &"charger", &"explosive", &"rider", &"gatling", &"masked", &"cavalier", &"veuve", &"sewn", &"sloane", &"baron", &"raider"]
 const FORMS := [&"libre", &"line", &"flanks", &"wedge"]
 const HALF := 2.87       # demi-largeur de la zone jouable
 const NEEDED := ["id", "titre", "acte", "description", "graine", "musique", "kit", "ambiance", "zone", "sol", "decor", "couverts", "ennemis"]
@@ -130,7 +130,7 @@ func _piece(entry: Variant, where: String, cover: bool) -> void:
 	if cover:
 		_expect(not span and start > Yard.away(Yard.FRONT) + 3.0 and start < Yard.away(Yard.BACK) - 3.0 and absf(x) + wide / 2.0 <= HALF + .05,
 			"%s : hors de la zone, x=%s z=%s" % [name, x, z])
-		_expect(entry.get("contact") in ["caisse", "barriere", "explosif", "acier", "verre", "civil", "courant", "enchaine"], name + " : contact absent ou inconnu")
+		_expect(entry.get("contact") in ["caisse", "barriere", "explosif", "acier", "verre", "civil", "courant", "enchaine", "citerne", "batterie", "vanne", "tombe"], name + " : contact absent ou inconnu")
 	elif p.type != "plat":   # à plat au sol : ne gêne pas le jeu
 		var edge := absf(x) - (0.0 if p.get("ancre") == "face" else wide / 2.0)
 		_expect(edge >= HALF or start >= Yard.away(Yard.BACK) + 2.0, "%s : empiète sur la zone de jeu, x=%s" % [name, x])
@@ -194,7 +194,7 @@ func _enemies() -> void:
 		used[foes.dernier] = true
 	for type: String in used:
 		if _expect(StringName(type) in TYPES or type in ["marshal", "boss"], "ennemi inconnu : " + type):
-			_expect(Yard.TALL.has(Sewn.body(StringName(type))), "ennemi pas encore porté dans Godot : " + type)
+			_expect(Yard.TALL.has(Tomb.body(Sewn.body(StringName(type)))), "ennemi pas encore porté dans Godot : " + type)
 
 
 func _pace(entry: Dictionary, where: String) -> void:
@@ -217,6 +217,7 @@ func _build() -> void:
 		level.calm = float(plan.calme)
 	# Arc 3 : chaleur et vapeur de la mine, tirs de loin, rochers de la Veuve (rangs des couverts).
 	level.heat = plan.get("chaleur", false)
+	level.ally = plan.get("jonas", false)
 	level.distant = plan.get("lointain", false)
 	level.perches = plan.get("perchoirs", []).map(func(i: Variant) -> int: return int(i))
 	level.steam = []
@@ -280,7 +281,7 @@ func _covers() -> Array:
 	for p in pieces:
 		if p.cover:
 			var pos := Yard.inverse(Vec.new(0.0, Yard.HORIZON + Yard.SIGHT / p.z0))
-			list.append({x = 200.0 + p.x * 400.0 / Yard.ACROSS, y = pos.y, sort = &"glass" if p.contact == "verre" else &"civil" if p.contact == "civil" else &"chained" if p.contact == "enchaine" else &"fuse" if p.contact == "courant" else &"barrier" if p.contact == "barriere" else &"barrel" if p.contact == "explosif" else &"steel" if p.contact == "acier" else &"crate", boxes = _slices(p) if p.look.type == "dresse" else _boxes(p),
+			list.append({x = 200.0 + p.x * 400.0 / Yard.ACROSS, y = pos.y, sort = &"glass" if p.contact == "verre" else &"civil" if p.contact == "civil" else &"chained" if p.contact == "enchaine" else &"fuse" if p.contact == "courant" else &"tank" if p.contact == "citerne" else &"cell" if p.contact == "batterie" else &"valve" if p.contact == "vanne" else &"grave" if p.contact == "tombe" else &"barrier" if p.contact == "barriere" else &"barrel" if p.contact == "explosif" else &"steel" if p.contact == "acier" else &"crate", boxes = _slices(p) if p.look.type == "dresse" else _boxes(p),
 				# Un objet de face, comme le baril, est aussi profond que large.
 				base = Vector3(p.x0 - p.x, p.x1 - p.x, maxf(p.z1 - p.z0, p.x1 - p.x0 if p.look.type == "dresse" else 0.0))})
 	return list

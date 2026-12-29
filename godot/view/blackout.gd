@@ -177,7 +177,7 @@ func _heart(world: World) -> void:
 ## Ce qui se touche : un anneau qui bat sur chaque boîtier encore sous tension.
 func _boxes(world: World) -> void:
 	for c in world.cover:
-		if c.sort != Power.SORT or c.hp <= 0.0:
+		if c.sort not in Power.PERCHED or c.hp <= 0.0 or c.sort == Baron.VALVE and not Baron.valve_live(world):
 			continue
 		var feet := Yard.project(c.pos).to_vector()
 		var metre := Yard.height(feet.y, 1.0)

@@ -341,7 +341,7 @@ func update(world: World, delta: float, info: String) -> void:
 	_guard.value = world.shield
 	var rival: Body.Foe = null
 	for foe in world.foes:
-		if foe.type in [&"boss", &"marshal", &"cavalier", &"vane", &"sloane"] and foe.pos.y >= 0.0:
+		if foe.type in [&"boss", &"marshal", &"cavalier", &"vane", &"sloane", &"baron"] and foe.pos.y >= 0.0:
 			rival = foe
 	_rival.visible = rival != null
 	_name.visible = rival != null
@@ -349,6 +349,10 @@ func update(world: World, delta: float, info: String) -> void:
 		_rival.max_value = rival.max_hp
 		_rival.value = rival.hp
 		_name.text = "Baron Neon · " + ["Blindage", "Surcharge", "Furie"][rival.phase - 1] if rival.type == &"boss" else "Marshal Cole · RECHARGE, frappe !" if Cole.reloading(rival) else "Marshal Cole"
+		if rival.type == &"baron":
+			var mind := rival.mind as Baron.Mind
+			_name.text = "Baron · armure : casse les batteries" if not mind or mind.phase == 1 else "Baron · POITRINE OUVERTE !" if mind.action in [&"reach", &"pull"] \
+				else "Baron · il se referme" if mind.phase == 2 else "Baron · rouvre la vanne" if rival.hp <= Baron.floor_of(world, rival) else "Baron · à découvert"
 		if rival.type == &"sloane":
 			_name.text = "Sloane · vitre blindée : coupe le courant" if Sloane.shielded(world, rival) else "Sloane · le bras" if rival.mind is Sloane.Mind and (rival.mind as Sloane.Mind).broken else "Sloane · À DÉCOUVERT, frappe !"
 		if Vane.is_vane(rival.type):

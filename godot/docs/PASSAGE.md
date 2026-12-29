@@ -242,3 +242,7 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 - Tests : `tests/courant.gd`, `tests/sloane.gd`. Films : `outils/film_courant.gd`, `outils/film_sloane.gd`.
 - Simulé, 40 parties (avisé / maladroit), armes offertes : 4.1 environ 80 / 60 %, 4.2 92 / 83 %, Q4 83 / 70 %, 4.3 65 / 65 %. Le joueur simulé apprend mal le courant : à juger à l'essai.
 
+
+## Arc 5 (29 décembre) : écrit, masqué
+
+Fusionné dans `main` avec `Route.shipped = 4` : le joueur ne le voit pas, les tests le parcourent. Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_look.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`. Avant de passer `shipped` à 5 : essai filmé et réglage de la difficulté (jamais joués ni simulés), scènes et images de l'épilogue, note d'essai.

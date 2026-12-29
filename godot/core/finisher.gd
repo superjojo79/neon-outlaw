@@ -32,13 +32,14 @@ static var touch := &"normale"
 ## Rafale : pendant `time`, une paire de balles toutes les `gap` secondes, sans vider les chargeurs.
 ## Deux ennemis à la fois ; un seul s'il est désigné ou s'il n'en reste qu'un à portée de vue.
 const VOLLEY := {time = 2.4, gap = .13, power = .8}
-const TOUGH := [&"boss", &"marshal", &"cavalier", &"vane", &"sloane"]
+const TOUGH := [&"boss", &"marshal", &"cavalier", &"vane", &"sloane", &"baron"]
 const TOUGH_SHARE := .15     # part de leur vie qu'un coup spécial peut ôter, sans jamais les achever
 
 var gauge := 0.0
 var kind := &""              # attaque en cours : &"verdict" ou &"breath"
 var left := 0.0
 var _beat := 0.0
+var charge := 1.0            # Cœur débridé
 var decor := false           # une explosion est en cours de calcul
 var graze := false           # la roulade en cours peut encore rapporter
 var queue: Array[int] = []
@@ -64,7 +65,7 @@ func loading() -> float:
 
 func gain(part: float) -> void:
 	if not busy():
-		gauge = minf(1.0, gauge + part * (QUICK if quick else 1.0))
+		gauge = minf(1.0, gauge + part * charge * (QUICK if quick else 1.0))
 
 
 ## L'arme que cet ennemi demande, là où il est.

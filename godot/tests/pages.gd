@@ -73,6 +73,8 @@ func _finish(win: bool) -> void:
 	await _look("combat")
 	if win:
 		world.to_spawn = 0
+		# Un arrivant encore en chemin empêcherait la victoire sur une machine lente.
+		world.arrivals.clear()
 		world.foes.clear()
 		world.loot.clear()
 		world.credits = 420
@@ -166,7 +168,7 @@ func _run() -> void:
 			_ok(_main.screens.page == &"map", "reprise sur la carte")
 			await _look("carte au départ")
 		else:
-			await _press("Voir le bilan" if index == mains.size() - 1 else "Retour à la carte")
+			await _press("Voir la fin" if index == mains.size() - 1 else "Retour à la carte")
 		if index < mains.size() - 1:
 			_ok(_main.screens.page == &"map", "carte après %s" % id)
 			_main._pick(mains[index + 1].id)

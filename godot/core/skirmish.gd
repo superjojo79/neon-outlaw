@@ -30,6 +30,7 @@ const MINDS := {
 	&"drone": {pace = 2.4, near = 7.0, far = 11.0, covers = false, lead = 1.0, after = .5, shots = 1},
 	&"veuve": {pace = 4.6, near = 12.0, far = 30.0, covers = false, lead = 1.25, after = .7, shots = 1},
 	&"sloane": {pace = 3.4, near = 1.0, far = 3.0, covers = false, lead = .9, after = .7, shots = 1},
+	&"baron": {pace = 3.0, near = 1.0, far = 3.0, covers = false, lead = .9, after = .7, shots = 1},
 	# Cole tient les abris ; ses gestes propres sont dans cole.gd.
 	&"marshal": {pace = 3.2, near = 8.0, far = 15.0, covers = true, lead = .85, after = .45, shots = 2},
 }
@@ -55,7 +56,7 @@ const GRAZE := {near = 11.0, every = 2.0, gauge = .02}
 ## Dernier assaut, à la dernière vague : visées `lead`, abris usés `wreck` fois plus vite par les balles
 ## ennemies, ennemis `press` mètres plus près, et `flank` fois plus attirés par ses flancs.
 const ASSAULT := {lead = .92, wreck = 1.25, press = .75, flank = 2.0}
-const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane", &"veuve", &"sloane"]
+const BOSSES := [&"boss", &"marshal", &"cavalier", &"vane", &"veuve", &"sloane", &"baron"]
 const CALM_PLACE := "arc1-camp"      # le camp apprend à jouer : pas d'assaut
 
 
@@ -111,7 +112,7 @@ const HUNT := {last = 2, mark = 3.0, wait = 6.0, rear = 10.0}
 
 # --------------------------------------------------------------------- décor
 
-const HOLD := {&"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0, &"chained": 3.0, &"fuse": 1.0}   # résistance ; l'acier ne cède jamais
+const HOLD := {&"tank": 20.0, &"cell": 90.0, &"valve": 150.0, &"grave": 3.0, &"crate": 130.0, &"barrier": 200.0, &"barrel": 20.0, &"steel": 1.0, &"glass": Ricochet.HOLD, &"civil": 3.0, &"chained": 3.0, &"fuse": 1.0}   # résistance ; l'acier ne cède jamais
 ## Effet des balles de Vesper sur un abri : le fusil à pompe déloge.
 const WALL := {&"revolver": 1.0, &"dual": .6, &"shotgun": 1.7, &"carbine": 1.2}
 const BLAST := 3.0           # rayon de l'explosion
@@ -361,7 +362,7 @@ static func open(world: World) -> Array[Body]:
 
 ## Ce derrière quoi on peut s'abriter : ni un baril, ni une paroi de verre, ni un civil.
 static func shields(c: Body) -> bool:
-	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil", &"chained", &"fuse"]
+	return c.hp > 0.0 and c.sort not in [&"barrel", &"glass", &"civil", &"chained", &"fuse", &"tank", &"cell", &"valve", &"grave"]
 
 
 ## L'abri debout juste devant Vesper, sinon rien. Un baril n'en est pas un.
@@ -562,17 +563,18 @@ static func _risky(world: World, at: Vector2) -> bool:
 static func announce(world: World, type: StringName) -> bool:
 	if type == &"gatling":
 		return Gatling.announce(world)
-	if type == &"veuve" or type == Sloane.TYPE or type == Drone.TYPE:
+	if type == &"veuve" or type == Sloane.TYPE or type == Drone.TYPE or type == Baron.TYPE:
 		# Elle descend de ses rochers, le drone du ciel : toujours au fond.
-		var side: float = 0.0 if type == Sloane.TYPE else world._rng.between(-1.8, 1.8)
-		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0) + (7.0 if type == Sloane.TYPE else 0.0)),
+		var chief := type == Sloane.TYPE or type == Baron.TYPE
+		var side: float = 0.0 if chief else world._rng.between(-1.8, 1.8)
+		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) + side, world._rng.between(2.0, 6.0) + (7.0 if chief else 0.0)),
 			cover = -1, close = false, left = 1.2, span = 1.2})
 		return true
 	if type == &"cavalier":
 		world.arrivals.append({entry = {}, kind = &"door", type = type, at = Vector2(_middle(world) - float(Vane.RIDE.side), float(Vane.RIDE.line)),
 			cover = -1, close = false, left = 1.2, span = 1.2})
 		return true
-	var shape := Sewn.body(type)
+	var shape := Tomb.body(Sewn.body(type))
 	var me := Footing.metres(world.hero.pos)
 	var walls := Footing.walls(world.cover, Footing.half(shape))
 	var middle := _middle(world)
@@ -646,6 +648,10 @@ static func arrive(world: World, dt: float) -> void:
 		foe.vel = Vec.new()
 		if a.type == &"cavalier":
 			Vane.enter(world, foe)
+			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
+			continue
+		if a.type == Baron.TYPE:
+			Baron.enter(world, foe)
 			world.events.append({type = &"arrival", kind = a.kind, foe = foe, pos = foe.pos.copy()})
 			continue
 		if a.type == Sloane.TYPE:
@@ -930,7 +936,7 @@ static func _walk(world: World, foe: Body.Foe, goal: Vector2, pace: float, dt: f
 	if me.distance_to(goal) < .04:
 		_stop(foe)
 		return true
-	var to := Footing.slide(me, me + way.limit_length(pace * dt), walls)
+	var to := Footing.slide(me, me + way.limit_length(pace * dt * Water.drag(world, foe.pos, Water.FOE_SLOW)), walls)
 	foe.vel.x = (to.x - me.x) / dt / Footing.X
 	foe.vel.y = (to.y - me.y) / dt / Footing.Y
 	foe.pos = spot(to)

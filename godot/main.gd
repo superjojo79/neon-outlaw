@@ -364,6 +364,7 @@ func _set_scene() -> void:
 
 
 func _enter() -> void:
+	campaign.veteran = settings.on(&"veteran")
 	if not campaign.start_level():
 		return
 	world = campaign.world

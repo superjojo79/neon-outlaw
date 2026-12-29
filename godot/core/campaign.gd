@@ -70,6 +70,10 @@ var score := 0
 var kills := 0
 var best_combo := 0
 var world: World
+## Duel final perdu en mode normal : la phase atteinte, où il reprendra. Oublié si le jeu est fermé.
+var checkpoint := 0
+## Recopié des réglages par le jeu avant de lancer un niveau.
+var veteran := false
 ## Vrai si le téléphone a refusé d'écrire : la progression ne survit pas au jeu.
 var session_only := false
 var saved := {}
@@ -120,9 +124,13 @@ static func decor_of(id: String) -> Blueprint:
 	var spot := Route.find(id)
 	if not spot.has("decor"):
 		return scene(spot.level)
-	if not _scenes.has(spot.decor):
-		_scenes[spot.decor] = Blueprint.open(spot.decor)
-	return _scenes[spot.decor]
+	return _decor(spot.decor)
+
+
+static func _decor(path_to: String) -> Blueprint:
+	if not _scenes.has(path_to):
+		_scenes[path_to] = Blueprint.open(path_to)
+	return _scenes[path_to]
 
 
 static func act(index: int) -> int:
@@ -185,11 +193,46 @@ func to_map() -> void:
 func start_level() -> bool:
 	if phase != &"story":
 		return false
-	world = World.new(plan_of(place), level + 1)
+	world = World.new(plan_here(), level + 1)
+	world.veteran = veteran
 	world.fitted = true
 	outfit(world)
 	phase = &"playing"
 	return true
+
+
+## Le niveau tel que cette partie le joue : le choix sur Jonas, puis la reprise du duel final.
+func plan_here() -> Dictionary:
+	var spot := Route.find(place)
+	if spot.has("decor_alone") and hero.choices.get("jonas", "") != "pardonne":
+		return _decor(spot.decor_alone).level.merged({title = spot.title, road = Level.ALL[spot.level].road, plate = spot.level}, true)
+	var plan := plan_of(place)
+	if place == Route.LAST and checkpoint >= 2 and not veteran:
+		var last: Dictionary = plan.waves[-1]
+		plan = plan.merged({resume = checkpoint, waves = [last], total = last.order.size()}, true)
+	return plan
+
+
+func story_text(id: String) -> String:
+	var spot := Route.find(id)
+	var made: String = hero.choices.get("jonas", "")
+	var key: String = {"pardonne": "text_pardon", "seul": "text_alone"}.get(made, "text")
+	return spot.get(key, spot.text)
+
+
+func epilogue() -> String:
+	var lines: Array[String] = [Route.EPILOGUE]
+	var made: String = hero.choices.get("jonas", "")
+	if Route.EPILOGUE_JONAS.has(made):
+		lines.append(Route.EPILOGUE_JONAS[made])
+	if "Q4" in done:
+		lines.append(Route.EPILOGUE_WIDOW)
+	return " ".join(lines)
+
+
+## L'histoire est finie : le choix sur Jonas peut être repris pour voir l'autre route.
+func can_redo_choice() -> bool:
+	return Route.LAST in done
 
 
 func outfit(target: World) -> void:
@@ -238,13 +281,19 @@ func settle() -> void:
 			kills += world.kills
 			best_combo = maxi(best_combo, world.max_combo)
 			done.append(place)
-			var reward: StringName = Route.find(place).get("reward", &"")
+			var spot := Route.find(place)
+			var reward: StringName = spot.get("reward", spot.get("rewards", {}).get(hero.choices.get("jonas", ""), &""))
 			if reward and String(reward) not in hero.items:
 				_own(String(reward))
 				earned.item = reward
 			earned.weapon = _offer(hero, [place])
 	else:
 		phase = &"lost"
+		var chief := Baron.find(world)
+		if chief and chief.mind is Baron.Mind:
+			checkpoint = maxi(checkpoint, (chief.mind as Baron.Mind).phase)
+	if phase == &"done":
+		checkpoint = 0
 	save()
 
 
@@ -284,7 +333,7 @@ func next_level() -> void:
 ## Retient un choix lié à un personnage. Le premier est définitif : rejouer un lieu
 ## ne l'efface pas. Le premier : Jonas, après le 4.3.
 func decide(key: String, option: String) -> bool:
-	if key == "" or option == "" or hero.choices.has(key):
+	if key == "" or option == "" or hero.choices.has(key) and not can_redo_choice():
 		return false
 	hero.choices[key] = option
 	save()
