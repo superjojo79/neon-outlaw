@@ -45,6 +45,7 @@ const AMBIENT := Vector3(.78, .92, .98)
 
 var backdrop := Backdrop.new()
 var effects := Effects.new()
+var showtime := Showtime.new()   # gestuelle et fumée des attaques spéciales
 var dread := Dread.new()      # vie basse
 var canyon := Canyon.new()    # ricochets, drones, mine et Veuve
 var blackout := Blackout.new()   # arc 4 : secteur sans courant
@@ -181,6 +182,7 @@ func _ready() -> void:
 	add_child(blackout)
 	add_child(spray)
 	add_child(effects)
+	add_child(showtime)
 
 
 func _light(at: Vector2, reach: float, color: Color, energy: float, mask: int, height: float) -> PointLight2D:
@@ -224,6 +226,7 @@ func reset(world: World) -> void:
 	_lifts.clear()
 	_veil(false, true)
 	effects.clear()
+	showtime.clear()
 	effects.target = Vector3.ZERO
 	capture(world)
 	capture(world)
@@ -301,6 +304,8 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 			actor = Actor.new().setup(CRATES, CRATES_N, 3, 1)
 		elif body.kind == &"hero":
 			actor = Gunman.new(&"hero")
+			var own: Variant = (actor as Gunman).paint.get_shader_parameter(&"rim")
+			actor.set_meta(&"rim", own if own != null else Color(0, 0, 0, 0))
 		elif Gunman.SCENES.has(_type(body)):
 			actor = Gunman.new(_type(body))
 			if _type(body) == &"vane":
@@ -556,6 +561,9 @@ func consume(world: World) -> void:
 			&"verdict_stopped":
 				effects.beam(_tip(world), event.at.to_vector(), Color("ffd884"), .22)
 			&"critical":
+				if world.finish.kind == &"verdict":
+					showtime.smoke(_tip(world), 13.0, world.time)
+					showtime.kick(&"verdict", signf(event.foe.pos.x - world.hero.pos.x), world.time)
 				effects.beam(_tip(world), _middle(event.foe), Color("ffd884"), .22)
 				effects.flash(_middle(event.foe), 40.0, Color("ffd884"), .3)
 			&"showdown":
@@ -563,19 +571,22 @@ func consume(world: World) -> void:
 				var chest := Yard.chest(from)
 				match event.weapon:
 					&"shotgun":
-						effects.ring(from, Yard.height(from.y, Showdown.EFFECTS[&"shotgun"].reach * .5), Color("ffad5c"), .6)
+						if not world.tactic:
+							effects.ring(from, Yard.height(from.y, Showdown.EFFECTS[&"shotgun"].reach * .5), Color("ffad5c"), .6)
 						effects.flash(chest, 130.0, Color("ffb060"), .35)
 						effects.sparks(_tip(world), Color("ffc070"), 40, 330.0)
 						if world.tactic:
-							for i in 3:
-								effects.ring(from, Yard.height(from.y, event.reach * (.4 + .3 * i)), Color("ffd9a0"), .35 + .2 * i)
-							effects.dust(from, 3.0)
+							var span := Yard.height(from.y, event.reach * .75)
+							showtime.blast(from, Vector2(span, span * .42), world.time)
+							showtime.smoke(_tip(world), 30.0, world.time)
+							showtime.kick(&"breath", 0.0, world.time)
 					&"dual": effects.flash(chest, 80.0, Color("ffd884"), .3)
 			&"duel_ray":
 				# Il continue derrière la cible, jusqu'au bord de l'image.
 				var tip := _tip(world)
 				effects.beam(tip, tip + (_middle(event.foe) - tip).normalized() * 900.0, Color("76ffd8"), .4)
 			&"scope_shot":
+				showtime.kick(&"scope", 0.0, world.time)
 				effects.beam(_tip(world), event.at, Color("76ffd8"), .9)
 				effects.flash(event.at, 46.0 if event.head else 22.0, Color("ff5f4a") if event.head else Color("9fe8ff"), .35)
 				effects.sparks(event.at, Color("cfe0f0") if event.steel else Color("ff8a6a"), 26 if event.head or event.steel else 10, 160.0)
@@ -588,6 +599,10 @@ func consume(world: World) -> void:
 				effects.flash(Yard.chest(_feet(event.pos)), 26.0, Effects.LOOT[event.kind], .3)
 	if world.hero.fired_at == world.time:
 		_burst(world, world.hero, Color(.62, 1, .86), 22.0)
+		if world.finish.kind == &"volley":
+			# Rafale : chaque coup laisse sa fumée et une lueur plus large que d'habitude.
+			effects.flash(_tip(world), 34.0, CutIn.TEAL, .12)
+			showtime.puff(_tip(world), Vector2(randf_range(-14, 14), -26), 9.0, Showtime.SMOKE, world.time, .4)
 	for foe in world.foes:
 		if foe.fired_at == world.time:
 			_burst(world, foe, Color(1, .62, .4), 22.0)
@@ -842,6 +857,9 @@ func render(world: World, alpha: float, clock: float) -> void:
 	blackout.show_world(world, now)
 	flood.show_world(world, now)
 	spray.show_world(world, now)
+	if showtime.lens_closed(world):
+		showtime.smoke(_tip(world), 18.0, now)
+	showtime.refresh(now)
 	effects.refresh(now)
 
 
@@ -889,7 +907,15 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	if world.finish.loading() > 0.0 and world.finish.loading() < 1.0:
 		# La charge monte au bout du canon.
 		effects.flash(_tip(world), 14.0 + 46.0 * world.finish.loading(), Color("ffb060"), .06)
+	var show := showtime.stance(world, now)
+	if (show[2] as Color).a > 0.0:
+		# Lueur au sol de la couleur du liseré.
+		effects.flash(_feet(world.hero.pos), 30.0, Color(show[2], 1.0) * Color(1, 1, 1, (show[2] as Color).a), .05)
+	hero.motion.crouch = maxf(hero.motion.crouch, show[1])
 	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty() and world.ducked < .5, world.hero_goal())
+	hero.position += show[0]
+	hero.scale *= float(show[3])      # l’appui vient de poser sa taille de base
+	hero.paint.set_shader_parameter(&"rim", show[2] if (show[2] as Color).a > 0.0 else hero.get_meta(&"rim"))
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 	hero.rotation = low.x
 	if world.dodge_kind == &"roll":

@@ -33,6 +33,8 @@ Les images de l’arc 4 ont été générées par IA avec Gamma : les trois scè
 
 Les images de l’arc 5 ont été générées par IA avec Gamma : le Baron Neon du duel final (`godot/personnages/baron/`), Jonas sur son perchoir (`godot/assets/arc5/`) et le kit du relais (`generateur/kit-relais/sources/*-gamma.jpg`, monté par `gamma_relais.py`).
 
+Les vignettes des attaques spéciales (`godot/assets/speciaux/`) sont recadrées dans l’illustration d’ouverture du jeu (`godot/art/sources/vesper-ouverture.jpg`), générée par IA, par `godot/art/speciaux.py`.
+
 Les trois images des scènes de l’arc 1 (`godot/assets/arc1/`) ont été générées avec Google Gemini par l’auteur du jeu, puis retouchées et agrandies par `godot/art/arc1_bd.py`.
 
 ## Ce qui n’est pas réservé

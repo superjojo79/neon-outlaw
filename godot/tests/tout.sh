@@ -7,15 +7,16 @@ GODOT=${GODOT:-godot}
 mkdir -p build/tests
 echec=0
 
-lance() { # nom, options du moteur, puis « -- » et options du test
+lance() { # nom, options du moteur, puis « -- » et options du test ; JOURNAL pour un nom propre
   local nom=$1 options=$2; shift 2
-  local journal=build/tests/$nom.log code
+  local journal=${JOURNAL:-build/tests/$nom.log} code
   # shellcheck disable=SC2086
   timeout 600 "$GODOT" $options --audio-driver Dummy --path . -s "tests/$nom.gd" "$@" >"$journal" 2>&1
   code=$?
   if [ $code -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$journal"; then
     echec=1; echo "ÉCHEC $nom (code $code)"; tail -40 "$journal"
   else
+    if [ "$nom" = campagne ]; then grep '^JOUABLE ' "$journal" || true; fi
     echo "ok    $nom : $(grep -E '^[^[:space:]]' "$journal" | grep -vE '^(ERROR|WARNING|Godot)' | tail -1)"
   fi
 }
@@ -23,10 +24,18 @@ lance() { # nom, options du moteur, puis « -- » et options du test
 lance run --headless
 lance vue --headless
 lance contact --headless -- 100 6
+lance rejeu_contact --headless
 lance caisses --headless -- 100 5
 lance couverts --headless -- 100 4
 lance niveau --headless
-lance campagne --headless
+# Campagne : « coeur » couvre règles, livraison, atelier et sauvegardes ; la
+# simulation de victoire sans achat est découpée par arcs, un journal et un délai
+# par tranche. Sans argument, tests/campagne.gd exécute tout d'un bloc.
+JOURNAL=build/tests/campagne-coeur.log lance campagne --headless -- coeur
+JOURNAL=build/tests/campagne-arc1.log lance campagne --headless -- jouable 0 1
+JOURNAL=build/tests/campagne-arc2.log lance campagne --headless -- jouable 2 2
+JOURNAL=build/tests/campagne-arc3.log lance campagne --headless -- jouable 3 3
+JOURNAL=build/tests/campagne-arc4.log lance campagne --headless -- jouable 4 4
 lance son --headless
 lance prologue --headless
 lance scenes --headless

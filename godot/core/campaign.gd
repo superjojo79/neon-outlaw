@@ -111,7 +111,7 @@ static func plan_of(id: String) -> Dictionary:
 	var own := decor_of(id)
 	# Combat tactique : le fichier du lieu dit tout, vagues, abris et entrées.
 	if own and own.level.get("tactic", false):
-		return own.level.merged({title = spot.title, road = Level.ALL[spot.level].road, plate = spot.level}, true)
+		return own.level.merged({place = id, title = spot.title, road = Level.ALL[spot.level].road, plate = spot.level}, true)
 	var result := plan(spot.level).merged(spot.get("rules", {}), true)
 	result.title = spot.title
 	var decor := decor_of(id)

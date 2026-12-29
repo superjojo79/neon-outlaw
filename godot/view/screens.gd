@@ -110,6 +110,8 @@ func open(which: StringName) -> void:
 		&"lost":
 			var stack := _sheet("Mission échouée", "Vesper à terre")
 			_text(stack, "%s points sur cette tentative." % number(campaign.world.score if campaign.world else 0))
+			if campaign.place == "4.3":
+				_text(stack, Route.find(campaign.place).tip, TEAL)
 			_foot([["Réessayer", &"retry", true], ["Menu principal", &"menu", false]])
 		&"won":
 			var stack := _sheet("Campagne terminée", "Red Mesa est libre")

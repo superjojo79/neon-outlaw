@@ -22,6 +22,14 @@ func _fuses(world: World) -> Array:
 
 
 func _run() -> void:
+	# Le cercle jaune doit être une cible, pas seulement le pied du poteau.
+	for place: String in ["4.1", "4.2", "4.3", "Q4"]:
+		var street := World.new(Campaign.plan_of(place), 3)
+		_ok(not _fuses(street).is_empty(), "%s : transformateurs présents" % place)
+		for fuse: Body in _fuses(street):
+			var base := Yard.project(fuse.pos)
+			street.designate(Vec.new(base.x, base.y - Yard.height(base.y, Power.HEIGHT)))
+			_ok(street.aimed_barrel() == fuse, "%s : toucher le cercle du transformateur %d" % [place, fuse.id])
 	var read := Blueprint.open("res://niveaux/essai-courant.json")
 	_ok(read.errors.is_empty(), "l'essai se lit : %s" % [read.errors])
 	var world := World.new(read.level, 3)
