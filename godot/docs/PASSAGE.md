@@ -243,6 +243,8 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 - Simulé, 40 parties (avisé / maladroit), armes offertes : 4.1 environ 80 / 60 %, 4.2 92 / 83 %, Q4 83 / 70 %, 4.3 65 / 65 %. Le joueur simulé apprend mal le courant : à juger à l'essai.
 
 
-## Arc 5 (29 décembre) : écrit, masqué
+## Arc 5 (29 décembre) : visible
 
-Fusionné dans `main` avec `Route.shipped = 4` : le joueur ne le voit pas, les tests le parcourent. Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_look.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`. Avant de passer `shipped` à 5 : essai filmé et réglage de la difficulté (jamais joués ni simulés), scènes et images de l'épilogue, note d'essai.
+`Route.shipped = 5` (accord du 29 décembre). Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_look.gd`, scènes dans `view/scenes.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`.
+
+Difficulté réglée par simulation seulement (20 parties, sans achat) : F.1 13/20, F.2 12/20, Q5 17/20, F.1 sans Jonas 12/20. Aucun essai humain. À confirmer : les légendes des scènes ; la tête du Baron diffère entre la scène du toit et celle de la chute.

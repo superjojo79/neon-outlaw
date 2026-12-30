@@ -11,7 +11,7 @@ extends RefCounted
 const TYPE := &"baron"
 const CELL := &"cell"
 const VALVE := &"valve"
-const HEALTH := 7.0          # en multiple d'un Baron de base (World.FOES)
+const HEALTH := 6.0          # en multiple d'un Baron de base (World.FOES)
 const THIRD := .4            # part de vie où l'armure tombe
 const FLOOR := .08           # il ne descend pas plus bas tant que la vanne est fermée
 const CLOSED := .35          # dégâts reçus en phase 2, poitrine fermée
@@ -20,11 +20,11 @@ const SOAKED := 1.6          # vanne rouverte
 const DRIFT := 1.2
 const PACE := 3.0
 const REST := 1.6
-const SALVO := {lead = .8, fan = [-.3, -.15, 0.0, .15, .3], speed = 330.0, harm = .8}
-const SLAM := {lead = 1.2, radius = 1.7, harm = 2.2}
-const FIRE := {life = 6.0, radius = 1.3, tick = .5, harm = .35}
-const PULL := {lead = .9, time = 2.6, speed = 2.4, grab = 2.2, harm = 2.8}
-const PUNCH := {reach = 2.3, lead = .85, radius = 1.6, harm = 2.8}
+const SALVO := {lead = .8, fan = [-.22, 0.0, .22], speed = 330.0, harm = .5}
+const SLAM := {lead = 1.2, radius = 1.7, harm = 1.6}
+const FIRE := {life = 4.0, radius = 1.2, tick = .5, harm = .2}
+const PULL := {lead = .9, time = 2.6, speed = 2.4, grab = 2.2, harm = 2.2}
+const PUNCH := {reach = 2.3, lead = 1.2, radius = 1.3, harm = 1.5}
 const DAZED := 6.0
 
 
@@ -155,12 +155,14 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 
 ## Vesper n'a plus rien à viser : il prend la batterie ou la vanne, pour que le duel ne se bloque pas.
 static func _assist(world: World, foe: Body.Foe, mind: Mind) -> void:
-	if world.aimed_barrel() or world.aimed_foe():
+	# Au plancher, tirer sur lui ne sert plus à rien : la vanne passe devant la cible.
+	var held := mind.phase == 3 and not world.flooded and foe.hp <= floor_of(world, foe)
+	if world.aimed_barrel() or world.aimed_foe() and not held:
 		return
 	var box: Body = null
 	if mind.phase == 1:
 		box = _standing(world, CELL)
-	elif mind.phase == 3 and not world.flooded and foe.hp <= floor_of(world, foe):
+	elif held:
 		box = _standing(world, VALVE)
 	if box:
 		world.aim_barrel(box)

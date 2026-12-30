@@ -6,7 +6,7 @@ extends RefCounted
 const TYPE := &"raider"
 const BODY := &"bandit"
 const SORT := &"grave"
-const PACE := 3.2
+const PACE := 2.7
 const TOUCH := 1.1       # mètres
 
 

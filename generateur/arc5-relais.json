@@ -189,9 +189,9 @@
  ],
  "ennemis": {
   "pv": 50,
-  "degats": 9.0,
+  "degats": 7.0,
   "vitesse": 4.0,
-  "max_presents": 4,
+  "max_presents": 3,
   "dernier": null
  },
  "vagues": [

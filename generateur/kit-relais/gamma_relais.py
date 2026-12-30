@@ -15,7 +15,7 @@ JEU = ICI.parents[1] / 'godot'
 CITADELLE = ICI.parent / 'kit-citadelle'
 for dossier in ('kit-citadelle', 'kit-saloon', 'kit-canyon'):
     sys.path.insert(0, str(ICI.parent / dossier))
-from gamma_citadelle import part  # noqa: E402
+from gamma_citadelle import part, sur_blanc  # noqa: E402
 from gamma_canyon import fendu, large, raccorde, rogne, teinte  # noqa: E402
 
 
@@ -150,6 +150,12 @@ def main():
     Image.open(CITADELLE / 'dalle.png').convert('RGB').save(ICI / 'dalle.png')
 
     baron()
+    # Les feux au sol, quatre dessins.
+    feux = source('feux')
+    feux = feux.crop((0, 0, feux.width, round(feux.height * .85)))
+    for k in range(4):
+        flamme = sur_blanc(feux.crop((round(feux.width * k / 4), 0, round(feux.width * (k + 1) / 4), feux.height)))
+        webp(reduit(flamme, 256 / flamme.height), JEU / 'assets' / 'arc5' / f'feu{k}.webp')
     jonas = detoure(source('jonas'), trou=400)
     webp(reduit(jonas, 420 / jonas.height), JEU / 'assets' / 'arc5' / 'jonas.webp')
 

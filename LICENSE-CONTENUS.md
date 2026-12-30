@@ -31,7 +31,7 @@ Le portrait de Salomé (`godot/assets/marchands/salome.webp`) provient d'une ima
 
 Les images de l’arc 4 ont été générées par IA avec Gamma : les trois scènes (`godot/assets/arc4/`), le docteur Sloane et son bras chirurgical (`godot/personnages/sloane/`), le portrait du Docteur Abel (`godot/assets/marchands/abel.webp`) et le kit de la Citadelle (`generateur/kit-citadelle/sources/*-gamma.jpg`, monté par `gamma_citadelle.py`).
 
-Les images de l’arc 5 ont été générées par IA avec Gamma : le Baron Neon du duel final (`godot/personnages/baron/`), Jonas sur son perchoir (`godot/assets/arc5/`) et le kit du relais (`generateur/kit-relais/sources/*-gamma.jpg`, monté par `gamma_relais.py`).
+Les images de l’arc 5 ont été générées par IA avec Gamma : le Baron Neon du duel final (`godot/personnages/baron/`), Jonas sur son perchoir (`godot/assets/arc5/`) ses scènes et l’épilogue (`godot/art/sources/arc5-*.jpg`, `godot/assets/arc5/`), les feux et le kit du relais (`generateur/kit-relais/sources/*-gamma.jpg`, monté par `gamma_relais.py`).
 
 Les vignettes des attaques spéciales (`godot/assets/speciaux/`) sont recadrées dans l’illustration d’ouverture du jeu (`godot/art/sources/vesper-ouverture.jpg`), générée par IA, par `godot/art/speciaux.py`.
 

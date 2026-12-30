@@ -41,6 +41,8 @@ func _initialize() -> void:
 					for f in w.foes:
 						if not w._selectable(f): continue
 						var gap := Footing.metres(f.pos).distance_to(Footing.metres(w.hero.pos)) + (8.0 if w._masked(f) else 0.0)
+						# La tombe : le pilleur le plus près d'elle passe devant tous.
+						if f.raider and Tomb.grave(w): gap = Footing.metres(f.pos).distance_to(Footing.metres(Tomb.grave(w).pos)) - 100.0
 						if gap < gone: gone = gap; best = f
 					var done := false
 					for c in w.cover:
@@ -222,6 +224,29 @@ func _initialize() -> void:
 						var side9 := 1.0 if me9.x >= threat.x else -1.0
 						if absf(me9.x + side9 * 1.8 - Skirmish._middle(w)) > Blueprint.HALF - .5: side9 = -side9
 						w.follow_target(Skirmish.spot(me9 + Vector2(side9 * 2.0, 0.0))); dodge = .3; way = side9
+				# Arc 5 : batteries puis vanne ; il sort des cercles et des feux, et roule quand on le tire à soi.
+				var boss5 := Baron.find(w)
+				if boss5 and boss5.mind is Baron.Mind:
+					var mind5: Baron.Mind = boss5.mind
+					var want5: StringName = Baron.CELL if mind5.phase == 1 else Baron.VALVE if mind5.phase == 3 and not w.flooded and boss5.hp <= Baron.floor_of(w, boss5) else &""
+					if want5 and pick <= (.15 if clumsy else .3) and not w.aimed_barrel():
+						for c in w.cover:
+							if c.sort == want5 and c.hp > 0.0:
+								w.aim_barrel(c); pick = .9 if clumsy else .5; break
+					elif mind5.phase > 1 and not want5 and w.target_id != boss5.id and pick <= .2:
+						w.select_target(boss5.id)
+					if mind5.action == &"pull" and mind5.wait < Baron.PULL.time - (.9 if clumsy else .4) and w.dodge(1 if w.hero.pos.x < 200.0 else -1): rolls += 1
+					var threat5 := Vector2.INF
+					for strike: Dictionary in mind5.strikes:
+						if strike.left < Baron.SLAM.lead - (.7 if clumsy else .35): threat5 = strike.at
+					if mind5.action == &"aim" and boss5.telegraph < Baron.PUNCH.lead - (.6 if clumsy else .3): threat5 = mind5.punch_at
+					for fire: Baron.Fire in w.fires:
+						if Footing.metres(w.hero.pos).distance_to(fire.at) < Baron.FIRE.radius: threat5 = fire.at
+					var me5 := Footing.metres(w.hero.pos)
+					if threat5.is_finite() and me5.distance_to(threat5) < 1.9:
+						var side5 := 1.0 if me5.x >= threat5.x else -1.0
+						if absf(me5.x + side5 * 1.8 - Skirmish._middle(w)) > Blueprint.HALF - .5: side5 = -side5
+						w.follow_target(Skirmish.spot(me5 + Vector2(side5 * 2.0, 0.0))); dodge = .3; way = side5
 				var was6 := {}
 				if "vues" in a:
 					for f in w.foes: was6[f] = Footing.metres(f.pos)

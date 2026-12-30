@@ -202,6 +202,9 @@ func _tomb() -> void:
 
 
 func _campaign() -> void:
+	var end := Scenes.after(Route.LAST, ["Q4"], {"jonas": "seul"})
+	_ok(end == [Scenes.BARON, Scenes.AUBE, Scenes.CAMP, Scenes.RETROUVAILLES], "l'épilogue suit le choix et la quête")
+	_ok(Scenes.after(Route.LAST, [], {"jonas": "pardonne"}) == [Scenes.BARON, Scenes.AUBE, Scenes.POMPES], "sans la quête, pas de retrouvailles")
 	var campaign := Campaign.new()
 	campaign.session_only = true
 	campaign.done = []

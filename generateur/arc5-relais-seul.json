@@ -189,16 +189,15 @@
  ],
  "ennemis": {
   "pv": 50,
-  "degats": 9.0,
+  "degats": 6.0,
   "vitesse": 4.0,
-  "max_presents": 4,
+  "max_presents": 3,
   "dernier": null
  },
  "vagues": [
   {
    "composition": {
-    "bandit": 3,
-    "sewn": 1
+    "bandit": 3
    },
    "formation": "line",
    "cadence": 0.85
@@ -206,7 +205,6 @@
   {
    "composition": {
     "masked": 1,
-    "enforcer": 1,
     "sniper": 1,
     "bandit": 2
    },
@@ -216,7 +214,7 @@
   {
    "composition": {
     "gatling": 1,
-    "bandit": 2
+    "bandit": 1
    },
    "formation": "flanks",
    "cadence": 0.85
@@ -224,9 +222,8 @@
   {
    "composition": {
     "robot": 1,
-    "sewn": 2,
-    "enforcer": 1,
-    "sniper": 1
+    "sewn": 1,
+    "bandit": 1
    },
    "formation": "flanks",
    "cadence": 0.85

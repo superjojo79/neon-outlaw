@@ -335,7 +335,7 @@ func _choose_page(what: StringName) -> void:
 				_show(&"map")
 		&"menu": _menu()
 		&"prologue": play_prologue()
-		&"scene": play_scene(Scenes.seen_at(campaign.place, campaign.done))
+		&"scene": play_scene(Scenes.seen_at(campaign.place, campaign.done, campaign.hero.choices))
 		&"trials": open_trials()
 		_:
 			_change(what)
@@ -714,7 +714,7 @@ func _simulate() -> void:
 		if world != fallen or playing or screens.page != &"":
 			return
 	if not trials:
-		var after: Array = Scenes.AFTER.get(campaign.place, []) if scenes_on and won and not campaign.replay else []
+		var after: Array = Scenes.after(campaign.place, campaign.done, campaign.hero.choices) if scenes_on and won and not campaign.replay else []
 		if after:
 			# Le temps de voir tomber le dernier ennemi.
 			var last := world
@@ -732,7 +732,7 @@ func _simulate() -> void:
 ## Fin de combat : la chute, le bandeau, puis la page de résultat sous le noir.
 func _close_level(won: bool) -> void:
 	var title := "Vesper à terre" if not won else "Quête accomplie" if Route.find(campaign.place).has("after") else "Lieu libéré"
-	var after: Array = Scenes.AFTER.get(campaign.place, []) if scenes_on and won and not campaign.replay else []
+	var after: Array = Scenes.after(campaign.place, campaign.done, campaign.hero.choices) if scenes_on and won and not campaign.replay else []
 	var fallen := world
 	curtain.exit(won, _level.title, title, func() -> void:
 		if world != fallen or playing or screens.page != &"":

@@ -10,7 +10,8 @@ var _checks := 0
 
 ## Indépendant de Route.is_ready : oublier un arc ou une quête doit faire échouer le test.
 const LIVRES := [["P"], ["1.1", "1.2", "1.3", "Q1"], ["2.1", "2.2", "2.3", "Q2"],
-	["3.1", "3.2", "3.3", "Q3"], ["4.1", "4.2", "4.3", "Q4"]]
+	["3.1", "3.2", "3.3", "Q3"], ["4.1", "4.2", "4.3", "Q4"],
+	["F.1", "F.2", "Q5"]]
 
 
 func _initialize() -> void:

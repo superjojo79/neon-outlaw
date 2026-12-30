@@ -146,10 +146,59 @@ const SLOANE := {folder = "arc4", image = "chute", cue = "maison", time = 12.0, 
 	smoke = [[420, 330]],
 	glow = [[395, 350, 60, 40, Color(1, .65, .25), .4, .15, 8.0], [490, 395, 20, 20, Color(1, .6, .2), .35, .1, 3.0]]}
 
-const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE], "3.1": [PORTES], "3.2": [MINE], "4.1": [CITADELLE], "4.2": [PLANS]}
+## Le relais, avant F.1.
+const RELAIS := {folder = "arc5", image = "relais", cue = "syndicat", time = 8.5, guard = 1.5,
+	camera = [[0, 1.6, .5, .3], [2.2, 1.6, .5, .32], [6.6, 1.0, .5, .5], [8.5, 1.04, .5, .52]],
+	text = [["Tous les écrans de l’Ouest parlent par ici.", .8, 4.4], ["Le Baron regarde.", 4.6, 99]], dust = 24}
+
+## Le toit, avant le duel.
+const TOIT := {folder = "arc5", image = "toit", cue = "trahison", time = 9.5, guard = 1.5,
+	camera = [[0, 2.0, .42, .3], [2.6, 2.0, .42, .32], [7.5, 1.0, .5, .5], [9.5, 1.04, .5, .52]],
+	text = [["« Rends-moi mon cœur. »", .8, 4.6], ["« J’ai donné l’eau à ces gens.\nJe peux la reprendre. »", 5.0, 99]], dust = 24}
+
+## La chute du Baron.
+const BARON := {folder = "arc5", image = "chute", cue = "ruines", time = 9.5, guard = 1.5,
+	camera = [[0, 1.8, .45, .38], [2.6, 1.8, .45, .4], [7.5, 1.0, .5, .5], [9.5, 1.04, .5, .52]],
+	text = [["« Providence n’a pas voulu payer. »", .8, 4.6], ["« J’ai fermé la vanne moi-même. »", 5.0, 99]], dust = 24}
+
+## L’épilogue : Red Mesa.
+const AUBE := {folder = "arc5", image = "aube", cue = "maison", time = 11.0, guard = 1.5,
+	camera = [[0, 1.7, .3, .3], [2.6, 1.7, .32, .32], [8.0, 1.0, .5, .5], [11, 1.04, .5, .5]],
+	text = [["Les fenêtres de Red Mesa s’allument.", .8, 5.2], ["Vesper raccroche son étoile\nà la porte d’une maison vide.", 5.6, 99]], dust = 24}
+
+## Jonas pardonné.
+const POMPES := {folder = "arc5", image = "pompes", cue = "crepuscule", time = 9.0, guard = 1.5,
+	camera = [[0, 1.4, .4, .35], [6.6, 1.0, .5, .5], [9, 1.04, .5, .52]],
+	text = [["Aux pompes, Jonas tient la clé.", .8, 4.4], ["Nine ouvre les vannes.", 4.6, 99]], dust = 24}
+
+## Vesper parti seul.
+const CAMP := {folder = "arc5", image = "camp", cue = "maison", time = 11.0, guard = 1.5,
+	camera = [[0, 1.0, .5, .5], [2.0, 1.02, .5, .5], [9.0, 1.7, .46, .48], [11, 1.75, .46, .48]],
+	text = [["Au camp, le feu de Jonas est éteint.", .8, 5.2], ["Vesper reste seul devant l’étoile.", 5.6, 99]], dust = 24}
+
+## Le prisonnier 7 rentré.
+const RETROUVAILLES := {folder = "arc5", image = "veuve", cue = "crepuscule", time = 9.0, guard = 1.5,
+	camera = [[0, 1.6, .45, .65], [6.6, 1.0, .5, .5], [9, 1.04, .5, .52]],
+	text = [["Sur la route du canyon,", .8, 4.4], ["la Veuve retrouve son mari.", 4.6, 99]], dust = 24}
+
+const BEFORE := {"1.1": [RETOUR], "1.3": [ETOILE], "2.1": [WAGONS], "2.3": [PROVIDENCE], "3.1": [PORTES], "3.2": [MINE], "4.1": [CITADELLE], "4.2": [PLANS], "F.1": [RELAIS], "F.2": [TOIT]}
 const AFTER := {"1.3": [CHUTE], "2.3": [VANE], "3.3": [VEUVE], "4.3": [SLOANE]}
 
 
 ## Scènes qu'on peut revoir depuis le récit d'un lieu : la suite seulement s'il est gagné.
-static func seen_at(place: String, done: Array) -> Array:
-	return BEFORE.get(place, []) + (AFTER.get(place, []) if place in done else [])
+static func seen_at(place: String, done: Array, choices := {}) -> Array:
+	return BEFORE.get(place, []) + (after(place, done, choices) if place in done else [])
+
+
+## Les scènes qui suivent une victoire. Après le duel, l'épilogue dépend du choix sur Jonas et de la
+## quête du prisonnier.
+static func after(place: String, done: Array, choices: Dictionary) -> Array:
+	var panels: Array = AFTER.get(place, []).duplicate()
+	if place == Route.LAST:
+		panels.append_array([BARON, AUBE])
+		var made: String = choices.get("jonas", "")
+		if made:
+			panels.append(POMPES if made == "pardonne" else CAMP)
+		if "Q4" in done:
+			panels.append(RETROUVAILLES)
+	return panels
