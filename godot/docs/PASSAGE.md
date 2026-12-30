@@ -248,3 +248,14 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 `Route.shipped = 5` (accord du 29 décembre). Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_rig.gd` (jambes articulées, découpe par `art/baron_rig.py`), scènes dans `view/scenes.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`.
 
 Difficulté réglée par simulation seulement (20 parties, sans achat) : F.1 13/20, F.2 12/20, Q5 17/20, F.1 sans Jonas 12/20. Aucun essai humain. À confirmer : les légendes des scènes. Essai à faire : `docs/A-ESSAYER-arc5.md`. Bras droit de Vesper reteint en cuir dans les scènes des arcs 1 à 4 (`art/vesper_bras.py`) : seul le gauche est mécanique.
+
+## « Aguerri » durci sur les arcs 2 à 5 (30/12)
+
+Avis après la 0.55.0 : arcs 2 et 3 un peu faciles, puis arcs 4 et 5 finis en « Aguerri » sans une défaite. Mode normal et arc 1 inchangés (parties simulées identiques avant et après : 3.3, 4.3, F.2 en normal, 1.3 et Q1 en Aguerri).
+
+- **Cause mesurée** : l'équipement. Sans achat, ces arcs sont durs en Aguerri ; avec dégâts, cadence, compétences et pièces, les ennemis mouraient avant de tirer.
+- **`core/grit.gd`**, table `ARCS` : selon le surcroît de puissance de feu, vie des ennemis (et des chefs en plus), dégâts, ennemis présents à la fois, visées plus courtes. Sans équipement, ces réglages ne s'appliquent pas.
+- **Veuve** (équipée ou non) : second tir à découvert, dégâts x1,35, recharge et reprise plus courtes, drones à 65 % de sa vie.
+- **Baron** (Vesper équipé) : repos 1,6 → 0,9 s, frappe au sol annoncée 1,2 → 0,9 s, coups x1,4. Appliqué sans équipement, il n'était plus battable (1 partie sur 60).
+- Meilleur joueur simulé, Vesper équipé, 60 parties, victoires : 2.1 83 %, 2.2 80 %, Q2 63 %, 2.3 73 % ; 3.1 77 %, 3.2 100 %, Q3 88 %, 3.3 55 % ; 4.1 70 %, 4.2 72 %, Q4 43 %, 4.3 72 % ; F.1 60 %, Q5 98 %, F.2 53 %. Avant : 90 à 100 % presque partout.
+- Restent faciles pour le joueur simulé : 3.2 et Q5 (les pilleurs ne tirent pas). La vraie sauvegarde du téléphone n'est pas connue : l'équipement est supposé (`/tmp`, non versionné ; voir les options `objets=`, `achats=`, `competences=` de `outils/partie.gd`).

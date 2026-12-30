@@ -19,6 +19,8 @@ const CLIP := 3
 const OPEN := 1.5            # dégâts reçus pendant qu'elle recharge
 const SHAKEN := 1.4          # touchée par le verre pendant qu’elle vise : son tir est perdu, elle reste là
 const HALF := .5             # part de vie de la seconde phase
+## « Aguerri » : elle recharge plus vite et se remet plus vite d'un tir coupé, avec ou sans équipement.
+const HARD := {reload = 1.6, shaken = .7, half = .65, again = .75, harm = 1.35}   # `again` : second tir, à découvert
 const STEP := 1.45           # écart au centre du rocher quand elle en sort
 const FAR := {lead = 1.6, first = 2.5}   # tirs de loin : annonce, attente en début de vague
 
@@ -30,6 +32,7 @@ class Mind extends Skirmish.Mind:
 	var aim := Vector2.INF     # point de l'écran visé, figé à l'annonce
 	var aim_ground := 0.0
 	var wreck := false         # le tir en préparation vise une paroi
+	var doubled := false       # le tir en préparation est déjà le second
 	var count := 0
 	var called := false
 
@@ -61,7 +64,7 @@ static func shaken(world: World, foe: Body.Foe) -> void:
 	var mind: Mind = foe.mind
 	foe.telegraph = 0.0
 	mind.state = &"rest"
-	mind.left = SHAKEN
+	mind.left = HARD.shaken if world.grit else SHAKEN
 	world.events.append({type = &"veuve_shaken", foe = foe})
 
 
@@ -94,7 +97,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 	var low := 0.0
 	foe.halted = false
 	foe.sheltered = false
-	if not mind.called and foe.hp < foe.max_hp * HALF:
+	if not mind.called and foe.hp < foe.max_hp * (float(HARD.half) if world.grit else HALF):
 		mind.called = true
 		for i in 2:
 			Skirmish.announce(world, Drone.TYPE)
@@ -125,7 +128,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 			if mind.left <= 0.0:
 				if mind.fired >= CLIP:
 					mind.state = &"reload"
-					mind.left = RELOAD
+					mind.left = HARD.reload if world.grit else RELOAD
 					mind.fired = 0
 					mind.goal = out
 				else:
@@ -169,6 +172,7 @@ static func _relay(world: World, foe: Body.Foe) -> Body:
 
 static func _prepare(world: World, foe: Body.Foe, mind: Mind) -> void:
 	mind.count += 1
+	mind.doubled = false
 	mind.relay = -1
 	mind.wreck = false
 	var panes := Ricochet.panes(world)
@@ -214,7 +218,7 @@ static func _fire(world: World, foe: Body.Foe, mind: Mind) -> void:
 	foe.goal = first
 	var at := Vec.new(tip.x, tip.y)
 	world._shoot_drawn(world.foe_shots, &"enemyBullet", foe, at, Vec.new(first.x, first.y), ground,
-		at, Vec.new(first.x, first.y), 520.0, 6.0, roundf(world.config.enemy_damage * HARM), 4.0)
+		at, Vec.new(first.x, first.y), 520.0, 6.0, roundf(world.config.enemy_damage * HARM * (float(HARD.harm) if world.grit else 1.0)), 4.0)
 	var shot := world.foe_shots[-1]
 	if pane:
 		shot.relay = pane.id
@@ -225,6 +229,11 @@ static func _fire(world: World, foe: Body.Foe, mind: Mind) -> void:
 			shot.damage = Ricochet.HOLD * 2.0
 			shot.then_foe = -2      # elle s'arrête sur la paroi
 	mind.fired += 1
+	if world.grit and not pane and not mind.doubled:
+		mind.doubled = true
+		_aim(world, foe, mind, HARD.again)
+		return
+	mind.doubled = false
 	mind.state = &"rest"
 	mind.left = REST
 

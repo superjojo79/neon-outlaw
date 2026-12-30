@@ -197,6 +197,7 @@ func start_level() -> bool:
 	world.veteran = veteran
 	world.fitted = true
 	outfit(world)
+	Grit.harden(world, int(Route.find(place).arc))
 	phase = &"playing"
 	return true
 

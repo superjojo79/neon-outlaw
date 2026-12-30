@@ -45,7 +45,7 @@ const VETERAN := {harm = 1.3, lead = .8}
 
 
 static func lead(world: World, seconds: float) -> float:
-	return seconds * (VETERAN.lead if world.veteran else 1.0) * (Heat.BLIND if Heat.on(world) and Heat.steamed(world) else 1.0) * (Power.BLIND if Power.dark(world) else 1.0)
+	return seconds * (VETERAN.lead if world.veteran else 1.0) * world.foe_haste * (Heat.BLIND if Heat.on(world) and Heat.steamed(world) else 1.0) * (Power.BLIND if Power.dark(world) else 1.0)
 
 
 ## Le frisson. `low` : part de vie sous laquelle le danger se voit et s'entend.

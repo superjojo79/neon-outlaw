@@ -64,7 +64,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 	mind.mark = mind.mark.move_toward(world.dark_mark if Power.dark(world) else hero, TRACK * dt)
 	var hidden := Heat.steamed(world) or Power.dark(world)
 	if not hidden and hero.distance_to(mind.mark) < RADIUS:
-		mind.lock = minf(1.0, mind.lock + dt / CHARGE * (1.0 + world.heat))
+		mind.lock = minf(1.0, mind.lock + dt / (CHARGE * world.foe_haste) * (1.0 + world.heat))
 	else:
 		mind.lock = maxf(0.0, mind.lock - dt / CHARGE * (3.0 if hidden else 1.5))
 	if mind.lock >= 1.0:

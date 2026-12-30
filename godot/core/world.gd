@@ -157,6 +157,12 @@ var dodge_time := 1.0
 var dodge_way := 1
 var guard_left := 0.0          # protection de la roulade en cours
 var veteran := false           # mode « Aguerri » : voir Skirmish.VETERAN
+var grit := false              # « Aguerri » des arcs 2 à 5, voir Grit ; les quatre suivants valent 1 sinon
+var boss_toughness := 1.0
+var grit_gear := 0.0           # 0 sans équipement, 1 équipé
+var foe_toughness := 1.0
+var foe_haste := 1.0
+var foe_harm := 1.0
 var guard_wait := 0.0          # avant qu'une roulade protège de nouveau
 var _graze_at := 0.0           # prochaine balle frôlée récompensée
 var _assault := false          # le dernier assaut est annoncé
@@ -469,7 +475,7 @@ func _spawn(chosen := &"") -> void:
 	var x := width / 2.0
 	if not boss and not marshal:
 		x = Spacing.approach_lane(_formation(_rng.between(radius + 12.0, width - radius - 12.0), radius), radius, foes, width)
-	_enlist(foe, &"boss" if boss else &"enemy", Vec.new(x, -radius), radius, ceilf(config.enemy_hp * stats.hp))
+	_enlist(foe, &"boss" if boss else &"enemy", Vec.new(x, -radius), radius, ceilf(config.enemy_hp * stats.hp * foe_toughness * (boss_toughness if type in Skirmish.BOSSES else 1.0)))
 	foe.type = type
 	foe.speed = speed
 	foe.vel.y = speed
@@ -1735,7 +1741,7 @@ func _damage_foe(foe: Body.Foe, damage: float) -> void:
 func _damage_hero(raw: float) -> void:
 	if guard_left > 0.0:
 		return
-	var impact := maxf(0.0, raw * (Skirmish.VETERAN.harm if veteran else 1.0) - hero_armor)
+	var impact := maxf(0.0, raw * (Skirmish.VETERAN.harm if veteran else 1.0) * foe_harm - hero_armor)
 	var absorbed := minf(shield, impact)
 	shield -= absorbed
 	if impact > 0.0:
