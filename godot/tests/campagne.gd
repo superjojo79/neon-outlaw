@@ -257,7 +257,7 @@ func _beatable(low: int, high: int) -> void:
 					if wave > 0:
 						calm = minf(calm, quiet)
 					wave += 1
-			for foe in world.foes.duplicate():
+			for foe: Body.Foe in world.foes.duplicate():
 				if Sloane.shielded(world, foe):
 					# La mesure accélère les dégâts, sans contourner la vitre.
 					for box in world.cover:

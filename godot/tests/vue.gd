@@ -45,7 +45,7 @@ func _run() -> void:
 	_orphans()
 	var bins := {}
 	var taps := [0, 0]
-	for source in [2, 5, 9, 14, 21, 33]:
+	for source: int in [2, 5, 9, 14, 21, 33]:
 		_play(source, bins, taps)
 	for bin: int in [0, 1, 2]:
 		var gaps: Array = bins.get(bin, [])

@@ -69,7 +69,7 @@ func _run() -> void:
 	for a in names.size():
 		for b in range(a + 1, names.size()):
 			var best := maxf(_harm([names[a]], 0), _harm([names[b]], 0))
-			for every in [22, 30, 45]:
+			for every: int in [22, 30, 45]:
 				_ok(_harm([names[a], names[b]], every) <= best * 1.02, "alterner %s et %s ne rapporte rien" % [names[a], names[b]])
 	_distance()
 	await _touch()
@@ -109,7 +109,7 @@ func _touch() -> void:
 	await process_frame
 	main.open_trials()
 	main._play()
-	for stick in [false, true]:
+	for stick: bool in [false, true]:
 		if main.settings.on(&"stick") != stick:
 			main._change(&"stick")
 		await process_frame

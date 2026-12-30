@@ -96,9 +96,9 @@ func _play(source: int, x: float, t: Dictionary) -> void:
 
 ## Vesper derrière une caisse, un ennemi en face : combien de ses balles passent ?
 func _behind() -> void:
-	for back in [45, 60, 90, 120, 160, 200]:
+	for back: int in [45, 60, 90, 120, 160, 200]:
 		var row := []
-		for side in [-40, -20, 0, 20, 40]:
+		for side: int in [-40, -20, 0, 20, 40]:
 			var world := World.new()
 			world.fitted = true
 			world.to_spawn = 0

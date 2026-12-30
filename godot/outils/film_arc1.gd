@@ -52,6 +52,6 @@ func _go() -> void:
 			last = w.wave; print("pv vague %d à %.1f s, %.0f PV" % [w.wave, w.time, w.hero.hp])
 		await process_frame
 	print("pv fin %s %.1f s %.0f PV" % [w.phase, w.time, w.hero.hp])
-	for t in ["", ".bak", ".tmp"]:
+	for t: String in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute(Campaign.path + t)
 	quit()

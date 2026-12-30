@@ -203,7 +203,7 @@ func moving() -> Dictionary:
 		var box := _around(p.x0, p.x1, p.z0, p.z0, low, low + p.look.hauteur).intersection(screen)
 		var over := _open(box, true)
 		_veil = true
-		for q in decor.slice(i + 1):
+		for q: Dictionary in decor.slice(i + 1):
 			if q.look.type != "plat":
 				_raise(q)
 		_veil = false

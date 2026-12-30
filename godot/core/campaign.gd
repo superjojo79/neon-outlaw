@@ -313,7 +313,7 @@ static func _offer(who: Dictionary, places: Array) -> String:
 
 
 static func _gift_place(weapon: String) -> String:
-	var found = GIFTS.find_key(weapon)
+	var found: Variant = GIFTS.find_key(weapon)
 	return "" if found == null else found
 
 

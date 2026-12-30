@@ -27,7 +27,7 @@ func _initialize() -> void:
 				# Comparaison : chaque bandit au masque redevient un bandit ordinaire.
 				w.config.waves = w.config.waves.duplicate(true)
 				for wave: Dictionary in w.config.waves:
-					for k in wave.order.size():
+					for k: int in wave.order.size():
 						if wave.order[k] == &"masked": wave.order[k] = &"bandit"
 			w.equip(&"revolver" if id == "toutes" else StringName(id))
 			w.carried.assign(Array(String(opts.armes).split(",")).map(func(x: String) -> StringName: return StringName(x)) if opts.has("armes") else Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
@@ -269,12 +269,12 @@ func _initialize() -> void:
 					elif e.type == &"arrival" and (e.foe.mind as Skirmish.Mind).close: near += 1
 			if w.time >= 239.0:
 				stuck += 1
-				if stuck < 3: print(id, source, w.foes.map(func(f): return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
+				if stuck < 3: print(id, source, w.foes.map(func(f: Body.Foe) -> Array: return [f.type, f.mind.state, Footing.metres(f.pos), f.hp, w._masked(f)]), Footing.metres(w.hero.pos), w.weapon, w.ammo.clip, w.target_id)
 			wins += int(w.phase == &"levelComplete"); time += w.time
 			if w.phase != &"levelComplete": deaths[w.wave] = deaths.get(w.wave, 0) + 1
 			if w.civil_lost: deaths["civil"] = deaths.get("civil", 0) + 1
 		if cart[0]: print("vict CHARIOT %s : venu %d, abattu %d, PV pris par partie %.1f, caisses debout à son arrivée %.1f" % [id, cart[0], cart[1], cart[3] / cart[0], float(cart[4]) / cart[0]])
-		for t6 in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
+		for t6: StringName in views: print("vict VUE %s face %d profil %d dos %d" % [t6, views[t6][0], views[t6][1], views[t6][2]])
 		print("%-9s victoires %d/%d  durée %.0f s  PV perdus %.0f  tirs ennemis %.0f  tirs %.0f  couverts cassés %.1f  changements %.1f  barils visés %.1f  esquives %.1f  arrivées proches %.1f  bloquées %d  spéciaux %.1f" % [id, wins, n, time / n, lost / n, float(ff) / n, float(shots) / n, float(broken) / n, float(swaps) / n, float(barrels) / n, float(rolls) / n, float(near) / n, stuck, float(specials) / n], str(used) if used else "", " morts par vague %s" % deaths if deaths else "")
 		if "compte" in a: print("ricochets par partie %.1f" % (float(ricochets) / n))
 		if "compte" in a: print("victoires (gaz) %-9s grenades %.1f  secondes dans le nuage %.1f" % [id, float(lobs) / n, gassed / n])

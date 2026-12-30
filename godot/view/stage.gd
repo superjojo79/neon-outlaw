@@ -130,7 +130,7 @@ func _strip(views: Array) -> void:
 		await RenderingServer.frame_post_draw
 	for view: Variant in views:
 		if is_instance_valid(view):
-			for child in view.get_children():
+			for child: Node in view.get_children():
 				child.queue_free()
 
 

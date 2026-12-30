@@ -991,7 +991,7 @@ static func burst(world: World, at: Vec) -> void:
 	world.finish.decor = true
 	if world.hero.hp > 0.0 and _force(core, world.hero.pos) > 0.0:
 		world._damage_hero(HARM.hero * _force(core, world.hero.pos))
-	for foe in world.foes.duplicate():
+	for foe: Body.Foe in world.foes.duplicate():
 		if foe.hp > 0.0 and foe.pos.y >= 0.0 and _force(core, foe.pos) > 0.0:
 			world._damage_foe(foe, HARM.foe * _force(core, foe.pos))
 	for c in world.cover:

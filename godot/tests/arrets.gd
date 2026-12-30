@@ -17,7 +17,7 @@ func _ok(good: bool, label: String) -> void:
 
 func _initialize() -> void:
 	_ok(Aiming.approach == Aiming.APPROACH, "réglage du jeu par défaut")
-	for near in [false, true]:
+	for near: bool in [false, true]:
 		Aiming.approach = near
 		for type: StringName in Aiming.TYPES:
 			# La Veuve et Sloane n’existent qu’au combat tactique, sans ces arrêts : voir arc3.gd et sloane.gd.
@@ -104,7 +104,7 @@ func _cycle(type: StringName, x: float) -> void:
 				_ok(hits + world.foe_shots.size() >= count, name + " : balle perdue à bout portant")
 			else:
 				var heading := 0.0
-				for shot in world.foe_shots.slice(-count):
+				for shot: Body.Shot in world.foe_shots.slice(-count):
 					heading += shot.flight.velocity.to_vector().angle() / count
 				_ok(absf(angle_difference(heading, (foe.goal - tip).angle())) < .02, name + " vise son but")
 			if type != &"sniper":

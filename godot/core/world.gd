@@ -1802,7 +1802,7 @@ func _apply_special() -> void:
 	var reach := SPECIAL_RADIUS + _cyber * 24.0
 	events.append({type = &"special", pos = hero.pos.copy(), radius = reach})
 	foe_shots.assign(foe_shots.filter(func(shot: Body.Shot) -> bool: return not Vec.overlap(hero.pos, reach, shot.pos, shot.radius)))
-	for foe in foes.duplicate():
+	for foe: Body.Foe in foes.duplicate():
 		if foe.hp > 0.0 and foe.pos.y >= 0.0 and Vec.overlap(hero.pos, reach, foe.pos, foe.radius):
 			_damage_foe(foe, 3.0 * hero_damage + 22.0 + _cyber * 12.0)
 
@@ -1881,7 +1881,7 @@ func _resolve_duel() -> void:
 				_pierce(effect, queued, damage)
 				pierce_left = effect.time
 		damage = _round(damage * effect.marked)
-	for id in queued:
+	for id: int in queued:
 		for foe in foes:
 			if foe.id != id or foe.hp <= 0.0:
 				continue
@@ -1911,7 +1911,7 @@ func _blast(effect: Dictionary) -> void:
 	for crate in cover:
 		if crate.hp > 0.0 and Footing.metres(crate.pos).distance_to(from) <= effect.cover:
 			_damage_cover(crate, crate.hp)
-	for foe in foes.duplicate():
+	for foe: Body.Foe in foes.duplicate():
 		if foe.hp <= 0.0 or foe.pos.y < 0.0:
 			continue
 		var gap := Footing.metres(foe.pos) - from
@@ -2058,7 +2058,7 @@ func _advance_all(real: float) -> void:
 	if tactic:
 		_update_dodge(_dt)
 		_update_duck(_dt)
-		for fuse in _fuses.duplicate():
+		for fuse: Array in _fuses.duplicate():
 			if time >= fuse[1]:
 				_fuses.erase(fuse)
 				Skirmish.burst(self, fuse[0])

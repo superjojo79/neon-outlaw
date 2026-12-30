@@ -228,8 +228,8 @@ func _crates() -> void:
 	var over_head := 0
 	var total := 0
 	for back in range(45, 220, 15):
-		for side in [-12, 0, 12]:
-			for crate in [true, false]:
+		for side: int in [-12, 0, 12]:
+			for crate: bool in [true, false]:
 				var world := World.new()
 				world.fitted = true
 				world.to_spawn = 0

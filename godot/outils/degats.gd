@@ -2,7 +2,7 @@ extends SceneTree
 ## Dégâts par seconde de chaque arme, 8 s, rechargement compris ; cible immobile, puis qui traverse à 4,6 m/s.
 func _initialize() -> void:
 	for type: StringName in [&"bandit", &"robot", &"enforcer", &"sniper"]:
-		for moving in [false, true]:
+		for moving: bool in [false, true]:
 			if moving and type != &"bandit": continue
 			for id: StringName in Level.WEAPONS:
 				var row := []
