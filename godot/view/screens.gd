@@ -149,9 +149,11 @@ func shelter(seconds := .8) -> void:
 	var guard := Control.new()
 	_fill(guard)
 	guard.mouse_filter = Control.MOUSE_FILTER_STOP
-	get_tree().create_timer(seconds).timeout.connect(func() -> void:
-		if is_instance_valid(guard):
-			guard.queue_free())
+	# La minuterie suit le garde : elle meurt avec lui. Comme create_timer, elle
+	# tourne aussi quand l'arbre est en pause et suit Engine.time_scale.
+	var wait := guard.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	wait.tween_interval(seconds)
+	wait.tween_callback(guard.queue_free)
 
 
 static func number(value: int) -> String:
@@ -245,9 +247,11 @@ func _map() -> void:
 		rows.add_child(_button(item[0], item[1], false, 14))
 	# Le prochain lieu au milieu de l'écran.
 	var aim: String = next if next else Route.LAST
+	var drawn: WeakRef = weakref(chart)    # la page peut être refermée avant l'image suivante
 	var show_it := func() -> void:
-		if is_instance_valid(_scroll) and is_instance_valid(chart):
-			_scroll.scroll_vertical = _kept if _kept else int(chart.at(aim).y - _scroll.size.y / 2.0)
+		var shown := drawn.get_ref() as Carte
+		if shown and is_instance_valid(_scroll) and shown.get_parent() == _scroll:
+			_scroll.scroll_vertical = _kept if _kept else int(shown.at(aim).y - _scroll.size.y / 2.0)
 	get_tree().process_frame.connect(show_it, CONNECT_ONE_SHOT)
 
 
