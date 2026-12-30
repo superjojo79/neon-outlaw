@@ -1,7 +1,7 @@
 extends SceneTree
 ## Joueur automatique du combat tactique : -- <arme|toutes> <graines> <next|stop> [styles] [sans-masque] [compte]. Mesure victoires, durée, PV, tirs.
 ## lieu=1.2 : un lieu de campagne au lieu de l'arène ; armes=revolver,dual : les armes possédées ; achats=damage_1 :
-## ajouts de boutique ; aguerri : le mode des réglages ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
+## ajouts de boutique ; objets=star : pièces ; competences=1,1,0 ; aguerri : le mode des réglages ; maladroit : vise et esquive tard, n'esquive qu'une fois sur trois, ni recharge ni spécial.
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	Skirmish.on_fall = &"next" if a.size() > 2 and a[2] == "next" else &"stop"
@@ -21,6 +21,9 @@ func _initialize() -> void:
 			var w := World.new(level, source + (5000 if "neuf" in a else 0))
 			for bought in String(opts.get("achats", "")).split(",", false):
 				w.upgrade(Campaign.UPGRADES[StringName(bought)][3])
+			# objets=star,spurs : pièces gagnées ou achetées ; competences=2,1,0 : as du tir, réflexes, œil mort.
+			for worn in String(opts.get("objets", "")).split(",", false):
+				w.upgrade(Route.ITEMS[StringName(worn)].get("gain", {}))
 			w.fitted = true
 			w.veteran = "aguerri" in a
 			if "sans-masque" in a:
@@ -29,7 +32,9 @@ func _initialize() -> void:
 				for wave: Dictionary in w.config.waves:
 					for k: int in wave.order.size():
 						if wave.order[k] == &"masked": wave.order[k] = &"bandit"
-			w.equip(&"revolver" if id == "toutes" else StringName(id))
+			var ranks := String(opts.get("competences", "0,0,0")).split(",")
+			w.equip(&"revolver" if id == "toutes" else StringName(id), {gunslinger = int(ranks[0]), cyber = int(ranks[1]), deadeye = int(ranks[2])})
+			if opts.has("lieu"): Grit.harden(w, int(Route.find(opts.lieu).arc))
 			w.carried.assign(Array(String(opts.armes).split(",")).map(func(x: String) -> StringName: return StringName(x)) if opts.has("armes") else Level.WEAPONS.keys() if id == "toutes" else [StringName(id), &"revolver"] if id != "revolver" else [&"revolver"])
 			var seen := []; var decided := -1; var turning := false; var dodge := 0.0; var pick := 0.0; var way := 1.0; var hold := 0.0; var veiled := 0.0; var replan := 0.0; var spot4 := Vector2.ZERO; var goal4 := Vector2.ZERO; var wish := &""; var wish_at := 0.0; var next2 := Vector2.ZERO
 			while w.phase == &"playing" and w.time < 240.0:
