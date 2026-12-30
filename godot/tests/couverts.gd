@@ -104,7 +104,7 @@ func _crossed(from: Vector2, to: Vector2, walls: Array[Rect2]) -> bool:
 ## Trente-deux directions, au pas normal et d'un seul geste, contre chaque couvert.
 func _ways() -> void:
 	for level: Dictionary in _levels():
-		for index in level.cover.size():
+		for index: int in level.cover.size():
 			for turn in 32:
 				var way := Vector2.from_angle(turn * TAU / 32.0)
 				for quick: bool in [false, true]:
@@ -182,8 +182,8 @@ func _places() -> void:
 ## Marshal et Baron : un couvert posé sur leur chemin les fait contourner.
 func _giants() -> void:
 	for type: StringName in [&"marshal", &"boss"]:
-		for x in [40, 90, 150, 200, 260, 320, 370]:
-			for shift in [-70, -30, 0, 30, 70]:
+		for x: int in [40, 90, 150, 200, 260, 320, 370]:
+			for shift: int in [-70, -30, 0, 30, 70]:
 				var level := Level.trial(type)
 				var world := World.new(level, 100 + x + shift)
 				world.fitted = true

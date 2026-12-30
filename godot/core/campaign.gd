@@ -206,11 +206,11 @@ func plan_here() -> Dictionary:
 	var spot := Route.find(place)
 	if spot.has("decor_alone") and hero.choices.get("jonas", "") != "pardonne":
 		return _decor(spot.decor_alone).level.merged({title = spot.title, road = Level.ALL[spot.level].road, plate = spot.level}, true)
-	var plan := plan_of(place)
+	var rules := plan_of(place)
 	if place == Route.LAST and checkpoint >= 2 and not veteran:
-		var last: Dictionary = plan.waves[-1]
-		plan = plan.merged({resume = checkpoint, waves = [last], total = last.order.size()}, true)
-	return plan
+		var last: Dictionary = rules.waves[-1]
+		rules = rules.merged({resume = checkpoint, waves = [last], total = last.order.size()}, true)
+	return rules
 
 
 func story_text(id: String) -> String:
@@ -272,9 +272,11 @@ func settle() -> void:
 		phase = &"done"
 		replay = place in done
 		var share := 2 if replay else 1
+		@warning_ignore("integer_division")  # Troncature voulue : un lieu rejoué paie la moitié, arrondie au dessous.
 		earned = {credits = world.credits / share, item = &""}
 		hero.credits += earned.credits
 		best[place] = maxi(int(best.get(place, 0)), world.score)
+		@warning_ignore("integer_division")  # Troncature voulue : moitié de l'expérience d'un lieu rejoué.
 		_gain(world.xp / share)
 		if not replay:
 			score += world.score
@@ -311,7 +313,7 @@ static func _offer(who: Dictionary, places: Array) -> String:
 
 
 static func _gift_place(weapon: String) -> String:
-	var found = GIFTS.find_key(weapon)
+	var found: Variant = GIFTS.find_key(weapon)
 	return "" if found == null else found
 
 

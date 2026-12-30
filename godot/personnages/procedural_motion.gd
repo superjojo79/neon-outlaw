@@ -328,9 +328,9 @@ func _brace(target: Vector2, elapsed: float, down: bool) -> void:
 
 ## Vu de face, tout le corps tourne vers le but ; il n'y a plus qu'à poser l'arme et les bras.
 func _roll(target: Vector2, elapsed: float, down: bool) -> void:
-	var way: Vector2 = target - (Yard.SWING[kind][0] as Vector2) * float(Yard.TALL[kind] * metre / Yard.DRAWN[kind])
-	if not down and target.is_finite() and absf(way.x) > .10 * absf(way.y):
-		side_to = signf(way.x)
+	var path: Vector2 = target - (Yard.SWING[kind][0] as Vector2) * float(Yard.TALL[kind] * metre / Yard.DRAWN[kind])
+	if not down and target.is_finite() and absf(path.x) > .10 * absf(path.y):
+		side_to = signf(path.x)
 	_flip = side_to if _snap else move_toward(_flip, side_to, elapsed * 2.0 / FLIP)
 
 
@@ -432,11 +432,11 @@ func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin:
 	var ahead := foot.y - at.y
 	# Hors de portée, le talon se décolle et la pointe reste au sol.
 	var reach := (thigh + shin) * .995
-	var heel := maxf(sole, hip_h - sqrt(maxf(0.0, reach * reach - ahead * ahead)))
+	var heel_h := maxf(sole, hip_h - sqrt(maxf(0.0, reach * reach - ahead * ahead)))
 	# Talon levé : la cheville monte, la pointe reste basse, la semelle se voit.
-	_toe[leg] = lerpf(_toe[leg], maxf(clampf((heel - sole) / .10, 0.0, 1.0), maxf(_push[leg], kneel)) if facing < 0.0 else _push[leg] * (1.0 - kneel), 1.0 - exp(-elapsed / .035))
+	_toe[leg] = lerpf(_toe[leg], maxf(clampf((heel_h - sole) / .10, 0.0, 1.0), maxf(_push[leg], kneel)) if facing < 0.0 else _push[leg] * (1.0 - kneel), 1.0 - exp(-elapsed / .035))
 	var tall := (toes[leg].get_meta(&"end") as Vector2).length() / metre
-	var ankle_h := maxf(heel, foot.z + lerpf(sole, tall, _toe[leg]))
+	var ankle_h := maxf(heel_h, foot.z + lerpf(sole, tall, _toe[leg]))
 	var gap := Vector2(ahead, hip_h - ankle_h)
 	var far := clampf(gap.length(), absf(thigh - shin) + .01, thigh + shin - .001)
 	var bend := acos(clampf((thigh * thigh + far * far - shin * shin) / (2.0 * thigh * far), -1.0, 1.0))

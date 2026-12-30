@@ -86,7 +86,7 @@ func _finish(win: bool) -> void:
 		await process_frame
 	# Un appui sur ONDE au moment où la page arrive ne doit rien activer.
 	var page: StringName = _main.screens.page
-	for down in [true, false]:
+	for down: bool in [true, false]:
 		var tap := InputEventMouseButton.new()
 		tap.button_index = MOUSE_BUTTON_LEFT
 		tap.pressed = down

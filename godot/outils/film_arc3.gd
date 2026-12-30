@@ -58,6 +58,6 @@ func _go() -> void:
 		if w.finish.gauge >= 1.0 and w.foes.size() >= 2: w.special()
 		await process_frame
 	print("pv fin %s %s %.1f s %.0f PV" % [id, w.phase, w.time, w.hero.hp])
-	for t in ["", ".bak", ".tmp"]:
+	for t: String in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute(Campaign.path + t)
 	quit()

@@ -79,10 +79,10 @@ func _aim_at(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, 
 
 
 ## Plie un bras de l'épaule au poignet, du côté où il est dessiné. Rend la place de l'avant-bras.
-static func bend(chest: Transform2D, shoulder: Vector2, wrist: Vector2, upper: Bone2D, fore: Bone2D, hand: Bone2D) -> Transform2D:
+static func bend(chest: Transform2D, shoulder: Vector2, wrist: Vector2, upper_bone: Bone2D, fore_bone: Bone2D, hand_bone: Bone2D) -> Transform2D:
 	var way := wrist - shoulder
-	var out := fore.rest.origin
-	var up := hand.rest.origin
+	var out := fore_bone.rest.origin
+	var up := hand_bone.rest.origin
 	# Vu de dos, le bras dessiné fuit vers le fond, donc raccourci. Tendu sur le côté,
 	# il reprend sa vraie longueur.
 	var grow := maxf(1.0, way.length() / (out.length() + up.length() - 2.0))
@@ -93,8 +93,8 @@ static func bend(chest: Transform2D, shoulder: Vector2, wrist: Vector2, upper: B
 	var elbow := shoulder + Vector2.from_angle(way.angle() - signf(out.cross(up)) * open) * one
 	var to_upper := Transform2D((elbow - shoulder).angle() - out.angle(), shoulder) * _along(out.angle() + PI / 2.0, grow)
 	var to_fore := Transform2D((wrist - elbow).angle() - up.angle(), elbow) * _along(up.angle() + PI / 2.0, grow)
-	upper.transform = chest.affine_inverse() * to_upper
-	fore.transform = to_upper.affine_inverse() * to_fore
+	upper_bone.transform = chest.affine_inverse() * to_upper
+	fore_bone.transform = to_upper.affine_inverse() * to_fore
 	return to_fore
 
 
@@ -121,9 +121,9 @@ func _point(chest: Transform2D, muzzle: Vector2, turned: float, recoil: float, a
 	var drawn := chest * upper.transform * fore.transform
 	var size := lerpf(1.0, short, aim)
 	var turn := lerp_angle(drawn.get_rotation(), turned, aim)
-	var tip := hand.position + barrel.position + kick * recoil
+	var tip_pos := hand.position + barrel.position + kick * recoil
 	var spin := _along(axis + PI / 2.0, lerpf(1.0, roll, aim))
-	var elbow := drawn.origin.lerp(muzzle - (_along(axis, short) * _along(axis + PI / 2.0, roll) * tip).rotated(turned), aim)
+	var elbow := drawn.origin.lerp(muzzle - (_along(axis, short) * _along(axis + PI / 2.0, roll) * tip_pos).rotated(turned), aim)
 	var shoulder := chest * upper.position
 	var out := fore.rest.origin
 	var way := elbow - shoulder

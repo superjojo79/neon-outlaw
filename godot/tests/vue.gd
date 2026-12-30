@@ -45,18 +45,24 @@ func _run() -> void:
 	_orphans()
 	var bins := {}
 	var taps := [0, 0]
-	for source in [2, 5, 9, 14, 21, 33]:
+	for source: int in [2, 5, 9, 14, 21, 33]:
 		_play(source, bins, taps)
 	for bin: int in [0, 1, 2]:
 		var gaps: Array = bins.get(bin, [])
 		gaps.sort()
 		if not gaps.is_empty():
+			@warning_ignore("integer_division")  # Troncature voulue : médiane, indice du milieu.
+			var mid: int = gaps.size() / 2
 			print("impacts %s : %d, hors silhouette %d, écart médian %.1f, 95 %% %.1f, max %.1f" % [["fond", "milieu", "avant"][bin], gaps.size(),
-				gaps.filter(func(g: float) -> bool: return g > 0.0).size(), gaps[gaps.size() / 2], gaps[int(gaps.size() * .95)], gaps[-1]])
+				gaps.filter(func(g: float) -> bool: return g > 0.0).size(), gaps[mid], gaps[int(gaps.size() * .95)], gaps[-1]])
 	_bows.sort()
 	_turns.sort()
+	@warning_ignore("integer_division")  # Troncature voulue : médianes, indices du milieu.
+	var mid_bow: int = _bows.size() / 2
+	@warning_ignore("integer_division")  # Troncature voulue : médiane, indice du milieu.
+	var mid_turn: int = _turns.size() / 2
 	print("balles : %d, écart à la droite médian %.2f, max %.2f ; virage médian %.2f, max %.2f degrés ; corps traversés %d" % [_bows.size(),
-		_bows[_bows.size() / 2], _bows[-1], _turns[_turns.size() / 2], _turns[-1], _through])
+		_bows[mid_bow], _bows[-1], _turns[mid_turn], _turns[-1], _through])
 	print("doigt au centre d'un ennemi : %d sur %d choisissent le bon" % [taps[0], taps[1]])
 	print("VUE %d vérifications, %d échecs" % [_checks, _failures])
 	quit(1 if _failures else 0)

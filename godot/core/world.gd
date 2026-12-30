@@ -518,9 +518,9 @@ func _update_spawn() -> void:
 		var next := _rank(spawned)
 		var interval: float = 1.0 / (config.waves[next.x].rate if config.has("waves") else config.spawn_rate)
 		# Vrai temps calme : la vague suivante attend le dernier ennemi, puis `calm` secondes.
-		var calm: float = config.get("calm", 0.0)
-		if calm > 0.0 and spawned > 0 and next.y == 0 and not (foes.is_empty() and arrivals.is_empty()):
-			_spawn_timer = interval - calm
+		var calm_time: float = config.get("calm", 0.0)
+		if calm_time > 0.0 and spawned > 0 and next.y == 0 and not (foes.is_empty() and arrivals.is_empty()):
+			_spawn_timer = interval - calm_time
 			return
 		if _spawn_timer + EPSILON < interval:
 			return
@@ -541,7 +541,7 @@ func _update_spawn() -> void:
 		if not tactic:
 			_spawn()
 		to_spawn -= 1
-		if calm == 0.0 and to_spawn > 0 and _rank(spawned + 1).y == 0:
+		if calm_time == 0.0 and to_spawn > 0 and _rank(spawned + 1).y == 0:
 			# Temps calme entre deux vagues, réglable par lieu de campagne.
 			_spawn_timer -= float(config.get("lull", 1.65))
 
@@ -1802,7 +1802,7 @@ func _apply_special() -> void:
 	var reach := SPECIAL_RADIUS + _cyber * 24.0
 	events.append({type = &"special", pos = hero.pos.copy(), radius = reach})
 	foe_shots.assign(foe_shots.filter(func(shot: Body.Shot) -> bool: return not Vec.overlap(hero.pos, reach, shot.pos, shot.radius)))
-	for foe in foes.duplicate():
+	for foe: Body.Foe in foes.duplicate():
 		if foe.hp > 0.0 and foe.pos.y >= 0.0 and Vec.overlap(hero.pos, reach, foe.pos, foe.radius):
 			_damage_foe(foe, 3.0 * hero_damage + 22.0 + _cyber * 12.0)
 
@@ -1881,7 +1881,7 @@ func _resolve_duel() -> void:
 				_pierce(effect, queued, damage)
 				pierce_left = effect.time
 		damage = _round(damage * effect.marked)
-	for id in queued:
+	for id: int in queued:
 		for foe in foes:
 			if foe.id != id or foe.hp <= 0.0:
 				continue
@@ -1911,7 +1911,7 @@ func _blast(effect: Dictionary) -> void:
 	for crate in cover:
 		if crate.hp > 0.0 and Footing.metres(crate.pos).distance_to(from) <= effect.cover:
 			_damage_cover(crate, crate.hp)
-	for foe in foes.duplicate():
+	for foe: Body.Foe in foes.duplicate():
 		if foe.hp <= 0.0 or foe.pos.y < 0.0:
 			continue
 		var gap := Footing.metres(foe.pos) - from
@@ -2058,7 +2058,7 @@ func _advance_all(real: float) -> void:
 	if tactic:
 		_update_dodge(_dt)
 		_update_duck(_dt)
-		for fuse in _fuses.duplicate():
+		for fuse: Array in _fuses.duplicate():
 			if time >= fuse[1]:
 				_fuses.erase(fuse)
 				Skirmish.burst(self, fuse[0])

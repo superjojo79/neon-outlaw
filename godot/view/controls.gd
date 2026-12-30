@@ -109,27 +109,27 @@ func _draw_fan() -> void:
 		var at := from.lerp(_leaf(i), _open)
 		var held := id == _weapon
 		var over := id == fan_over
-		var size := FAN_SIZE * (1.14 if over else 1.0)
+		var radius := FAN_SIZE * (1.14 if over else 1.0)
 		var tint := Color("ff5a3c") if row[2] else DUEL if id == fan_best else GUN if held else Color(.75, .82, .86)
-		draw_circle(at, size, Color(.22, .2, .16, .95) if over else Color(.05, .07, .11, .92))
-		draw_arc(at, size, 0.0, TAU, 48, Color(tint, 1.0 if over or held or id == fan_best else .55), 3.0 if over or id == fan_best else 1.8, true)
+		draw_circle(at, radius, Color(.22, .2, .16, .95) if over else Color(.05, .07, .11, .92))
+		draw_arc(at, radius, 0.0, TAU, 48, Color(tint, 1.0 if over or held or id == fan_best else .55), 3.0 if over or id == fan_best else 1.8, true)
 		var box: Rect2 = _icons[id]
 		var fit := box.size * (34.0 / maxf(box.size.x, box.size.y))
 		for shift: float in ([-6.0, 6.0] if id == &"dual" else [0.0]):
 			draw_texture_rect_region(SHEET, Rect2(at - fit / 2.0 + Vector2(shift, -5.0), fit), box, Color(1.35, 1.35, 1.35, .35 if row[2] else 1.0))
 		draw_string(font, at + Vector2(-30.0, 22.0), "vide" if row[2] else "%d / %s" % [row[0], row[1]], HORIZONTAL_ALIGNMENT_CENTER, 60.0, 10, tint if row[2] else Color(.93, .9, .82))
-		var name: String = SHORT[id]
+		var label: String = SHORT[id]
 		# Nom vers l'extérieur de l'éventail : au-dessus de la première arme, à côté des autres.
-		var put := at + Vector2(-40.0, -size - 5.0)
+		var put := at + Vector2(-40.0, -radius - 5.0)
 		var side := HORIZONTAL_ALIGNMENT_CENTER
 		if i > 0:
 			side = HORIZONTAL_ALIGNMENT_LEFT if stick else HORIZONTAL_ALIGNMENT_RIGHT
-			put = at + Vector2(size + 6.0 if stick else -size - 86.0, 4.0)
-		draw_string_outline(font, put, name, side, 80.0, 11, 5, Color(.04, .05, .08))
-		draw_string(font, put, name, side, 80.0, 11, tint)
+			put = at + Vector2(radius + 6.0 if stick else -radius - 86.0, 4.0)
+		draw_string_outline(font, put, label, side, 80.0, 11, 5, Color(.04, .05, .08))
+		draw_string(font, put, label, side, 80.0, 11, tint)
 		if id == fan_best and not row[2]:
 			for k in 2:
-				var top := at + Vector2(size * .72, -size * .72 - k * 5.0)
+				var top := at + Vector2(radius * .72, -radius * .72 - k * 5.0)
 				draw_polyline(PackedVector2Array([top + Vector2(-5, 3), top + Vector2(0, -2), top + Vector2(5, 3)]), DUEL, 2.0, true)
 
 
@@ -301,12 +301,12 @@ func _arsenal(at: Vector2) -> void:
 
 
 func _button(at: Vector2, label: String, color: Color, part: float, active: bool, left: int) -> void:
-	var ready := part >= 1.0
+	var done := part >= 1.0
 	draw_circle(at, REACH, Color(.06, .08, .12, .62))
 	draw_arc(at, REACH, 0.0, TAU, 48, Color(color, .25), 2.0, true)
-	draw_arc(at, REACH, -PI / 2.0, -PI / 2.0 + TAU * clampf(part, 0.0, 1.0), 48, Color(color, 1.0 if ready or active else .6), 3.0, true)
+	draw_arc(at, REACH, -PI / 2.0, -PI / 2.0 + TAU * clampf(part, 0.0, 1.0), 48, Color(color, 1.0 if done or active else .6), 3.0, true)
 	var font := get_theme_default_font()
-	var text := label if ready or active else str(left)
-	var points := (10 if label.length() > 5 else 12) if ready or active else 16
+	var text := label if done or active else str(left)
+	var points := (10 if label.length() > 5 else 12) if done or active else 16
 	var span := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points)
-	draw_string(font, at + Vector2(-span.x / 2.0, points * .36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, color if ready or active else Color(.8, .85, .85, .8))
+	draw_string(font, at + Vector2(-span.x / 2.0, points * .36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, color if done or active else Color(.8, .85, .85, .8))

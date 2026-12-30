@@ -257,7 +257,7 @@ func _beatable(low: int, high: int) -> void:
 					if wave > 0:
 						calm = minf(calm, quiet)
 					wave += 1
-			for foe in world.foes.duplicate():
+			for foe: Body.Foe in world.foes.duplicate():
 				if Sloane.shielded(world, foe):
 					# La mesure accélère les dégâts, sans contourner la vitre.
 					for box in world.cover:
@@ -471,6 +471,7 @@ func _odds(count: int, first: int) -> void:
 					wins[style] += 1
 					earned.append(world.credits)
 		earned.sort()
+		@warning_ignore("integer_division")  # Troncature voulue : médiane, indice du milieu.
 		var gain: int = earned[earned.size() / 2] if earned else 90
 		print("CAMPAGNE niveau %d : %d/%d gagnés %s, %.0f s en moyenne, au plus %.0f s, %d crédits, équipé %s %s" % [index + 1, wins[0] + wins[1] + wins[2], count * 3, wins, time / count / 3.0, most / 60.0, gain, it.hero.upgrades, it.hero.skills.values()])
 		it.hero.credits += gain

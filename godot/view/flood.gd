@@ -153,7 +153,7 @@ func _over(world: World) -> void:
 				for k in 4:
 					var way := Vector2.from_angle(k * PI / 2.0)
 					draw_line(mid + way * reach * .6, mid + way * reach * 1.35, ARC, 1.4, true)
-	for shot in _shots.duplicate():
+	for shot: Array in _shots.duplicate():
 		var left: float = shot[3] - _clock
 		if left <= 0.0 or left > 1.0:
 			_shots.erase(shot)

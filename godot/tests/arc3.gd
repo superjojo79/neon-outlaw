@@ -78,7 +78,7 @@ func _tap_glass() -> void:
 	var fente := _pane(Vector2(4.2, 12.0), 602, .05)
 	var caisse := _body(&"crate", Vector2(1.2, 12.0), 130.0, 603)
 	var brisee := _pane(Vector2(4.8, 12.0), 604, 0.0)
-	for c in [vitree, voisine, fente, caisse, brisee]:
+	for c: Body in [vitree, voisine, fente, caisse, brisee]:
 		world.cover.append(c)
 	_ok(Ricochet.panes(world).size() == 3, "les parois debout seules : %d" % Ricochet.panes(world).size())
 	_ok(Ricochet.find(world, fente.id) == fente and Ricochet.find(world, brisee.id) == null, "une paroi entamée relaie encore, une brisée non")

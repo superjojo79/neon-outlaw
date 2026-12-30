@@ -277,8 +277,8 @@ func _library() -> AnimationLibrary:
 				var node := _root.get_node(NodePath(path.get_concatenated_names()))
 				reset.track_insert_key(at, 0.0, node.get(path.get_concatenated_subnames()))
 	library.add_animation(&"RESET", reset)
-	for title: StringName in made:
-		library.add_animation(title, made[title])
+	for clip: StringName in made:
+		library.add_animation(clip, made[clip])
 	return library
 
 
@@ -330,7 +330,7 @@ func _blend_tree() -> AnimationNodeBlendTree:
 	return tree
 
 
-func _clip(title: String) -> AnimationNodeAnimation:
+func _clip(name: String) -> AnimationNodeAnimation:
 	var node := AnimationNodeAnimation.new()
-	node.animation = title
+	node.animation = name
 	return node

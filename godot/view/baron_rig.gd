@@ -56,10 +56,10 @@ func raise(type: StringName) -> Walker:
 	return self
 
 
-func _legs(set_name: StringName) -> void:
-	_look = set_name
+func _legs(outfit: StringName) -> void:
+	_look = outfit
 	for part: String in _parts:
-		_parts[part].region_rect = _cuts[StringName("%s/%s" % [set_name, part])][0]
+		_parts[part].region_rect = _cuts[StringName("%s/%s" % [outfit, part])][0]
 
 
 func draw(foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
@@ -68,45 +68,45 @@ func draw(foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
 	var since := clock - shot
 	# Pendant qu'il ferme la vanne il a encore son armure : elle éclate ensuite.
 	var turning := clock - closing < 1.3
-	var pose := &"armure" if mind.phase == 1 else &"ferme" if mind.phase == 2 else &"nu"
+	var stance := &"armure" if mind.phase == 1 else &"ferme" if mind.phase == 2 else &"nu"
 	var crouch := .004 * sin(clock * 2.2)
 	var lean_by := 0.0       # inclinaison du buste
 	var shift := Vector2.ZERO    # buste, en hauteurs du Baron
-	var squash := Vector2.ONE
+	var squeeze := Vector2.ONE
 	var leap := Vector2.ZERO     # tout le corps, pieds compris
 	var bare := mind.phase == 3
 	if turning:
-		pose = &"vanne"
+		stance = &"vanne"
 		bare = false
 		lean_by = sin(clock * 10.0) * .09
 		shift.x = sin(clock * 10.0) * .025
 		crouch = .22 + .05 * sin(clock * 20.0)
 	elif (mind.action == &"salvo" or since < .35) and mind.phase < 3:
-		pose = &"vise"
+		stance = &"vise"
 		lean_by = -.07 * wind
 		crouch = .14 * wind
 		if since < .35:
 			var kick := 1.0 - since / .35
 			shift.y = -.035 * kick
-			squash.y = 1.0 - .06 * kick
+			squeeze.y = 1.0 - .06 * kick
 			lean_by = -.1 * kick
 	elif mind.action == &"slam":
-		pose = &"frappe"
+		stance = &"frappe"
 		# Il se hisse sur la pointe des pieds, les poings au plus haut.
 		crouch = .2 * (1.0 - wind) - .1 * wind
-		squash.y = 1.0 + .08 * wind
+		squeeze.y = 1.0 + .08 * wind
 		shift.x = .006 * sin(clock * 45.0) * wind
 	elif clock - slammed < .5:
-		pose = &"frappe"
+		stance = &"frappe"
 		var hit := 1.0 - (clock - slammed) / .5
 		crouch = .75 * hit
-		squash = Vector2(1.0 + .08 * hit, 1.0 - .18 * hit)
+		squeeze = Vector2(1.0 + .08 * hit, 1.0 - .18 * hit)
 	elif mind.action in [&"reach", &"pull"]:
-		pose = &"tend"
+		stance = &"tend"
 		var tugging := mind.action == &"pull"
 		lean_by = sin(clock * 38.0) * (.016 if tugging else .006) + (-.08 if tugging else .05 * wind)
 		crouch = .24 if tugging else .12 * wind
-		squash = Vector2.ONE * (1.05 if tugging else 1.0 + .04 * wind)
+		squeeze = Vector2.ONE * (1.05 if tugging else 1.0 + .04 * wind)
 	elif mind.action == &"aim":
 		# Il s'arme : ramassé sur ses jambes, le buste en arrière.
 		crouch = .5 * wind
@@ -117,12 +117,12 @@ func draw(foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
 		shift.x = sin(clock * 3.0) * .02
 	elif mind.action == &"walk":
 		lean_by = _heading.x * .09 * pace
-		squash.y = 1.0 - .012 * pace
+		squeeze.y = 1.0 - .012 * pace
 	var lunge := clock - punched
 	if lunge >= 0.0 and lunge < .42:
 		var reach := sin(PI * lunge / .42)
 		leap = (toward - position) * .6 * reach - Vector2(0.0, Yard.height(position.y, .35) * reach)
-		squash = Vector2.ONE * (1.0 + .14 * reach)
+		squeeze = Vector2.ONE * (1.0 + .14 * reach)
 		lean_by = .22 * reach
 		crouch = .3
 	# L'entrée : il tombe, plie sous le choc, se redresse.
@@ -131,7 +131,7 @@ func draw(foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
 			var down := foe.age / ENTRY
 			leap.y -= Yard.height(position.y, 5.0) * (1.0 - down * down)
 			crouch = -.06
-			squash = Vector2(.94, 1.08)
+			squeeze = Vector2(.94, 1.08)
 		else:
 			if not _fell:
 				thud = true
@@ -142,8 +142,8 @@ func draw(foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
 		burst = bare
 		_legs(&"nu" if bare else &"arme")
 	modulate.a = clampf(foe.age / .2, 0.0, 1.0)
-	_wear(pose, clock)
-	_chest = {lean = lean_by, shift = shift, squash = squash, clock = clock}
+	_wear(stance, clock)
+	_chest = {lean = lean_by, shift = shift, squash = squeeze, clock = clock}
 	draw_walk(alpha, clock, crouch, maxf(0.0, 1.0 - (now - foe.hurt_at) / .15), foe.impact_side, false)
 	position += leap
 	shadow.position = -leap
@@ -151,15 +151,15 @@ func draw(foe: Body.Foe, alpha: float, now: float, clock: float) -> void:
 	ground(Yard.height(position.y - leap.y, 1.3))
 
 
-func _wear(pose: StringName, clock: float) -> void:
-	if pose == _pose:
+func _wear(stance: StringName, clock: float) -> void:
+	if stance == _pose:
 		return
 	if _pose != &"":
 		_ghost.region_rect = _torso.region_rect
 		_ghost.set_meta(&"pose", _pose)
 		_since = clock
-	_pose = pose
-	_torso.region_rect = _cuts[StringName("%s/torso" % pose)][0]
+	_pose = stance
+	_torso.region_rect = _cuts[StringName("%s/torso" % stance)][0]
 
 
 ## Le haut du corps, assis sur le bassin : il suit l'appui et le rebond de la marche.
@@ -167,10 +167,10 @@ func _draw_top(spot: Vector2, sway: float, drop: float, roll: float, beat: float
 	var late := roll + float(_gait.roll) * .5 * sin(beat - .7) * pace + float(_chest.lean)
 	var tall := float(Yard.TALL[_type])
 	var shift: Vector2 = _chest.shift
-	var squash: Vector2 = _chest.squash
+	var squeeze: Vector2 = _chest.squash
 	var seat := _see(spot.x + sway + shift.x * tall, spot.y, (_sole - WAIST.y) / float(_gait.metre) - drop + shift.y * tall)
-	var across := Vector2.from_angle(late) * k * squash.x
-	var down := Vector2.from_angle(late + PI / 2.0) * k * squash.y
+	var across := Vector2.from_angle(late) * k * squeeze.x
+	var down := Vector2.from_angle(late + PI / 2.0) * k * squeeze.y
 	_place(_torso, _pose, seat, across, down)
 	var fade := 1.0 - (clock - _since) / BLEND
 	_ghost.visible = fade > 0.0 and _ghost.has_meta(&"pose")
@@ -179,8 +179,8 @@ func _draw_top(spot: Vector2, sway: float, drop: float, roll: float, beat: float
 		_place(_ghost, _ghost.get_meta(&"pose"), seat, across, down)
 
 
-func _place(sprite: Sprite2D, pose: StringName, at: Vector2, across: Vector2, down: Vector2) -> void:
-	var corner: Vector2 = _cuts[StringName("%s/torso" % pose)][1] - WAIST
+func _place(sprite: Sprite2D, stance: StringName, at: Vector2, across: Vector2, down: Vector2) -> void:
+	var corner: Vector2 = _cuts[StringName("%s/torso" % stance)][1] - WAIST
 	sprite.transform = Transform2D(across * _grain, down * _grain, at + across * corner.x + down * corner.y)
 
 

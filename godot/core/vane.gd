@@ -94,11 +94,11 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 		_foot(world, foe, mind, dt)
 
 
-static func _move(foe: Body.Foe, goal: Vector2, pace: float, dt: float) -> bool:
+static func _move(foe: Body.Foe, target: Vector2, pace: float, dt: float) -> bool:
 	var me := Footing.metres(foe.pos)
-	var at := me.move_toward(goal, pace * dt)
+	var at := me.move_toward(target, pace * dt)
 	foe.pos = Skirmish.spot(at)
-	return at.distance_to(goal) < .05
+	return at.distance_to(target) < .05
 
 
 static func _ride(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
@@ -232,8 +232,8 @@ static func angles(foe: Body.Foe) -> Array:
 
 
 ## Bouche du pistolet, à l'écran. En selle, le dessin se retourne avec la course.
-static func muzzle(foe: Body.Foe, feet: Vector2, goal: Vector2) -> Vector2:
+static func muzzle(foe: Body.Foe, feet: Vector2, target: Vector2) -> Vector2:
 	if foe.type != &"cavalier":
-		return Yard.aimed_muzzle(feet, foe.type, goal)
+		return Yard.aimed_muzzle(feet, foe.type, target)
 	var tip := Yard.muzzle(feet, &"cavalier")
 	return Vector2(feet.x + (tip.x - feet.x) * ((foe.mind as Mind).way if foe.mind is Mind else 1.0), tip.y)

@@ -10,9 +10,11 @@ trap 'rm -f override.cfg' EXIT
 {
   echo '[debug]'
   for regle in confusable_identifier incompatible_ternary int_as_enum_without_cast \
-      narrowing_conversion shadowed_global_identifier standalone_expression \
+      integer_division narrowing_conversion shadowed_global_identifier shadowed_variable \
+      shadowed_variable_base_class standalone_expression \
       unassigned_variable unreachable_code unreachable_pattern unused_local_constant \
-      unused_parameter unused_private_class_variable unused_signal unused_variable; do
+      unused_parameter unused_private_class_variable unused_signal unused_variable \
+      untyped_declaration; do
     echo "gdscript/warnings/$regle=2"
   done
 } > override.cfg

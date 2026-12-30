@@ -14,7 +14,7 @@ func _go() -> void:
 		for i in 25: await _one(m)
 		w.foes.clear(); w._spawn(&"bandit" if case != 1 else &"enforcer")
 		var f: Body.Foe = w.foes[-1]
-		var steel: Body = w.cover.filter(func(c): return c.sort == &"steel")[0]
+		var steel: Body = w.cover.filter(func(c: Body) -> bool: return c.sort == &"steel")[0]
 		f.pos = Skirmish.spot(Vector2(3.6, 14.0) if case != 3 else Footing.metres(steel.pos) + Vector2(0, -1.4)); f.age = 1.0
 		f.mind = Skirmish.Mind.new(); f.mind.state = &"rest"; f.mind.left = INF; f.fire_in = INF
 		w.finish.gauge = 1.0; w.special()

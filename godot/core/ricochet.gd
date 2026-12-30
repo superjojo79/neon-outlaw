@@ -146,7 +146,7 @@ static func damage(world: World, pane: Body, amount: float, shards := false) -> 
 		return
 	var core := Footing.metres(pane.pos)
 	world.events.append({type = &"shards", pos = pane.pos.copy(), radius = float(SHARDS.radius) / Footing.X})
-	for foe in world.foes.duplicate():
+	for foe: Body.Foe in world.foes.duplicate():
 		if foe.hp > 0.0 and Footing.metres(foe.pos).distance_to(core) < SHARDS.radius:
 			world._damage_foe(foe, SHARDS.foe)
 	if world.hero.hp > 0.0 and Footing.metres(world.hero.pos).distance_to(core) < SHARDS.near:

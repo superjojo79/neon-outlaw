@@ -75,7 +75,7 @@ func _run() -> void:
 
 	# Tous les transformateurs grillés : le secours les réarme, pas de blocage.
 	world = _arena(level)
-	for c in world.cover.duplicate():
+	for c: Body in world.cover.duplicate():
 		if c.sort == Power.SORT:
 			world._damage_cover(c, c.hp)
 	world.cover.assign(world.cover.filter(func(c: Body) -> bool: return c.hp > 0.0))

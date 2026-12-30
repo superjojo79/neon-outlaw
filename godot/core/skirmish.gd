@@ -744,7 +744,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 		mind.left = PATIENCE
 		mind.snap = false
 		_lob(world, foe, mind)
-	var low := 0.0
+	var crouch := 0.0
 	foe.halted = false
 	foe.sheltered = false
 	match mind.state:
@@ -758,21 +758,21 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 					mind.state = &"aim"
 					mind.left = PATIENCE
 			elif mind.cover >= 0:
-				low = .6 * clampf(1.0 - me.distance_to(mind.goal) / 1.6, 0.0, 1.0)
+				crouch = .6 * clampf(1.0 - me.distance_to(mind.goal) / 1.6, 0.0, 1.0)
 		&"hide":
-			low = 1.0
+			crouch = 1.0
 			foe.sheltered = true
 			_stop(foe)
 			if mind.left <= 0.0:
 				mind.state = &"peek"
 				mind.left = 1.5
 		&"peek":
-			low = clampf(me.distance_to(mind.peek) / .6, 0.0, 1.0)
+			crouch = clampf(me.distance_to(mind.peek) / .6, 0.0, 1.0)
 			if _walk(world, foe, mind.peek, plan.pace * .7, dt) or mind.left <= 0.0:
 				mind.state = &"aim"
 				mind.left = PATIENCE
 		&"back":
-			low = .6
+			crouch = .6
 			if _walk(world, foe, mind.goal, plan.pace * .8, dt) or mind.left <= 0.0:
 				_hide(world, mind)
 		&"aim":
@@ -791,12 +791,12 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 			if mind.left <= 0.0:
 				_turn(mind, plan)
 		&"reload":
-			low = .45
+			crouch = .45
 			foe.halted = true
 			_stop(foe)
 			if mind.left <= 0.0:
 				mind.state = &"choose"
-	foe.crouch = move_toward(foe.crouch, low, dt * 5.0)
+	foe.crouch = move_toward(foe.crouch, crouch, dt * 5.0)
 	foe.cover_id = mind.cover
 	foe.cover_phase = {&"go": &"approach", &"hide": &"shelter", &"back": &"approach", &"peek": &"peek", &"aim": &"fire", &"rest": &"fire", &"reload": &"fire"}.get(mind.state, &"approach") if mind.cover >= 0 else &""
 	foe.cover_side = 0 if mind.cover < 0 else -1 if mind.peek.x < mind.goal.x else 1
@@ -991,7 +991,7 @@ static func burst(world: World, at: Vec) -> void:
 	world.finish.decor = true
 	if world.hero.hp > 0.0 and _force(core, world.hero.pos) > 0.0:
 		world._damage_hero(HARM.hero * _force(core, world.hero.pos))
-	for foe in world.foes.duplicate():
+	for foe: Body.Foe in world.foes.duplicate():
 		if foe.hp > 0.0 and foe.pos.y >= 0.0 and _force(core, foe.pos) > 0.0:
 			world._damage_foe(foe, HARM.foe * _force(core, foe.pos))
 	for c in world.cover:

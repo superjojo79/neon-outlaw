@@ -420,7 +420,7 @@ static func _breathe(world: World) -> void:
 	for crate in world.cover:
 		if crate.hp > 0.0 and Footing.metres(crate.pos).distance_to(from) <= BREATH.cover:
 			world._damage_cover(crate, crate.hp)
-	for foe in world.foes.duplicate():
+	for foe: Body.Foe in world.foes.duplicate():
 		var gap: Vector2 = Footing.metres(foe.pos) - from
 		if foe.hp <= 0.0 or foe.pos.y < 0.0 or gap.length() > BREATH.reach:
 			continue

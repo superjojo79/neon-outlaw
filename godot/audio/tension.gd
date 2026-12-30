@@ -16,12 +16,12 @@ func reset() -> void:
 	_calm = -1.0
 
 
-func update(pressure: int, now: float) -> int:
-	var wanted := 2 if pressure >= RISE[1] else 1 if pressure >= RISE[0] else 0
+func update(stress: int, now: float) -> int:
+	var wanted := 2 if stress >= RISE[1] else 1 if stress >= RISE[0] else 0
 	if wanted > level:
 		level = wanted
 		_calm = -1.0
-	elif level == 0 or pressure > RISE[level - 1] - MARGIN:
+	elif level == 0 or stress > RISE[level - 1] - MARGIN:
 		_calm = -1.0
 	elif _calm < 0.0:
 		_calm = now

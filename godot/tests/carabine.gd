@@ -48,6 +48,7 @@ func _game(weapon: StringName, whole: bool) -> Array:
 	for step in 3600:
 		world.follow_target(Vec.new(200.0 + 150.0 * sin(step / 40.0), 560.0 + 60.0 * cos(step / 97.0)))
 		if step % 90 == 0 and world.foes:
+			@warning_ignore("integer_division")  # Troncature voulue : un ennemi visité tous les 90 pas (step >= 0).
 			world.select_target(world.foes[step / 90 % world.foes.size()].id)
 		world.step()
 		if world.phase != &"playing":
@@ -144,6 +145,7 @@ func _show(folder: String, weapon: StringName) -> void:
 		title.text = ("Avant : " if not Stance.whole else "Après : ") + (part[1] as String).to_lower()
 		foe.pos = Vec.new(200.0 - 165.0 * cos(i / 270.0 * TAU), 330.0 + 90.0 * sin(i / 135.0 * PI))
 		if i >= 720:
+			@warning_ignore("integer_division")  # Troncature voulue : alternance de côté tous les 45 pas (i >= 0).
 			foe.pos = Vec.new(60.0 if i / 45 % 2 else 340.0, 330)
 		elif i >= 540:
 			world.follow_target(Vec.new(200, 590.0 - 110.0 * sin((i - 540) / 180.0 * TAU)))
@@ -163,5 +165,6 @@ func _show(folder: String, weapon: StringName) -> void:
 			continue
 		var image := root.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
+		@warning_ignore("integer_division")  # Troncature voulue : numéro de l’image du film (i >= 0).
 		image.save_jpg(folder.path_join("%04d.jpg" % (i / 2)), .92)
 	print("CARABINE film")

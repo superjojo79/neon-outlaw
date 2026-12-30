@@ -266,11 +266,11 @@ func _build(panel: Dictionary) -> Dictionary:
 				var material := _material(HAZE)
 				material.set_shader_parameter(&"strength", panel.haze)
 				sprite.material = material
-			var scale: float = sprite.texture.get_width() / panel.get("wide", 756.0)
+			var ratio: float = sprite.texture.get_width() / panel.get("wide", 756.0)
 			for data: Array in panel.get("glow", []):
 				var glow := _glow(data[4])
-				glow.position = Vector2(data[0], data[1]) * scale
-				glow.scale = Vector2(data[2], data[3]) * scale * 2.0 / 64.0
+				glow.position = Vector2(data[0], data[1]) * ratio
+				glow.scale = Vector2(data[2], data[3]) * ratio * 2.0 / 64.0
 				sprite.add_child(glow)
 				built.glows.append([glow, data])
 		_shade(node, Rect2(0, top, size.x, 36), [DARK, Color(DARK, 0)])
@@ -318,11 +318,11 @@ func _animate() -> void:
 	var sprite: Sprite2D = _page.sprite
 	var frame: Vector2 = _page.frame.size
 	var picture := sprite.texture.get_size()
-	var scale: float = maxf(frame.x / picture.x, frame.y / picture.y) * view[0]
-	var seen := frame / scale
+	var ratio: float = maxf(frame.x / picture.x, frame.y / picture.y) * view[0]
+	var seen := frame / ratio
 	var corner := (Vector2(view[1], view[2]) * picture - seen / 2.0).clamp(Vector2.ZERO, (picture - seen).max(Vector2.ZERO))
-	sprite.scale = Vector2(scale, scale)
-	sprite.position = -corner * scale
+	sprite.scale = Vector2(ratio, ratio)
+	sprite.position = -corner * ratio
 	if panel.has("fx"):
 		sprite.material.set_shader_parameter(&"t", _t)
 	if not still and panel.has("shake") and _t > panel.shake:

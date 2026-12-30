@@ -53,7 +53,7 @@ var _pause := .8
 func show(value: bool) -> void:
 	if on and not value:
 		# Le manteau de dos ; les autres pièces cachées suivent leur arme, voir Grip.
-		for item in hidden.slice(0, 3):
+		for item: CanvasItem in hidden.slice(0, 3):
 			item.visible = true
 		for sole in soles:
 			sole.visible = false
