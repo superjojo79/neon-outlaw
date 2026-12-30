@@ -163,7 +163,7 @@ const BARON := {folder = "arc5", image = "chute", cue = "ruines", time = 9.5, gu
 
 ## L’épilogue : Red Mesa.
 const AUBE := {folder = "arc5", image = "aube", cue = "maison", time = 11.0, guard = 1.5,
-	camera = [[0, 1.7, .3, .3], [2.6, 1.7, .32, .32], [8.0, 1.0, .5, .5], [11, 1.04, .5, .5]],
+	camera = [[0, 1.7, .72, .34], [2.6, 1.7, .72, .36], [8.0, 1.0, .5, .5], [11, 1.04, .5, .5]],
 	text = [["Les fenêtres de Red Mesa s’allument.", .8, 5.2], ["Vesper raccroche son étoile\nà la porte d’une maison vide.", 5.6, 99]], dust = 24}
 
 ## Jonas pardonné.
@@ -173,7 +173,7 @@ const POMPES := {folder = "arc5", image = "pompes", cue = "crepuscule", time = 9
 
 ## Vesper parti seul.
 const CAMP := {folder = "arc5", image = "camp", cue = "maison", time = 11.0, guard = 1.5,
-	camera = [[0, 1.0, .5, .5], [2.0, 1.02, .5, .5], [9.0, 1.7, .46, .48], [11, 1.75, .46, .48]],
+	camera = [[0, 1.0, .5, .5], [2.0, 1.02, .5, .5], [9.0, 1.6, .64, .46], [11, 1.65, .64, .46]],
 	text = [["Au camp, le feu de Jonas est éteint.", .8, 5.2], ["Vesper reste seul devant l’étoile.", 5.6, 99]], dust = 24}
 
 ## Le prisonnier 7 rentré.

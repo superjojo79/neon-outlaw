@@ -12,6 +12,8 @@ static var clear := false
 const VISOR := Color("ffb03a")
 const HEART := Color("76ffd8")        # turquoise : Vesper seulement
 const SPARK := Color("ffe14a")
+## Sorte à pointe plutôt qu’à anneau : hauteur de la pointe, en mètres.
+const MARKED := {Water.SORT: 3.5, Baron.CELL: 2.5}
 const COLLAR := Color("ff8a1e")
 const FREED := Color("d6ff8a")
 
@@ -184,6 +186,15 @@ func _boxes(world: World) -> void:
 		var mid := feet - Vector2(0.0, Yard.height(feet.y, Power.HEIGHT))
 		var k := metre * .24
 		var pulse := .5 + .5 * sin(_clock * 4.0 + c.id)
+		if c.sort in MARKED:
+			# Cuves et batteries se serrent : un anneau sur chacune les cachait, une pointe au-dessus suffit.
+			var tip := feet - Vector2(0.0, Yard.height(feet.y, MARKED[c.sort] + .08 * pulse))
+			var w := metre * .2
+			var mark := PackedVector2Array([tip + Vector2(-w, -w), tip, tip + Vector2(w, -w)])
+			draw_polyline(mark, Color(SPARK, .9), 2.0, true)
+			if world.aimed_barrel() == c:
+				draw_arc(tip - Vector2(0.0, w * .5), w * 1.7, 0.0, TAU, 28, SPARK, 2.0, true)
+			continue
 		draw_circle(mid, k * (1.7 + .3 * pulse), Color(SPARK, .1))
 		draw_arc(mid, k * (1.6 + .2 * pulse), 0.0, TAU, 24, Color(SPARK, .55), 1.2, true)
 		if world.aimed_barrel() == c:
