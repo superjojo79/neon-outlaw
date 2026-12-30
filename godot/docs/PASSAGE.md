@@ -248,3 +248,13 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 `Route.shipped = 5` (accord du 29 décembre). Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_rig.gd` (jambes articulées, découpe par `art/baron_rig.py`), scènes dans `view/scenes.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`.
 
 Difficulté réglée par simulation seulement (20 parties, sans achat) : F.1 13/20, F.2 12/20, Q5 17/20, F.1 sans Jonas 12/20. Aucun essai humain. À confirmer : les légendes des scènes. Essai à faire : `docs/A-ESSAYER-arc5.md`. Bras droit de Vesper reteint en cuir dans les scènes des arcs 1 à 4 (`art/vesper_bras.py`) : seul le gauche est mécanique.
+
+## « Aguerri » durci sur les arcs 2 et 3 (30/12)
+
+Avis après la 0.55.0 : arcs 2 et 3 finis en « Aguerri », très bien mais un peu faciles, la Veuve battue du premier coup. Mode normal et arcs 1, 4 et 5 inchangés (parties simulées identiques avant et après pour 2.2 et 3.3 en normal, 1.3 et 4.3 en Aguerri).
+
+- **Cause mesurée** : l'équipement. Sans achat, ces arcs sont durs en Aguerri ; avec dégâts, cadence, compétences et pièces, les ennemis mouraient avant de tirer (3.3 : 7 tirs ennemis contre 14).
+- **`core/grit.gd`** : la vie des ennemis suit une part du surcroît de puissance de feu (40 % à l'arc 2, 80 % à l'arc 3), leurs visées et la charge des drones raccourcissent (12 % au plus), un ennemi de plus à la fois si le surcroît dépasse 70 %, dégâts en plus selon armure et bouclier (20 % au plus). Sans équipement, rien de tout cela ne s'applique.
+- **Veuve en Aguerri** (équipée ou non) : second tir à découvert 0,75 s après le premier, dégâts x1,25, recharge 2,6 → 1,6 s, reprise après un tir coupé 1,4 → 0,7 s, drones appelés à 65 % de sa vie au lieu de 50 %.
+- Joueur simulé « expert », 60 parties, Vesper équipé, victoires avant → après : 2.1 60 → 50, 2.2 60 → 52, Q2 57 → 39, 2.3 56 → 45, 3.1 59 → 42, 3.2 60 → 55, Q3 54 → 44, 3.3 60 → 54 (prudent 59 → 28). Équipement supposé : arc 2, Pistolet et Cadence Neon, étoile, munitions lourdes, rangs 1/1/0 ; arc 3, les mêmes plus Double Neon, chargeurs de Rivet, peau de céramique, éperons, canon long, rangs 2/2/0. La vraie sauvegarde du téléphone n'est pas connue.
+- `outils/partie.gd` accepte `objets=` et `competences=2,2,0`.
