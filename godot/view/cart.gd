@@ -58,10 +58,10 @@ static func wreck(at: Vector2) -> Node2D:
 
 
 ## Pose une pièce : `spot` en mètres depuis le sol, `turn` en radians, retournée si `left`.
-func _piece(texture: Texture2D, mark: Array, spot: Vector2, size: float, left := false, turn := 0.0, squash := 1.0) -> void:
+func _piece(texture: Texture2D, mark: Array, spot: Vector2, size: float, left := false, turn := 0.0, press := 1.0) -> void:
 	var k := size * UNIT * m
 	var flip := -1.0 if left else 1.0
-	draw_set_transform_matrix(Transform2D(turn * flip, spot * m) * Transform2D(Vector2(flip * k * squash, 0), Vector2(0, k), Vector2.ZERO))
+	draw_set_transform_matrix(Transform2D(turn * flip, spot * m) * Transform2D(Vector2(flip * k * press, 0), Vector2(0, k), Vector2.ZERO))
 	draw_texture(texture, mark[0] - mark[1])
 
 
@@ -74,26 +74,26 @@ func _draw() -> void:
 	# Arme : à l'horizontale dans le sens de la marche, sinon vers le point arrosé.
 	var left := crew.way < 0.0
 	var angle := 0.0
-	var squash := 1.0
+	var press := 1.0
 	if crew.state in [&"spin", &"burst"] and foe.goal:
 		var a := Gatling.aim(position, foe.goal)
 		angle = a[1]
-		squash = a[2]
+		press = a[2]
 		left = a[3]
 	var bob := Vector2(0, sin(now * 5.0) * .03 - .05)
 	var pivot := Vector2(0, -Gatling.PIVOT) + bob
 	var back := -1.0 if left else 1.0
 	_piece(SUPPORT, AT_ARME, pivot, GUN, left)
 	# Tireur baissé derrière son arme ; il se redresse pour recharger, à découvert.
-	var rear := pivot.x - back * .39 * cos(angle) * squash
+	var rear := pivot.x - back * .39 * cos(angle) * press
 	_piece(TIREUR, AT_TIREUR, Vector2(rear - back * .22 * _rise, -1.12 - .24 * _rise + bob.y), BUST, left)
 	_piece(CHARIOT, AT_CHARIOT, bob, 1.0, crew.way < 0.0)
-	_piece(CANON, AT_ARME, pivot, GUN, left, angle, squash)
+	_piece(CANON, AT_ARME, pivot, GUN, left, angle, press)
 	# Canons qui tournent : reflets qui défilent, lueur qui monte au bout.
 	var heat := clampf(crew.speed / 26.0, 0.0, 1.0)
 	if heat > 0.0:
 		var k := GUN * UNIT * m
-		draw_set_transform_matrix(Transform2D(angle * back, pivot * m) * Transform2D(Vector2(back * k * squash, 0), Vector2(0, k), Vector2.ZERO))
+		draw_set_transform_matrix(Transform2D(angle * back, pivot * m) * Transform2D(Vector2(back * k * press, 0), Vector2(0, k), Vector2.ZERO))
 		for i in 3:
 			var y := -38.0 + fposmod(crew.spun * 14.0 + i * 24.0, 68.0)
 			draw_line(Vector2(48, y), Vector2(196, y), Color(1.0, .75, .4, .75 * heat), 5.0)

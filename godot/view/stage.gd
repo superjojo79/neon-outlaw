@@ -907,15 +907,15 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	if world.finish.loading() > 0.0 and world.finish.loading() < 1.0:
 		# La charge monte au bout du canon.
 		effects.flash(_tip(world), 14.0 + 46.0 * world.finish.loading(), Color("ffb060"), .06)
-	var show := showtime.stance(world, now)
-	if (show[2] as Color).a > 0.0:
+	var stance := showtime.stance(world, now)
+	if (stance[2] as Color).a > 0.0:
 		# Lueur au sol de la couleur du liseré.
-		effects.flash(_feet(world.hero.pos), 30.0, Color(show[2], 1.0) * Color(1, 1, 1, (show[2] as Color).a), .05)
-	hero.motion.crouch = maxf(hero.motion.crouch, show[1])
+		effects.flash(_feet(world.hero.pos), 30.0, Color(stance[2], 1.0) * Color(1, 1, 1, (stance[2] as Color).a), .05)
+	hero.motion.crouch = maxf(hero.motion.crouch, stance[1])
 	hero.play(world.hero, alpha, now + _down, now, down, not world.foes.is_empty() and world.ducked < .5, world.hero_goal())
-	hero.position += show[0]
-	hero.scale *= float(show[3])      # l’appui vient de poser sa taille de base
-	hero.paint.set_shader_parameter(&"rim", show[2] if (show[2] as Color).a > 0.0 else hero.get_meta(&"rim"))
+	hero.position += stance[0]
+	hero.scale *= float(stance[3])      # l’appui vient de poser sa taille de base
+	hero.paint.set_shader_parameter(&"rim", stance[2] if (stance[2] as Color).a > 0.0 else hero.get_meta(&"rim"))
 	hero.flare(.3, now + _down - world.hero.impact_at, .16)
 	hero.rotation = low.x
 	if world.dodge_kind == &"roll":
