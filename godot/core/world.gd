@@ -517,7 +517,7 @@ func _update_spawn() -> void:
 		var spawned: int = config.total - to_spawn
 		var next := _rank(spawned)
 		var interval: float = 1.0 / (config.waves[next.x].rate if config.has("waves") else config.spawn_rate)
-		# Vrai temps calme : la vague suivante attend le dernier ennemi, puis `calm_time` secondes.
+		# Vrai temps calme : la vague suivante attend le dernier ennemi, puis `calm` secondes.
 		var calm_time: float = config.get("calm", 0.0)
 		if calm_time > 0.0 and spawned > 0 and next.y == 0 and not (foes.is_empty() and arrivals.is_empty()):
 			_spawn_timer = interval - calm_time

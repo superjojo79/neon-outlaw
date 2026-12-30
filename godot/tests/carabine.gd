@@ -165,6 +165,6 @@ func _show(folder: String, weapon: StringName) -> void:
 			continue
 		var image := root.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
-		@warning_ignore("integer_division")  # Troncature voulue : numéro de la ligne du film (i >= 0).
+		@warning_ignore("integer_division")  # Troncature voulue : numéro de l’image du film (i >= 0).
 		image.save_jpg(folder.path_join("%04d.jpg" % (i / 2)), .92)
 	print("CARABINE film")
