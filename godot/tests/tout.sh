@@ -7,14 +7,28 @@ GODOT=${GODOT:-godot}
 mkdir -p build/tests
 echec=0
 
+# Toute ligne « ERROR: » fait échouer un test, sauf les fuites que le moteur
+# signale à sa fermeture (le reste que l'issue 54 laissait à examiner). Motifs de
+# ligne entière, types relevés un à un : en ajouter un seulement après examen.
+rid='(N13RendererDummy15MaterialStorage(13DummyMaterial|11DummyShader)E'
+rid+='|N13RendererDummy9DummyMeshE|PN13RendererDummy14TextureStorage12DummyTextureE'   # sans affichage
+rid+='|N5GLES3(4Mesh|8Material|6Shader|7Texture)E'                                     # avec affichage
+rid+='|PN18TextServerAdvanced(22ShapedTextDataAdvanced|12FontAdvanced)E)'              # polices et textes
+fuites="^ERROR: [0-9]+ RID allocations of type '$rid' were leaked at exit\.\$"
+fuites+='|^ERROR: [0-9]+ resources still in use at exit \(run with --verbose for details\)\.$'
+fuites+='|^ERROR: [0-9]+ shaders of type CanvasShaderGLES3 were never freed$'
+fuites+='|^ERROR: Texture with GL ID of [0-9]+: leaked [0-9]+ bytes\.$'
+
 lance() { # nom, options du moteur, puis « -- » et options du test ; JOURNAL pour un nom propre
   local nom=$1 options=$2; shift 2
-  local journal=${JOURNAL:-build/tests/$nom.log} code
+  local journal=${JOURNAL:-build/tests/$nom.log} code erreurs
   # shellcheck disable=SC2086
   timeout 600 "$GODOT" $options --audio-driver Dummy --path . -s "tests/$nom.gd" "$@" >"$journal" 2>&1
   code=$?
-  if [ $code -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$journal"; then
+  erreurs=$(grep '^ERROR:' "$journal" | grep -vE "$fuites")
+  if [ $code -ne 0 ] || [ -n "$erreurs" ] || grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$journal"; then
     echec=1; echo "ÉCHEC $nom (code $code)"; tail -40 "$journal"
+    if [ -n "$erreurs" ]; then echo "Erreurs inattendues de $nom :"; head -20 <<<"$erreurs"; fi
   else
     if [ "$nom" = campagne ]; then grep '^JOUABLE ' "$journal" || true; fi
     echo "ok    $nom : $(grep -E '^[^[:space:]]' "$journal" | grep -vE '^(ERROR|WARNING|Godot)' | tail -1)"
