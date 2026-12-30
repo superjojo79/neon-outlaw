@@ -84,7 +84,7 @@ if [ "${1:-}" = ecran ]; then
   lance niveau '--resolution 480x1000'
   lance niveaux '--resolution 480x1000'
   lance essai '--resolution 480x1000'
-  lance joystick '--resolution 480x1000'
+  lance joystick '--resolution 480x1000 --fixed-fps 60'
   lance panneau '--resolution 360x640'
   lance gestes '--resolution 480x1000'
   lance reflet '--resolution 720x1260'
