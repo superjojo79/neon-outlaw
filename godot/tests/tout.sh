@@ -8,8 +8,9 @@ mkdir -p build/tests
 echec=0
 
 # Toute ligne « ERROR: » fait échouer un test, sauf les fuites que le moteur
-# signale à sa fermeture (le reste que l'issue 54 laissait à examiner). Motifs de
-# ligne entière, types relevés un à un : en ajouter un seulement après examen.
+# signale à sa fermeture. Elles restent à corriger : l'issue 54, fermée, ne
+# traitait que les Sprite2D orphelins. Motifs de ligne entière, types relevés
+# un à un : en ajouter un seulement après examen.
 rid='(N13RendererDummy15MaterialStorage(13DummyMaterial|11DummyShader)E'
 rid+='|N13RendererDummy9DummyMeshE|PN13RendererDummy14TextureStorage12DummyTextureE'   # sans affichage
 rid+='|N5GLES3(4Mesh|8Material|6Shader|7Texture)E'                                     # avec affichage
@@ -25,7 +26,7 @@ lance() { # nom, options du moteur, puis « -- » et options du test ; JOURNAL p
   # shellcheck disable=SC2086
   timeout 600 "$GODOT" $options --audio-driver Dummy --path . -s "tests/$nom.gd" "$@" >"$journal" 2>&1
   code=$?
-  erreurs=$(grep '^ERROR:' "$journal" | grep -vE "$fuites")
+  erreurs=$(grep -a '^ERROR:' "$journal" | grep -avE "$fuites")
   if [ $code -ne 0 ] || [ -n "$erreurs" ] || grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$journal"; then
     echec=1; echo "ÉCHEC $nom (code $code)"; tail -40 "$journal"
     if [ -n "$erreurs" ]; then echo "Erreurs inattendues de $nom :"; head -20 <<<"$erreurs"; fi
