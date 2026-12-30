@@ -288,16 +288,17 @@ func foe_near(point: Vec) -> Body.Foe:
 	return best
 
 
-## Prototype : le doigt désigne un ennemi ou un baril ; retoucher la cible la relâche.
+## Prototype : le doigt désigne un ennemi ou un objet à détruire ; retoucher la cible la relâche.
 func designate(point: Vec) -> void:
 	var foe := Yard.foe_at(point, foes)
-	if foe:
+	var target := Touch.object(self, point, foe)
+	if foe and not target:
 		relay = -1
 		_eager = false
 		_decoy = null
 		select_target(-1 if foe.id == target_id else foe.id)
 		return
-	var pane := Ricochet.tapped(self, point)
+	var pane := null if foe else Ricochet.tapped(self, point)
 	if pane:
 		if relay == pane.id:
 			relay = -1
@@ -308,24 +309,6 @@ func designate(point: Vec) -> void:
 			relay = pane.id
 			target_id = Ricochet.pick(self, pane, target_id)
 		return
-	# Les zones des poteaux se chevauchent : le cercle jaune le plus proche
-	# prime sur le pied d'un autre transformateur. Conserver les appuis au pied.
-	var target: Body = null
-	var nearest := INF
-	for c in cover:
-		if c.hp <= 0.0 or c.sort != &"barrel" and not c.sort in Power.PERCHED:
-			continue
-		if c.sort == Baron.VALVE and not Baron.valve_live(self):
-			continue
-		var feet := Yard.project(c.pos)
-		var half := Yard.height(feet.y, .5)
-		if c.sort == Power.SORT:
-			var gap := Vec.span(feet.x - point.x, feet.y - Yard.height(feet.y, Power.HEIGHT) - point.y)
-			if gap <= maxf(20.0, half) and gap < nearest:
-				target = c
-				nearest = gap
-		if not target and Vec.span(feet.x - point.x, feet.y - half - point.y) <= 20.0 + half:
-			target = c
 	if target:
 		if _decoy and _decoy.id == target.id:
 			_decoy = null

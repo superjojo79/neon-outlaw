@@ -66,6 +66,7 @@ lance cole --headless
 lance vane --headless
 lance arc3 --headless
 lance courant --headless
+lance toucher --headless
 lance sloane --headless
 lance arc5 --headless
 lance frisson --headless
