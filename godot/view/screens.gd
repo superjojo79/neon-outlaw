@@ -270,6 +270,7 @@ func _backdrop(id: String) -> Texture2D:
 	if not plan:
 		var index: int = Route.find(id).level
 		cut.atlas = CHAPTERS
+		@warning_ignore("integer_division")  # Troncature voulue : ligne de la vignette dans l'atlas.
 		cut.region = Rect2(index % 2 * 512, index / 2 * 512, 512, 512)
 		return cut
 	if id != _decor_of:
@@ -507,6 +508,7 @@ func _sheet(brow: String, title: String, centered := false, picture := -1) -> VB
 		var image := TextureRect.new()
 		var cell := AtlasTexture.new()
 		cell.atlas = CHAPTERS
+		@warning_ignore("integer_division")  # Troncature voulue : ligne de la case dans la mosaïque.
 		cell.region = Rect2(picture % 2 * 512, picture / 2 * 512, 512, 512)
 		image.texture = cell
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

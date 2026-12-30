@@ -272,9 +272,11 @@ func settle() -> void:
 		phase = &"done"
 		replay = place in done
 		var share := 2 if replay else 1
+		@warning_ignore("integer_division")  # Troncature voulue : un lieu rejoué paie la moitié, arrondie au dessous.
 		earned = {credits = world.credits / share, item = &""}
 		hero.credits += earned.credits
 		best[place] = maxi(int(best.get(place, 0)), world.score)
+		@warning_ignore("integer_division")  # Troncature voulue : moitié de l'expérience d'un lieu rejoué.
 		_gain(world.xp / share)
 		if not replay:
 			score += world.score

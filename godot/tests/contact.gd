@@ -52,6 +52,7 @@ func _types(first: int, count: int) -> void:
 			continue   # maîtres du combat tactique seulement : voir tests/arc3.gd, sloane.gd et arc5.gd
 		for weapon: StringName in Level.WEAPONS:
 			var t := {hero = _tally(), foe = _tally()}
+			@warning_ignore("integer_division")  # Troncature voulue : un tiers des pas par arme (count > 0).
 			for source in range(first, first + maxi(1, count / 3)):
 				_play(source, "va-et-vient", t, Level.trial(type), weapon)
 			print("CONTACT essai %s, %s : reçues %d, traversent %d, écart %.1f dont jour %.1f ; données %d, écart %.1f, passent sans toucher %d : %d déjà abattu, %d portée, %d survol, %d bord, %d plein corps" % [
@@ -94,6 +95,7 @@ func _on(at: Vector2, body: Body) -> bool:
 		var spot := Vector2(p.x + .5, p.y + pose[1])
 		if spot.y < 0.0 or spot.y >= 1.0:
 			return false
+		@warning_ignore("integer_division")  # Troncature voulue : ligne de la pose dans l'atlas (frame >= 0).
 		return _foes.get_pixelv(Vector2i(int((spot.x + frame % 4) * cell), int((spot.y + frame / 4) * cell))).a > .5
 	var s := (at - feet) / Yard.width(feet.y, &"hero") + Vector2(.5, .943)
 	if s.x <= 0.0 or s.y <= 0.0 or s.x >= 1.0 or s.y >= 1.0:

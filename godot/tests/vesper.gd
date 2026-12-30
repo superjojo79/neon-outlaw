@@ -170,10 +170,13 @@ func _tumble(file: String) -> void:
 		stage.position = Vector2(480, 640) - feet * zoom
 		await process_frame
 		await RenderingServer.frame_post_draw
+		@warning_ignore("integer_division")  # Troncature voulue : rang dans la planche (i >= 15).
 		if i >= 15 and (i - 15) % 6 == 0 and (i - 15) / 6 < 14:
 			var image := root.get_texture().get_image()
 			image.convert(Image.FORMAT_RGB8)
+			@warning_ignore("integer_division")  # Troncature voulue : rang dans la planche (i >= 15).
 			var n := (i - 15) / 6
+			@warning_ignore("integer_division")  # Troncature voulue : rangée de la planche (n >= 0).
 			sheet.blit_rect(image, Rect2i(320, 300, 320, 400), Vector2i(n % 7 * 320, n / 7 * 400))
 	sheet.save_png(file)
 
