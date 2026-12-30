@@ -47,7 +47,8 @@ func _go() -> void:
 	for i in 60 * seconds:
 		if w.phase != &"playing":
 			end += 1
-		if end > 90:
+			m.hud._panel.hide()  # la fin du Baron se voit sous le bandeau d'essai
+		if end > 150:
 			break
 		if not m.playing and w.phase == &"playing":
 			m._play()

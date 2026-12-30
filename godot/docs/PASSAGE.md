@@ -245,6 +245,6 @@ Réunit la 0.50.0, le duel contre Vane et ses scènes, et les décors peints ave
 
 ## Arc 5 (29 décembre) : visible
 
-`Route.shipped = 5` (accord du 29 décembre). Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_look.gd`, scènes dans `view/scenes.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`.
+`Route.shipped = 5` (accord du 29 décembre). Règles : `core/water.gd` (citernes et courant), `core/baron.gd` (duel), `core/ally.gd` (Jonas), `core/tomb.gd` (quête de la tombe), dessin dans `view/flood.gd` et `view/baron_rig.gd` (jambes articulées, découpe par `art/baron_rig.py`), scènes dans `view/scenes.gd`, kit `generateur/kit-relais/`, tests `tests/arc5.gd`.
 
-Difficulté réglée par simulation seulement (20 parties, sans achat) : F.1 13/20, F.2 12/20, Q5 17/20, F.1 sans Jonas 12/20. Aucun essai humain. À confirmer : les légendes des scènes ; la tête du Baron diffère entre la scène du toit et celle de la chute.
+Difficulté réglée par simulation seulement (20 parties, sans achat) : F.1 13/20, F.2 12/20, Q5 17/20, F.1 sans Jonas 12/20. Aucun essai humain. À confirmer : les légendes des scènes. Essai à faire : `docs/A-ESSAYER-arc5.md`. Écart relevé, non corrigé : dans les scènes des arcs 1 à 4, Vesper a du laiton aux deux avant-bras ; la référence n’a que le bras gauche mécanique.
