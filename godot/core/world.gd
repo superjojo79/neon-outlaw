@@ -517,10 +517,10 @@ func _update_spawn() -> void:
 		var spawned: int = config.total - to_spawn
 		var next := _rank(spawned)
 		var interval: float = 1.0 / (config.waves[next.x].rate if config.has("waves") else config.spawn_rate)
-		# Vrai temps calme : la vague suivante attend le dernier ennemi, puis `calm` secondes.
-		var calm: float = config.get("calm", 0.0)
-		if calm > 0.0 and spawned > 0 and next.y == 0 and not (foes.is_empty() and arrivals.is_empty()):
-			_spawn_timer = interval - calm
+		# Vrai temps calme : la vague suivante attend le dernier ennemi, puis `calm_time` secondes.
+		var calm_time: float = config.get("calm", 0.0)
+		if calm_time > 0.0 and spawned > 0 and next.y == 0 and not (foes.is_empty() and arrivals.is_empty()):
+			_spawn_timer = interval - calm_time
 			return
 		if _spawn_timer + EPSILON < interval:
 			return
@@ -541,7 +541,7 @@ func _update_spawn() -> void:
 		if not tactic:
 			_spawn()
 		to_spawn -= 1
-		if calm == 0.0 and to_spawn > 0 and _rank(spawned + 1).y == 0:
+		if calm_time == 0.0 and to_spawn > 0 and _rank(spawned + 1).y == 0:
 			# Temps calme entre deux vagues, réglable par lieu de campagne.
 			_spawn_timer -= float(config.get("lull", 1.65))
 

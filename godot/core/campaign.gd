@@ -206,11 +206,11 @@ func plan_here() -> Dictionary:
 	var spot := Route.find(place)
 	if spot.has("decor_alone") and hero.choices.get("jonas", "") != "pardonne":
 		return _decor(spot.decor_alone).level.merged({title = spot.title, road = Level.ALL[spot.level].road, plate = spot.level}, true)
-	var plan := plan_of(place)
+	var rules := plan_of(place)
 	if place == Route.LAST and checkpoint >= 2 and not veteran:
-		var last: Dictionary = plan.waves[-1]
-		plan = plan.merged({resume = checkpoint, waves = [last], total = last.order.size()}, true)
-	return plan
+		var last: Dictionary = rules.waves[-1]
+		rules = rules.merged({resume = checkpoint, waves = [last], total = last.order.size()}, true)
+	return rules
 
 
 func story_text(id: String) -> String:
