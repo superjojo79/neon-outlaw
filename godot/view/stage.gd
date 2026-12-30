@@ -249,6 +249,9 @@ func capture(world: World) -> void:
 				_wreck(_shown[id])
 			if _shown[id] is Gunman:
 				_leaving[id] = _shown[id]
+			elif _shown[id] is BaronRig and world.phase != &"lost":
+				(_shown[id] as BaronRig).collapse()
+				_hulks.append(_shown[id])
 			else:
 				_shown[id].queue_free()
 			_shown.erase(id)
@@ -317,7 +320,7 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 		elif _type(body) == &"sloane":
 			actor = Actor.new().setup(SLOANE, null, 1, 1)
 		elif _type(body) == Baron.TYPE:
-			actor = BaronLook.actor()
+			actor = BaronRig.new().raise(Baron.TYPE)
 		elif _type(body) == &"drone" and world.tactic:
 			actor = Actor.new().setup(DRONE, null, 1, 1)
 		elif _type(body) == &"cavalier":
@@ -529,9 +532,11 @@ func consume(world: World) -> void:
 					effects.flash(at, 60.0, Color("ffad5c"), .4)
 					effects.sparks(at, Color("ffc070") if event.foe.type == &"drone" else Canyon.WIDOW, 34, 170.0)
 				elif event.foe.type in [&"sloane", Baron.TYPE]:
-					# Image unique, sans pose à terre : il disparaît dans les étincelles, la scène montre sa chute.
+					# Sans pose à terre : des étincelles, et la scène montre la chute. Le Baron, lui,
+					# s'affaisse : pas d'éblouissement qui le cacherait.
 					var at := _middle(event.foe)
-					effects.flash(at, 110.0, Color("ffd27a"), .5)
+					if event.foe.type == &"sloane":
+						effects.flash(at, 110.0, Color("ffd27a"), .5)
 					effects.sparks(at, Color("ffc070"), 60, 200.0)
 				else:
 					_fall(event.foe, world)
@@ -935,7 +940,18 @@ func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:
 		_draw_single(figure, foe, alpha, now)
 		return
 	if foe.type == Baron.TYPE:
-		_look(figure).draw(figure, foe, alpha, now, _clock)
+		var rig := figure as BaronRig
+		rig.draw(foe, alpha, now, _clock)
+		var soil := _feet(foe.pos)
+		if rig.thud:
+			rig.thud = false
+			effects.dust(soil, 3.0)
+			effects.ring(soil, Yard.height(soil.y, 2.0), Color("cfd6e0"), .45)
+		if rig.burst:
+			rig.burst = false
+			var chest := soil - Vector2(0.0, Yard.height(soil.y, 1.9))
+			effects.flash(chest, 150.0, Flood.AMBER, .35)
+			effects.sparks(chest, Color("cfd6e0"), 90, 260.0)
 		return
 	if figure is Cart:
 		(figure as Cart).roll(foe, alpha, now)
@@ -979,16 +995,12 @@ func _draw_cavalier(actor: Actor, foe: Body.Foe, alpha: float, now: float) -> vo
 	actor.ground(width * .42)
 
 
-func _look(figure: Actor) -> BaronLook:
-	return figure.get_meta(&"look")
-
-
 ## Le moment d'un geste du Baron, noté sur son dessin.
 func _gesture(foe: Body.Foe, what: StringName, toward := Vector2.ZERO) -> void:
 	var figure: Actor = _shown.get(foe.id)
-	if figure and figure.has_meta(&"look"):
-		_look(figure).set(what, _clock)
-		_look(figure).toward = toward
+	if figure is BaronRig:
+		figure.set(what, _clock)
+		(figure as BaronRig).toward = toward
 
 
 ## Sloane et le drone : une seule image, posée ou qui flotte.

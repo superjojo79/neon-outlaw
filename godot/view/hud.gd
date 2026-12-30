@@ -199,6 +199,7 @@ func _build_panel() -> void:
 	stack.add_child(_trial(&"foe", 1.0))
 	stack.add_child(_trial(&"arena", 1.0))
 	stack.add_child(_trial(&"night", 1.0))
+	stack.add_child(_trial(&"baron", 1.0))
 	var rules := HBoxContainer.new()
 	rules.add_theme_constant_override(&"separation", 8)
 	for what: StringName in [&"on_fall", &"on_swap", &"touch"]:

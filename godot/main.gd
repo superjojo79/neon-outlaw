@@ -6,9 +6,11 @@ const TAP_TIME := 350
 const TAP_SLOP := 12.0
 
 ## Le premier prête son décor à Level.STATION, pour essayer aussi un ennemi seul.
-const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json", "res://niveaux/essai-courant.json"]
+const LEVELS := ["res://niveaux/gare-neons.json", "res://niveaux/gare-triage.json", "res://niveaux/gare-depot.json", "res://niveaux/saloon-couvre-feu.json", "res://niveaux/essai-tactique.json", "res://niveaux/essai-courant.json",
+	"res://niveaux/arc5-toit.json"]
 const ARENA := 4          # prototype du combat tactique, voir core/skirmish.gd
 const NIGHT := 5          # essai du noir (arc 4), voir core/power.gd
+const DUEL := 6           # essai du duel contre le Baron (arc 5), sans jouer les arcs d’avant
 const TACTIC := "Touche un ennemi ou un baril : Vesper tire dessus.\nBalaie d'un coup sec, à gauche ou à droite : esquiver.\nChevron blanc près de la cible : bonne arme en main."
 const TACTIC_MORE := "Retouche la cible pour cesser le feu.\nBouton d'arme : ouvre le choix ; touche l'arme voulue, ou glisse dessus.\nPouce gauche : bouger.\nRecharge avant d'être à vide : deux fois plus rapide.\nPrès d'une caisse, Vesper se baisse tant qu'il n'a pas de cible.\nJauge pleine : attaque spéciale, selon l'arme en main.\nCaisses : abris qui cèdent. Barils : ils blessent aussi Vesper."
 var _held := {}           # prototype, doigt posé sur un bouton : [bouton, date, place]
@@ -220,6 +222,9 @@ func _try(what: StringName) -> void:
 		&"night":
 			choose(NIGHT if _which != NIGHT else 0)
 			return
+		&"baron":
+			choose(DUEL if _which != DUEL else 0)
+			return
 		&"on_fall": Skirmish.on_fall = &"next" if Skirmish.on_fall == &"stop" else &"stop"
 		&"touch":
 			var names := Finisher.TOUCHES.keys()
@@ -250,6 +255,7 @@ func _show_trials() -> void:
 		foe = "Essayer : " + (Level.NAMES.values()[_trial + 1] if _trial + 1 < Level.NAMES.size() else "niveau entier") if not _level.get("tactic", false) else "",
 		arena = "Quitter le combat tactique" if _level.get("tactic", false) else "Combat tactique (prototype)",
 		night = "Quitter l’essai du noir" if _which == NIGHT else "Essai du noir (arc 4)",
+		baron = "Quitter le duel du Baron" if _which == DUEL else "Essai : le Baron (arc 5)",
 		on_fall = "" if not _level.get("tactic", false) else "Cible à terre :\n" + ("cesser le feu" if Skirmish.on_fall == &"stop" else "la suivante"),
 		touch = "" if not _level.get("tactic", false) else "Lunette :\n" + Finisher.touch,
 		gatling = "" if not _level.get("tactic", false) else "Gatling (3e vague) :\n" + ("oui" if Gatling.on else "non"),
