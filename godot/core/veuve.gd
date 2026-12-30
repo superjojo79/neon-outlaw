@@ -20,7 +20,7 @@ const OPEN := 1.5            # dégâts reçus pendant qu'elle recharge
 const SHAKEN := 1.4          # touchée par le verre pendant qu’elle vise : son tir est perdu, elle reste là
 const HALF := .5             # part de vie de la seconde phase
 ## « Aguerri » : elle recharge plus vite et se remet plus vite d'un tir coupé, avec ou sans équipement.
-const HARD := {reload = 1.6, shaken = .7, half = .65, again = .75, harm = 1.25}   # `again` : second tir, à découvert
+const HARD := {reload = 1.6, shaken = .7, half = .65, again = .75, harm = 1.35}   # `again` : second tir, à découvert
 const STEP := 1.45           # écart au centre du rocher quand elle en sort
 const FAR := {lead = 1.6, first = 2.5}   # tirs de loin : annonce, attente en début de vague
 

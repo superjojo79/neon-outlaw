@@ -157,7 +157,9 @@ var dodge_time := 1.0
 var dodge_way := 1
 var guard_left := 0.0          # protection de la roulade en cours
 var veteran := false           # mode « Aguerri » : voir Skirmish.VETERAN
-var grit := false              # « Aguerri » des arcs 2 et 3, voir Grit ; les trois suivants valent 1 sinon
+var grit := false              # « Aguerri » des arcs 2 à 5, voir Grit ; les quatre suivants valent 1 sinon
+var boss_toughness := 1.0
+var grit_gear := 0.0           # 0 sans équipement, 1 équipé
 var foe_toughness := 1.0
 var foe_haste := 1.0
 var foe_harm := 1.0
@@ -473,7 +475,7 @@ func _spawn(chosen := &"") -> void:
 	var x := width / 2.0
 	if not boss and not marshal:
 		x = Spacing.approach_lane(_formation(_rng.between(radius + 12.0, width - radius - 12.0), radius), radius, foes, width)
-	_enlist(foe, &"boss" if boss else &"enemy", Vec.new(x, -radius), radius, ceilf(config.enemy_hp * stats.hp * foe_toughness))
+	_enlist(foe, &"boss" if boss else &"enemy", Vec.new(x, -radius), radius, ceilf(config.enemy_hp * stats.hp * foe_toughness * (boss_toughness if type in Skirmish.BOSSES else 1.0)))
 	foe.type = type
 	foe.speed = speed
 	foe.vel.y = speed

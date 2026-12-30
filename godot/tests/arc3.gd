@@ -491,9 +491,9 @@ func _aguerri() -> void:
 	var bare := _world("3.3")
 	bare.veteran = true
 	Grit.harden(bare, 3)
-	_ok(bare.grit and bare.foe_toughness == 1.0 and bare.foe_haste == 1.0 and bare.foe_harm == 1.0, "Aguerri sans équipement : ennemis inchangés")
+	_ok(bare.grit and bare.foe_toughness == 1.0 and bare.foe_haste == 1.0 and bare.foe_harm == 1.0 and bare.boss_toughness == 1.0 and bare.grit_gear == 0.0, "Aguerri sans équipement : ennemis inchangés")
 	_ok(int(bare.config.get("cap", 0)) == int(_world("3.3").config.get("cap", 0)), "et pas un de plus à la fois")
-	for case: Array in [[2, true, true], [3, true, true], [1, true, false], [4, true, false], [3, false, false]]:
+	for case: Array in [[2, true, true], [3, true, true], [4, true, true], [5, true, true], [1, true, false], [3, false, false]]:
 		var world := _world("3.3")
 		world.veteran = case[1]
 		world.upgrade(Campaign.UPGRADES[&"damage_1"][3])

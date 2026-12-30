@@ -26,6 +26,9 @@ const FIRE := {life = 4.0, radius = 1.2, tick = .5, harm = .2}
 const PULL := {lead = .9, time = 2.6, speed = 2.4, grab = 2.2, harm = 2.2}
 const PUNCH := {reach = 2.3, lead = 1.2, radius = 1.3, harm = 1.5}
 const DAZED := 6.0
+## « Aguerri », Vesper équipé : il souffle moins, ses frappes au sol tombent plus tôt et ses coups font plus mal.
+## Sans équipement rien ne change : mesuré, il n'était plus battable (1 partie sur 60).
+const HARD := {rest = .9, slam = .9, harm = 1.4}
 
 
 class Mind extends Skirmish.Mind:
@@ -140,7 +143,7 @@ static func update(world: World, foe: Body.Foe, dt: float) -> void:
 	if mind.phase == 1 and not _standing(world, CELL):
 		mind.phase = 2
 		mind.action = &"rest"
-		mind.wait = REST
+		mind.wait = lerpf(REST, HARD.rest, world.grit_gear)
 		mind.turn = 1
 		world.events.append({type = &"armor_open", foe = foe, pos = foe.pos.copy()})
 	elif mind.phase == 2 and foe.hp <= foe.max_hp * THIRD:
@@ -183,12 +186,12 @@ static func _stand(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 			foe.telegraph = maxf(0.0, mind.wait)
 			if mind.wait <= 0.0:
 				_salvo(world, foe)
-				_rest(foe, mind)
+				_rest(world, foe, mind)
 		&"slam":
 			Skirmish._stop(foe)
 			foe.telegraph = maxf(0.0, mind.wait)
 			if mind.wait <= 0.0:
-				_rest(foe, mind)
+				_rest(world, foe, mind)
 		&"reach":
 			Skirmish._stop(foe)
 			foe.telegraph = maxf(0.0, mind.wait)
@@ -200,12 +203,12 @@ static func _stand(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 			Skirmish._stop(foe)
 			_drag(world, foe, mind, dt)
 		_:
-			_rest(foe, mind)
+			_rest(world, foe, mind)
 
 
-static func _rest(foe: Body.Foe, mind: Mind) -> void:
+static func _rest(world: World, foe: Body.Foe, mind: Mind) -> void:
 	mind.action = &"rest"
-	mind.wait = REST
+	mind.wait = lerpf(REST, HARD.rest, world.grit_gear)
 	foe.telegraph = 0.0
 
 
@@ -218,8 +221,8 @@ static func _next(world: World, foe: Body.Foe, mind: Mind) -> void:
 		&"salvo":
 			mind.wait = Skirmish.lead(world, SALVO.lead)
 		&"slam":
-			mind.wait = SLAM.lead
-			mind.strikes.append({at = Footing.metres(world.hero.pos), left = float(SLAM.lead)})
+			mind.wait = lerpf(SLAM.lead, HARD.slam, world.grit_gear)
+			mind.strikes.append({at = Footing.metres(world.hero.pos), left = float(lerpf(SLAM.lead, HARD.slam, world.grit_gear))})
 			world.events.append({type = &"slam_aim", foe = foe, at = mind.strikes[-1].at})
 		&"reach":
 			mind.wait = Skirmish.lead(world, PULL.lead)
@@ -238,7 +241,7 @@ static func _salvo(world: World, foe: Body.Foe) -> void:
 	for spread: float in SALVO.fan:
 		var to := tip.to_vector() + way.rotated(spread)
 		world._shoot_drawn(world.foe_shots, &"enemyBullet", foe, tip, Vec.new(to.x, to.y), ground.y + (to.y - goal.y),
-			tip, Vec.new(to.x, to.y), SALVO.speed, 6.0, roundf(world.config.enemy_damage * SALVO.harm), 4.0)
+			tip, Vec.new(to.x, to.y), SALVO.speed, 6.0, roundf(world.config.enemy_damage * SALVO.harm * lerpf(1.0, HARD.harm, world.grit_gear)), 4.0)
 
 
 static func _drag(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
@@ -246,17 +249,17 @@ static func _drag(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 	var hero := Footing.metres(world.hero.pos)
 	if world.dodge_left > 0.0:
 		world.events.append({type = &"released", foe = foe})
-		_rest(foe, mind)
+		_rest(world, foe, mind)
 		return
 	if hero.distance_to(me) <= float(PULL.grab):
 		world.events.append({type = &"grab", foe = foe})
-		world._damage_hero(world.config.enemy_damage * PULL.harm)
-		_rest(foe, mind)
+		world._damage_hero(world.config.enemy_damage * PULL.harm * lerpf(1.0, HARD.harm, world.grit_gear))
+		_rest(world, foe, mind)
 		return
 	var step := (me - hero).normalized() * float(PULL.speed) * dt
 	world.move_hero(step.x / Footing.X, step.y / Footing.Y)
 	if mind.wait <= 0.0:
-		_rest(foe, mind)
+		_rest(world, foe, mind)
 
 
 ## Les frappes au sol, et le feu qu'elles laissent.
@@ -269,7 +272,7 @@ static func _strikes(world: World, mind: Mind, dt: float) -> void:
 		var hit := Footing.metres(world.hero.pos).distance_to(strike.at) <= float(SLAM.radius)
 		world.events.append({type = &"slam", at = strike.at, hit = hit})
 		if hit:
-			world._damage_hero(world.config.enemy_damage * SLAM.harm)
+			world._damage_hero(world.config.enemy_damage * SLAM.harm * lerpf(1.0, HARD.harm, world.grit_gear))
 		if not Water.wet(world, strike.at) and not world.flooded:
 			var fire := Fire.new()
 			fire.at = strike.at
@@ -317,8 +320,8 @@ static func _close(world: World, foe: Body.Foe, mind: Mind, dt: float) -> void:
 				foe.fired_at = world.time
 				world.events.append({type = &"punch", foe = foe, at = mind.punch_at, hit = hit})
 				if hit:
-					world._damage_hero(world.config.enemy_damage * PUNCH.harm)
-				_rest(foe, mind)
+					world._damage_hero(world.config.enemy_damage * PUNCH.harm * lerpf(1.0, HARD.harm, world.grit_gear))
+				_rest(world, foe, mind)
 		&"rest", &"dazed":
 			Skirmish._stop(foe)
 			if mind.wait <= 0.0:
