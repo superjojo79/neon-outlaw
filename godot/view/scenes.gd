@@ -153,7 +153,7 @@ const RELAIS := {folder = "arc5", image = "relais", cue = "syndicat", time = 8.5
 
 ## Le toit, avant le duel.
 const TOIT := {folder = "arc5", image = "toit", cue = "trahison", time = 9.5, guard = 1.5,
-	camera = [[0, 2.0, .42, .3], [2.6, 2.0, .42, .32], [7.5, 1.0, .5, .5], [9.5, 1.04, .5, .52]],
+	camera = [[0, 2.0, .5, .25], [2.6, 2.0, .5, .27], [7.5, 1.0, .5, .5], [9.5, 1.04, .5, .52]],
 	text = [["« Rends-moi mon cœur. »", .8, 4.6], ["« J’ai donné l’eau à ces gens.\nJe peux la reprendre. »", 5.0, 99]], dust = 24}
 
 ## La chute du Baron.
