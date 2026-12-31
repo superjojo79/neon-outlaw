@@ -32,9 +32,9 @@ const SKILLS := {
 const RETIRED: Array[StringName] = [&"deadeye"]
 ## Ajouts d'armes ; les composants du corps sont dans `Route.ITEMS`.
 const UPGRADES := {
-	&"damage_1": ["Pistolet Neon", "+5 dégâts", 100, {damage = 5.0}],
-	&"fireRate_1": ["Cadence Neon", "+1 tir/s", 150, {rate = 1.0}],
-	&"volley_1": ["Double Neon", "+1 tir par salve avec le revolver (sans effet sur les autres armes)", 300, {volley = 1}],
+	&"damage_1": ["Pistolet néon", "+5 dégâts", 100, {damage = 5.0}],
+	&"fireRate_1": ["Cadence néon", "+1 tir/s", 150, {rate = 1.0}],
+	&"volley_1": ["Double néon", "+1 tir par salve avec le revolver (sans effet sur les autres armes)", 300, {volley = 1}],
 	&"clip_dual": ["Chargeur long", "Jumeaux : +6 balles au chargeur", 120, {clip = {&"dual": 6}}],
 	&"spare_shotgun": ["Cartouchière", "Fusil à pompe : +4 cartouches en réserve", 120, {spare = {&"shotgun": 4}}],
 	&"clip_revolver": ["Barillet de récupération", "Revolver : +2 balles au barillet", 140, {clip = {&"revolver": 2}}],

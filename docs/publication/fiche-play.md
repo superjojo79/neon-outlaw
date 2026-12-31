@@ -24,14 +24,13 @@ Catégorie : Jeux > Action. Gratuit, sans publicité ni achat. Langue : françai
 > • Rechargez à temps : à vide, c'est deux fois plus long.
 >
 > UNE HISTOIRE EN BANDE DESSINÉE
-> Un prologue illustré, puis le premier arc : le retour à Red Mesa, jusqu'à l'ancien bureau du shérif.
+> Un prologue illustré, puis cinq arcs et cinq quêtes annexes : de Red Mesa jusqu'au toit du Baron.
 >
 > ENTRE DEUX COMBATS
 > Les marchands vendent armes et améliorations ; votre corps reçoit de nouveaux composants.
 >
 > Jouable hors ligne. Sans publicité, sans achat, sans compte, sans collecte de données.
 > Une partie des images et de la musique a été produite avec des outils d'intelligence artificielle.
-> La suite de l'histoire est en préparation.
 
 À relire avant envoi : chaque phrase doit rester vraie dans la version publiée. Titre et description sans « n° 1 », prix, majuscules abusives ni mots-clés répétés ([règles](https://support.google.com/googleplay/android-developer/answer/9898842)) ; les intertitres en majuscules de la description sont à repasser en casse normale si Google les refuse.
 

@@ -28,17 +28,17 @@ const CHOICES := {&"stick": "Visée", &"effects": "Effets", &"music": "Musique",
 const CREDITS := [
 	["Neon Outlaw", "© 2026 Benoit JOSEPH. Code sous licence Apache 2.0. Images, musique, sons, personnages et histoire sous licence CC BY-NC-ND 4.0."],
 	["Outils d’intelligence artificielle", "Une partie des images a été générée avec Google Gemini, Gamma et OpenAI ImageGen, puis retouchée et animée. Une partie de la musique a été produite avec l’aide d’ACE-Step. Le code a été écrit avec l’aide d’assistants d’IA. Les personnages et les événements sont fictifs."],
-	["Politique de confidentialité", "Le jeu fonctionne hors ligne, sans compte ni publicité. Son éditeur ne collecte, ne reçoit et ne partage aucune donnée personnelle. La partie et les réglages restent sur votre appareil ; désinstaller le jeu les efface. Pour adapter son affichage et mettre la partie en pause pendant un appel, le jeu lit deux réglages du téléphone (réduction des animations, mode audio), sans les conserver ni les transmettre. Seule permission demandée : le vibreur. Questions : utilisez le contact indiqué sur la fiche Google Play du jeu."],
+	["Politique de confidentialité", "Le jeu fonctionne hors ligne, sans compte ni publicité. Son éditeur ne collecte, ne reçoit et ne partage aucune donnée personnelle. La partie et les réglages restent sur votre appareil ; désinstaller le jeu les efface. Pour adapter son affichage et mettre la partie en pause pendant un appel, le jeu lit deux réglages du téléphone (réduction des animations, mode audio), sans les conserver ni les transmettre. Seule permission demandée : le vibreur. Questions : ouvrez un ticket (public) sur github.com/superjojo79/neon-outlaw/issues."],
 	["Moteur et instruments", "Godot Engine (licence MIT). Musique rendue en partie avec les banques d’instruments FluidR3 GM, © 2000-2002, 2008 Frank Wen, et MuseScore General, © 2018-2021 S. Christian Collins (licence MIT). Les textes complets sont dans « Licences de tiers »."],
 ]
 
 const HELP := [
-	["Déplacement", "Glissez un doigt n’importe où sur le terrain. Vesper se déplace avec le geste. Au clavier, utilisez les flèches."],
-	["Cible", "Vesper ne tire que sur la cible désignée. Touchez un ennemi ou un baril ; touchez-le encore pour cesser le feu. Le réglage Visée permet aussi un joystick à droite."],
-	["Esquive", "Balayez d’un coup sec à gauche ou à droite. Vers une caisse proche, Vesper glisse derrière et peut tirer ; sinon il roule, protégé un court instant."],
+	["Déplacement", "Glisse le pouce sur la moitié gauche de l’écran : Vesper suit le geste. Au clavier, utilise les flèches."],
+	["Cible", "Vesper ne tire que sur la cible désignée. Touche un ennemi ou un baril ; touche-le encore pour cesser le feu. Le réglage Visée permet aussi un joystick à droite."],
+	["Esquive", "Balaie d’un coup sec à gauche ou à droite. Vers une caisse proche, Vesper glisse derrière et peut tirer ; sinon il roule, protégé un court instant."],
 	["Abris", "Près d’une caisse, Vesper se baisse tant qu’il n’a pas de cible. Les caisses finissent par céder."],
 	["Armes", "Le bouton de l’arme ouvre le choix entre toutes les armes possédées. Un chevron blanc près de la cible : la bonne arme est en main."],
-	["Recharge", "Rechargez avant d’être à vide : c’est deux fois plus rapide. Trop souvent, l’arme s’enraye."],
+	["Recharge", "Recharge avant d’être à vide : c’est deux fois plus rapide. Trop souvent, l’arme s’enraye."],
 	["Attaque spéciale", "La jauge pleine lance une attaque selon l’arme : Verdict (revolver), Rafale (jumeaux), Souffle (pompe), Lunette (carabine)."],
 ]
 
@@ -297,7 +297,7 @@ func _story() -> void:
 	if spot.has("tip"):
 		_text(stack, spot.tip, TEAL)
 	if campaign.place == "2.1" and "carbine" in campaign.hero.weapons:
-		_text(stack, "Vesper a trouvé une carabine. Emportez-la, puis touchez le bouton d’arme en jeu : elle atteint les snipers de loin.", TEAL)
+		_text(stack, "Vesper a trouvé une carabine. En jeu, touche le bouton d’arme : elle atteint les tireurs d’élite de loin.", TEAL)
 	if campaign.replay:
 		_text(stack, "Lieu déjà libéré : moitié des crédits, sans points.", TEAL)
 	_foot([["Entrer en jeu", &"start", true], ["Équipement de Vesper", &"shop", false], ["Retour à la carte", &"map", false]])

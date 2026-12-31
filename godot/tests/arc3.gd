@@ -218,7 +218,7 @@ func _bounce() -> void:
 	var lunette := _shot(vitraille, &"revolver", 20.0)
 	lunette.then_foe = 7
 	Ricochet.bounce(world, lunette)
-	_ok(is_equal_approx(lunette.damage, 40.0), "la Lunette de la Veuve double la prise à revers")
+	_ok(is_equal_approx(lunette.damage, 40.0), "l’Œil de la Veuve double la prise à revers")
 	world.foes.clear()
 	world.foes.append(_foe(&"veuve", Vector2(4.6, 16.0), 8))
 	var vers_la_veuve := _shot(vitraille, &"revolver", 20.0)

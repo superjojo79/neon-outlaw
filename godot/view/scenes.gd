@@ -79,7 +79,7 @@ const ETOILE := {folder = "arc1", image = "etoile", cue = "trahison", time = 9.5
 ## La chute de Cole, après la prison.
 const CHUTE := {folder = "arc1", image = "chute", cue = "maison", time = 11.0, guard = 1.5,
 	camera = [[0, 2.3, .68, .515], [2.4, 2.3, .68, .515], [7.5, 1.0, .5, .5], [11, 1.04, .5, .5]],
-	text = [["Cole la lui rend.", 1.0, 5.2], ["« D’abord la dette.\nEnsuite, il suffit d’un homme. »", 5.6, 99]], dust = 40,
+	text = [["Cole la lui rend.", 1.0, 5.2], ["Cole : « D’abord la dette.\nEnsuite, il suffit d’un homme. »", 5.6, 99]], dust = 40,
 	smoke = [[447, 632], [582, 612]],
 	glow = [[600, 560, 210, 260, Color(1, .8, .55), .11, .04, .9], [515, 690, 34, 34, Color(1, .82, .4), .05, .05, 2.4]]}
 
@@ -102,7 +102,7 @@ const PROVIDENCE := {folder = "arc2", image = "providence", cue = "ruines", time
 ## La chute de Vane, après le 2.3.
 const VANE := {folder = "arc2", image = "vane", cue = "maison", time = 11.0, guard = 1.5,
 	camera = [[0, 1.9, .68, .52], [2.6, 1.9, .68, .52], [7.5, 1.0, .5, .5], [11, 1.04, .5, .5]],
-	text = [["Le courant de toute une ville.", 1.0, 5.2], ["« Tout ce courant\npour un seul homme. »", 5.6, 99]], dust = 40,
+	text = [["Le courant de toute une ville.", 1.0, 5.2], ["Vane : « Tout ce courant\npour un seul homme. »", 5.6, 99]], dust = 40,
 	glow = [[545, 545, 190, 50, Color(1, .86, .25), .2, .08, 2.4], [515, 640, 100, 22, Color(1, .84, .25), .25, .1, 3.6],
 		[385, 810, 50, 18, Color(1, .84, .25), .2, .15, 9.0]]}
 
@@ -129,7 +129,7 @@ const VEUVE := {folder = "arc3", image = "chute", cue = "maison", time = 11.0, g
 ## La Citadelle, avant les remparts.
 const CITADELLE := {folder = "arc4", image = "citadelle", cue = "syndicat", time = 9.0, guard = 1.5,
 	camera = [[0, 1.8, .5, .2], [2.4, 1.75, .5, .25], [7.0, 1.0, .5, .5], [9, 1.04, .5, .52]],
-	text = [["Toute l’électricité de la vallée dort ici.", .8, 4.6], ["Aux pompes, Nine n’a plus qu’une nuit d’eau.", 4.8, 99]], dust = 30,
+	text = [["Toute l’électricité de la vallée dort ici.", .8, 4.6], ["Nine tient les pompes. Il lui reste une nuit d’eau.", 4.8, 99]], dust = 30,
 	glow = [[250, 90, 40, 120, Color(.95, .95, 1), .12, .05, 1.1], [505, 90, 40, 120, Color(.95, .95, 1), .12, .05, 1.7],
 		[200, 440, 80, 30, Color(1, .3, .9), .2, .1, 9.0], [560, 750, 90, 30, Color(1, .3, .9), .2, .1, 6.0]]}
 

@@ -1,6 +1,6 @@
 # Neon Outlaw
 
-Jeu de tir pour Android en portrait, fait avec Godot. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Six niveaux, dix types d’ennemis et un duel en trois phases contre le Baron Neon.
+Jeu de tir pour Android en portrait, fait avec Godot. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Un prologue, cinq arcs et cinq quêtes annexes, jusqu’au duel contre le Baron Neon.
 
 ![Accueil, récit, combat et atelier](godot/docs/campagne-0.6.0.webp)
 
