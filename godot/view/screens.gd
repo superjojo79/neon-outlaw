@@ -92,6 +92,7 @@ func open(which: StringName) -> void:
 		return
 	match which:
 		&"menu": _menu()
+		&"options": _settings_page()
 		&"map": _map()
 		&"story": _story()
 		&"shop": _shop("Boutique", "Retour", &"close")
@@ -130,7 +131,7 @@ func open(which: StringName) -> void:
 			for item: Array in CREDITS:
 				_text(stack, item[0], CREAM, 15)
 				_text(stack, item[1])
-			_foot([["Licences de tiers", &"licenses", false], ["Retour", &"menu", true]])
+			_foot([["Licences de tiers", &"licenses", false], ["Retour", &"options", true]])
 		&"licenses":
 			_ink()
 			_licenses(_sheet("Logiciels et sons", "Licences de tiers", true))
@@ -167,16 +168,23 @@ static func number(value: int) -> String:
 
 # ------------------------------------------------------------------- pages
 
-func _menu() -> void:
+## L'image d'ouverture, partagée par le menu et les options.
+func _cover() -> void:
 	var picture := TextureRect.new()
 	picture.texture = COVER
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_fill(picture)
+
+
+## Ouverture : le titre, le bouton de jeu et « Options ». Rien d'autre ne doit
+## couvrir l'image.
+func _menu() -> void:
+	_cover()
 	var veil := TextureRect.new()
 	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, .29, .42, .55, .8, .98])
-	ramp.colors = PackedColorArray([Color("100b17e8"), Color("100b1750"), Color("100b1700"), Color("100b1700"), Color("110b18a8"), Color("110b18")])
+	ramp.offsets = PackedFloat32Array([0.0, .29, .42, .76, 1.0])
+	ramp.colors = PackedColorArray([Color("100b17e8"), Color("100b1750"), Color("100b1700"), Color("100b1700"), Color("110b18e0")])
 	var shade := GradientTexture2D.new()
 	shade.gradient = ramp
 	shade.fill_to = Vector2(0, 1)
@@ -192,7 +200,6 @@ func _menu() -> void:
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(stack)
-	_title(stack, "— Territoire de Red Mesa —", 12, AMBER, false)
 	for line: Array in [["NEON", 74, CREAM], ["OUTLAW", 56, Color("ffbe89")]]:
 		var label := _title(stack, line[0], line[1], line[2], true)
 		label.add_theme_color_override(&"font_shadow_color", Color("8e3f64"))
@@ -207,13 +214,21 @@ func _menu() -> void:
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(space)
 	var known := not campaign.saved.is_empty()
-	if known:
-		stack.add_child(_button("Reprendre la campagne", &"continue", true))
+	stack.add_child(_button("Reprendre" if known else "Nouvelle partie", &"continue" if known else &"new", true))
+	stack.add_child(_button("Options", &"options", false))
+
+
+## Tout ce qui n'est pas « jouer ». Avec une partie en cours, « Nouvelle partie »
+## est ici : loin du pouce, et toujours confirmée.
+func _settings_page() -> void:
+	_cover()
+	var stack := _sheet("Neon Outlaw", "Options", true)
+	if not campaign.saved.is_empty():
 		var at: Dictionary = campaign.saved
-		_title(stack, "Lieux libérés : %d · %s points" % [at.done.size(), number(at.score)], 13, CREAM, false)
-	stack.add_child(_button("Nouvelle partie", &"new", not known))
+		_text(stack, "Lieux libérés : %d · %s points" % [at.done.size(), number(at.score)])
+		stack.add_child(_button("Nouvelle partie", &"new", false))
 	_options(stack)
-	stack.add_child(_button("Terrain d’essai", &"trials", false, 13))
+	_foot([["Retour", &"menu", true]])
 
 
 ## Carte en plein écran : en-tête, image qui défile si l'écran est court, boutons.
@@ -440,14 +455,14 @@ func _row(row: Array) -> Button:
 
 func _options(stack: Control) -> void:
 	var grid := GridContainer.new()
-	grid.columns = 3 if page == &"menu" else 2      # le menu doit tenir en 9:16
+	grid.columns = 2
 	grid.add_theme_constant_override(&"h_separation", 6)
 	grid.add_theme_constant_override(&"v_separation", 6)
 	var list := [["Commandes", &"help"]]
 	for key: StringName in CHOICES:
 		var on := settings.on(key)
 		list.append([CHOICES[key] + (" : " + ("joystick" if on else "toucher") if key == &"stick" else " ✓" if on else " ×"), key])
-	if page == &"menu":
+	if page == &"options":
 		list.append(["Prologue", &"prologue"])
 		list.append(["Crédits", &"credits"])
 	for item: Array in list:
