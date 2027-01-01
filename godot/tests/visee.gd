@@ -129,7 +129,8 @@ func _grid(weapon: StringName, judge: bool) -> float:
 	var motion := (stage._shown[world.hero.id] as Gunman).motion
 	var gaps := {}
 	for x: float in [60.0, 200.0, 340.0]:
-		for y: float in [40.0, 220.0, 400.0, 520.0]:
+		var depths := [40.0, 220.0, 400.0, 520.0, 607.0] if weapon == &"dual" else [40.0, 220.0, 400.0, 520.0]
+		for y: float in depths:
 			for to: float in [30.0, 120.0, 200.0, 280.0, 370.0]:
 				world.hero.pos = Vec.new(x, 610)
 				foe.pos = Vec.new(to, y)
@@ -151,6 +152,20 @@ func _grid(weapon: StringName, judge: bool) -> float:
 					var tip: StringName = (&"left" if i == 0 else &"dual") if weapon == &"dual" else &"hero" if weapon == &"revolver" else weapon
 					max_origin = maxf(max_origin, _origin_gap(stage, motion, tip, world.shots[i]))
 				_ok(max_origin < .05, "%s, %s : départ d'un plomb à %.3f px du canon" % [Level.WEAPONS[weapon], key, max_origin])
+				if weapon == &"dual" and x == 200.0 and y == 220.0 and absf(to - x) > 160.0:
+					var feet := Yard.project(world.hero.pos).to_vector()
+					var side := signf(to - x)
+					for i in world.shots.size():
+						var barrel := &"left" if i == 0 else &"dual"
+						var fixed := Yard.muzzle(feet, &"hero", barrel)
+						_ok((world.shots[i].flight.origin.x - fixed.x) * side > 5.0, "%s : le canon %s accompagne le buste" % [key, barrel])
+				if weapon == &"dual" and x == 200.0 and y == 520.0 and (to == x or absf(to - x) > 160.0):
+					var hidden := &"dual" if to < x else &"left" if to > x else &""
+					for grip in motion.grips:
+						if grip.weapon == weapon:
+							var pistol := grip.pieces[-1]
+							var alpha := 0.0 if grip.tip == hidden else 1.0
+							_ok(is_equal_approx(pistol.self_modulate.a, alpha), "%s : visibilité du pistolet %s" % [key, grip.tip])
 				for origin in world.hero.muzzles:
 					var flashes := stage.effects._flashes.filter(func(flash: Array) -> bool: return (flash[0] as Vector2).is_equal_approx(origin))
 					_ok(flashes.size() == 1, "%s, %s : un éclair par canon, au départ du tir" % [weapon, key])

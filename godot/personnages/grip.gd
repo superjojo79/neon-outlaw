@@ -39,11 +39,16 @@ var roll := 1.0
 
 
 ## Une animation arrêtée ne réécrit plus l'os : l'angle de visée ne doit pas passer pour le sien.
-func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float) -> void:
+func hold(chest: Transform2D, muzzle: Vector2, wanted: float, recoil: float, aim: float, shoulder_span := 1.0) -> void:
 	for bone: Bone2D in [upper, fore, hand]:
 		if not _written.has(bone) or not is_equal_approx(bone.rotation, _written[bone]):
 			_played[bone] = bone.rotation
 		bone.transform = Transform2D(_played[bone], bone.rest.origin)
+	if shoulder_span < 1.0 and aim > 0.0:
+		# La manche suit le buste tant qu'il reste assez de longueur pour garder le canon sur son axe.
+		var way: Vector2 = _place(chest, muzzle, wanted, recoil, aim)[1]
+		var reserve := maxf(0.0, ARM - way.length()) * .8 / maxf(.01, chest.x.length())
+		upper.position.x = move_toward(upper.position.x, upper.position.x * shoulder_span, reserve)
 	if aim > 0.0:
 		_aim_at(chest, muzzle, wanted, recoil, aim)
 	for bone: Bone2D in [upper, fore, hand]:

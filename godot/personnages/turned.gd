@@ -1,8 +1,8 @@
 class_name Turned
 extends Node
-## Vesper à la carabine ou au fusil à pompe : tout le corps tourne vers le but, l'arme à deux mains. Le buste et
-## le manteau sont des vues peintes, tous les `step` degrés (art/vesper_tourne.py), fondues
-## l'une dans l'autre. Les bras vont des épaules à l'arme ; l'arme est placée par Stance.
+## Le buste et le manteau tournent selon des vues peintes fondues entre elles.
+## Pour le pompe et la carabine, les bras vont jusqu'à l'arme placée par Stance.
+## Le revolver et les jumeaux gardent leurs propres bras et canons.
 ## Longueurs en unités du dessin.
 
 const EASE := .07                      # retard du corps sur l'arme, en secondes
@@ -38,6 +38,7 @@ const FORE: Array[Vector2] = [Vector2(452, 548), Vector2(420, 715)]
 @export var arts := {}                       # bras droit distinct du gauche : case et coin, par nom
 
 var on := false
+var pistols := false
 var weapon := &""
 var muzzle := Vector2.ZERO
 var yaw := 0.0                               # cap du corps, en radians
@@ -53,18 +54,48 @@ var _pause := .8
 
 
 func show(value: bool) -> void:
-	if on and not value:
-		# Le manteau de dos ; les autres pièces cachées suivent leur arme, voir Grip.
-		for item: CanvasItem in hidden.slice(0, 3):
-			item.visible = true
-		for sole in soles:
-			sole.visible = false
 	on = value
-	for item: CanvasItem in coats + chests + sleeves + fores + [gun_back, gun_front]:
+	if on:
+		pistols = false
+	_show_body(body_turned())
+	for item: CanvasItem in sleeves + fores + [gun_back, gun_front]:
 		item.visible = on
 	if on:
-		for item in hidden:
+		for item: CanvasItem in hidden.slice(3):
 			item.visible = false
+
+
+func body_turned() -> bool:
+	return on or pistols
+
+
+func _show_body(value: bool) -> void:
+	for item: CanvasItem in coats + chests:
+		item.visible = value
+	for item: CanvasItem in hidden.slice(0, 3):
+		item.visible = not value
+
+
+func pivot_pistols(cap: float, elapsed: float, mirror: float) -> void:
+	pistols = true
+	_show_body(true)
+	var limit := deg_to_rad(last)
+	yaw = lerpf(yaw, clampf(cap, -limit, limit), 1.0 - exp(-elapsed / EASE))
+	_view(coats, coat_at, yaw)
+	# Le revolver miroir retourne déjà l'os du torse ; choisir la vue inverse localement.
+	_view(chests, chest_at, yaw * mirror)
+
+
+## Le bras et le pistolet du côté opposé disparaissent derrière la silhouette en pivotant.
+func twin_opacity(barrel: StringName) -> float:
+	var far := yaw if barrel == &"left" else -yaw
+	return 1.0 - smoothstep(deg_to_rad(15.0), deg_to_rad(42.0), far) if pistols else 1.0
+
+
+func hide_pistols() -> void:
+	if pistols:
+		pistols = false
+		_show_body(on)
 
 
 ## Retour au dessin de dos pour la chute.
@@ -106,8 +137,8 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 	var crank := maxf(0.0, lever - pump)
 	var cs := cos(yaw)
 	var sn := sin(yaw)
-	_view(coats, coat_at)
-	_view(chests, chest_at)
+	_view(coats, coat_at, yaw)
+	_view(chests, chest_at, yaw)
 	var left := clampf(.5 - side, 0.0, 1.0)
 	var right := clampf((rad_to_deg(yaw) - 14.0) / 14.0, 0.0, 1.0)
 	var over := rad_to_deg(yaw) > FRONT and side > 0.0
@@ -188,8 +219,8 @@ func _pump(part: float) -> float:
 	return 1.0 - smoothstep(.65, 1.0, part)
 
 
-func _view(pair: Array, at: PackedVector2Array) -> void:
-	var where := clampf((rad_to_deg(yaw) + last) / step, 0.0, at.size() - 1.001)
+func _view(pair: Array, at: PackedVector2Array, cap: float) -> void:
+	var where := clampf((rad_to_deg(cap) + last) / step, 0.0, at.size() - 1.001)
 	var first := int(where)
 	for i in 2:
 		var spot := at[first + i]
