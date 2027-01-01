@@ -33,6 +33,14 @@ func _ok(good: bool, label: String) -> void:
 		print("ÉCHEC ", label)
 
 
+func _shown() -> Array:
+	var words := []
+	for button: Button in root.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree():
+			words.append(button.text)
+	return words
+
+
 func _press(words: String) -> void:
 	for button: Button in root.find_children("*", "Button", true, false):
 		if button.is_visible_in_tree() and button.text.begins_with(words) and not button.disabled:
@@ -107,6 +115,8 @@ func _run() -> void:
 		_main.hud.inset(40.0, 20.0)
 		_main.screens.inset(40.0, 20.0)
 	await _look("menu")
+	_ok(_shown() == ["Nouvelle partie", "Options"], "menu sans sauvegarde : %s" % [_shown()])
+	await _press("Options")
 	await _press("Commandes")
 	await _press("Compris")
 	await _press("Crédits")
@@ -114,9 +124,11 @@ func _run() -> void:
 	await _press("Retour")
 	_ok(_main.screens.page == &"credits", "retour aux crédits")
 	await _press("Retour")
-	_ok(_main.screens.page == &"menu", "retour au menu")
+	_ok(_main.screens.page == &"options", "des crédits aux options")
 	await _press("Visée")
 	_ok(_main.settings.on(&"stick"), "joystick choisi")
+	await _press("Retour")
+	_ok(_main.screens.page == &"menu", "retour au menu")
 	await _press("Nouvelle partie")
 	await _press("Équipement")
 	await _press("Retour")
@@ -162,8 +174,12 @@ func _run() -> void:
 			_ok("damage_1" in _main.campaign.hero.upgrades, "achat depuis l'atelier")
 			_main._menu()
 			await _look("menu avec sauvegarde")
+			_ok(_shown() == ["Reprendre", "Options"], "menu avec sauvegarde : %s" % [_shown()])
+			await _press("Options")
 			await _press("Nouvelle partie")
 			await _press("Annuler")
+			_ok(_main.screens.page == &"options", "annuler ramène aux options")
+			await _press("Retour")
 			await _press("Reprendre")
 			_ok(_main.screens.page == &"map", "reprise sur la carte")
 			await _look("carte au départ")
@@ -176,7 +192,9 @@ func _run() -> void:
 	await _press("Retour à la carte")
 	await _look("carte complète")
 	await _press("Menu principal")
-	await _press("Terrain d’essai")
+	# Le terrain d'essai n'a plus de bouton : il sert aux tests et aux films.
+	_main.open_trials()
+	await _look("terrain d'essai")
 	_ok(_main.trials, "terrain d'essai")
 	await _press("Commencer")
 	_ok(_main.playing, "essai lancé")

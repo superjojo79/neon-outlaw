@@ -301,7 +301,7 @@ func _show(page: StringName) -> void:
 	hud.mode(false)
 	hud.visible = page == &""
 	# Les pages qui couvrent tout n'ont pas besoin du décor derrière elles.
-	stage.visible = page not in [&"menu", &"map", &"credits", &"licenses"]
+	stage.visible = page not in [&"menu", &"options", &"map", &"credits", &"licenses"]
 
 
 func _choose_page(what: StringName) -> void:
@@ -310,12 +310,12 @@ func _choose_page(what: StringName) -> void:
 			_from = screens.page
 			_show(what)
 		&"close": _show(_from)
-		&"credits", &"licenses": _show(what)
+		&"options", &"credits", &"licenses": _show(what)
 		&"map":
 			campaign.to_map()
 			_show(&"map")
 		&"new" when not campaign.saved.is_empty():
-			_from = &"menu"
+			_from = screens.page
 			_show(&"confirm")
 		&"new", &"replace":
 			campaign.new_game()
@@ -436,7 +436,8 @@ func _back() -> void:
 		return
 	match screens.page:
 		&"help", &"shop", &"confirm": _show(_from)
-		&"credits": _show(&"menu")
+		&"credits": _show(&"options")
+		&"options": _menu()
 		&"licenses": _show(&"credits")
 		&"pause": _choose_page(&"resume")
 		&"story", &"lost", &"won": _choose_page(&"map")
@@ -681,7 +682,7 @@ func _place() -> StringName:
 	var page := screens.page
 	if page in [&"help", &"confirm"]:
 		page = _from
-	return &"menu" if page in [&"menu", &"won", &"credits", &"licenses"] else &"shop" if page in [&"shop", &"done"] else &"level"
+	return &"menu" if page in [&"menu", &"options", &"won", &"credits", &"licenses"] else &"shop" if page in [&"shop", &"done"] else &"level"
 
 
 func _simulate() -> void:
