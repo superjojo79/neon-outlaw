@@ -107,9 +107,9 @@ func _changes() -> void:
 		frames.call(20)
 		_ok(motion.turned.on == Stance.turned(weapon), "corps tourné seulement à deux mains : %s" % weapon)
 		var coat := motion.skeleton.get_node(^"../Pieces/coat_l") as CanvasItem
-		_ok(coat.visible != motion.turned.on, "un seul manteau : %s" % weapon)
+		_ok(motion.turned.body_turned() and not coat.visible, "un seul manteau tourné : %s" % weapon)
 		if not Stance.turned(weapon):
-			_ok(motion.head.position == motion.head.rest.origin and not motion.turned.soles.any(func(s: Sprite2D) -> bool: return s.visible), "%s inchangé" % weapon)
+			_ok(motion.turned.pistols and motion.grips.any(func(g: Grip) -> bool: return g.weapon == weapon and g.pieces[-1].visible), "buste tourné et armes visibles : %s" % weapon)
 	world.weapon = &"carbine"
 	frames.call(20)
 	world.hero.hp = 0.0

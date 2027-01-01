@@ -88,6 +88,9 @@ func _aim_transition() -> void:
 			actor.play(world.hero, 1.0, world.time, world.time, false, true, target)
 			_ok(motion._fired == world.time, "%s %s : tir reçu à l'image" % [weapon, side])
 			_ok(motion._aim >= .99, "%s %s : bras levé dès le tir (%.2f)" % [weapon, side, motion._aim])
+			_ok(motion.turned.body_turned(), "%s %s : corps dessiné en rotation" % [weapon, side])
+			if side != 0.0:
+				_ok(motion.turned.yaw * side > deg_to_rad(8.0), "%s %s : rotation du corps (%.1f°)" % [weapon, side, rad_to_deg(motion.turned.yaw)])
 			var grip: Grip = motion.grips.filter(func(g: Grip) -> bool: return g.weapon == weapon and g.aimed)[0]
 			var turn: float = motion._turn if Stance.braced(weapon) else float(motion._angle.get(grip, NAN))
 			_ok(is_finite(turn) and (absf(turn) > .25 if side != 0.0 else absf(turn) < .25), "%s %s : pose orientée vers la cible (%.2f rad)" % [weapon, side, turn])

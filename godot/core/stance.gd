@@ -13,6 +13,7 @@ const BRACED := {
 	&"shotgun": [Vector2(.090, -.712), Vector2(.145, -.690), .210, .66],
 	&"revolver": [Vector2(.255, -.715), Vector2(.165, -.785), .150, 1.0],
 }
+const TWIN_REACH := .19                # distance de la main au bout du canon, en part de la case
 const FULL := deg_to_rad(62.0)         # cap où l'arme a toute sa longueur : celui du dessin
 const AXIS := .023                     # milieu du dos
 const HUB := Vector2(AXIS, -.72)       # d'où se mesure le cap
@@ -62,6 +63,22 @@ static func stock(weapon: StringName, turn: float, flank: float) -> Vector2:
 
 static func reach(weapon: StringName) -> float:
 	return BRACED[weapon][2]
+
+
+## Les deux poings avancent du côté visé et se rapprochent en perspective.
+static func twin_stock(turn: float, barrel: StringName) -> Vector2:
+	var cap_ := clampf(turn, -FULL, FULL)
+	var neutral: Vector2 = Yard.TIPS[barrel]
+	var middle := .0355
+	var lateral := neutral.x - middle
+	var across := sin(cap_)
+	return Vector2(middle + lateral * cos(cap_) + .10 * across, neutral.y + TWIN_REACH - lateral * .20 * across)
+
+
+## A bout portant, le bras se replie pour garder le canon devant la cible.
+static func twin_reach(from: Vector2, goal: Vector2, size: float) -> float:
+	var reach_ := TWIN_REACH * size
+	return minf(reach_, from.distance_to(goal) * .8) if goal.is_finite() else reach_
 
 
 ## Bout du canon à l'écran.

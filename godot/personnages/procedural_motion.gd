@@ -140,7 +140,7 @@ func _home(leg: int) -> Vector2:
 	if profile:
 		# Arrêté, un pied devant l'autre ; en marche, le pas s'en charge.
 		return Vector2(way * (.13 if leg == 1 else -.13) * (1.0 - _pace.y), .09 if leg == 1 else -.09)
-	if turned and turned.on:
+	if turned and turned.body_turned():
 		return Vector2(out * cos(turned.yaw), -facing * out * sin(turned.yaw))
 	return Vector2(out, 0.0)
 
@@ -255,7 +255,7 @@ func present(body: Node2D, alpha: float, now: float, elapsed: float, who: Body, 
 			_stride(leg, alpha, k, body.position)
 		else:
 			_leg(leg, alpha, elapsed, at, k, body.position)
-	if limbs and (facing > 0.0 or not turned or turned.on):
+	if limbs and (facing > 0.0 or not turned or turned.body_turned()):
 		var front := 0 if feet_to[0].y > feet_to[1].y else 1
 		if absf(feet_to[0].y - feet_to[1].y) > .08 and limbs[front].get_index() < limbs[1 - front].get_index():
 			limbs[front].get_parent().move_child(limbs[front], limbs[1 - front].get_index())
@@ -275,10 +275,14 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 	if turned:
 		head.position = head.rest.origin
 		scarf.position = scarf.rest.origin
+		if down or not Stance.used or not Stance.whole:
+			turned.hide_pistols()
 		if turned.on and not Stance.turned(weapon):
 			turned.show(false)
 	if facing < 0.0 and Stance.braced(weapon):
 		_brace(target, elapsed, down)
+		if weapon == &"revolver" and turned and Stance.whole and not down:
+			_pistol_body(_turn, elapsed, _flank())
 		return
 	_flip = 1.0
 	_drift = 1.0
@@ -301,6 +305,16 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 		head.rotation = lerp_angle(head.rotation, head.rest.get_rotation() + clampf(cap, -.9, .9) * .24, _aim)
 	var shoulders := follow if weapon == &"dual" else maxf(0.0, follow)
 	(head.get_parent() as Node2D).rotation += TILT.y * _lean + shoulders * .13
+	if weapon == &"dual" and turned and Stance.used and Stance.whole and not down:
+		var size: float = Yard.TALL[kind] * metre / Yard.DRAWN[kind]
+		_pistol_body(Stance.cap(target, size, bearing), elapsed, 1.0)
+
+
+func _pistol_body(cap: float, elapsed: float, mirror: float) -> void:
+	turned.pivot_pistols(cap, elapsed, mirror)
+	var lateral := sin(turned.yaw) * mirror
+	head.position.x += 24.0 * lateral
+	scarf.position.x += 11.0 * lateral
 
 
 ## Arme épaulée : le buste fait face au but, en miroir à gauche. Au tir, il y est déjà.
@@ -431,7 +445,7 @@ func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin:
 	var knee_rest := hip_rest + shins[leg].rest.origin
 	var ankle_rest := knee_rest + feet[leg].rest.origin
 	var at_hip := pelvis.transform * thighs[leg].rest.origin
-	if turned and turned.on:
+	if turned and turned.body_turned():
 		at_hip.x = pelvis.position.x + (at_hip.x - pelvis.position.x) * cos(turned.yaw)
 	var thigh := (knee_rest.y - hip_rest.y) / metre
 	var shin := (ankle_rest.y - knee_rest.y) / metre
@@ -471,7 +485,7 @@ func _leg(leg: int, alpha: float, elapsed: float, at: Vector2, k: float, origin:
 	flat[leg].visible = not up
 	if turned and turned.soles:
 		# De trois quarts, les deux bottes pointent du même côté.
-		var other: bool = not up and turned.on and turned.yaw * (1.0 if leg == 0 else -1.0) > .42
+		var other: bool = not up and turned.body_turned() and turned.yaw * (1.0 if leg == 0 else -1.0) > .42
 		turned.soles[leg].visible = other
 		flat[leg].visible = not up and not other
 	raised[leg].visible = up
@@ -575,6 +589,9 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		if grip.weapon != weapon or grip.aimed == rested:
 			continue
 		grip.show(true)
+		# Le premier morceau du revolver et du jumeau droit est leur ancien buste.
+		if turned and turned.pistols and grip.tip in [&"hero", &"dual"]:
+			grip.pieces[0].visible = false
 		if grip.tip == &"left" and _other.is_finite():
 			target = _other
 		elif grip.tip == &"dual":
@@ -586,8 +603,22 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		var arm: Array = Yard.SWING.get(kind, [])
 		var from := (arm[0] as Vector2) * size if arm else tip
 		var braced := facing < 0.0 and kind == &"hero" and Stance.braced(weapon)
+		var twin := facing < 0.0 and kind == &"hero" and Stance.used and weapon == &"dual"
+		if weapon == &"dual" and turned:
+			for piece in grip.pieces:
+				piece.self_modulate.a = turned.twin_opacity(grip.tip)
 		if braced:
 			from = Stance.stock(weapon, _turn, _flank()) * size
+		elif twin and not _snap:
+			var cap_ := Stance.cap(target, size, bearing)
+			if turned and turned.pistols and not _other.is_finite():
+				cap_ = turned.yaw
+			var pivot := Stance.twin_stock(cap_, grip.tip) * size
+			var direction := (target - pivot).normalized() if target.is_finite() else Vector2(sin(bearing), -cos(bearing))
+			var presented := pivot + direction * Stance.twin_reach(pivot, target, size)
+			# Après le recul, les mains reviennent dans la pose de visée liée au buste.
+			tip = tip.lerp(presented, smoothstep(0.0, .14, now - _fired))
+			from = tip
 		var wanted_angle := atan2(target.x - from.x, from.y - target.y) if target.is_finite() else bearing
 		var angle: float = wanted_angle
 		if _angle.has(grip) and not _snap:
@@ -615,7 +646,8 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 			grip.hold(mirror * chest, mirror * (tip + centre + _sunk), -angle, recoil, _aim)
 		else:
 			# Un bras qui se lève démarre et s'arrête en douceur.
-			grip.hold(chest, tip + centre + _sunk, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim)
+			var shoulder_span := cos(turned.yaw) if turned and turned.pistols and weapon == &"dual" else 1.0
+			grip.hold(chest, tip + centre + _sunk, angle, recoil, smoothstep(0.0, 1.0, _aim) if swings else _aim, shoulder_span)
 		if free_arm and weapon == &"revolver":
 			_hammer(chest, tip + centre + _sunk, angle)
 	for i in support_at.size():
