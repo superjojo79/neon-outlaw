@@ -62,7 +62,7 @@ func _check() -> void:
 ## L'arme doit prendre son angle à la première image du tir, sans attendre la pose de marche.
 func _aim_transition() -> void:
 	for weapon: StringName in Level.WEAPONS:
-		for side in [-1.0, 0.0, 1.0]:
+		for side: float in [-1.0, 0.0, 1.0]:
 			var world := _world()
 			world.weapon = weapon
 			var stage := _stage(world)
