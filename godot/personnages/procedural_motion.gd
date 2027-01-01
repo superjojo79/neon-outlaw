@@ -82,6 +82,8 @@ const FANNED := .16                     # il se tasse sur ses jambes, en mètres
 var fanning := false
 var second := Vector2.INF               # rafale des jumeaux : but de la main gauche, à l'écran
 var loading := 0.0                      # chargement du souffle, de 0 à 1
+var pump_start := -INF                  # début du cycle d'armement du fusil à pompe
+var pump_span := 0.0                    # durée du cycle fourni par le monde
 var _fan := 0.0
 var _other := Vector2.INF
 @export var free_arm: Array[Bone2D]     # bras gauche du revolver : bras, avant-bras
@@ -294,7 +296,11 @@ func _tilt(target: Vector2, elapsed: float, down: bool) -> void:
 	var wanted := 0.0 if down or weapon == &"dual" else smoothstep(.1, .9, -cap) * _aim
 	_lean = lerpf(_lean, wanted, 1.0 - exp(-elapsed / .06))
 	pelvis.position.x += TILT.x * metre * _lean
-	(head.get_parent() as Node2D).rotation += TILT.y * _lean
+	var follow := clampf(cap, -.9, .9) * _aim if not down else 0.0
+	if not down:
+		head.rotation = lerp_angle(head.rotation, head.rest.get_rotation() + clampf(cap, -.9, .9) * .24, _aim)
+	var shoulders := follow if weapon == &"dual" else maxf(0.0, follow)
+	(head.get_parent() as Node2D).rotation += TILT.y * _lean + shoulders * .13
 
 
 ## Arme épaulée : le buste fait face au but, en miroir à gauche. Au tir, il y est déjà.
@@ -312,6 +318,8 @@ func _brace(target: Vector2, elapsed: float, down: bool) -> void:
 				turned.follow(_turn, side_to, elapsed, _snap)
 				bust.rotation += signf(turned.side) * clampf((_turn * flank - Stance.FULL) * BEND, -.10, .16) * _aim
 			head.position.x = head.rest.origin.x + (28.0 if turned.yaw > 0.0 else -24.0) * sin(turned.yaw)
+			if not down:
+				head.rotation = lerp_angle(head.rotation, head.rest.get_rotation() + sin(turned.yaw) * .17, _aim)
 			scarf.transform = Transform2D(0.0, Vector2.ONE, 0.0, scarf.rest.origin + Vector2(11.0 * sin(turned.yaw), 0.0))
 			_drift = side_to
 			return
@@ -321,6 +329,7 @@ func _brace(target: Vector2, elapsed: float, down: bool) -> void:
 	if scarf:
 		scarf.transform = Transform2D(0.0, Vector2(flank * signf(_drift + .001) * lerpf(.3, 1.0, absf(_drift)), 1.0), 0.0, scarf.rest.origin)
 	if not down:
+		head.rotation = lerp_angle(head.rotation, head.rest.get_rotation() + clampf(_turn, -.9, .9) * flank * .22, _aim)
 		var over := (_turn * flank - Stance.FULL) * BEND
 		bust.rotation = bust.rotation * flank + flank * clampf(over, -.10, .16) * _aim
 		pelvis.position.x += flank * TILT.x * .35 * metre * Stance.open(_turn, flank) * _aim
@@ -651,7 +660,11 @@ func _shoulder(now: float, elapsed: float, target: Vector2) -> void:
 	_angle[grip] = angle
 	var length := Stance.length(weapon, _turn, side_to)
 	var tip := from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * length * size
-	turned.work(now, _fired)
+	if weapon == &"shotgun":
+		var phase := (now - pump_start) / pump_span if pump_span > 0.0 else 0.0
+		turned.cycle_pump(phase)
+	else:
+		turned.work(now, _fired)
 	if loading > 0.0 and loading < 1.0:
 		turned.load_up(loading)
 	var bust := head.get_parent() as Bone2D

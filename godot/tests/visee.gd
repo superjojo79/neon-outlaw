@@ -90,6 +90,15 @@ func _hero_gap(world: World, motion: ProceduralMotion, first: int) -> float:
 	return _gap(motion, &"hero" if world.weapon == &"revolver" else world.weapon, shots[shots.size() / 2])
 
 
+## Écart entre l'origine simulée et le Marker2D du canon réellement utilisé.
+func _origin_gap(stage: Stage, motion: ProceduralMotion, tip: StringName, shot: Body.Shot) -> float:
+	for grip in motion.grips:
+		if grip.aimed and grip.tip == tip and grip.weapon == motion.weapon:
+			var shown := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
+			return shown.distance_to(shot.flight.origin.to_vector())
+	return INF
+
+
 func _report(name: String, gaps: Dictionary, judge: bool) -> float:
 	var line := "%-22s" % name
 	var worst := 0.0
@@ -131,9 +140,20 @@ func _grid(weapon: StringName, judge: bool) -> float:
 					if i == 29:
 						world._fire_hero()
 					stage.capture(world)
+					if i == 29:
+						stage.effects._flashes.clear()
+						stage.consume(world)
 					stage.render(world, 1.0, world.time)
 				var key := ("loin " if y < 300.0 else "près ") + ("gauche" if to < x - 45.0 else "droite" if to > x + 45.0 else "centre")
 				gaps.get_or_add(key, []).append(_hero_gap(world, motion, 0))
+				var max_origin := 0.0
+				for i in world.shots.size():
+					var tip: StringName = (&"left" if i == 0 else &"dual") if weapon == &"dual" else &"hero" if weapon == &"revolver" else weapon
+					max_origin = maxf(max_origin, _origin_gap(stage, motion, tip, world.shots[i]))
+				_ok(max_origin < .05, "%s, %s : départ d'un plomb à %.3f px du canon" % [Level.WEAPONS[weapon], key, max_origin])
+				for origin in world.hero.muzzles:
+					var flashes := stage.effects._flashes.filter(func(flash: Array) -> bool: return (flash[0] as Vector2).is_equal_approx(origin))
+					_ok(flashes.size() == 1, "%s, %s : un éclair par canon, au départ du tir" % [weapon, key])
 				if judge and motion.turned.on:
 					_ok(motion.turned.stretch < 1.4, "%s : bras étiré %.2f fois" % [weapon, motion.turned.stretch])
 				elif judge:
@@ -194,6 +214,9 @@ func _bandit(judge: bool) -> float:
 					stage.render(world, 1.0, world.time)
 				var key := ("loin " if y < 300.0 else "près ") + ("gauche" if to < x - 45.0 else "droite" if to > x + 45.0 else "centre")
 				gaps.get_or_add(key, []).append(_gap(motion, &"bandit", world.foe_shots[-1]))
+				var shown := stage._actors.get_global_transform().affine_inverse() * motion.barrel()
+				var origin_gap := shown.distance_to(world.foe_shots[-1].flight.origin.to_vector())
+				_ok(origin_gap < .05, "bandit, %s : départ à %.3f px du canon" % [key, origin_gap])
 	stage.queue_free()
 	return _report("bandit, grille", gaps, judge)
 

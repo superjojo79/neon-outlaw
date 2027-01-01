@@ -7,6 +7,8 @@ const STEP := 1.0 / 60.0
 const EPSILON := 1e-9
 ## Temps mort après un changement d'arme, en secondes.
 const SWAP := .35
+const PUMP_OPEN := .52
+const PUMP_CLOSED := .95
 const AUTO_ARC := .45
 const CHOSEN_ARC := 2.0
 const MAX_FOREGROUND := 72.0
@@ -125,6 +127,9 @@ var _cyber := 0
 var _deadeye := 0
 var _regen_at := 0.0
 var _shots_fired := 0
+var pump_start := -INF
+var pump_span := 0.0
+var _pump_step := 0
 var _duel_extension := 0.0
 var _duel_kills := 0
 var _duel_hits := {}
@@ -599,6 +604,8 @@ func swap(to := &"") -> bool:
 			target_id = -1
 			_decoy = null
 			_eager = false
+	pump_start = -INF
+	_pump_step = 0
 	var kept: Array = _stowed.get(weapon, [INF, time])
 	_fire_timer = minf(1.0 / shot_rate(), kept[0] + time - kept[1])
 	swap_left = SWAP
@@ -703,6 +710,10 @@ func _fire_hero() -> void:
 	elif target:
 		goal = road.project(target.pos)
 	hero.fired_at = time
+	if weapon == &"shotgun":
+		pump_start = time
+		pump_span = minf(.47, .92 / shot_rate())
+		_pump_step = 1
 	for i in count:
 		var pellet := i - (count - 1) / 2.0
 		var barrel := &"left" if weapon == &"dual" and pellet < 0.0 else weapon
@@ -886,6 +897,13 @@ func _shoot_drawn(list: Array[Body.Shot], kind: StringName, owner: Body, tip: Ve
 	var pace := clampf(gap / old_gap, .45, 1.2)
 	_shoot(list, kind, tip, atan2(goal.x - tip.x, goal.y - tip.y), speed * pace, radius, damage, ttl)
 	var shot := list[-1]
+	# La lumière reprend les départs de la salve, une fois par canon même pour le pompe.
+	if owner.muzzle_at != time:
+		owner.muzzle_at = time
+		owner.muzzles.clear()
+	var start := shot.flight.origin.to_vector()
+	if not owner.muzzles.has(start):
+		owner.muzzles.append(start)
 	shot.line = Yard.project(owner.pos).y
 	shot.sink = (line - shot.line) * speed * .62 * pace / gap
 	shot.origin_line = shot.line
@@ -2074,6 +2092,15 @@ func _advance_all(real: float) -> void:
 	elif to_spawn == 0 and foes.is_empty() and arrivals.is_empty():
 		phase = &"levelComplete"
 	else:
+		if weapon != &"shotgun":
+			pump_start = -INF
+			_pump_step = 0
+		if _pump_step == 1 and time >= pump_start + pump_span * PUMP_OPEN - EPSILON:
+			_pump_step = 2
+			events.append({type = &"pump_eject", at = time, x = Yard.project(hero.pos).x})
+		if _pump_step == 2 and time >= pump_start + pump_span * PUMP_CLOSED - EPSILON:
+			_pump_step = 0
+			events.append({type = &"pump_close", x = Yard.project(hero.pos).x})
 		_update_spawn()
 		_face(hero_goal())
 		if not dueling:

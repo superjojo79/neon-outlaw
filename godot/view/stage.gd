@@ -65,6 +65,7 @@ var _bursts: Array[PointLight2D] = []
 var _burst_ends := PackedFloat64Array()
 var _next_burst := 0
 var _marks := {}
+var _shell_at := INF
 ## De profil, le bras part de sa propre épaule : le bout du canon dessiné n'est pas celui
 ## de la simulation. Par balle : son tireur, puis l'écart et la distance au but.
 var _lifts := {}
@@ -226,6 +227,7 @@ func reset(world: World) -> void:
 	_lifts.clear()
 	_veil(false, true)
 	effects.clear()
+	_shell_at = INF
 	showtime.clear()
 	effects.target = Vector3.ZERO
 	capture(world)
@@ -359,6 +361,8 @@ func _track(body: Body, world: World, alive: Dictionary) -> void:
 func consume(world: World) -> void:
 	for event in world.events:
 		match event.type:
+			&"pump_eject":
+				_shell_at = event.at
 			&"impact":
 				var at: Vector2 = event.point.to_vector()
 				var k := maxf(.4, Yard.depth(_feet(event.target.pos).y))
@@ -664,6 +668,10 @@ func _burst(world: World, body: Body, color: Color, size: float) -> void:
 	if body != world.hero and _sideways(body.id):
 		return
 	var feet := _feet(body.pos)
+	if body.muzzle_at == world.time:
+		for muzzle in body.muzzles:
+			_flare(world, muzzle, feet, color, size)
+		return
 	var at := _tip(world) if body == world.hero else Yard.aimed_muzzle(feet, _type(body), body.goal)
 	if body == world.hero and world.weapon == &"dual":
 		effects.flash(Yard.muzzle(feet, &"hero", &"left"), size, color, .09)
@@ -900,6 +908,8 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 	_down = _down + clampf(clock - _clock, 0.0, .1) if down else 0.0
 	_clock = clock
 	hero.motion.weapon = world.weapon
+	hero.motion.pump_start = world.pump_start
+	hero.motion.pump_span = world.pump_span
 	hero.motion.bearing = world.free_bearing()
 	hero.motion.side_to = world.hero.side
 	var low := Skirmish.low(world)
@@ -929,6 +939,13 @@ func _draw_hero(world: World, alpha: float, now: float, clock: float) -> void:
 		var heart := Vector2(0, -Yard.height(hero.position.y, .62))
 		hero.position += heart - heart.rotated(turn)
 		hero.rotation = turn
+	if now >= _shell_at:
+		var turned := hero.motion.turned
+		if turned.on and world.weapon == &"shotgun":
+			var port := to_local(hero.motion.skeleton.to_global(turned.port))
+			var side := -1.0 if turned.side > 0.0 else 1.0
+			effects.eject(port, side, Yard.height(hero.position.y, 1.0), _shell_at)
+		_shell_at = INF
 
 
 func _draw_foe(foe: Body.Foe, world: World, alpha: float, now: float) -> void:

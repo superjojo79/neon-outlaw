@@ -53,8 +53,54 @@ func _world() -> World:
 func _check() -> void:
 	for weapon: StringName in Level.WEAPONS:
 		await _walk(weapon)
+	await _aim_transition()
 	await _defeat()
 	print("VESPER %d vérifications, %d échecs" % [_checks, _failures])
+
+
+## Visée contrôlée au départ d'un pas : les quatre armes, les trois côtés.
+## L'arme doit prendre son angle à la première image du tir, sans attendre la pose de marche.
+func _aim_transition() -> void:
+	for weapon: StringName in Level.WEAPONS:
+		for side in [-1.0, 0.0, 1.0]:
+			var world := _world()
+			world.weapon = weapon
+			var stage := _stage(world)
+			await process_frame
+			var actor: Gunman = stage._shown[world.hero.id]
+			var motion := actor.motion
+			var feet := Yard.project(world.hero.pos).to_vector()
+			var aim_angle: float = side * .72
+			var target := feet + Vector2(sin(aim_angle), -cos(aim_angle)) * 180.0
+			world.hero.goal = target
+			world._face(target)
+			motion.side_to = world.hero.side
+			motion.weapon = weapon
+			# Deux pas courts mettent les appuis en mouvement avant le tir.
+			for i in 2:
+				world.time += World.STEP
+				world.hero.pos.x += 1.0
+				motion.step(world.hero.pos)
+				actor.play(world.hero, 1.0, world.time, world.time, false, true, target)
+			world.time += World.STEP
+			world.hero.fired_at = world.time
+			motion.step(world.hero.pos)
+			actor.play(world.hero, 1.0, world.time, world.time, false, true, target)
+			_ok(motion._fired == world.time, "%s %s : tir reçu à l'image" % [weapon, side])
+			_ok(motion._aim >= .99, "%s %s : bras levé dès le tir (%.2f)" % [weapon, side, motion._aim])
+			var grip: Grip = motion.grips.filter(func(g: Grip) -> bool: return g.weapon == weapon and g.aimed)[0]
+			var turn: float = motion._turn if Stance.braced(weapon) else float(motion._angle.get(grip, NAN))
+			_ok(is_finite(turn) and (absf(turn) > .25 if side != 0.0 else absf(turn) < .25), "%s %s : pose orientée vers la cible (%.2f rad)" % [weapon, side, turn])
+			if side != 0.0:
+				var mirror := motion._flank() if weapon == &"revolver" and Stance.braced(weapon) else 1.0
+				_ok(angle_difference(motion.head.rest.get_rotation(), motion.head.rotation) * mirror * side > .01, "%s %s : la tête accompagne la visée" % [weapon, side])
+			var shoulder := grip.upper.global_position
+			var wrist := grip.hand.global_position
+			var scale := maxf(.001, absf(actor.scale.x))
+			var extension := shoulder.distance_to(wrist) / scale
+			_ok(extension <= Grip.ARM * 1.2, "%s %s : bras sans extension excessive (%.1f)" % [weapon, side, extension])
+			stage.reset(_world())
+			stage.queue_free()
 
 
 func _walk(weapon: StringName) -> void:

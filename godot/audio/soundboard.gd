@@ -3,7 +3,7 @@ extends Node
 ## Bruitages, d'après src/audio/audio.ts. Les ondes sont rendues par art/sons.py.
 
 const NAMES := [&"revolver", &"dual", &"shotgun", &"carbine", &"wood", &"metal", &"body", &"enemy", &"duel", &"critical", &"ricochet",
-	&"blast", &"hit", &"pickup", &"level_complete", &"game_over", &"special", &"marshal", &"baron", &"phase", &"victory", &"wind", &"heart", &"graze"]
+	&"blast", &"hit", &"pickup", &"level_complete", &"game_over", &"special", &"marshal", &"baron", &"phase", &"victory", &"wind", &"heart", &"graze", &"pump", &"pump_close"]
 ## Silence minimal entre deux sons d'une même famille, en secondes.
 const GAPS := {shoot = .078, critical = .05, hit = .05, impact = .06, enemy = .11}
 const LANES := 3         # places de chaque côté du centre
