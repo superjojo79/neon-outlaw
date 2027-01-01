@@ -192,9 +192,8 @@ func _run() -> void:
 	await _press("Retour à la carte")
 	await _look("carte complète")
 	await _press("Menu principal")
-	# Le terrain d'essai n'a plus de bouton : il sert aux tests et aux films.
-	_main.open_trials()
-	await _look("terrain d'essai")
+	await _press("Options")
+	await _press("Terrain d’essai")
 	_ok(_main.trials, "terrain d'essai")
 	await _press("Commencer")
 	_ok(_main.playing, "essai lancé")
