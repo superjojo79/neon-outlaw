@@ -12,6 +12,8 @@ var max_hp := 1.0
 var impact_at := -INF
 var impact_side := 0.0
 var fired_at := -INF
+var muzzle_at := -INF
+var muzzles := PackedVector2Array()
 ## Où est parti le dernier tir, à l'écran : un point, ou à défaut un cap depuis la verticale.
 var goal := Vector2.INF
 var bearing := 0.0

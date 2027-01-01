@@ -77,6 +77,7 @@ lance gaz --headless
 lance debusquer --headless
 lance visee --headless
 lance carabine --headless
+lance pompe --headless
 lance arrets --headless
 lance arsenal --headless
 lance duel --headless

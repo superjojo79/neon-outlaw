@@ -96,6 +96,10 @@ func consume(world: World) -> void:
 		match event.type:
 			&"impact":
 				_impact(event)
+			&"pump_eject":
+				board.play(&"pump", event.x)
+			&"pump_close":
+				board.play(&"pump_close", event.x)
 			&"graze":
 				board.play(&"graze", event.x)
 			&"showdown":

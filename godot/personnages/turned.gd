@@ -45,6 +45,8 @@ var side := 1.0                              # épaule qui porte l'arme, en pass
 var lever := 0.0
 var hands: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]   # gauche, droite
 var line: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]    # crosse et bout du canon
+var port := Vector2.ZERO                         # fenêtre d'éjection, dans les coordonnées du squelette
+var _pump_back := 0.0
 var stretch := 1.0                           # plus long des bras montrés, en part du dessin
 var _fired := -INF
 var _pause := .8
@@ -101,7 +103,7 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 		gun_back.region_rect = made[0]
 		gun_front.region_rect = made[0]
 	var pump := lever if held == &"shotgun" else 0.0
-	var crank := lever - pump
+	var crank := maxf(0.0, lever - pump)
 	var cs := cos(yaw)
 	var sn := sin(yaw)
 	_view(coats, coat_at)
@@ -114,9 +116,12 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 	var d := Vector2(sin(cap), -cos(cap))
 	tip -= d * (BACK * recoil + 26.0 * lever)
 	var full: float = made[3] * length
+	var pump_back := _pump_back if held == &"shotgun" else 0.0
 	var stock := tip - d * full
+	# Le fût coulisse franchement vers la crosse, puis marque un temps avant de revenir.
+	port = stock.lerp(tip, .38) + Vector2(d.y, -d.x) * 13.0 * signf(side)
 	var away := Vector2(sin(AXIS), -cos(AXIS))
-	var gun := limb(muzzle - away * float(made[3]), muzzle, stock, tip, 1.0, side < 0.0)
+	var gun := limb(muzzle - away * float(made[3]), muzzle, stock, tip - d * full * .075 * pump_back, 1.0, side < 0.0)
 	gun_front.visible = over
 	gun_back.visible = not over
 	for sprite: Sprite2D in [gun_back, gun_front]:
@@ -130,7 +135,7 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 	# Main gauche sous le fût.
 	var hold := stock + d * full * lerpf(lerpf(.42, .50, right), lerpf(.64, .70, flat), left) + Vector2(4, 14)
 	# La pompe : la main gauche tire le fût vers elle, puis le renvoie.
-	hold -= d * full * .30 * pump
+	hold -= d * full * (.30 + .16 * pump_back) * pump
 	var elbow_r := (at_r + Vector2(70, 80)).lerp(grip + Vector2(26, 96), left) + Vector2(4, 12) * lever
 	var elbow_l := (hold + Vector2(-60, 110)).lerp(hold + Vector2(-28, 124), right).lerp(hold + Vector2(lerpf(-58.0, 34.0, flat), lerpf(112.0, 136.0, flat)), left)
 	var facing_left := left > .5
@@ -165,6 +170,22 @@ func pose(held: StringName, chest: Transform2D, tip: Vector2, cap: float, length
 		_arm(sleeves[2], SLEEVE, _near(at_r + Vector2(-24, -2), elbow_r, 225.0), elbow_r, 1.12, true)
 		_arm(fores[1], FORE, elbow_r, grip, 1.0, true)
 	return gun
+
+
+## Course du cycle : recul, arrêt d'éjection, puis retour.
+func cycle_pump(part: float) -> void:
+	_pump_back = _pump(part)
+	lever = _pump_back
+
+
+func _pump(part: float) -> float:
+	if part < .15 or part > 1.0:
+		return 0.0
+	if part < World.PUMP_OPEN:
+		return smoothstep(.15, World.PUMP_OPEN, part)
+	if part <= .65:
+		return 1.0
+	return 1.0 - smoothstep(.65, 1.0, part)
 
 
 func _view(pair: Array, at: PackedVector2Array) -> void:

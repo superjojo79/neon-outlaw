@@ -7,6 +7,7 @@ const TEAL := Color("76ffd8")
 const EMBER := Color("ff9a4a")
 const PINK := Color("ff5f86")
 const GOLD := Color("ffc287")
+const SHELL_LIFE := .42
 const VOLT := Color("f4ff4a")     # le jaune électrique de Vane
 const LOOT := {&"health": Color("ff6b7d"), &"xp": Color("6fe3ff"), &"credits": Color("ffd166")}
 
@@ -38,6 +39,7 @@ var clock := 0.0
 var _flashes: Array = []
 var _sparks: Array = []
 var _puffs: Array = []
+var _shells: Array = []
 
 
 func _ready() -> void:
@@ -68,6 +70,11 @@ func beam(from: Vector2, to: Vector2, color: Color, life: float) -> void:
 	_beams.append([from, to, color, clock, life])
 
 
+## Une seule douille par cycle, dans le repère du terrain.
+func eject(at: Vector2, side: float, metre: float, now: float) -> void:
+	_shells.append([at, side, maxf(5.0, metre * .19), now])
+
+
 func clear() -> void:
 	_rings.clear()
 	_beams.clear()
@@ -83,6 +90,7 @@ func clear() -> void:
 	_flashes.clear()
 	_sparks.clear()
 	_puffs.clear()
+	_shells.clear()
 	streaks.clear()
 	gems.clear()
 	dots.clear()
@@ -98,6 +106,7 @@ func refresh(now: float) -> void:
 	_flashes = _flashes.filter(func(f: Array) -> bool: return now - f[3] < f[4])
 	_sparks = _sparks.filter(func(s: Array) -> bool: return now - s[3] < s[4])
 	_cracks = _cracks.filter(func(c: Array) -> bool: return now - c[2] < .28)
+	_shells = _shells.filter(func(s: Array) -> bool: return now - s[3] < SHELL_LIFE)
 	_puffs = _puffs.filter(func(p: Array) -> bool: return now - p[2] < .45)
 	_rings = _rings.filter(func(r: Array) -> bool: return now - r[3] < r[4])
 	_beams = _beams.filter(func(b: Array) -> bool: return now - b[3] < b[4])
@@ -121,6 +130,14 @@ func _bolt(from: Vector2, to: Vector2, tint: Color) -> void:
 
 
 func _draw() -> void:
+	for shell: Array in _shells:
+		var age := clampf((clock - shell[3]) / SHELL_LIFE, 0.0, 1.0)
+		var size: float = shell[2]
+		var at: Vector2 = shell[0] + Vector2(shell[1] * size * 4.5 * age, size * (8.0 * age - 6.0) * age)
+		var axis := Vector2.from_angle(shell[1] * (age * TAU - .5)) * size
+		var fade := 1.0 - smoothstep(.7, 1.0, age)
+		draw_line(at - axis * .5, at + axis * .28, Color(1.0, .34, .2, fade), 2.5, true)
+		draw_line(at + axis * .24, at + axis * .53, Color(1.0, .82, .45, fade), 2.5, true)
 	for p: Array in _puffs:
 		var age: float = (clock - p[2]) / .45
 		_halo(p[0] - Vector2(0, 5.0 * age * p[1]), Vector2(16.0 + 26.0 * age, 5.0 + 9.0 * age) * p[1], Color(.55, .42, .42, .22 * (1.0 - age)))
