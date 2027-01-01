@@ -228,6 +228,8 @@ func _settings_page() -> void:
 		_text(stack, "Lieux libérés : %d · %s points" % [at.done.size(), number(at.score)])
 		stack.add_child(_button("Nouvelle partie", &"new", false))
 	_options(stack)
+	# Accès direct aux essais (duels, armes), à retirer avant la publication.
+	stack.add_child(_button("Terrain d’essai", &"trials", false, 13))
 	_foot([["Retour", &"menu", true]])
 
 
