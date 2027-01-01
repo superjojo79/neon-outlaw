@@ -81,13 +81,6 @@ static func twin_reach(from: Vector2, goal: Vector2, size: float) -> float:
 	return minf(reach_, from.distance_to(goal) * .8) if goal.is_finite() else reach_
 
 
-static func twin_muzzle(feet: Vector2, barrel: StringName, goal: Vector2, bearing: float) -> Vector2:
-	var size := Yard.width(feet.y, &"hero")
-	var from := feet + twin_stock(cap(goal - feet, size, bearing), barrel) * size
-	var direction := (goal - from).normalized() if goal.is_finite() else Vector2(sin(bearing), -cos(bearing))
-	return from + direction * twin_reach(from, goal, size)
-
-
 ## Bout du canon à l'écran.
 static func muzzle(feet: Vector2, weapon: StringName, goal: Vector2, bearing: float, before: float) -> Vector2:
 	var size := Yard.width(feet.y, &"hero")

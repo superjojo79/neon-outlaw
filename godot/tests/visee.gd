@@ -136,6 +136,7 @@ func _grid(weapon: StringName, judge: bool) -> float:
 				foe.pos = Vec.new(to, y)
 				world.select_target(foe.id)
 				world.shots.clear()
+				var follow_body := weapon == &"dual" and x == 200.0 and y == 220.0 and absf(to - x) > 160.0
 				for i in 30:
 					world.time += World.STEP
 					if i == 29:
@@ -145,6 +146,14 @@ func _grid(weapon: StringName, judge: bool) -> float:
 						stage.effects._flashes.clear()
 						stage.consume(world)
 					stage.render(world, 1.0, world.time)
+					if i == 28 and follow_body:
+						var feet := Yard.project(world.hero.pos).to_vector()
+						var side := signf(to - x)
+						for grip in motion.grips:
+							if grip.weapon == weapon:
+								var shown := stage._actors.get_global_transform().affine_inverse() * grip.barrel.global_position
+								var fixed := Yard.muzzle(feet, &"hero", grip.tip)
+								_ok((shown.x - fixed.x) * side > 5.0, "le canon %s accompagne le buste en visée" % grip.tip)
 				var key := ("loin " if y < 300.0 else "près ") + ("gauche" if to < x - 45.0 else "droite" if to > x + 45.0 else "centre")
 				gaps.get_or_add(key, []).append(_hero_gap(world, motion, 0))
 				var max_origin := 0.0
@@ -152,13 +161,6 @@ func _grid(weapon: StringName, judge: bool) -> float:
 					var tip: StringName = (&"left" if i == 0 else &"dual") if weapon == &"dual" else &"hero" if weapon == &"revolver" else weapon
 					max_origin = maxf(max_origin, _origin_gap(stage, motion, tip, world.shots[i]))
 				_ok(max_origin < .05, "%s, %s : départ d'un plomb à %.3f px du canon" % [Level.WEAPONS[weapon], key, max_origin])
-				if weapon == &"dual" and x == 200.0 and y == 220.0 and absf(to - x) > 160.0:
-					var feet := Yard.project(world.hero.pos).to_vector()
-					var side := signf(to - x)
-					for i in world.shots.size():
-						var barrel := &"left" if i == 0 else &"dual"
-						var fixed := Yard.muzzle(feet, &"hero", barrel)
-						_ok((world.shots[i].flight.origin.x - fixed.x) * side > 5.0, "%s : le canon %s accompagne le buste" % [key, barrel])
 				if weapon == &"dual" and x == 200.0 and y == 520.0 and (to == x or absf(to - x) > 160.0):
 					var hidden := &"dual" if to < x else &"left" if to > x else &""
 					for grip in motion.grips:

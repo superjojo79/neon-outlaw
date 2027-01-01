@@ -842,8 +842,6 @@ func _seen(goal: Vector2, feet: Vector2) -> Vector2:
 func _tip_of(feet: Vector2, goal: Vector2, barrel: StringName, turns: bool) -> Vector2:
 	if tactic and turns and barrel == &"revolver" and Yard.rear(goal - feet, Yard.width(feet.y, &"hero")):
 		return feet + Yard.rear_tip(goal - feet, Yard.width(feet.y, &"hero"))
-	if Stance.used and barrel in [&"dual", &"left"]:
-		return Stance.twin_muzzle(feet, barrel, goal, free_bearing())
 	if not Stance.braced(barrel):
 		return Yard.muzzle(feet, &"hero", barrel)
 	return Stance.muzzle(feet, barrel, goal, free_bearing(), hero.side)

@@ -609,12 +609,16 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 				piece.self_modulate.a = turned.twin_opacity(grip.tip)
 		if braced:
 			from = Stance.stock(weapon, _turn, _flank()) * size
-		elif twin:
+		elif twin and not _snap:
 			var cap_ := Stance.cap(target, size, bearing)
-			# En visée, les poings suivent le buste. Au tir, chaque canon se cale sur sa propre cible.
-			if not _snap and turned and turned.pistols and not _other.is_finite():
+			if turned and turned.pistols and not _other.is_finite():
 				cap_ = turned.yaw
-			from = Stance.twin_stock(cap_, grip.tip) * size
+			var pivot := Stance.twin_stock(cap_, grip.tip) * size
+			var direction := (target - pivot).normalized() if target.is_finite() else Vector2(sin(bearing), -cos(bearing))
+			var presented := pivot + direction * Stance.twin_reach(pivot, target, size)
+			# Après le recul, les mains reviennent dans la pose de visée liée au buste.
+			tip = tip.lerp(presented, smoothstep(0.0, .14, now - _fired))
+			from = tip
 		var wanted_angle := atan2(target.x - from.x, from.y - target.y) if target.is_finite() else bearing
 		var angle: float = wanted_angle
 		if _angle.has(grip) and not _snap:
@@ -633,8 +637,6 @@ func _arm(now: float, elapsed: float, armed: bool, target: Vector2) -> void:
 		grip.braced = Stance.length(weapon, _turn, _flank()) if braced else 0.0
 		if braced:
 			tip = from + Vector2(sin(angle), -cos(angle)) * Stance.reach(weapon) * grip.braced * size
-		elif twin:
-			tip = from + Vector2(sin(angle), -cos(angle)) * Stance.twin_reach(from, target, size)
 		if _fan > 0.0 and grip.tip == &"hero":
 			tip += HIP * smoothstep(0.0, 1.0, _fan)
 		grip.roll = _flip if rolls else 1.0
