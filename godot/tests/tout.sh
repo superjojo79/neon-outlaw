@@ -10,6 +10,7 @@ echec=0
 lance() { # nom, options du moteur, puis « -- » et options du test
   local nom=$1 options=$2; shift 2
   local journal=build/tests/$nom.log code
+  if [[ ${2:-} == lieux ]]; then journal="build/tests/$nom-$3-$4.log"; fi
   # shellcheck disable=SC2086
   timeout 600 "$GODOT" $options --audio-driver Dummy --path . -s "tests/$nom.gd" "$@" >"$journal" 2>&1
   code=$?
@@ -23,10 +24,15 @@ lance() { # nom, options du moteur, puis « -- » et options du test
 lance run --headless
 lance vue --headless
 lance contact --headless -- 100 6
+lance jumeaux --headless
 lance caisses --headless -- 100 5
 lance couverts --headless -- 100 4
 lance niveau --headless
 lance campagne --headless
+lance campagne --headless -- lieux 0 1
+lance campagne --headless -- lieux 2 2
+lance campagne --headless -- lieux 3 3
+lance campagne --headless -- lieux 4 5
 lance son --headless
 lance prologue --headless
 lance scenes --headless

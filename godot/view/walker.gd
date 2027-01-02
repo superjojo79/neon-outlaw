@@ -56,6 +56,7 @@ func raise(type: StringName) -> Walker:
 	if giant:
 		_cuts = Cuts.GIANTS
 		_grain = 1000.0 / Cuts.GIANT_CELL
+	shadow = Sprite2D.new()
 	shadow.texture = Glow.spot(1.1)
 	shadow.modulate = Color(.02, .01, .04, .8)
 	shadow.light_mask = 0

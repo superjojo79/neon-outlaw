@@ -1,6 +1,6 @@
-# Note de passage
+# Archive de la 0.48.0
 
-À lire en premier par une nouvelle conversation. Écrite le 26 décembre 2026, mise à jour le 27 pour la version 0.48.0 (code 54) : voir « Version 0.48.0 » à la fin.
+Pour reprendre le projet actuel, lire [CONTEXTE.md](../../CONTEXTE.md). Note écrite le 26 décembre 2026 et mise à jour le 27 pour la version 0.48.0.
 
 ## Où en est le dépôt
 

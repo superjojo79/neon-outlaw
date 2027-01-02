@@ -1,6 +1,7 @@
 extends SceneTree
 ## Règles de la campagne, de l'atelier et de la sauvegarde.
 ##   godot --headless --path godot -s tests/campagne.gd [-- bilan <parties par niveau> <première graine>]
+##   godot --headless --path godot -s tests/campagne.gd -- lieux <premier arc> <dernier arc>
 
 const Bilan := preload("res://tests/bilan.gd")
 var _failures := 0
@@ -12,13 +13,14 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args and args[0] == "bilan":
 		_odds(int(args[1]), int(args[2]))
+	elif args and args[0] == "lieux":
+		_beatable(int(args[1]), int(args[2]))
 	else:
 		# La première passe parcourt toute l'histoire, comme si tous les arcs étaient livrés.
 		Route.shipped = 5
 		_rules()
 		Route.shipped = 2
 		_delivery()
-		_beatable()
 		_rewards()
 		Route.shipped = 5
 		_map_rules()
@@ -187,12 +189,14 @@ func _delivery() -> void:
 ## Le joueur automatique maladroit de outils/partie.gd (il vise et esquive tard, n'esquive
 ## qu'un tir sur trois, ne recharge pas au bouton, sans spécial) doit réussir au moins
 ## 12 parties sur 20.
-func _beatable() -> void:
+func _beatable(first: int, last: int) -> void:
 	var it := Campaign.new()
 	it.new_game()
+	var played: Array[String] = []
 	for spot in Route.PLACES:
-		if not Route.is_ready(spot.id):
+		if not Route.is_ready(spot.id) or spot.arc < first or spot.arc > last:
 			continue
+		played.append(spot.id)
 		var plan := Campaign.plan_of(spot.id)
 		_ok(plan.tactic and plan.calm >= 4.0 and not plan.entries.is_empty() and (&"gatling" in _foes(plan)) == (spot.id == "2.3"), "%s : combat tactique, temps calmes, gatling au seul 2.3" % spot.id)
 		var out := []
@@ -200,9 +204,15 @@ func _beatable() -> void:
 		if spot.arc >= 2:
 			gear[0] = "toutes"
 			gear.append_array(["expert", "armes=" + ",".join(["revolver"] + Campaign.GIFTS.values())])
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--"] + gear, out, true)
+		# Le prisonnier n'est exposé aux balles perdues que dans le noir.
+		# Le bot ne sait pas s'éloigner de lui avant de couper.
+		if plan.cover.any(func(c: Dictionary) -> bool: return c.sort == &"chained"):
+			gear.append("sans-courant")
+		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "outils/partie.gd", "--"] + gear, out, true)
+		_ok(code == 0 and "SCRIPT ERROR" not in "\n".join(out), "simulateur %s" % spot.id)
 		var found := RegEx.create_from_string("victoires (\\d+)/20").search("\n".join(out))
 		var wins := int(found.get_string(1)) if found else 0
+		print("CAMPAGNE %s — %d/20 victoires" % [spot.id, wins])
 		_ok(wins >= 12, "%s gagnable sans achat : %d/20" % [spot.id, wins])
 		# Chaque ennemi est abattu dès son arrivée : on mesure le vide entre deux vagues.
 		var world := World.new(plan, 1)
@@ -218,9 +228,18 @@ func _beatable() -> void:
 						calm = minf(calm, quiet)
 					wave += 1
 			for foe in world.foes.duplicate():
+				# Cette mesure des intervalles ne joue pas le duel. Ouvrir la vitre
+				# avant le coup de test, comme le fait le simulateur par le courant.
+				if Sloane.shielded(world, foe):
+					Power.cut(world, foe.pos)
 				world._damage_foe(foe, 10000.0)
 			world.foes.assign(world.foes.filter(func(f: Body.Foe) -> bool: return f.hp > 0.0))
+		print("CAMPAGNE %s — %s, calme %.2f s (attendu %.2f s)" % [spot.id, world.phase, calm, float(plan.calm)])
 		_ok(world.phase == &"levelComplete" and calm >= float(plan.calm) - .05, "%s : %.2f s sans ennemi entre deux vagues" % [spot.id, calm])
+	for arc in range(maxi(1, first), mini(last, Route.shipped) + 1):
+		_ok("Q%d" % arc in played, "quête de l'arc %d simulée" % arc)
+	_ok(not played.is_empty(), "lot non vide")
+	print("CAMPAGNE lieux simulés : ", ", ".join(played))
 	Skirmish.on_fall = &"stop"
 	# Au combat tactique, toutes les armes possédées ; ailleurs les deux emportées.
 	it.hero.weapons = ["revolver", "carbine", "dual"]

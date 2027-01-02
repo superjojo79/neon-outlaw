@@ -22,6 +22,26 @@ func _fuses(world: World) -> Array:
 
 
 func _run() -> void:
+	var blackout := Blackout.new()
+	var ramparts := World.new(Campaign.plan_of("4.1"), 3)
+	blackout.show_world(ramparts, 3.0)
+	_ok("transformateur" in blackout.hint(), "conseil avant la coupure")
+	Power.cut(ramparts, ramparts.hero.pos)
+	blackout.show_world(ramparts, 4.0)
+	_ok("Bouge" in blackout.hint(), "première coupure")
+	blackout.show_world(ramparts, 7.0)
+	_ok(blackout.hint().is_empty(), "fin du conseil")
+	ramparts.dark_left = 0.0
+	blackout.show_world(ramparts, 10.0)
+	Power.cut(ramparts, ramparts.hero.pos)
+	blackout.show_world(ramparts, 12.0)
+	_ok(blackout.hint().is_empty(), "aucun rappel à la deuxième coupure")
+	blackout.show_world(World.new(Campaign.plan_of("4.2"), 3), 3.0)
+	_ok(blackout.hint().is_empty(), "conseil limité aux remparts")
+	blackout.show_world(World.new(Campaign.plan_of("4.1"), 3), 3.0)
+	_ok("transformateur" in blackout.hint(), "conseil réarmé au nouvel essai")
+	blackout.free()
+
 	var read := Blueprint.open("res://niveaux/essai-courant.json")
 	_ok(read.errors.is_empty(), "l'essai se lit : %s" % [read.errors])
 	var world := World.new(read.level, 3)

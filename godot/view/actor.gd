@@ -6,8 +6,8 @@ const SHADER := preload("res://view/actor.gdshader")
 const TEAL := Color("72ffe4")
 const EMBER := Color("ffab77")
 
-var body := Sprite2D.new()
-var shadow := Sprite2D.new()
+var body: Sprite2D
+var shadow: Sprite2D
 var paint := ShaderMaterial.new()
 var from := Vector2.ZERO
 var to := Vector2.ZERO
@@ -23,10 +23,12 @@ var _rows := 4
 func setup(sheet: Texture2D, normal: Texture2D, columns := 4, rows := 4) -> Actor:
 	_columns = columns
 	_rows = rows
+	shadow = Sprite2D.new()
 	shadow.texture = Glow.spot(1.1)
 	shadow.modulate = Color(.02, .01, .04, .8)
 	shadow.light_mask = 0
 	add_child(shadow)
+	body = Sprite2D.new()
 	var canvas := CanvasTexture.new()
 	canvas.diffuse_texture = sheet
 	canvas.normal_texture = normal

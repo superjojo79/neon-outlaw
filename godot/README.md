@@ -1,5 +1,7 @@
 # Neon Outlaw sous Godot
 
+Pour la version livrée, les tests de campagne et les limites connues, consulter [l’état du projet](../docs/statut.md). Les mesures du pilote et ses six niveaux ci-dessous sont des références historiques.
+
 Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de ce dossier.
 
 - `core/` : règles portées de `src/core`, sans affichage. Ici comme dans les commentaires, `src/` désigne l’ancien jeu TypeScript, au commit `a26bd60`. Pas fixe de 1/60 s.

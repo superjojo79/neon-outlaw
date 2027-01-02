@@ -2,6 +2,8 @@
 
 Lire ce fichier en premier, puis [docs/statut.md](docs/statut.md). Vérifier `git status -sb`, `git log -3 --oneline` et `gh run list --limit 3`. Le dépôt et la CI font foi.
 
+Version 0.54.0. Les quatre premiers arcs sont jouables. Pour la Citadelle, voir les [essais sur téléphone](godot/docs/A-ESSAYER-0.54.0.md). Les notes REPRISE et PASSAGE dans godot/docs sont des archives.
+
 ## Projet
 
 - Jeu Android en portrait, solo, hors ligne, sans publicité. Identifiant `io.github.superjojo79.neonoutlaw`, code sous Apache 2.0, images, musique et histoire réservées (`LICENSE-CONTENUS.md`), dépôt public. N’ajouter aucun contenu d’un tiers sans noter sa licence dans ce fichier. Répondre en français.

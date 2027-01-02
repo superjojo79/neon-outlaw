@@ -1,5 +1,5 @@
 extends SceneTree
-## Ce qui se voit compte : compare chaque balle aux pixels opaques du dessin.
+## Compare les balles à la planche de référence, pas à la pose articulée du rendu.
 ##   godot --headless --path godot -s tests/contact.gd -- <première graine> <nombre>
 ## « traverse » : au moins 3 images sur le corps, sans jamais le toucher.
 
@@ -23,6 +23,7 @@ func _run() -> void:
 		if image.is_compressed():
 			image.decompress()
 	var args := OS.get_cmdline_user_args()
+	_dual_range()
 	var first := int(args[0]) if args.size() > 0 else 100
 	var count := int(args[1]) if args.size() > 1 else 6
 	for style: String in ["arrêt", "va-et-vient", "esquive"]:
@@ -59,6 +60,39 @@ func _types(first: int, count: int) -> void:
 			# Qui tire de loin sans avancer peut rester hors de portée d'une arme courte.
 			var far: bool = Aiming.TYPES.get(type, {}).get("stays", false) and Arms.reach(weapon) < Aiming.reach(type)
 			_failures += int(t.hero.through > 0) + int(t.hero.get("light", 0.0) > 4.0) + int(t.foe.hits == 0 and not far)
+
+
+## Le dernier pixel commun peut précéder la fin du tir de plusieurs pas.
+## Le projectile reste accessible ici après son retrait de world.shots.
+func _out_of_range(shot: Body.Shot) -> bool:
+	return not shot.free and shot.ttl <= 0.0 and Footing.metres(shot.pos).distance_to(shot.origin) > Arms.reach(shot.weapon)
+
+
+## Même tireur et même cible immobiles, un tir de chaque canon de part et d'autre des 14 m.
+func _dual_range() -> void:
+	for distance: float in [12.0, 16.0]:
+		var world := World.new()
+		world.fitted = true
+		world.equip(&"dual", {})
+		world.cover.clear()
+		world.hero.pos = Vec.new(200, 620)
+		var foe := Body.Foe.new()
+		world._enlist(foe, &"enemy", Vec.new(200, 620 - distance / Footing.Y), 16.0, 9999.0)
+		foe.type = &"boss"
+		world.foes.append(foe)
+		world.select_target(foe.id)
+		world._fire_hero()
+		var pair := world.shots.duplicate()
+		for step in 120:
+			if world.shots.is_empty():
+				break
+			world._update_shots()
+		var hits := world.events.filter(func(e: Dictionary) -> bool: return e.type == &"impact" and e.target == foe)
+		var expired := pair.filter(_out_of_range)
+		print("CONTACT jumeaux %.0f m : %d impacts, %d hors portée" % [distance, hits.size(), expired.size()])
+		if pair.size() != 2 or not world.shots.is_empty() or hits.size() != (2 if distance < 14.0 else 0) or expired.size() != 2 - hits.size():
+			_failures += 1
+			print("ÉCHEC jumeaux à %.0f m" % distance)
 
 
 func _tally() -> Dictionary:
@@ -178,7 +212,7 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 					continue # la carabine l'a déjà touché et le perfore
 				if foe.pos.y > 0.0 and _on(shot.flight.point.to_vector(), foe):
 					var key := Vector2i(shot.id, foe.id)
-					last[key] = [shot.ttl, (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, Yard.SOLID[foe.type]), step,
+					last[key] = [shot.ttl, (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, Yard.SOLID[foe.type]), shot,
 						"%s ligne %.1f, balle %.1f (sink %.0f), hauteur %.2f m, x %.2f, visé %s, accroupi %.2f, image %d" % [foe.type, Yard.project(foe.pos).y, shot.line, shot.sink,
 							(Yard.project(foe.pos).y - shot.flight.point.y) / Yard.height(Yard.project(foe.pos).y, 1.0), (shot.flight.point.x - Yard.project(foe.pos).x) / Yard.height(Yard.project(foe.pos).y, 1.0),
 							goals.get(shot.id, -1) == foe.id, foe.crouch, step]]
@@ -193,7 +227,8 @@ func _play(source: int, style: String, t: Dictionary, level := Level.STATION, we
 			t[kind].through += 1
 			if kind == "foe":
 				# Pourquoi : cible abattue entre-temps, portée épuisée, ou sortie par le bord.
-				var why := "abattu" if killed.has(key.y) else "portée" if last[key][0] <= World.STEP * 1.5 else "bord" if absf(last[key][1]) > .6 else "plein corps"
+				var ended: bool = _out_of_range(last[key][2]) or last[key][0] <= World.STEP * 1.5
+				var why := "abattu" if killed.has(key.y) else "portée" if ended else "bord" if absf(last[key][1]) > .6 else "plein corps"
 				t.foe[why] = t.foe.get(why, 0) + 1
 				if why != "abattu" or OS.get_cmdline_user_args().has("abattus"):
 					print("VIVANT %s, %s, %d images, %s" % [weapon, why, over[key], last[key][3]])

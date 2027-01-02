@@ -31,10 +31,33 @@ func _world() -> World:
 
 func _run() -> void:
 	await process_frame
+	if not await _destroy_variants():
+		quit(1)
+		return
 	_measure()
 	if DisplayServer.get_name() != "headless":
 		await _film()
 	quit()
+
+
+func _destroy_variants() -> bool:
+	var before := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i in 8:
+		var actors: Array[Node2D] = [
+			Actor.new().setup(load("res://assets/syndicate.webp"), load("res://assets/syndicate_n.webp")),
+			Walker.new().raise(&"boss"), Gunman.new(&"hero"), Gunman.new(&"bandit"), Cart.new(),
+		]
+		for actor: Node2D in actors:
+			root.add_child(actor)
+			actor.queue_free()
+	for i in 2:
+		await process_frame
+	var after := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if after > before:
+		print("ÉCHEC destruction : %d nœuds orphelins supplémentaires" % (after - before))
+		return false
+	print("DESTRUCTION Actor, Walker, Gunman, Cart x8 : aucun nœud orphelin supplémentaire")
+	return true
 
 
 func _measure() -> void:

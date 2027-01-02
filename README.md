@@ -1,22 +1,22 @@
 # Neon Outlaw
 
-Jeu de tir pour Android en portrait, fait avec Godot. À Red Mesa, Vesper remonte la piste des batteries volées par le Syndicat Dust. Six niveaux, dix types d’ennemis et un duel en trois phases contre le Baron Neon.
+Jeu de tir pour Android en portrait, fait avec Godot. De Red Mesa à la Citadelle, Vesper remonte la piste du Syndicat Dust. La version 0.54.0 comprend un prologue, quatre arcs de trois missions et quatre quêtes facultatives.
 
-![Accueil, récit, combat et atelier](godot/docs/campagne-0.6.0.webp)
+![Archives du pilote 0.6.0](godot/docs/campagne-0.6.0.webp)
 
 ## Jouer
 
 Fais glisser le doigt sur le terrain pour déplacer Vesper. Le tir est automatique. Touche un ennemi pour le choisir, ou active la visée au joystick dans les réglages. Le bouton Retour met le combat en pause.
 
-- **Onde** détruit les projectiles proches et touche les ennemis autour de Vesper. Recharge de base : neuf secondes.
-- **Duel** ralentit l’action pendant trois secondes. Touche les ennemis pour les marquer : chacun reçoit un tir critique à la fin du ralenti. Recharge de base : quinze secondes.
+- Change d’arme selon la distance et recharge à couvert.
+- Dans le Canyon, utilise les parois de verre pour atteindre les ennemis cachés. Dans la Citadelle, coupe le courant et quitte la position où les gardes t’ont vu.
 - Les caisses arrêtent les tirs des deux camps jusqu’à leur destruction.
 
-Entre les niveaux, l’atelier vend des armes, des améliorations et des compétences. La partie est enregistrée sur l’appareil. Un niveau interrompu se reprend à son début. Désinstaller le jeu efface la sauvegarde.
+La campagne débloque des armes et les marchands proposent des améliorations. La partie est enregistrée sur l’appareil. Un niveau interrompu se reprend à son début. Désinstaller le jeu efface la sauvegarde.
 
 Le jeu fonctionne hors ligne, sans publicité. Sa seule permission Android est `VIBRATE`.
 
-Sur ordinateur : flèches pour se déplacer, Espace pour l’Onde, D pour le Duel, Échap pour la pause.
+Sur ordinateur, utilise les flèches pour te déplacer, Espace pour le pouvoir spécial, D pour le Duel et Échap pour la pause.
 
 ## Organisation
 

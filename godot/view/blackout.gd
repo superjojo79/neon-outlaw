@@ -17,6 +17,7 @@ const FREED := Color("d6ff8a")
 
 var _world: World
 var _clock := 0.0
+var _hint_until := 0.0
 
 
 func _init() -> void:
@@ -24,9 +25,24 @@ func _init() -> void:
 
 
 func show_world(world: World, clock: float) -> void:
+	if _world != world:
+		_hint_until = 0.0
+	if world.dark_left > 0.0 and _hint_until == 0.0:
+		_hint_until = clock + 3.0
 	_world = world
 	_clock = clock
 	queue_redraw()
+
+
+## Le temps de simulation s'arrête pendant la pause. Un nouvel essai réarme le conseil.
+func hint() -> String:
+	if not _world or _world.config.get("id") != &"arc4-remparts":
+		return ""
+	if _hint_until == 0.0 and _clock >= 2.0 and _clock < 6.0:
+		return "Touche un transformateur jaune pour couper le courant."
+	if _world.dark_left > 0.0 and _clock < _hint_until:
+		return "Bouge ! Les gardes visent ton ancienne position."
+	return ""
 
 
 func _draw() -> void:
@@ -51,6 +67,12 @@ func _draw() -> void:
 		var size := ThemeDB.fallback_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 		draw_string(ThemeDB.fallback_font, at - Vector2(size.x / 2.0, 0.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, VISOR)
 		draw_rect(Rect2(at.x - 40.0, at.y + 6.0, 80.0 * left / Power.DARK, 3.0), VISOR)
+	var tip := hint()
+	if tip:
+		var size := ThemeDB.fallback_font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		var at := Vector2(200.0 - size.x / 2.0, Yard.HORIZON - 37.0)
+		draw_rect(Rect2(at - Vector2(8.0, 16.0), size + Vector2(16.0, 8.0)), Color(NIGHT, .88))
+		draw_string(ThemeDB.fallback_font, at, tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, VISOR)
 	_boxes(world)
 	_collars(world)
 	_duel(world)

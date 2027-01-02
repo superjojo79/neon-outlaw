@@ -1,4 +1,47 @@
-# État de la version 0.17.0
+# État de la version 0.54.0
+
+La campagne Godot comprend le prologue, les arcs 1 à 4 et les quêtes Q1 à Q4. Le relais et le toit sont prévus sur la carte. Pour une nouvelle partie, la version livrée s’arrête à la Citadelle. Le choix concernant Jonas est enregistré et attend ses conséquences dans l’arc 5.
+
+## Vérifier la campagne
+
+Depuis la racine, avec Godot 4.8, lancer une première importation puis les tests. La commande avec `ecran` demande un affichage.
+
+```sh
+godot --headless --path godot --import
+bash godot/tests/tout.sh ecran
+```
+
+Le workflow Android analyse les scripts, lance la suite avec affichage sous Xvfb et construit un APK de débogage arm64. Vérifier le résultat sur le commit concerné. Le test graphique `tests/essai.gd` vérifie la présence des adversaires. Il ne valide ni la fluidité sur téléphone ni la libération de toutes les ressources à la fermeture.
+
+Pour isoler la progression et les simulations, lancer les commandes suivantes. Les deux nombres sont les bornes incluses des arcs. Le prologue appartient à l’arc 0. Le dernier lot ignore les lieux encore indisponibles.
+
+```sh
+godot --headless --path godot -s tests/campagne.gd
+godot --headless --path godot -s tests/campagne.gd -- lieux 0 1
+godot --headless --path godot -s tests/campagne.gd -- lieux 2 2
+godot --headless --path godot -s tests/campagne.gd -- lieux 3 3
+godot --headless --path godot -s tests/campagne.gd -- lieux 4 5
+```
+
+Le test de progression simule notamment une ancienne livraison limitée à deux arcs. Les lots de jouabilité utilisent chacun la valeur de `Route.shipped` du jeu. Ils contrôlent les intervalles entre vagues et demandent au moins 12 victoires sur 20 sans achat par lieu. Les journaux de la suite se trouvent dans `godot/build/tests/campagne-*.log`.
+
+## Mesures locales et limites
+
+Sur Windows, les 17 lieux ont passé ce seuil. Les missions 4.1, 4.2 et 4.3 ont donné respectivement 16, 15 et 16 victoires. Le bot protège le prisonnier de Q4 en maintenant le courant (16 victoires contre 11 avec sa stratégie habituelle). Les mêmes graines servent à chaque comparaison. Ces résultats ne mesurent pas la difficulté pour un joueur qui découvre les règles.
+
+Le test de contact compare les tirs à une planche fixe. Il vérifie séparément les deux canons des jumeaux à 12 et 16 mètres. Le test `tests/jumeaux.gd` rejoue aussi les 320 premiers pas de la graine 100 face au Baron. Il relève les pixels opaques des pièces articulées et l’écart en profondeur. Les tirs superposés au personnage à l’écran peuvent encore se trouver devant lui lorsqu’ils atteignent leur portée maximale.
+
+Le test graphique local a affiché les 15 adversaires sans Sprite2D orphelin en sortie. Godot a encore signalé d’autres objets à la fermeture. Contrôler leur évolution au fil de plusieurs missions avant de conclure à une fuite en jeu.
+
+## À contrôler sur téléphone
+
+Suivre la [fiche d’essai de la Citadelle](../godot/docs/A-ESSAYER-0.54.0.md). Vérifier que le premier conseil permet de repérer les transformateurs, que le joueur se déplace après la coupure et qu’il comprend la vitre de Sloane. Mesurer aussi la fluidité, la chauffe et l’autonomie sur une longue partie ([#2](https://github.com/superjojo79/neon-outlaw/issues/2)).
+
+---
+
+# Archive de la 0.17.0
+
+Les limites et chiffres qui suivent concernent exclusivement l’ancienne campagne en six niveaux.
 
 Le jeu Godot remplace l’ancien jeu TypeScript. Son contenu est celui du pilote 0.6.0 : six niveaux, récit, atelier, réglages, sauvegarde, musique en couches et terrain d’essai. Depuis la 0.17.0, les niveaux 1 et 2 se jouent dans des décors assemblés : le saloon cyberpunk au crépuscule, puis la gare aux rails iridescents. Leurs règles n’ont pas changé. « Couvre-feu », le saloon de nuit, est au Terrain d’essai. Les validations des versions 0.5.0 à 0.15.0 restent lisibles dans l’historique, au commit `a26bd60`.
 
