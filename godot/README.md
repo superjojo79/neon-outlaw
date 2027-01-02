@@ -29,6 +29,23 @@ Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplace
 
 `bash tests/tout.sh` lance les tests sans affichage, `bash tests/tout.sh ecran` tous les tests qui rendent un verdict. La variable `GODOT` donne le chemin de l’exécutable.
 
+### Comparer des variantes dans une seule copie
+
+Depuis la racine du dépôt principal, ouvrir la copie d’essai. À la première ouverture, le script prend `HEAD` par défaut. Donner `--base <révision>` pour choisir une autre base.
+
+~~~sh
+python scripts/essais_godot.py ouvrir
+godot --headless --path .worktree/essais-godot/godot --import
+~~~
+
+Modifier les fichiers dans `.worktree/essais-godot/godot/` et écrire les captures destinées au tri dans son sous-dossier `build/essais/`. Fermer Godot avant de terminer l’essai. Utiliser une option `--rendu` par fichier de référence, avec un chemin relatif à `build/essais/`.
+
+~~~sh
+python scripts/essais_godot.py archiver visee-vesper --rendu comparaison.png --terminer
+~~~
+
+L’archive locale se trouve dans `reports/essais-godot/visee-vesper/`. Elle contient `base.txt`, le patch Git si le projet a changé et les rendus sélectionnés. Avec `--terminer`, le script vérifie et enregistre le patch, puis annule les changements archivés, vide `build/essais/` et garde le cache d’import pour la variante suivante. Omettre `--terminer` pour poursuivre le même essai. Pour reprendre une variante, ouvrir la révision indiquée dans `base.txt` et appliquer `essai.patch` avec `git apply` depuis le worktree d’essai.
+
 Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/echelle.webp`) :
 
     godot --headless --path . -s tests/vue.gd
