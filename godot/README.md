@@ -17,7 +17,7 @@ Godot 4.8, moteur Compatibility, Android en portrait. Les commandes partent de c
 - Difficulté : `Level.STATION` règle les ennemis présents à la fois (`cap`), le rythme des arrivées et le total. `Level.NEON_LINE` reste la référence du moteur TypeScript.
 - `art/relief.py` calcule les normales. `art/station.py` a produit les caisses peintes et une gare Blender, abandonnée. L'ancienne gare peinte, `art/sol.py` et `art/ciel.py` ne servent plus au jeu : images et explications dans `../docs/rendu/`.
 
-Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplacements, vagues, couverts et tirages. Les trajectoires et les contacts du pilote (`World.fitted = true`) diffèrent volontairement : ils relèvent de `tests/vue.gd`, et leur effet sur la difficulté de `tests/bilan.gd`.
+Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplacements, vagues, couverts et tirages. Les trajectoires et les contacts du pilote (`World.fitted = true`) diffèrent volontairement : ils relèvent de `tests/vue.gd`.
 
     godot --headless --path . -s tests/run.gd
 
@@ -32,14 +32,12 @@ Tests contre le moteur TypeScript. Ils couvrent PV, dégâts, cadences, déplace
 Tests des tirs et de l'affichage, puis hauteurs mesurées sur l'image (`docs/echelle.webp`) :
 
     godot --headless --path . -s tests/vue.gd
-    godot --headless --path . -s tests/bilan.gd -- 100 10
     godot --headless --path . -s tests/marche.gd
     godot --headless --path . -s tests/contact.gd -- 100 6
     godot --headless --path . -s tests/caisses.gd -- 100 5
     godot --headless --path . -s tests/niveau.gd
     godot --path . -s tests/niveaux.gd
     godot --path . -s tests/assemblage.gd -- res://niveaux/gare-triage.json apercu.png
-    godot --headless --path . -s tests/bilan.gd -- 100 30 cap=4 spawn_rate=1.0
     godot --path . --resolution 480x900 -s tests/souris.gd
     godot --path . --resolution 480x1000 -s tests/essai.gd
     godot --path . --resolution 1600x900 -s tests/tailles.gd -- tailles.png
@@ -328,12 +326,11 @@ Les réglages sont dans `user://reglages.json`, écrits par `core/store.gd` : fi
 `core/campaign.gd` porte les règles de `src/game` : six niveaux, récit, expérience, crédits, améliorations, armes, compétences. Les gains d’un niveau ne comptent que s’il est gagné. `view/screens.gd` dessine les pages, `main.gd` les enchaîne. Le terrain d’essai et ses mesures restent accessibles depuis l’accueil, sans toucher à la campagne.
 
 - Sauvegarde : `user://campagne.json`, version 1, contrôlée à la lecture. Un fichier abîmé laisse la place à la copie précédente (`.bak`). Si l’écriture échoue, un message le dit et la partie continue.
-- Difficulté : `Campaign.PACE` donne, par niveau, les ennemis présents à la fois, le rythme, le total et la taille des vagues. Points de vie et dégâts sont ceux du jeu d’origine. `tests/campagne.gd -- bilan` fait jouer un automate qui achète entre les niveaux.
+- Difficulté : `Campaign.PACE` donne, par niveau, les ennemis présents à la fois, le rythme, le total et la taille des vagues. Points de vie et dégâts sont ceux du jeu d’origine. `outils/bilan_progression.gd` mesure les gains et la simulation de chaque lieu (`docs/BILAN-PROGRESSION.md`).
 - Provisoire : les niveaux 3, 4, 5 et 6 gardent leur image du premier jeu (`assets/fonds.webp`), et leurs barrières sont des caisses.
 - Boutons : au moins 54 unités, soit 48 dp sur un écran large de 360 dp. En fin de combat, ils ne répondent qu’après 0,8 s, pour qu’un appui destiné au jeu ne les touche pas.
 
     godot --headless --path . -s tests/campagne.gd
-    godot --headless --path . -s tests/campagne.gd -- bilan 15 100
     godot --path . --resolution 432x936 -s tests/pages.gd -- encoche
     godot --path . --resolution 480x1000 -s tests/joystick.gd
 

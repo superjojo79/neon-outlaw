@@ -1,10 +1,8 @@
 extends SceneTree
 ## Règles de la campagne, de l'atelier et de la sauvegarde.
-##   godot --headless --path godot -s tests/campagne.gd [-- bilan <parties par niveau> <première graine>]
 ##   godot --headless --path godot -s tests/campagne.gd -- coeur  (tout sauf la simulation, longue)
 ##   godot --headless --path godot -s tests/campagne.gd -- jouable <arc min> <arc max>  (simulation seule)
 
-const Bilan := preload("res://tests/bilan.gd")
 var _failures := 0
 var _checks := 0
 
@@ -17,9 +15,7 @@ const LIVRES := [["P"], ["1.1", "1.2", "1.3", "Q1"], ["2.1", "2.2", "2.3", "Q2"]
 func _initialize() -> void:
 	Campaign.path = "user://essai-campagne-%d.json" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
-	if args and args[0] == "bilan":
-		_odds(int(args[1]), int(args[2]))
-	elif args.size() == 3 and args[0] == "jouable" and args[1].is_valid_int() and args[2].is_valid_int():
+	if args.size() == 3 and args[0] == "jouable" and args[1].is_valid_int() and args[2].is_valid_int():
 		# tout.sh découpe la simulation, seule partie lente : une tranche d'arcs
 		# par invocation. Sans « jouable », tout le test s'exécute d'un bloc.
 		_beatable(int(args[1]), int(args[2]))
@@ -43,7 +39,7 @@ func _initialize() -> void:
 		_migration()
 		_saves()
 	else:
-		_ok(false, "arguments attendus : coeur, jouable <arc min> <arc max> ou bilan")
+		_ok(false, "arguments attendus : coeur ou jouable <arc min> <arc max>")
 	print("CAMPAGNE %d vérifications, %d échecs" % [_checks, _failures])
 	_wipe()
 	quit(1 if _failures else 0)
@@ -439,43 +435,3 @@ func _put(tail: String, text: String) -> void:
 	var file := FileAccess.open(Campaign.path + tail, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
-
-
-## Taux de réussite d'un joueur automatique, avec les achats d'une campagne moyenne.
-func _odds(count: int, first: int) -> void:
-	var tool := Bilan.new()
-	var it := Campaign.new()
-	it.new_game()
-	var wishes := [[&"upgrades", &"damage_1"], [&"skills", &"gunslinger"], [&"upgrades", &"maxHp_1"], [&"skills", &"cyber"], [&"upgrades", &"fireRate_1"],
-		[&"upgrades", &"armor_1"], [&"skills", &"gunslinger"], [&"skills", &"cyber"], [&"upgrades", &"volley_1"], [&"skills", &"cyber"], [&"skills", &"gunslinger"]]
-	for index in 6:
-		var wins := [0, 0, 0]
-		var time := 0.0
-		var earned := []
-		var most := 0
-		for source in range(first, first + count):
-			for style in 3:
-				var world := World.new(Campaign.plan(index), source)
-				world.fitted = true
-				it.outfit(world)
-				var step := 0
-				while step < 10800 and world.phase == &"playing":
-					world.follow_target(tool._aim(style, step, world))
-					if world.special_cooldown <= 0.0 and world.foes.size() >= 2:
-						world.special()
-					world.step()
-					step += 1
-				time += world.time
-				most = maxi(most, step)
-				if world.phase == &"levelComplete":
-					wins[style] += 1
-					earned.append(world.credits)
-		earned.sort()
-		@warning_ignore("integer_division")  # Troncature voulue : médiane, indice du milieu.
-		var gain: int = earned[earned.size() / 2] if earned else 90
-		print("CAMPAGNE niveau %d : %d/%d gagnés %s, %.0f s en moyenne, au plus %.0f s, %d crédits, équipé %s %s" % [index + 1, wins[0] + wins[1] + wins[2], count * 3, wins, time / count / 3.0, most / 60.0, gain, it.hero.upgrades, it.hero.skills.values()])
-		it.hero.credits += gain
-		it.phase = &"done"
-		while wishes and it.take(wishes[0][0], wishes[0][1]):
-			wishes.pop_front()
-	tool.free()
