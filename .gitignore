@@ -1,6 +1,7 @@
 node_modules/
 __pycache__/
 reports/
+/.worktree/
 *.log
 .DS_Store
 *.keystore
