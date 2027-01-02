@@ -67,7 +67,9 @@ def open_trial(args):
     check_worktree()
     check_path(RENDERS)
     RENDERS.mkdir(parents=True, exist_ok=True)
-    (RENDERS.parent / ".gdignore").touch(exist_ok=True)
+    ignore_marker = RENDERS.parent / ".gdignore"
+    if not ignore_marker.exists():
+        ignore_marker.touch()
     print(WORKTREE)
 
 
@@ -128,16 +130,22 @@ def archive_trial(args):
             raise ValueError("Aucune modification Godot ni rendu sélectionné.")
         if args.terminer and patch:
             git("apply", "--reverse", "--check", "--whitespace=nowarn", "-", cwd=WORKTREE, data=patch)
-        archive = temporary / "archive"
+        # Sur Windows, le dossier temporaire Git a des permissions privées.
+        # Préparer l’archive à côté pour hériter des permissions de reports/.
+        archive = ARCHIVES / f"{temporary.name}-archive"
         archive.mkdir()
-        (archive / "base.txt").write_text(base + "\n", encoding="utf-8")
-        if patch:
-            (archive / "essai.patch").write_bytes(patch)
-        for relative, source in renders.items():
-            target = archive / "rendus" / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
-        archive.rename(destination)
+        try:
+            (archive / "base.txt").write_text(base + "\n", encoding="utf-8")
+            if patch:
+                (archive / "essai.patch").write_bytes(patch)
+            for relative, source in renders.items():
+                target = archive / "rendus" / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            archive.rename(destination)
+        finally:
+            if archive.exists():
+                shutil.rmtree(archive)
     print(destination, flush=True)
 
     if args.terminer:
